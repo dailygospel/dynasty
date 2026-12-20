@@ -1,0 +1,24 @@
+[versions]
+# Platform (pinned; see docs/TECHNICAL_ARCHITECTURE.md §1.1)
+java = "25"
+minecraft = "26.4.1"
+# Fabric loader/api/loom are pinned when first resolved from maven.fabricmc.net (M0).
+
+# Libraries Minecraft already ships. Pure modules use them compileOnly so DYNASTY adds no runtime deps.
+# Align these with the versions Minecraft 26.4.1 bundles once Loom resolves them.
+gson = "2.13.2"
+slf4j = "2.0.17"
+
+# Test-only
+junit = "6.1.3"
+jqwik = "1.10.2"
+archunit = "1.5.1"
+
+[libraries]
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+jqwik = { module = "net.jqwik:jqwik", version.ref = "jqwik" }
+archunit = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
