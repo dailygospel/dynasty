@@ -12,9 +12,9 @@ Begin as a nameless wanderer. Fight, trade and adventure across a procedurally g
 |---|---|
 | Minecraft Java | 26.4.1 |
 | Java | 25 |
-| Loader | Fabric (Loader, API, Loom versions pinned at M0) |
+| Loader | Fabric Loader 0.20.1, Fabric API 0.170.0+26.4.1, Loom 1.20.2, Gradle 9.9.4 |
 | Mappings | Mojang official names (26.x is unobfuscated) |
-| Animation | GeckoLib |
+| Animation | GeckoLib 5.6 (NPCs/creatures), DYNASTY player animator |
 
 ## Documents
 
@@ -49,9 +49,9 @@ docs/
 ```bash
 # Requires JDK 25
 ./gradlew build            # compile + all automated tests
-./gradlew runClient        # launch the game in dev
-./gradlew runGameTest      # headless server game tests
-./gradlew validateContent  # check data-driven content
+./gradlew :dynasty-mod:runClient     # launch the game in dev
+./gradlew :dynasty-mod:runGameTest   # headless server game tests (also part of build)
+# ./gradlew validateContent          # content validation arrives with dynasty-content (M1)
 ```
 
 ## Contributing Rules

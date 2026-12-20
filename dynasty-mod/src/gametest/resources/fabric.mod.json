@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "dynasty-gametest",
+  "version": "0.0.0",
+  "name": "DYNASTY GameTests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["dev.dynasty.mod.gametest.SpikeGameTests"]
+  },
+  "depends": { "dynasty": "*" }
+}

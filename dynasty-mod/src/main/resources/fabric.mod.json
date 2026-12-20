@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "dynasty",
+  "version": "${version}",
+  "name": "DYNASTY",
+  "description": "A standalone medieval fantasy RPG built on Minecraft.",
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.dynasty.mod.DynastyMod"],
+    "client": ["dev.dynasty.mod.client.DynastyClient"]
+  },
+  "mixins": [{ "config": "dynasty.client.mixins.json", "environment": "client" }],
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "${minecraft}",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

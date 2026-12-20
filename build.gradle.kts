@@ -1,5 +1,6 @@
 plugins {
     base
+    alias(libs.plugins.fabric.loom) apply false
 }
 
 allprojects {
