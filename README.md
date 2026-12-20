@@ -1,0 +1,67 @@
+# DYNASTY
+
+*A standalone single-player medieval fantasy RPG built on Minecraft Java.*
+
+Begin as a nameless wanderer. Fight, trade and adventure across a procedurally generated continent of rival kingdoms. Earn renown, swear fealty, win land, build settlements with your own hands or your people's, master magic, command armies — and found a dynasty.
+
+> **Project status: pre-production.** Design and technical foundation documents are in draft and awaiting approval. **No gameplay is implemented yet.** Nothing in this repository should be read as a working feature until the roadmap marks it verified.
+
+## Target Platform (pinned, verified 2026-12-20)
+
+| | |
+|---|---|
+| Minecraft Java | 26.4.1 |
+| Java | 25 |
+| Loader | Fabric (Loader, API, Loom versions pinned at M0) |
+| Mappings | Mojang official names (26.x is unobfuscated) |
+| Animation | GeckoLib |
+
+## Documents
+
+| Doc | Contents |
+|---|---|
+| [GAME_DESIGN.md](docs/GAME_DESIGN.md) | Vision, pillars, and every game system from the player's perspective |
+| [TECHNICAL_ARCHITECTURE.md](docs/TECHNICAL_ARCHITECTURE.md) | Verified tech investigation, stack, layered architecture, modules, events, persistence, limits |
+| [SYSTEMS.md](docs/SYSTEMS.md) | Per-system specs: data structures, rules, interfaces, tick order |
+| [ROADMAP.md](docs/ROADMAP.md) | Milestones M0–M11 with deliverables, acceptance criteria and performance gates |
+| [TESTING.md](docs/TESTING.md) | Test strategy, CI gates, in-game verification procedure |
+| [ASSET_GUIDELINES.md](docs/ASSET_GUIDELINES.md) | Art direction, tools, formats, asset pipeline and review |
+
+## Repository Layout (planned)
+
+```
+dynasty-core/          pure Java: ids, events, clock, RNG
+dynasty-persistence/   pure Java: save format, migrations, atomic IO
+dynasty-strategy/      pure Java: kingdoms, economy, diplomacy, armies, AI
+dynasty-content/       data definitions and loaders
+dynasty-world/         Fabric: worldgen, entities, physical AI
+dynasty-bridge/        Fabric: strategic ↔ physical sync
+dynasty-gameplay/      Fabric: combat, magic, quests, construction
+dynasty-client/        Fabric client: rendering, UI, audio
+dynasty-mod/           Fabric: packaged mod and entrypoints
+dynasty-simharness/    headless simulation CLI
+art-src/               source art (Git LFS)
+docs/
+```
+
+## Building (from M0 onward)
+
+```bash
+# Requires JDK 25
+./gradlew build            # compile + all automated tests
+./gradlew runClient        # launch the game in dev
+./gradlew runGameTest      # headless server game tests
+./gradlew validateContent  # check data-driven content
+```
+
+## Contributing Rules
+
+- Every change goes through a branch and pull request with green CI.
+- Every feature claim must be backed by an automated test and an in-game verification record.
+- No new dependency without a written justification in TECHNICAL_ARCHITECTURE.md §1.4.
+- No raw OpenGL/Vulkan calls; rendering goes through Blaze3D and Fabric APIs.
+- Save format changes require a schema version bump, a migration, and a fixture save.
+
+## Legal
+
+DYNASTY is an unofficial fan project and is not affiliated with Mojang Studios or Microsoft. It requires a legitimate copy of Minecraft: Java Edition and complies with the Minecraft EULA and Usage Guidelines. All DYNASTY assets are original.

@@ -1,0 +1,327 @@
+# DYNASTY — Systems Specification
+
+Status: **Draft v0.1 — awaiting project approval**
+Companion to GAME_DESIGN.md (what and why) and TECHNICAL_ARCHITECTURE.md (where). This document defines **how each system works**: data, rules, interfaces, events and dependencies.
+
+Notation: `Layer` = Strategic (S), Physical (P), Gameplay (G), Presentation (C), Persistence (D).
+
+---
+
+## 0. System Index and Dependencies
+
+| # | System | Layer | Depends on |
+|---|---|---|---|
+| 1 | Campaign Clock | S | core |
+| 2 | Continent Generator | S | Clock, RNG |
+| 3 | Physical Worldgen | P | Continent Generator (via bridge reader) |
+| 4 | Kingdoms & Clans | S | Continent |
+| 5 | Settlements (abstract) | S | Kingdoms, Economy |
+| 6 | Economy & Markets | S | Settlements |
+| 7 | Parties & Armies | S | Kingdoms, Settlements |
+| 8 | Battle Resolver (auto) | S | Parties |
+| 9 | Diplomacy & War | S | Kingdoms, Parties |
+| 10 | Strategic AI | S | 4–9 |
+| 11 | Materialisation Bridge | Bridge | 3, 5, 7 |
+| 12 | Character & Progression | G | core |
+| 13 | Combat | G/P/C | Progression, Animation |
+| 14 | Magic | G/P/C | Progression, Combat |
+| 15 | NPC Physical AI | P | Combat |
+| 16 | Companions & Party UI | G/C | Progression, Parties |
+| 17 | Dialogue | G/C | Quests, Relations |
+| 18 | Quests | G | Most systems (via events) |
+| 19 | Construction | G/P | Settlements, Economy |
+| 20 | Field Battles | G/P | Combat, NPC AI, Bridge |
+| 21 | Sieges | G/P | Field Battles, Construction |
+| 22 | UI Toolkit | C | — |
+| 23 | Campaign Map | C | Continent, Parties views |
+| 24 | Persistence | D | all state owners |
+| 25 | Content Loading | core | — |
+
+---
+
+## 1. Campaign Clock (S)
+
+- `strategicTick` = 1 in-game hour. 24 per day, 28 days per season, 4 seasons per year.
+- Driven by Minecraft's day time: every 1,000 MC ticks of daytime ⇒ 1 strategic tick (matches 24,000 ticks/day).
+- `TimeSkipCommand(hours)` used by travel, rest, wound recovery; advances strategy in a loop with a per-frame time budget, showing a progress overlay.
+
+### Tick Order (each strategic tick)
+
+1. Clock advance, scheduled events
+2. Settlement production & consumption (daily at hour 0)
+3. Market price update (daily)
+4. Caravan movement
+5. Party movement & encounter detection
+6. Battle resolution (non-player)
+7. Siege progress
+8. Diplomacy evaluation (time-sliced; each kingdom evaluated every 24 ticks, staggered)
+9. Lord AI decisions (time-sliced)
+10. Events drain (enqueued events dispatched)
+11. Dirty-flag marking for persistence
+
+Order is a tested contract; changing it requires a design note.
+
+---
+
+## 2. Continent Generator (S)
+
+**Input**: `CampaignSettings{seed, size, kingdomCount, historyYears, difficulty}`
+**Output**: `ContinentMap` (immutable): heightfield sample grid (1 sample / 16 blocks), climate grid, regions, rivers, roads, settlement sites, POIs, kingdoms + initial history.
+
+Stages (each a pure function, individually testable):
+
+```
+seed ─► LandmassStage ─► ClimateStage ─► RegionStage ─► HydrologyStage
+     ─► SettlementSiteStage ─► RoadStage ─► KingdomStage ─► HistoryStage ─► POIStage
+```
+
+Each stage gets its own named RNG stream so adding a stage doesn't reshuffle earlier ones.
+
+---
+
+## 3. Physical Worldgen (P)
+
+- Custom `ChunkGenerator` subclass delegating to vanilla noise with DYNASTY density functions that sample `ContinentMap` (elevation bias, river carving, plateau flattening at settlement sites).
+- Custom `BiomeSource` mapping region climate → DYNASTY biomes.
+- Structure placement: `SettlementStructure` reads `SettlementSite` (culture, tier, state flags) and assembles from template pools; `RoadFeature` places road blocks along `RoadSegments` per chunk.
+- **Invariant**: worldgen reads only immutable map data → safe on worldgen worker threads.
+
+---
+
+## 4. Kingdoms & Clans (S)
+
+```java
+record Kingdom(KingdomId id, String name, CultureId culture, ClanId rulingClan,
+               Set<ClanId> clans, Laws laws, Treasury treasury, Set<SettlementId> holdings,
+               KingdomPersonality personality) {}
+record Clan(ClanId id, String name, Optional<KingdomId> kingdom, Set<LordId> members,
+            int tier, int renown, int influence) {}
+record Lord(LordId id, String name, ClanId clan, CultureId culture, Traits traits,
+            Skills skills, Optional<PartyId> party, LordGoals goals, boolean alive, Age age) {}
+```
+
+Events: `KingdomFounded`, `KingdomDestroyed`, `ClanDefected`, `LordDied`, `RulerSucceeded`.
+
+---
+
+## 5. Settlements (abstract) (S)
+
+```java
+record Settlement(SettlementId id, SettlementType type, String name, RegionId region,
+                  Optional<ClanId> owner, int prosperity, int loyalty, int security,
+                  FoodStock food, Garrison garrison, Militia militia,
+                  Set<BuildingInstance> buildings, Policies policies,
+                  PhysicalTemplateState physical /* tier, damage flags, variant */) {}
+```
+
+Daily update: production (by buildings + region resources) → consumption → food delta → prosperity/loyalty drift toward targets driven by policies, owner culture match, security, food.
+
+---
+
+## 6. Economy & Markets (S)
+
+- `Market(settlementId, Map<GoodId, MarketEntry{stock, demand, price}>)`.
+- Price: `price = base × clamp((demand / max(stock, ε))^k, 0.25, 4.0)`, k = 0.6 default.
+- Caravans: owned by a clan or player; route chosen by expected profit; carry goods; vulnerable to raids (encounter rules).
+- Player trade transactions are `TradeCommand`s; slippage applied per unit.
+- Minecraft item bridge: `StockpileExchange` with per-good conversion ratio and daily demand cap.
+
+Invariants (property-tested): no negative stock; total money conserved except at defined sources (tax, loot, ransom) and sinks (wages, upkeep, construction).
+
+---
+
+## 7. Parties & Armies (S)
+
+```java
+record Party(PartyId id, PartyLeader leader, TroopRoster roster, Position2D pos,
+             MovementOrder order, Morale morale, FoodStock food, Optional<ArmyId> army) {}
+record TroopRoster(Map<TroopTypeId, TroopStack{count, wounded, xp}>) {}
+```
+
+- Movement on road graph (fast) or cross-country (slow), speed from roster composition and terrain.
+- Encounter detection via spatial hash; triggers `EncounterEvent` → battle resolver or player prompt.
+
+---
+
+## 8. Battle Resolver (S)
+
+For battles without the player. Lanchester-style rounds:
+- Each side's strength = Σ (troop tier power × morale × leader Tactics modifier × terrain modifier).
+- Rounds until rout (morale < threshold) or annihilation; casualties distributed by tier weights.
+- Output: `BattleResult{winner, casualties, prisoners, loot}` → applied via `ResolveBattleCommand`.
+- Calibration target: auto-resolve outcome distribution within ±10% of physical battle outcomes for the same rosters (measured in M6 harness).
+
+---
+
+## 9. Diplomacy & War (S)
+
+- `Relations`: sparse matrix (kingdom×kingdom, lord×lord), decays toward baseline.
+- `WarState{attackers, defenders, startDay, warScore, weariness}`.
+- Proposals: `DiplomaticProposal{from, to, type, terms}` evaluated by `ProposalEvaluator` returning `Evaluation{accept, utility, reasons[]}` (reasons are shown to the player).
+
+---
+
+## 10. Strategic AI (S)
+
+**Utility AI** with time-slicing:
+
+- Kingdom level (every 24 ticks): consider declare war / peace / alliance / call army. Each option scored by weighted considerations (strength ratio, weariness, treasury, relations, personality).
+- Lord level (every 6 ticks): choose a behaviour — patrol, raid, besiege, defend, recruit, trade, return home, join army.
+- Budget: AI may consume at most 1 ms per strategic tick; work beyond that is deferred to next tick.
+- Debug: `/dynasty ai explain <lord>` prints the last decision's scored options.
+
+---
+
+## 11. Materialisation Bridge
+
+States per strategic object: `ABSTRACT → MATERIALISING → MATERIALISED → DEMATERIALISING → ABSTRACT`.
+
+- **Party**: on materialise, spawn up to N representative entities (cap per party, e.g. 12 when merely travelling, all troops up to on-field cap in battle). Remaining troops are tracked as "off-screen reserve".
+- **Settlement**: spawn role NPCs (merchants, guards, builders) and ambient NPCs at schedule anchor points; ensure physical template tier matches abstract tier (upgrade only on chunk load, never mid-view).
+- **Write-back**: casualties, item transfers and positions folded into abstract state on dematerialise or at save.
+- **Hysteresis**: materialise at 128 blocks, dematerialise at 160, to avoid thrashing.
+
+---
+
+## 12. Character & Progression (G)
+
+```java
+record CharacterSheet(Attributes attrs, Map<SkillId, SkillProgress> skills,
+                      Set<PerkId> perks, int level, int renown, int honour,
+                      int unspentAttributePoints) {}
+```
+
+- `SkillUseEvent(skill, magnitude)` from combat/magic/trade/etc. → XP = magnitude × attributeScaling × diminishing(skillLevel).
+- Level threshold curve defined in data; tested for monotonicity and pacing (target level 30 at ~40 hours).
+- Same sheet type used for companions and lords (lords' sheets are coarse but compatible).
+
+---
+
+## 13. Combat (G/P/C)
+
+### Data
+
+```json
+{
+  "id": "dynasty:arming_sword",
+  "class": "one_handed",
+  "damage": { "slash": 9, "pierce": 5 },
+  "reach": 2.6, "weight": 1.2,
+  "moveset": "dynasty:movesets/one_handed_basic"
+}
+```
+
+Movesets define attacks: `{windup_ms, active_ms, recovery_ms, stamina, poise_damage, hitbox_track, animation}`.
+
+### Flow
+
+1. Client: input → `AttackIntent{type, direction}` → plays predicted animation locally.
+2. Server: validates stamina/state → starts `AttackInstance` → each server tick during `active` window, sweeps hitbox between previous and current keyframe poses → hits resolved once per target per attack.
+3. Damage: `final = Σ_type(raw × (1 − resist_type)) × modifiers`; poise; block/perfect-block checks.
+4. Events: `AttackStarted`, `EntityHit`, `Blocked`, `PerfectBlock`, `Staggered`, `Killed`.
+5. Client receives `CombatFx` payload for hit-stop, sounds, particles.
+
+Vanilla melee is disabled for DYNASTY weapons (mixin on attack path); vanilla items still behave vanilla-like only where explicitly allowed.
+
+---
+
+## 14. Magic (G/P/C)
+
+Spell definition (data):
+
+```json
+{
+  "id": "dynasty:firebolt",
+  "discipline": "evocation",
+  "cast": { "type": "instant", "mana": 18, "cooldown_ms": 600 },
+  "shape": { "type": "projectile", "speed": 1.6, "gravity": 0.0, "max_range": 48 },
+  "effects": [ { "type": "damage", "damage_type": "fire", "amount": 14 },
+               { "type": "ignite", "seconds": 3 } ],
+  "skill_scaling": { "skill": "evocation", "per_point": 0.004 },
+  "visuals": "dynasty:vfx/firebolt", "sound": "dynasty:spell.firebolt"
+}
+```
+
+- `SpellShape` and `SpellEffect` are registries; new spells are mostly data.
+- Terrain-affecting effects (Earthshape) go through a `WorldEditGuard` that respects protected zones (settlement buildings, quest structures).
+- Strategic magic (rituals) are `StrategicCommand`s with costs and durations.
+
+---
+
+## 15. NPC Physical AI (P)
+
+- DYNASTY humanoid entity base `HumanoidNpc` with: equipment, `CharacterSheet` reference, faction, combat brain.
+- **Decision (M0 spike)**: use Minecraft's `Brain` (activities/behaviours/memories) for scheduling, plus a custom combat controller for spacing, blocking, dodging and attack selection. Reason: Brain already integrates with pathfinding and sensors; combat needs tighter control than goals provide.
+- **LOD**: units beyond 48 blocks from the player in battles run simplified AI (formation keeping, target selection every 20 ticks instead of every tick).
+- Formation system: group target slots computed per formation type; units path to slots.
+
+---
+
+## 16–17. Companions, Dialogue (G/C)
+
+- Companion = Lord-like record with `CompanionData{approval, personalQuestState, likes, dislikes}`.
+- Approval changes from `ApprovalTrigger` rules matched against gameplay events.
+- Dialogue graphs: nodes `{speaker, text_key, conditions[], effects[], options[]}`; all text via translation keys (localisation-ready).
+
+---
+
+## 18. Quests (G)
+
+```json
+{
+  "id": "dynasty:contract/clear_bandit_camp",
+  "type": "radiant",
+  "params": { "camp": "poi:bandit_camp[near:giver, max_dist:1500]", "giver": "lord" },
+  "stages": [
+    { "id": "travel", "objective": { "type": "reach", "target": "$camp" } },
+    { "id": "clear", "objective": { "type": "kill_all", "group": "$camp.occupants" } },
+    { "id": "return", "objective": { "type": "talk", "target": "$giver" } }
+  ],
+  "rewards": [ { "type": "gold", "amount": "200 + 50*tier" }, { "type": "relation", "target": "$giver", "amount": 5 } ],
+  "fail": [ { "type": "timeout_days", "days": 14 } ]
+}
+```
+
+- Quest engine subscribes to events; objectives are pluggable `ObjectiveType`s.
+- Quest state persisted per instance; quest definitions are versioned so in-progress quests survive content updates (stage ids are stable keys).
+
+---
+
+## 19. Construction (G/P)
+
+- **Blueprint**: structure template + metadata `{function, culture, tier, footprint, required_tags, material_list}`.
+- **Placement**: client ghost preview → `PlaceBlueprintIntent` → server validates footprint, ownership, materials.
+- **Build job**: ordered block list (foundation → walls → roof → interior), builders claim batches, place N blocks/second per builder, consume stockpile.
+- **Validation**: `BuildingValidator` per function checks required blocks/volume; re-run on block change in the footprint (debounced 2 s).
+- **Manual registration**: surveyor tool selects a volume → validator → `RegisterBuildingCommand`.
+
+---
+
+## 20–21. Field Battles & Sieges (G/P)
+
+- Battle instance: participants, deployment zones, reinforcement queues, battle-end conditions (rout/annihilation/retreat), write-back.
+- Battle area: chosen around the encounter location, flattened check for suitability; if unsuitable, shift along road.
+- Siege: castle template has `SiegeMarkers` (gate, breach segments, ladder points, keep). Ram targets gate; breach segments switch to "damaged" template states.
+
+---
+
+## 22–23. UI Toolkit & Campaign Map (C)
+
+- Retained-mode widget tree: `Panel`, `Label`, `Button`, `List`, `Tabs`, `Tooltip`, `ProgressBar`, `Portrait`, `MapView`. Themeable 9-slice skins. Layout: simple flex rows/columns.
+- Campaign map: pre-rendered paper-style raster of the continent (generated once per campaign on the client from `ContinentMap` view, cached to disk) + vector overlays (borders, parties, markers) drawn each frame.
+
+---
+
+## 24. Persistence (D)
+
+- Each state-owning system implements `PersistentSection<T>{id, schemaVersion, codec, snapshot(), restore(T)}`.
+- `SaveCoordinator` collects sections at a tick boundary, hands off to IO thread.
+- See TECHNICAL_ARCHITECTURE.md §6 for guarantees.
+
+---
+
+## 25. Content Loading
+
+- Content lives in `data/dynasty/<type>/*.json` within the mod's datapack (reloadable via `/reload` in dev).
+- Every content type has a codec and a validator; cross-reference checking (e.g. a troop upgrade points to an existing troop) in a final link phase.
+- `./gradlew validateContent` runs the same pipeline headless in CI.

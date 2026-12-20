@@ -1,0 +1,72 @@
+# DYNASTY — Testing Strategy
+
+Status: **Draft v0.1 — awaiting project approval**
+
+Principle: **No unverified claims.** A feature is "done" only when it has automated coverage at the appropriate level *and* a recorded in-game verification.
+
+---
+
+## 1. Test Pyramid
+
+| Level | Tooling | Scope | Runs |
+|---|---|---|---|
+| Unit | JUnit 5 | Pure-Java modules (core, persistence, strategy, content), pure math in gameplay | Every commit, < 60 s |
+| Property-based | jqwik (test-only dependency) | Economy invariants, worldgen invariants, persistence round-trips | Every commit (bounded tries), nightly (extended) |
+| Architecture | ArchUnit (test-only) | Layer rules: no `net.minecraft` in pure modules; client code not referenced from server code; gameplay systems don't import each other's internals | Every commit |
+| Content validation | `./gradlew validateContent` | All JSON content parses, cross-references resolve, translation keys exist | Every commit |
+| Simulation | `dynasty-simharness` | Multi-seed, multi-decade strategic runs; balance metrics; invariant checks | Nightly (50 seeds × 100 years) |
+| GameTest (server) | Fabric GameTest API, headless | Entity behaviour, combat hit registration, structure placement, construction validation, quest triggers | Every PR |
+| Client game tests | Fabric client game test API | Screens open, title screen replacement, HUD renders without exceptions, screenshot comparisons for key screens | Every PR (where CI supports a virtual display) / nightly |
+| Save robustness | Custom harness | Kill-during-save, corrupted section, old-version fixtures, migration chain | Every PR |
+| Performance | Benchmark GameTests + JMH for strategy | MSPT, strategic tick time, generation time | Nightly with trend tracking; gate at milestone end |
+| Manual in-game | Verification checklists | Feel, visuals, audio, flow | Each milestone + before any release |
+
+Test-only dependencies (JUnit, jqwik, ArchUnit, JMH) are not shipped.
+
+---
+
+## 2. Determinism Tests
+
+- Same `CampaignSettings` ⇒ identical serialized `ContinentMap` (hash compared).
+- `advance(n)` then save/load then `advance(m)` ≡ `advance(n+m)` (state hash compared).
+- Named RNG streams: adding a new stream does not change existing outputs (regression test).
+
+## 3. Persistence Tests
+
+- Round-trip every `PersistentSection` (random generated states).
+- **Fixture saves**: every released schema version keeps a fixture save in `src/test/resources/saves/v<N>/`. CI loads every fixture through the migration chain.
+- **Crash simulation**: write save in a child process, kill at random points (100 iterations); assert that load always yields either the new or the previous consistent save.
+- **Corruption**: flip bytes in each section; assert detection via checksum and correct recovery offer.
+
+## 4. Gameplay GameTests (examples)
+
+- `combat/light_attack_hits_once` — NPC dummy at reach; swing; exactly one `EntityHit`.
+- `combat/perfect_block_staggers` — scripted timing.
+- `magic/firebolt_ignites` — projectile hits target, fire damage applied, mana consumed.
+- `construction/smithy_validation` — place template; validator passes; break anvil; validator fails.
+- `quest/clear_camp_completes` — spawn camp, kill occupants via commands, assert stage advance.
+- `worldgen/road_continuity` — sample road chunks between two settlements; assert continuous walkable path.
+
+## 5. In-Game Verification Procedure
+
+For each milestone, `docs/verification/M<n>.md` contains:
+1. Build hash, date, tester, hardware, graphics backend (Vulkan / OpenGL).
+2. Numbered checklist steps with expected results.
+3. Actual result (pass/fail/notes) per step.
+4. Performance readings (F3 / debug overlay + `/dynasty perf` dump).
+5. Screenshots or a video link for visual items.
+6. Bugs filed for every failure.
+
+Both graphics backends must be checked while OpenGL remains available.
+
+## 6. Debug Tooling (built in from M0)
+
+- `/dynasty perf` — MSPT breakdown per DYNASTY system.
+- `/dynasty ai explain <lord>` — last strategic decision with scores.
+- `/dynasty state dump <section>` — JSON dump of strategic state.
+- `/dynasty sim advance <days>` — fast-forward.
+- Debug overlay: hitboxes, AI targets, formation slots, materialisation radius.
+
+## 7. CI Gates
+
+A PR cannot merge unless: build, unit, property (bounded), ArchUnit, content validation, GameTests, and save robustness pass. Performance regressions > 10% on tracked benchmarks raise a warning and require explicit sign-off.

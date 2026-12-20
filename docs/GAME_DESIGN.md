@@ -1,0 +1,452 @@
+# DYNASTY — Game Design Document
+
+Status: **Draft v0.1 — awaiting project approval**
+Last updated: 2026-12-20
+
+---
+
+## 0. Pillars
+
+Every system in DYNASTY must serve at least one of these pillars. A feature that serves none is cut.
+
+1. **From nobody to sovereign.** The player starts with a sword, a bedroll and nothing else. Power is earned through renown, wealth, loyalty and land. The climb is the game.
+2. **A living, indifferent world.** Kingdoms wage wars, form alliances, rise and fall whether or not the player is watching. The player is one actor among many until they make themselves matter.
+3. **Your hands, your realm.** The player can physically build anything with Minecraft blocks, and can also command NPC builders to raise settlements from blueprints. Both are first-class.
+4. **Weighty, readable combat.** Fewer, more meaningful swings. Stamina, timing, directional intent and spells that feel powerful. Combat scales from a 1v1 duel to a 100-unit field battle.
+5. **Magic as a civilisation force.** Magic is common. It shapes economies, armies, architecture and politics, not just the player's hotbar.
+6. **One cohesive game.** Systems feed each other. A quest changes a lord's opinion, which changes a war, which changes trade prices, which changes what the player can afford to build.
+
+### Non-goals (explicitly out of scope for v1)
+
+- Multiplayer. The architecture will not prevent it, but no v1 feature is designed or tested for it.
+- Compatibility with arbitrary third-party content mods.
+- Vanilla progression (Ender Dragon, Nether as vanilla). The Nether and End may be re-themed or disabled.
+- Voice acting.
+
+---
+
+## 1. Core Loop
+
+```
+          ┌──────────────── Explore ────────────────┐
+          │  (wilderness, ruins, dungeons, towns)   │
+          ▼                                         │
+   Fight & Loot ──► Gain XP, gold, gear, renown ────┤
+          │                                         │
+          ▼                                         │
+   Recruit party ──► Take contracts / quests ───────┤
+          │                                         │
+          ▼                                         │
+   Join a faction / become a vassal ──► Receive fief│
+          │                                         │
+          ▼                                         │
+   Build & govern settlements ──► Raise armies ─────┤
+          │                                         │
+          ▼                                         │
+   Wage war / diplomacy ──► Expand / found kingdom ─┘
+```
+
+Session-level loop (20–60 min): pick a goal on the campaign map, travel, resolve one or two encounters, return to a settlement to spend, upgrade and plan.
+
+Campaign-level loop (30–100+ hours): Wanderer → Mercenary → Vassal → Lord → Independent Ruler → Emperor.
+
+### Campaign Tiers
+
+| Tier | Title | Unlock | Gameplay focus |
+|---|---|---|---|
+| 0 | Wanderer | Start | Survival, exploration, small contracts |
+| 1 | Sellsword | Renown 50 | Party of up to 8, mercenary contracts |
+| 2 | Vassal | Swear fealty or Renown 200 | First fief (village), lord opinion, war summons |
+| 3 | Lord | Hold a castle or town | Garrisons, taxation, construction projects, council |
+| 4 | Sovereign | Declare independence or inherit/usurp a throne | Diplomacy, laws, vassals of your own |
+| 5 | Emperor | Control 3+ cultural regions | Imperial edicts, late-game crises |
+
+---
+
+## 2. World Generation
+
+### 2.1 Approach
+
+Each campaign is a **procedurally generated continent** built in two layers:
+
+1. **Strategic layer (generated first, abstract).** A graph of regions, settlements, roads, rivers, kingdoms and their history, generated from the campaign seed before any chunk exists. This is pure data and is owned by the Strategic Simulation (see TECHNICAL_ARCHITECTURE.md).
+2. **Physical layer (generated lazily, per chunk).** Minecraft chunk generation reads the strategic layer to decide biome, terrain shaping, road placement and which structures to place. Physical terrain always agrees with the strategic map.
+
+### 2.2 Continent Generation Pipeline
+
+1. **Landmass.** Bounded continent (default 8,192 × 8,192 blocks, configurable 4k–16k) with coastline falloff, so the world is finite and every region is reachable. Beyond the coast: deep ocean that is uncrossable in v1.
+2. **Climate & elevation.** Large-scale elevation/temperature/moisture fields drive custom biome assignment (temperate forest, highland, steppe, marsh, tundra, arid frontier, enchanted woods, blighted lands).
+3. **Regions.** Voronoi-style partition into 40–80 regions (≈ 1 km² each), each with terrain type, resource profile and a magical ley intensity.
+4. **Settlement seeding.** Towns at river/coast/road junctions; castles at chokepoints and high ground; villages near arable/mineable resources. Target density: ~1 town, ~1–2 castles, ~4–6 villages per kingdom.
+5. **Road network.** Minimum spanning tree plus redundancy edges between settlements, pathfound over elevation cost. Roads are placed physically as paths/cobbled roads and bridges.
+6. **Kingdoms.** 5–7 starting kingdoms grown from capital seeds over the region graph. Each gets a culture (see §3), ruling dynasty, and starting lords.
+7. **History simulation.** 50–200 abstract years of fast-forward simulation (wars, marriages, ruined castles, extinct dynasties). Produces ruins, border tensions, grudges and lore entries. This is where "the world existed before you" comes from.
+8. **Points of interest.** Dungeons, ruins, ley wells, monster lairs, bandit hideouts, hermit shrines are placed with distance/biome rules.
+
+### 2.3 Physical Generation
+
+- Custom chunk generator built on vanilla density functions/noise settings (data-driven where possible), with custom density functions for region-aware shaping (flattened town plateaus, castle hills, river valleys).
+- Settlements are placed as **jigsaw-style modular structures** from DYNASTY's own template pools, parameterised by culture, prosperity and damage state.
+- Settlement physical state is **derived from strategic state**: a town at prosperity 3 with a "sacked" flag gets a different template variant than one at prosperity 5.
+- Rule: never hand-edit generated structures in code. All structure templates are data (NBT/structure files + JSON pools) produced through the asset pipeline.
+
+### 2.4 Determinism
+
+Same seed + same settings ⇒ identical strategic map and identical untouched terrain. This is a tested acceptance criterion (see TESTING.md).
+
+---
+
+## 3. Kingdoms and Factions
+
+### 3.1 Cultures (starting set, names provisional)
+
+| Culture | Theme | Military identity | Magic affinity |
+|---|---|---|---|
+| **Vaelmark** | Northern highland clans | Heavy infantry, axes, shield walls | Rune-craft (Warding) |
+| **Ostrane** | Feudal river kingdom | Knights, crossbows | Lightbinding (Restoration/Light) |
+| **Sarith Concord** | Arid merchant republic | Horse archers, light skirmishers | Alchemy |
+| **Druhmar** | Forest tribes | Archers, ambush, beasts | Verdancy (nature) |
+| **Celestine Imperium** (remnant) | Fallen magocracy | Battle-mages, disciplined spear lines | Arcana (pure magic) |
+| **Grael Marches** | Frontier marcher lords | Balanced, mounted sergeants | Pyromancy |
+
+Cultures define: troop trees, architecture palette and building templates, naming, preferred laws, AI personality weights, clothing/armour visual sets, and music motifs.
+
+### 3.2 Faction Types
+
+- **Kingdoms** — own land, lords, armies.
+- **Clans** — noble families within a kingdom; the unit lords belong to. The player founds their own clan.
+- **Minor factions** — mercenary companies, mage orders, bandit confederations, religious orders. They hold little or no land but can be hired, allied, or fought.
+- **Monster factions** — not diplomatic; they create pressure (raids, blights, lair expansion).
+
+### 3.3 Lords
+
+Every lord is a persistent strategic entity with: name, clan, culture, traits (Honourable, Cruel, Ambitious, Cautious, Generous…), skills, party, holdings, relations map, and personal goals. Lords can be captured, ransomed, executed, married into, recruited or turned.
+
+---
+
+## 4. Territory Management
+
+### 4.1 Holdings
+
+| Holding | Role | Player interaction |
+|---|---|---|
+| Village | Food, raw materials, recruits | Projects, tax rate, protection |
+| Castle | Military anchor, garrison, recruits elite troops | Garrison, fortifications, upkeep |
+| Town | Trade, tax, crafting, high-tier projects | Market, laws, buildings, governor |
+
+### 4.2 Settlement Attributes
+
+- **Prosperity** (0–100) — drives tax, recruit quality, physical template tier.
+- **Loyalty** (0–100) — below 30: unrest; below 10: revolt.
+- **Security** (0–100) — bandit pressure, raid resistance.
+- **Food** — stock and per-day delta.
+- **Militia** — automatic defenders.
+- **Ley Intensity** — affects magic buildings and mage recruitment.
+
+### 4.3 Governance
+
+- Assign a **governor** (companion or loyal lord) whose skills modify outcomes.
+- Set **policies** per holding (tax level, conscription, festivals, martial law).
+- Realm-wide **laws** once Sovereign (serfdom vs. free cities, magic licensing, levy rights). Laws shift clan and class opinion.
+
+### 4.4 Events
+
+Holding-level events (plague, good harvest, ley surge, monster sighting, petition from a guild) present short choices with visible consequences. Events are data-driven (JSON) with conditions and weighted outcomes.
+
+---
+
+## 5. Character Progression
+
+### 5.1 Attributes (6)
+
+Might, Finesse, Endurance, Intellect, Will, Presence. Each 1–10. Raised by one point every 4 character levels.
+
+### 5.2 Skills (learn-by-doing, 0–300)
+
+| Group | Skills |
+|---|---|
+| Combat | One-Handed, Two-Handed, Polearm, Archery, Shield, Riding |
+| Magic | Evocation, Warding, Restoration, Alteration, Conjuration, Enchanting |
+| Survival | Scouting, Smithing, Alchemy, Medicine |
+| Leadership | Command, Tactics, Stewardship, Charm, Trade, Engineering |
+
+Skills rise by use (Skyrim model). Each skill's XP rate is scaled by its governing attribute. Character level = f(total skill XP).
+
+### 5.3 Perks
+
+Each skill has a perk tree with choice nodes every 25 points (pick 1 of 2). Perks are meaningful and few (~12 per skill) rather than +2% clutter. Example — Command 100: *"Rally Banner: once per battle, restore 30 stamina to all allied units within 24 blocks."*
+
+### 5.4 Renown and Honour
+
+- **Renown** — fame. Gates tiers, party size, lord willingness to meet you.
+- **Honour** — reputation for keeping word. Affects lord opinion, defections, vassal loyalty.
+
+### 5.5 Death and Defeat
+
+- Player defeat in battle = captured (ransom/escape sequence), wounded (time skip, lost loot), or killed if "Ironblood" mode is enabled.
+- Optional **Dynasty mode**: on death the player continues as an heir from their clan. The name of the game is a promise; this mode is a v1 stretch goal and the data model supports it from day one.
+
+---
+
+## 6. Combat
+
+### 6.1 Design Goals
+
+- Readable telegraphs on every attack (animation windup + optional subtle VFX).
+- Stamina as the central resource for melee. Mana for spells. Both visible on the HUD.
+- Works at 1v1 and at 100+ combatants without the player losing track.
+
+### 6.2 Melee Model
+
+- **Attacks**: light (fast, low stamina), heavy (charged, breaks guard), special (weapon-type specific).
+- **Directional intent (simplified)**: horizontal sweep vs. overhead vs. thrust chosen by movement direction while attacking (no mouse-direction system; Minecraft input does not support it well).
+- **Blocking**: hold to block, drains stamina per hit; **perfect block** within a timing window staggers attacker.
+- **Dodge**: short dash with brief i-frames, costs stamina.
+- **Poise**: hits accumulate poise damage; at zero, target staggers.
+- **Hit detection**: weapon-swept hitboxes (oriented boxes traced across animation keyframes), server-authoritative. Replaces vanilla's instant raycast attack.
+- **Damage model**: damage types (slash, pierce, blunt, fire, frost, arcane…) vs. armour resistances.
+
+### 6.3 Ranged
+
+Bows with draw-time accuracy, crossbows with reload, thrown weapons. Projectile physics use vanilla projectile entities with custom drag/gravity.
+
+### 6.4 Mounted Combat
+
+Custom horse entity with momentum-based charge damage (speed × weapon type), couched lance, and mounted archery. Mounted combat is a mid-roadmap milestone, not part of the first playable.
+
+### 6.5 Battles
+
+- **Small encounters** (≤ 20 units): fully simulated as physical entities in the world.
+- **Field battles** (up to ~150 units on-field): physical; armies larger than the on-field cap are fed as **reinforcement waves**.
+- **Commands**: follow, hold, charge, form line, shield wall, loose formation, fire at will. Issued via radial menu keyed to troop groups.
+- **Auto-resolve**: battles the player is not present for are resolved by the strategic simulation (see SYSTEMS.md §Battle Resolver).
+
+---
+
+## 7. Magic
+
+### 7.1 Principles
+
+- Magic is common, so it must be **systemic** not decorative. Mages exist in every army; towns have enchanters; ley lines matter for territory value.
+- The player can become a pure mage, a hybrid spellblade, or a commander who barely casts.
+
+### 7.2 Disciplines
+
+| Discipline | Fantasy | Example spells |
+|---|---|---|
+| **Evocation** | Raw elemental force | Firebolt, Chain Lightning, Frost Lance |
+| **Warding** | Shields, runes, barriers | Ward, Runic Trap, Spell Reflect, Fortify Walls |
+| **Restoration** | Healing, light, purification | Mend, Radiant Burst, Cleanse Blight |
+| **Alteration** | Body/matter manipulation | Stoneflesh, Leap, Earthshape (moves blocks) |
+| **Conjuration** | Summons and bound weapons | Bound Blade, Summon Wolf Spirit, Raise Thrall |
+| **Enchanting** | Imbuing items and places | Weapon/armour enchantments, enchanted buildings |
+
+### 7.3 Spell Mechanics
+
+- **Mana** pool from Intellect + Will, regenerates over time and faster near ley sources.
+- **Spells are learned** from tomes, trainers, or research (Intellect-gated).
+- **Casting**: each spell has a cast type — instant, charged, channeled, or placed.
+- **Spell slots**: a quick-cast wheel of 8; no 40-spell hotbar.
+- **Spell schema**: spells are data-driven compositions of **shape** (projectile, cone, area, self, touch, rune) × **effect** (damage, heal, buff, summon, terrain) × **modifiers**. This makes content cheap to produce and balance.
+
+### 7.4 Strategic Magic
+
+- **Ley lines** are part of world generation; holdings on ley nodes generate *Aether* (a strategic resource).
+- **Mage towers** in towns produce enchanted goods and battle-mages.
+- **Realm rituals** (Sovereign tier): costly, slow, powerful — e.g. *Ward the Border* (raid resistance), *Bountiful Season* (food), *Blight Curse* on an enemy region.
+- **Magic law**: realms can license, restrict or ban magic; affects mage-order relations.
+
+---
+
+## 8. NPCs and Companions
+
+### 8.1 NPC Classes
+
+| Class | Examples | Simulation detail |
+|---|---|---|
+| Named characters | Lords, companions, quest givers | Persistent strategic entities with full state |
+| Role NPCs | Merchants, guards, builders, innkeepers | Spawned from settlement state; persistent per settlement |
+| Ambient NPCs | Villagers, peasants, travellers | Ephemeral; regenerated from settlement profile |
+| Troops | Soldiers in parties | Tracked as counts by type in strategic layer; materialised only when needed |
+
+### 8.2 Companions
+
+- 12–20 unique hand-authored companions, each with background, skills, personal quest, and opinion triggers (likes/dislikes about player actions).
+- Companions can be party members, governors, army captains, or spouses.
+- Companion AI in physical combat: follow, guard, aggressive, ranged-only.
+
+### 8.3 Dialogue
+
+- Node-graph dialogue in data files (JSON), with conditions (skill checks, relation, quest state) and effects.
+- Persuasion uses Charm vs. target traits; displayed odds, not hidden rolls.
+- Generic lord dialogue is templated by trait and relation; companions and quest characters are authored.
+
+### 8.4 NPC AI
+
+- **Physical AI**: goal-based behaviour (built on Minecraft's Brain/Behaviour system or a custom lightweight goal planner — decision in TECHNICAL_ARCHITECTURE.md) with daily schedules for settlement NPCs (work, eat, sleep, patrol).
+- **Strategic AI**: utility-based decision making for lords and kingdoms (see SYSTEMS.md).
+
+---
+
+## 9. Settlement Construction
+
+### 9.1 Two Modes
+
+1. **Manual building** — the player places blocks as in Minecraft. Any structure the player builds inside a holding's boundary can be **registered** as a functional building if it meets requirements (e.g. a Smithy needs an anvil, a furnace, a roofed area ≥ 30 blocks).
+2. **NPC-assisted building** — the player selects a **blueprint** (culture-specific or player-saved), places a ghost preview, and assigns builders. Builders consume materials from the settlement stockpile and place blocks over time.
+
+### 9.2 Blueprints
+
+- Shipped blueprints per culture × building type × tier.
+- **Player-saved blueprints**: select a region with a surveyor's tool, save as blueprint, reuse it anywhere.
+- Blueprints declare their **function** (housing, smithy, barracks, wall segment, mage tower…), required blocks/tags, and capacity.
+
+### 9.3 Functional Buildings
+
+Functional buildings change strategic values (housing → population cap; barracks → recruit pool; walls → siege defence; market → trade income). Validation is rule-based and re-checked when blocks change, so griefing your own wall lowers its defence.
+
+### 9.4 Settlement Growth Without the Player
+
+AI lords and unvisited settlements grow **abstractly**. Their physical form is updated by swapping in a template tier the next time the chunks load, never by simulating builders off-screen.
+
+---
+
+## 10. Economy
+
+### 10.1 Currency
+
+Single currency: **Crowns** (gold). Physical coin item for flavour, but balances held in an abstract purse to avoid inventory clutter.
+
+### 10.2 Goods
+
+~30 trade goods in categories: food (grain, fish, meat, ale), raw (iron ore, timber, stone, wool, hides, ley crystal), processed (tools, weapons, armour, cloth, potions, enchanted goods), luxury (wine, jewellery, spices, tomes).
+
+### 10.3 Markets
+
+- Each town has a market with stock and price per good.
+- Price = base × f(supply/demand), recalculated daily.
+- **Caravans** physically move between towns on the strategic layer, carrying goods and equalising prices. Raiding caravans affects prices.
+- Player can trade, run caravans, own workshops (convert raw → processed goods per day).
+
+### 10.4 Realm Economy
+
+- Income: taxes, tariffs, workshops, ransoms, loot.
+- Expenses: troop wages, garrison upkeep, construction, court costs.
+- Negative treasury → morale and loyalty penalties, desertion.
+
+### 10.5 Bridging Minecraft Items
+
+- Physical Minecraft items (iron ingots, logs, cobblestone) can be **deposited** into a settlement stockpile and converted to trade goods at fixed ratios, and vice versa. One-way exploits (e.g. infinite cobble → money) are prevented with diminishing value and per-good demand caps.
+
+---
+
+## 11. Armies and Warfare
+
+### 11.1 Parties and Armies
+
+- **Party** — a lord (or the player) and their troops, moving on the strategic map.
+- **Army** — multiple parties gathered under a marshal. Requires influence to call.
+- Troops by type and tier (e.g. Ostrane Recruit → Footman → Man-at-Arms → Knight). Upgrades through XP and gold.
+
+### 11.2 Strategic Map Movement
+
+- The strategic layer runs on its own clock. Parties move along the road graph and through regions at speeds based on size, cavalry ratio, terrain and Scouting.
+- When the player is in the physical world, nearby strategic parties are **materialised** as real entities along roads. Far ones remain abstract.
+
+### 11.3 Sieges
+
+- Siege phases: encirclement → siege camp construction (time) → assault or starve-out.
+- **Physical sieges** use the actual castle in the world: ladders, a siege tower and a battering ram as entities; walls can be breached at designated weak points (pre-authored breach segments on templates, not arbitrary destruction).
+- Siege damage persists on the physical structure until repaired (via construction system).
+
+### 11.4 War Lifecycle
+
+Casus belli → declaration → campaigns → war weariness accumulates → peace with terms (tribute, territory transfer, prisoner exchange).
+
+---
+
+## 12. Diplomacy
+
+- **Relations**: per lord-pair and per kingdom-pair (−100..100).
+- **Actions**: declare war, propose peace, alliance, non-aggression pact, trade agreement, tribute, marriage, vassalage request, defection offer.
+- **AI evaluation**: utility-based. Each AI kingdom scores options by strength ratio, war weariness, economic need, personality and relations. AI explains rejections ("King Aldric believes you are too weak to be a useful ally").
+- **Influence**: political currency spent on calling armies, proposing laws, and diplomatic actions.
+- **Council**: at Sovereign tier, the player's vassals vote on laws and war; ignoring them costs loyalty.
+
+---
+
+## 13. Quests and Campaigns
+
+### 13.1 Quest Types
+
+| Type | Source | Authoring |
+|---|---|---|
+| **Main campaign** ("The Sundered Crown") | Fixed arcs, procedural placement | Hand-authored, ~10–15 hours |
+| **Faction questlines** | Each culture and mage order | Hand-authored, 3–6 quests each |
+| **Companion quests** | Companions | Hand-authored, 1–3 each |
+| **Radiant contracts** | Lords, guilds, notice boards | Templated, procedural targets |
+| **Emergent** | World events (plague, invasion, succession crisis) | Systemic triggers |
+
+### 13.2 Main Campaign Outline
+
+The Celestine Imperium shattered a century ago when its last emperor died without heir and the Crown of Ley was broken into shards. The shards are scattered in ancient vaults. Whoever reunites them could legitimately claim imperial authority — or unleash what the Imperium sealed away. The main campaign is **optional and parallel** to the sandbox: the player can ignore it and conquer by the sword, or pursue it for a legitimacy-based path to Emperor. A late-game crisis (the Sundering — a blight invasion) triggers in either case to test the realm the player has built.
+
+### 13.3 Quest Engine
+
+- Quests are state machines defined in data: stages, objectives, triggers, rewards, failure conditions.
+- Objectives reference abstract targets (a lord, a settlement, a region, an item) resolved at runtime so radiant quests can target procedural content.
+- Journal UI shows active, completed and failed quests with map markers.
+
+### 13.4 Dungeons
+
+- Hand-authored room modules assembled procedurally (jigsaw), themed per dungeon type (Imperial vault, barrow, bandit cave, blighted mine).
+- Each dungeon: entrance, 6–20 rooms, mini-boss, boss/vault, loot table tier.
+- Traps, puzzles (rune doors, pressure plates, ley conduits) and environmental storytelling via lore books and notes.
+
+---
+
+## 14. UI and Presentation
+
+### 14.1 Screens
+
+| Screen | Purpose |
+|---|---|
+| HUD | Health, stamina, mana, compass with markers, quick-cast wheel, party status, minimal notifications |
+| Character | Attributes, skills, perks, equipment |
+| Party | Troops, companions, upgrades, wages |
+| Campaign Map | 2D painted strategic map: regions, settlements, parties, borders, ley lines, fog-of-war. Fast-travel is "travel" (time passes, encounters possible) |
+| Kingdom | Holdings, laws, vassals, finances, council |
+| Diplomacy | Kingdom relations, proposals, treaties |
+| Settlement | Stats, buildings, projects, governor, market |
+| Journal | Quests, lore, encyclopedia of lords and places |
+| Dialogue | Character portrait (rendered 3D head/bust), branching options, skill check odds |
+| Battle Orders | Radial menu for troop commands |
+
+### 14.2 Presentation Standards
+
+- **Original UI art**: parchment, iron and wax-seal motif; consistent 9-slice frames; one display font + one body font (bitmap-compatible).
+- **No vanilla screens visible during normal play** except the inventory where unavoidable — replaced by a DYNASTY-styled inventory.
+- **Title screen**: custom main menu with "New Campaign", "Continue", "Load Campaign", "Settings". New Campaign wizard lets the player set seed, continent size, kingdom count, difficulty and character creation.
+- **Camera**: optional over-the-shoulder third-person combat camera (stretch goal; default first-person).
+- **Audio**: original ambient score per culture/region, combat stingers, UI sounds.
+
+---
+
+## 15. Saving and Progression
+
+- A DYNASTY campaign is **one Minecraft world folder** plus a `dynasty/` subfolder containing strategic campaign data.
+- **Autosave**: every in-game day (configurable), on entering/leaving settlements, before battles.
+- **Manual saves**: named campaign snapshots (copy-on-write of strategic data + world region files via snapshot mechanism; see TECHNICAL_ARCHITECTURE.md §Persistence).
+- **Versioned saves**: every save stamped with schema version; forward migrations required for every schema change.
+- **Crash resistance**: atomic writes (write-temp → fsync → rename), rolling backups (last 5 autosaves), integrity checksum per file, recovery prompt on load if corruption is detected.
+- **Difficulty**: Story, Standard, Hard, Ironblood (single save, permadeath, Dynasty mode required to continue).
+
+---
+
+## 16. Open Design Questions
+
+1. Third-person combat camera as default, or first-person default? (Affects animation priority.)
+2. Should the Nether be repurposed as a magical "Underrealm" or disabled entirely?
+3. Hard cap on continent size for performance (proposal: 8k default, 16k max).
+4. Is Dynasty mode (play as heir) a v1 feature or post-v1?
+5. Romance/marriage depth: purely political, or companion romance arcs too?
