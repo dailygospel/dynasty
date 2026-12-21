@@ -7,11 +7,15 @@ description = "DYNASTY Fabric mod: entrypoints and Minecraft integration."
 base { archivesName.set("dynasty") }
 
 repositories {
-    mavenCentral()
-    maven("https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/") {
-        name = "GeckoLib"
-        content { includeGroup("com.geckolib") }
+    // GeckoLib only exists on its own Maven. exclusiveContent stops Gradle from asking Maven Central for
+    // com.geckolib first (a wasted request that can fail the build when Central rate-limits CI with HTTP 429).
+    exclusiveContent {
+        forRepository {
+            maven("https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/") { name = "GeckoLib" }
+        }
+        filter { includeGroup("com.geckolib") }
     }
+    mavenCentral()
 }
 
 loom {
