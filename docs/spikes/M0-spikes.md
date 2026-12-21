@@ -6,10 +6,10 @@ Date: 2026-12-20 · Minecraft 26.4.1 · Fabric Loader 0.20.1 · Fabric API 0.170
 
 | Spike | Result | Evidence | Status |
 |---|---|---|---|
-| A. GeckoLib humanoid NPC | Works server-side. `dynasty:wanderer` on the standard DYNASTY rig with `idle`, `walk` and a triggered `attack_one_handed_light_1` animation | GameTest `wandererSpawnsAndTicks` | Verified headless; **rendering needs in-game check** |
-| B. Player animation | **Decision: own animator.** No Player Animation Library build exists for 26.4 (newest builds target 26.1–26.3). `PlayerPoseAnimator` plays the same Blockbench JSON format on the vanilla player model through one mixin | Parser unit tests (4) | **Needs in-game check.** Third-person only; first-person arms are M3 work |
-| C. Worldgen from a stub map | Works. A `dynasty:settlement_plateau` density function wraps vanilla `final_density` and flattens terrain to y=90 within 48 blocks of (0,0), blending out over 40 blocks | GameTests `overworldUsesSettlementPlateau` and `plateauTerrainIsFlat` (3 seeds × 5 points, all y=90); a deliberately wrong expectation was checked to fail | Verified headless |
-| D. Custom title screen | Works in code. The vanilla title screen is replaced on every open (startup and after leaving a world) | Compiles against 26.4.1 | **Needs in-game check** |
+| A. GeckoLib humanoid NPC | Works server-side. `dynasty:wanderer` on the standard DYNASTY rig with `idle`, `walk` and a triggered `attack_one_handed_light_1` animation | GameTest `wandererSpawnsAndTicks` | Verified headless + in-game (Vulkan, 2026-12-20) |
+| B. Player animation | **Decision: own animator.** No Player Animation Library build exists for 26.4 (newest builds target 26.1–26.3). `PlayerPoseAnimator` plays the same Blockbench JSON format on the vanilla player model through one mixin | Parser unit tests (4) | Verified in-game (Vulkan, 2026-12-20). Third-person only; first-person arms are M3 work |
+| C. Worldgen from a stub map | Works. A `dynasty:settlement_plateau` density function wraps vanilla `final_density` and flattens terrain to y=90 within 48 blocks of (0,0), blending out over 40 blocks | GameTests `overworldUsesSettlementPlateau` and `plateauTerrainIsFlat` (3 seeds × 5 points, all y=90); a deliberately wrong expectation was checked to fail | Verified headless + in-game look (Vulkan) |
+| D. Custom title screen | Works in code. The vanilla title screen is replaced on every open (startup and after leaving a world) | Compiles against 26.4.1 | Verified in-game (Vulkan, 2026-12-20) |
 
 ## Findings that change earlier assumptions
 
