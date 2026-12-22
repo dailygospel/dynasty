@@ -456,7 +456,7 @@ public final class CombatGameTests {
         return new Vec3(x + 0.5, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z + 0.5);
     }
 
-    private static HumanoidNpc person(ServerLevel level, String role, Vec3 at) {
+    static HumanoidNpc person(ServerLevel level, String role, Vec3 at) {
         HumanoidNpc n = DynastyEntities.person(role).create(level, EntitySpawnReason.COMMAND);
         n.snapTo(at.x, at.y, at.z, 180, 0);
         n.setPersistenceRequired();
@@ -464,8 +464,9 @@ public final class CombatGameTests {
         return n;
     }
 
+    /** An outlaw who does nothing: townspeople cannot be struck by a player at all. */
     static HumanoidNpc dummy(ServerLevel level, Vec3 at) {
-        HumanoidNpc n = person(level, "commoner", at);
+        HumanoidNpc n = person(level, "cutthroat", at);
         n.setNoAi(true);
         return n;
     }

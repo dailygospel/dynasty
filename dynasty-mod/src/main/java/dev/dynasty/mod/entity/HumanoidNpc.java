@@ -333,6 +333,11 @@ public final class HumanoidNpc extends PathfinderMob implements GeoEntity {
         return super.hurtServer(level, source, damage);
     }
 
+    /** Extra blocks a giant keeps between itself and an enemy, so that its bulk does not swallow whoever it fights. */
+    public double berth() {
+        return Math.max(0, role.size() - 1.1) * 2.6;
+    }
+
     @Override
     public boolean isPushable() {
         return rest() == Rest.STAND && role.size() < 1.2 && super.isPushable();

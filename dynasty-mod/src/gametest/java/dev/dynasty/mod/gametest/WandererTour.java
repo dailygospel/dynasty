@@ -33,6 +33,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptio
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
@@ -73,6 +74,9 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("home", this::home);
         chapter("company", this::company);
         chapter("banner", this::banner);
+        if (System.getProperty("dynasty.chapters", "").contains("reel")) {
+            reel();
+        }
         context.runOnClient(m -> m.disconnectFromWorld(Component.empty()));
         context.waitFor(m -> m.getSingleplayerServer() == null && CampaignManager.simulation().isEmpty(), 400);
         context.waitTicks(2);
@@ -474,6 +478,156 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(10);
         shoot("journal-late");
         close();
+    }
+
+    // ---- the reel: staged scenes, a picture for every tick, to be put together as a video
+
+    private void reel() {
+        context.getInput().resizeWindow(1280, 720);
+        deed("teach firebolt");
+        deed("teach frost_lance");
+        deed("teach mend");
+        String only = System.getProperty("tour.scenes", "");
+        scene(only, "village", () -> fly(campaignMark("maud").add(0, 9, 0), 34, 0.2, 70, 130));
+        scene(only, "town", () -> fly(campaignMark("corvane").add(0, 12, 0), 46, 2.4, 70, 260));
+        scene(only, "spells", this::spells);
+        scene(only, "seal", () -> {
+            view("step", 0, "seal", 5);
+            context.waitTicks(100);
+            context.getInput().pressKey(o -> o.keyUse);
+            roll("seal", 105);
+        });
+        scene(only, "warden", () -> duel("warden", "foe/warden/warden", "gate/enter", 150));
+        scene(only, "prelate", () -> {
+            // The Warden has to fall before the Prelate rises.
+            view("gate/enter", 0, "foe/warden/warden", 0);
+            context.waitTicks(40);
+            near("foe/warden/warden", 9);
+            context.waitTicks(20);
+            clear();
+            duel("prelate", "foe/bell/prelate", "return", 190);
+        });
+    }
+
+    private void scene(String only, String name, Runnable play) {
+        if (only.isEmpty() || List.of(only.split(",")).contains(name)) {
+            play.run();
+        }
+    }
+
+    private void roll(String name, int ticks) {
+        for (int i = 0; i < ticks; i++) {
+            context.takeScreenshot(TestScreenshotOptions.of("reel-" + name + "-%04d".formatted(i)).withSize(1280, 720).disableCounterPrefix());
+            if (i % 4 == 0) {
+                heal();
+            }
+            context.waitTick();
+        }
+    }
+
+    /** Circles a place from above. */
+    private void fly(Vec3 at, double off, double from, int ticks, int settle) {
+        context.runOnClient(m -> m.gui.hud.toggle());
+        Guide.onServer(context, (server, player) -> player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR));
+        for (int i = -settle; i < ticks; i++) {
+            double a = from + Math.max(0, i) * 0.011;
+            Vec3 eye = at.add(Math.cos(a) * off, off * 0.24, Math.sin(a) * off);
+            Vec3 d = at.subtract(0, 6, 0).subtract(eye);
+            float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
+            float pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z)));
+            if (i == -settle) {
+                Guide.onServer(context, (server, player) -> player.teleportTo(server.overworld(), eye.x, eye.y, eye.z, Set.of(), yaw, pitch, true));
+            }
+            context.runOnClient(m -> {
+                m.player.setPos(eye);
+                m.player.setDeltaMovement(Vec3.ZERO);
+                m.player.setYRot(yaw);
+                m.player.setXRot(pitch);
+            });
+            if (i >= 0) {
+                context.takeScreenshot(TestScreenshotOptions.of("reel-fly%d-%04d".formatted((int) off, i)).withSize(1280, 720).disableCounterPrefix());
+            }
+            context.waitTick();
+        }
+        Guide.onServer(context, (server, player) -> player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
+        context.runOnClient(m -> m.gui.hud.toggle());
+        context.waitTicks(10);
+    }
+
+    private void spells() {
+        go(campaignMark("chapel").add(0, 0, 60), 0);
+        AtomicReference<Vec3> stand = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            stand.set(glade(player));
+            player.teleportTo(stand.get().x, stand.get().y, stand.get().z);
+            BlockPos at = Footing.ground(player.level(), player.getBlockX(), player.getBlockZ() - 9);
+            Bands.spawn(player.level(), at, 2, 2, Purpose.NONE).forEach(n -> n.setNoAi(true));
+        });
+        // Until the banners of the skipped chapters and the first hints have gone.
+        for (int i = 0; i < 60; i++) {
+            heal();
+            context.waitTicks(10);
+        }
+        for (int slot = 0; slot < 3; slot++) {
+            Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(30), n -> n.isEnemy(player)).stream()
+                    .findFirst().ifPresent(e -> turn(player, stand.get(), e)));
+            context.waitTicks(6);
+            String spell = List.of("firebolt", "frost_lance", "mend").get(slot);
+            int at = context.computeOnClient(m -> Known.sheet().orElseThrow().wheel().indexOf(spell));
+            if (slot == 2) {
+                context.runOnClient(m -> m.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+                context.waitTicks(4);
+            }
+            context.runOnClient(m -> OwnFight.cast(at, Magic.casting(spell)));
+            roll("spell" + slot, slot == 2 ? 48 : 44);
+        }
+        context.runOnClient(m -> m.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        clear();
+    }
+
+    /** The nearest open ground with nothing between the caster and a target nine blocks to the north. */
+    private static Vec3 glade(ServerPlayer player) {
+        for (int r = 0; r < 60; r += 3) {
+            for (int k = 0; k < 16; k++) {
+                BlockPos here = Footing.ground(player.level(), (int) (player.getX() + Math.cos(k * Math.PI / 8) * r), (int) (player.getZ() + Math.sin(k * Math.PI / 8) * r));
+                boolean open = true;
+                for (int x = -3; x <= 3 && open; x++) {
+                    for (int z = -13; z <= 4 && open; z++) {
+                        BlockPos p = here.offset(x, 0, z);
+                        open = player.level().canSeeSky(p.above(2)) && Math.abs(Footing.ground(player.level(), p.getX(), p.getZ()).getY() - here.getY()) <= 1;
+                    }
+                }
+                if (open) {
+                    return Vec3.atBottomCenterOf(here);
+                }
+            }
+        }
+        return player.position();
+    }
+
+    private void duel(String who, String post, String gate, int ticks) {
+        view(gate, 0, post, 0);
+        context.waitTicks(40);
+        near(post, 9);
+        if (who.equals("prelate")) {
+            near(post, 6);
+            context.waitFor(m -> m.gui.screen() instanceof TalkScreen, 100);
+            close();
+        }
+        for (int i = 0; i < ticks; i++) {
+            if (i % 3 == 0) {
+                heal();
+            }
+            // The eyes follow the great one without jumping.
+            context.runOnClient(m -> m.level.getEntitiesOfClass(HumanoidNpc.class, m.player.getBoundingBox().inflate(40), n -> n.role().id().equals(who)).stream()
+                    .findFirst().ifPresent(n -> {
+                        Vec3 to = n.getEyePosition().subtract(m.player.getEyePosition());
+                        m.player.setYRot(Mth.rotLerp(0.22F, m.player.getYRot(), (float) Math.toDegrees(Math.atan2(-to.x, to.z))));
+                        m.player.setXRot(Mth.lerp(0.22F, m.player.getXRot(), (float) -Math.toDegrees(Math.atan2(to.y - 0.5, Math.hypot(to.x, to.z)))));
+                    }));
+            context.takeScreenshot(TestScreenshotOptions.of("reel-" + who + "-%04d".formatted(i)).withSize(1280, 720).disableCounterPrefix());
+            context.waitTick();
+        }
     }
 
     /** Stands some way off a marked place, on the player's side of it, and faces it. */

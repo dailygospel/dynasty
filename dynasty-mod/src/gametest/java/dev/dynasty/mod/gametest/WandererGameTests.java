@@ -32,7 +32,10 @@ public final class WandererGameTests {
         for (String spell : List.of("firebolt", "frost_lance")) {
             for (boolean wall : new boolean[] {false, true}) {
                 Vec3 at = CombatGameTests.place(level);
-                Swordsman caster = new Swordsman(level, at, null, null, 1);
+                HumanoidNpc caster = CombatGameTests.person(level, "drowned_acolyte", at);
+                caster.setNoAi(true);
+                caster.setYRot(0);
+                caster.setYHeadRot(0);
                 HumanoidNpc victim = CombatGameTests.dummy(level, at.add(0, 0, FAR));
                 float before = victim.getHealth();
                 for (int x = -2; wall && x <= 2; x++) {
@@ -41,14 +44,14 @@ public final class WandererGameTests {
                     }
                 }
                 boolean[] marked = new boolean[1];
-                helper.runAfterDelay(3, () -> Magic.release(level, caster.player, spell));
+                helper.runAfterDelay(3, () -> Magic.release(level, caster, spell));
                 for (int t = 4; t < 40; t++) {
                     helper.runAfterDelay(t, () -> marked[0] |= spell.equals("firebolt") ? victim.isOnFire() : victim.hasEffect(MobEffects.SLOWNESS));
                 }
                 checks.add(() -> {
                     helper.assertTrue(victim.getHealth() < before != wall, spell + (wall ? " went through a wall" : " did not wound"));
                     helper.assertTrue(marked[0] != wall, spell + (wall ? " worked through a wall" : " left no mark"));
-                    caster.leave();
+                    caster.discard();
                     victim.discard();
                 });
             }
@@ -63,14 +66,14 @@ public final class WandererGameTests {
     @GameTest(maxTicks = 40)
     public void mendHeals(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        Swordsman hurt = new Swordsman(level, CombatGameTests.place(level), null, null, 1);
+        HumanoidNpc hurt = CombatGameTests.dummy(level, CombatGameTests.place(level));
         helper.runAfterDelay(3, () -> {
-            hurt.player.setHealth(hurt.player.getMaxHealth() / 4);
-            hurt.player.igniteForSeconds(5);
-            float before = hurt.player.getHealth();
-            Magic.release(level, hurt.player, "mend");
-            helper.assertTrue(hurt.player.getHealth() > before && !hurt.player.isOnFire(), "mend did nothing: " + before + " to " + hurt.player.getHealth());
-            hurt.leave();
+            hurt.setHealth(hurt.getMaxHealth() / 4);
+            hurt.igniteForSeconds(5);
+            float before = hurt.getHealth();
+            Magic.release(level, hurt, "mend");
+            helper.assertTrue(hurt.getHealth() > before && !hurt.isOnFire(), "mend did nothing: " + before + " to " + hurt.getHealth());
+            hurt.discard();
             helper.succeed();
         });
     }
@@ -86,7 +89,8 @@ public final class WandererGameTests {
         }
         helper.assertTrue(level.getBlockState(pos(vault.spots("seal").getFirst())).getBlock() instanceof VaultSeal, "the vault has no sealed door");
         Set<BlockPos> been = new HashSet<>();
-        ArrayDeque<BlockPos> open = new ArrayDeque<>(List.of(pos(vault.spot("step"))));
+        BlockPos step = pos(vault.spot("step"));
+        ArrayDeque<BlockPos> open = new ArrayDeque<>(List.of(step));
         been.add(open.peek());
         while (!open.isEmpty() && been.size() < 60_000) {
             BlockPos p = open.poll();
@@ -100,7 +104,7 @@ public final class WandererGameTests {
                         continue;
                     }
                     if (!free(level, gates, q.below()) || level.getBlockState(q.below()).getCollisionShape(level, q.below()).max(Direction.Axis.Y) > 0) {
-                        if (vault.holds(q.getX(), q.getY(), q.getZ()) || q.distSqr(pos(vault.spot("step"))) < 200) {
+                        if (vault.holds(q.getX(), q.getY(), q.getZ()) || q.distSqr(step) < 200) {
                             if (been.add(q)) {
                                 open.add(q);
                             }

@@ -144,7 +144,7 @@ public final class Combatant {
                 boolean big = s.move().heavy() || fighter.loadout().weapon().type() == WeaponClass.TWO_HANDED;
                 sound(level, big ? DynastySounds.SWING_HEAVY : DynastySounds.SWING, 0.8F, pitch);
                 if (!(body instanceof Player)) {
-                    lunge(body, s.move().lunge());
+                    lunge(body, Math.min(s.move().lunge(), room()));
                 }
             }
             case FightEvent.Loosed l -> loose(level, l);
@@ -155,6 +155,12 @@ public final class Combatant {
 
     private void sound(ServerLevel level, net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
         level.playSound(null, body, sound, body.getSoundSource(), volume, pitch);
+    }
+
+    /** Blocks a giant can lunge before it stands in its enemy. */
+    private double room() {
+        return body instanceof HumanoidNpc npc && npc.berth() > 0 && npc.getTarget() != null
+                ? Math.max(0, npc.distanceTo(npc.getTarget()) - 1.5 - npc.berth()) : Double.MAX_VALUE;
     }
 
     /**
