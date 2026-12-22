@@ -1,5 +1,5 @@
 {
-  "greetings": [["quest:bell = 8", "news"], ["done:bell", "after"], ["quest:bell = 2", "journal"], ["quest:bell = 1", "waiting"], ["quest:bell", "travelling"], ["work:ready", "paid"], ["flag:met_maud", "again"], ["", "hello"]],
+  "greetings": [["quest:bell = 8", "news"], ["work:ready", "paid"], ["done:bell", "after"], ["quest:bell = 2", "journal"], ["quest:bell = 1", "waiting"], ["quest:bell", "travelling"], ["flag:met_maud", "again"], ["", "hello"]],
   "nodes": {
     "hello": {"say": "A new face, and armed. You'll have come up the road from {town}, then. I'm Maud. I keep the count of sheep and quarrels here in {village}, and lately I keep it on no sleep at all.", "do": ["set met_maud"], "gesture": "talk",
       "answers": [{"say": "What keeps you awake?", "to": "bell"}, {"say": "Is there work here for somebody who can fight?", "to": "work"}, {"say": "I'm only passing through.", "to": "end"}]},

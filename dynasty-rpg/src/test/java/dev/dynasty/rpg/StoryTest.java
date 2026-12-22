@@ -129,4 +129,24 @@ class StoryTest {
         assertEquals(2, have.choices().stream().filter(c -> Dialogue.all(c.needs(), charming)).count());
         assertNotEquals("seal", RULES.dialogues().get("rook").open(s -> 0).id());
     }
+
+    /** Money that is owed comes before small talk, however far the stories have got. */
+    @Test
+    void whoeverOwesPayPaysFirst() {
+        int payers = 0;
+        for (Dialogue d : RULES.dialogues().values()) {
+            if (d.nodes().values().stream().noneMatch(n -> n.deeds().stream().anyMatch(x -> x.verb().equals("collect")))) {
+                continue;
+            }
+            payers++;
+            for (int stage = 0; stage < 8; stage++) {
+                int at = stage;
+                // Everything else that could be true is true: old friends, finished stories.
+                Facts f = s -> s.startsWith("quest:") ? at : 1;
+                Dialogue.Way first = d.greetings().stream().filter(w -> w.when().stream().allMatch(c -> c.holds(f))).findFirst().orElseThrow();
+                assertTrue(d.nodes().get(first.to()).deeds().stream().anyMatch(x -> x.verb().equals("collect")), d.id() + " forgets the pay at stage " + stage);
+            }
+        }
+        assertEquals(4, payers);
+    }
 }
