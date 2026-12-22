@@ -122,5 +122,408 @@
       "dynasty:combat/arrow_hit_2",
       "dynasty:combat/arrow_hit_3"
     ]
+  },
+  "magic.fizzle": {
+    "subtitle": "subtitles.dynasty.magic.fizzle",
+    "sounds": [
+      "dynasty:magic/fizzle_1",
+      "dynasty:magic/fizzle_2",
+      "dynasty:magic/fizzle_3"
+    ]
+  },
+  "magic.gather.fire": {
+    "subtitle": "subtitles.dynasty.magic.gather.fire",
+    "sounds": [
+      "dynasty:magic/gather.fire_1",
+      "dynasty:magic/gather.fire_2",
+      "dynasty:magic/gather.fire_3"
+    ]
+  },
+  "magic.gather.frost": {
+    "subtitle": "subtitles.dynasty.magic.gather.frost",
+    "sounds": [
+      "dynasty:magic/gather.frost_1",
+      "dynasty:magic/gather.frost_2",
+      "dynasty:magic/gather.frost_3"
+    ]
+  },
+  "magic.gather.light": {
+    "subtitle": "subtitles.dynasty.magic.gather.light",
+    "sounds": [
+      "dynasty:magic/gather.light_1",
+      "dynasty:magic/gather.light_2",
+      "dynasty:magic/gather.light_3"
+    ]
+  },
+  "magic.gather.bell": {
+    "subtitle": "subtitles.dynasty.magic.gather.bell",
+    "sounds": [
+      "dynasty:magic/gather.bell_1",
+      "dynasty:magic/gather.bell_2",
+      "dynasty:magic/gather.bell_3"
+    ]
+  },
+  "magic.cast.fire": {
+    "subtitle": "subtitles.dynasty.magic.cast.fire",
+    "sounds": [
+      "dynasty:magic/cast.fire_1",
+      "dynasty:magic/cast.fire_2",
+      "dynasty:magic/cast.fire_3"
+    ]
+  },
+  "magic.cast.frost": {
+    "subtitle": "subtitles.dynasty.magic.cast.frost",
+    "sounds": [
+      "dynasty:magic/cast.frost_1",
+      "dynasty:magic/cast.frost_2",
+      "dynasty:magic/cast.frost_3"
+    ]
+  },
+  "magic.cast.light": {
+    "subtitle": "subtitles.dynasty.magic.cast.light",
+    "sounds": [
+      "dynasty:magic/cast.light_1",
+      "dynasty:magic/cast.light_2",
+      "dynasty:magic/cast.light_3"
+    ]
+  },
+  "magic.cast.bell": {
+    "subtitle": "subtitles.dynasty.magic.cast.bell",
+    "sounds": [
+      "dynasty:magic/cast.bell_1",
+      "dynasty:magic/cast.bell_2",
+      "dynasty:magic/cast.bell_3"
+    ]
+  },
+  "magic.impact.fire": {
+    "subtitle": "subtitles.dynasty.magic.impact.fire",
+    "sounds": [
+      "dynasty:magic/impact.fire_1",
+      "dynasty:magic/impact.fire_2",
+      "dynasty:magic/impact.fire_3",
+      "dynasty:magic/impact.fire_4"
+    ]
+  },
+  "magic.impact.frost": {
+    "subtitle": "subtitles.dynasty.magic.impact.frost",
+    "sounds": [
+      "dynasty:magic/impact.frost_1",
+      "dynasty:magic/impact.frost_2",
+      "dynasty:magic/impact.frost_3",
+      "dynasty:magic/impact.frost_4"
+    ]
+  },
+  "magic.impact.light": {
+    "subtitle": "subtitles.dynasty.magic.impact.light",
+    "sounds": [
+      "dynasty:magic/impact.light_1",
+      "dynasty:magic/impact.light_2",
+      "dynasty:magic/impact.light_3"
+    ]
+  },
+  "magic.impact.bell": {
+    "subtitle": "subtitles.dynasty.magic.impact.bell",
+    "sounds": [
+      "dynasty:magic/impact.bell_1",
+      "dynasty:magic/impact.bell_2",
+      "dynasty:magic/impact.bell_3"
+    ]
+  },
+  "vault.toll": {
+    "subtitle": "subtitles.dynasty.vault.toll",
+    "sounds": [
+      "dynasty:vault/toll_1",
+      "dynasty:vault/toll_2",
+      "dynasty:vault/toll_3"
+    ]
+  },
+  "vault.toll_far": {
+    "subtitle": "subtitles.dynasty.vault.toll_far",
+    "sounds": [
+      "dynasty:vault/toll_far_1",
+      "dynasty:vault/toll_far_2",
+      "dynasty:vault/toll_far_3"
+    ]
+  },
+  "vault.wave": {
+    "subtitle": "subtitles.dynasty.vault.wave",
+    "sounds": [
+      "dynasty:vault/wave_1",
+      "dynasty:vault/wave_2",
+      "dynasty:vault/wave_3"
+    ]
+  },
+  "vault.wake": {
+    "subtitle": "subtitles.dynasty.vault.wake",
+    "sounds": [
+      "dynasty:vault/wake_1",
+      "dynasty:vault/wake_2",
+      "dynasty:vault/wake_3"
+    ]
+  },
+  "vault.seal": {
+    "subtitle": "subtitles.dynasty.vault.seal",
+    "sounds": [
+      "dynasty:vault/seal_1"
+    ]
+  },
+  "vault.gate_shut": {
+    "subtitle": "subtitles.dynasty.vault.gate_shut",
+    "sounds": [
+      "dynasty:vault/gate_shut_1",
+      "dynasty:vault/gate_shut_2",
+      "dynasty:vault/gate_shut_3"
+    ]
+  },
+  "vault.gate_open": {
+    "subtitle": "subtitles.dynasty.vault.gate_open",
+    "sounds": [
+      "dynasty:vault/gate_open_1",
+      "dynasty:vault/gate_open_2",
+      "dynasty:vault/gate_open_3"
+    ]
+  },
+  "vault.rune": {
+    "subtitle": "subtitles.dynasty.vault.rune",
+    "sounds": [
+      "dynasty:vault/rune_1",
+      "dynasty:vault/rune_2",
+      "dynasty:vault/rune_3"
+    ]
+  },
+  "vault.rune_burst": {
+    "subtitle": "subtitles.dynasty.vault.rune_burst",
+    "sounds": [
+      "dynasty:vault/rune_burst_1",
+      "dynasty:vault/rune_burst_2",
+      "dynasty:vault/rune_burst_3"
+    ]
+  },
+  "vault.ward": {
+    "subtitle": "subtitles.dynasty.vault.ward",
+    "sounds": [
+      "dynasty:vault/ward_1",
+      "dynasty:vault/ward_2",
+      "dynasty:vault/ward_3",
+      "dynasty:vault/ward_4"
+    ]
+  },
+  "vault.ward_break": {
+    "subtitle": "subtitles.dynasty.vault.ward_break",
+    "sounds": [
+      "dynasty:vault/ward_break_1",
+      "dynasty:vault/ward_break_2",
+      "dynasty:vault/ward_break_3"
+    ]
+  },
+  "vault.rise": {
+    "subtitle": "subtitles.dynasty.vault.rise",
+    "sounds": [
+      "dynasty:vault/rise_1",
+      "dynasty:vault/rise_2",
+      "dynasty:vault/rise_3"
+    ]
+  },
+  "vault.drowned": {
+    "subtitle": "subtitles.dynasty.vault.drowned",
+    "sounds": [
+      "dynasty:vault/drowned_1",
+      "dynasty:vault/drowned_2",
+      "dynasty:vault/drowned_3",
+      "dynasty:vault/drowned_4"
+    ]
+  },
+  "vault.drowned_death": {
+    "subtitle": "subtitles.dynasty.vault.drowned_death",
+    "sounds": [
+      "dynasty:vault/drowned_death_1",
+      "dynasty:vault/drowned_death_2",
+      "dynasty:vault/drowned_death_3"
+    ]
+  },
+  "vault.shard": {
+    "subtitle": "subtitles.dynasty.vault.shard",
+    "sounds": [
+      "dynasty:vault/shard_1"
+    ]
+  },
+  "vault.slam": {
+    "subtitle": "subtitles.dynasty.vault.slam",
+    "sounds": [
+      "dynasty:vault/slam_1",
+      "dynasty:vault/slam_2",
+      "dynasty:vault/slam_3"
+    ]
+  },
+  "item.strongbox": {
+    "subtitle": "subtitles.dynasty.item.strongbox",
+    "sounds": [
+      "dynasty:item/strongbox_1",
+      "dynasty:item/strongbox_2"
+    ]
+  },
+  "item.coin": {
+    "subtitle": "subtitles.dynasty.item.coin",
+    "sounds": [
+      "dynasty:item/coin_1",
+      "dynasty:item/coin_2",
+      "dynasty:item/coin_3",
+      "dynasty:item/coin_4"
+    ]
+  },
+  "item.drink": {
+    "subtitle": "subtitles.dynasty.item.drink",
+    "sounds": [
+      "dynasty:item/drink_1",
+      "dynasty:item/drink_2",
+      "dynasty:item/drink_3"
+    ]
+  },
+  "item.page": {
+    "subtitle": "subtitles.dynasty.item.page",
+    "sounds": [
+      "dynasty:item/page_1",
+      "dynasty:item/page_2",
+      "dynasty:item/page_3",
+      "dynasty:item/page_4"
+    ]
+  },
+  "voice.hurt": {
+    "subtitle": "subtitles.dynasty.voice.hurt",
+    "sounds": [
+      "dynasty:voice/hurt_1",
+      "dynasty:voice/hurt_2",
+      "dynasty:voice/hurt_3",
+      "dynasty:voice/hurt_4",
+      "dynasty:voice/hurt_5"
+    ]
+  },
+  "voice.death": {
+    "subtitle": "subtitles.dynasty.voice.death",
+    "sounds": [
+      "dynasty:voice/death_1",
+      "dynasty:voice/death_2",
+      "dynasty:voice/death_3",
+      "dynasty:voice/death_4"
+    ]
+  },
+  "voice.cry": {
+    "subtitle": "subtitles.dynasty.voice.cry",
+    "sounds": [
+      "dynasty:voice/cry_1",
+      "dynasty:voice/cry_2",
+      "dynasty:voice/cry_3",
+      "dynasty:voice/cry_4"
+    ]
+  },
+  "voice.murmur": {
+    "sounds": [
+      "dynasty:voice/murmur_1",
+      "dynasty:voice/murmur_2",
+      "dynasty:voice/murmur_3",
+      "dynasty:voice/murmur_4",
+      "dynasty:voice/murmur_5",
+      "dynasty:voice/murmur_6"
+    ]
+  },
+  "ui.click": {
+    "sounds": [
+      "dynasty:ui/click_1",
+      "dynasty:ui/click_2",
+      "dynasty:ui/click_3"
+    ]
+  },
+  "ui.tick": {
+    "sounds": [
+      "dynasty:ui/tick_1",
+      "dynasty:ui/tick_2",
+      "dynasty:ui/tick_3"
+    ]
+  },
+  "ui.wheel": {
+    "sounds": [
+      "dynasty:ui/wheel_1",
+      "dynasty:ui/wheel_2"
+    ]
+  },
+  "ui.refuse": {
+    "sounds": [
+      "dynasty:ui/refuse_1",
+      "dynasty:ui/refuse_2"
+    ]
+  },
+  "ui.begin": {
+    "sounds": [
+      "dynasty:ui/begin_1"
+    ]
+  },
+  "ui.quest": {
+    "sounds": [
+      "dynasty:ui/quest_1"
+    ]
+  },
+  "ui.done": {
+    "sounds": [
+      "dynasty:ui/done_1"
+    ]
+  },
+  "ui.level": {
+    "sounds": [
+      "dynasty:ui/level_1"
+    ]
+  },
+  "ui.place": {
+    "sounds": [
+      "dynasty:ui/place_1"
+    ]
+  },
+  "ui.spell": {
+    "sounds": [
+      "dynasty:ui/spell_1"
+    ]
+  },
+  "ui.lost": {
+    "sounds": [
+      "dynasty:ui/lost_1"
+    ]
+  },
+  "ui.note": {
+    "sounds": [
+      "dynasty:ui/note_1",
+      "dynasty:ui/note_2",
+      "dynasty:ui/note_3"
+    ]
+  },
+  "air.day": {
+    "sounds": [
+      {
+        "name": "dynasty:air/day",
+        "stream": true
+      }
+    ]
+  },
+  "air.night": {
+    "sounds": [
+      {
+        "name": "dynasty:air/night",
+        "stream": true
+      }
+    ]
+  },
+  "air.town": {
+    "sounds": [
+      {
+        "name": "dynasty:air/town",
+        "stream": true
+      }
+    ]
+  },
+  "air.vault": {
+    "sounds": [
+      {
+        "name": "dynasty:air/vault",
+        "stream": true
+      }
+    ]
   }
 }

@@ -105,7 +105,7 @@ public final class CounterScreen extends Screen {
             case "board" -> Wish.Kind.ACCEPT;
             default -> Wish.Kind.SHOP;
         };
-        OakButton b = addRenderableWidget(new OakButton(x, y, w, Component.translatable("dynasty.counter." + verb()), () -> Known.wish(kind, r.id(), 1)));
+        OakButton b = addRenderableWidget(new OakButton(x, y, w, Component.translatable("dynasty.counter.do." + verb()), () -> Known.wish(kind, r.id(), 1)));
         b.active = r.open() && sheet.purse() >= r.buy();
     }
 

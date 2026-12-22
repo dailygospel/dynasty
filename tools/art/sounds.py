@@ -7,6 +7,7 @@ Needs numpy and ffmpeg. Writes mono OGG at 44.1 kHz, three or four takes each, a
 """
 import json
 import subprocess
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -186,31 +187,50 @@ SOUNDS = {
 }
 
 
-def main():
-    folder = OUT / "sounds/combat"
-    folder.mkdir(parents=True, exist_ok=True)
-    index, lang = {}, {}
-    for n, (name, (make, takes, peak, subtitle)) in enumerate(SOUNDS.items()):
-        for i in range(takes):
-            x = make(np.random.default_rng(1000 * n + i))
-            tail = min(len(x), int(0.012 * RATE))
-            x[-tail:] *= np.linspace(1, 0, tail)
-            # A little saturation glues the layers and keeps the peak honest.
-            x = np.tanh(1.6 * x / np.abs(x).max())
-            x = x / np.abs(x).max() * peak
-            pcm = (x * 32767).astype("<i2").tobytes()
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "-", "-map_metadata", "-1", "-fflags", "+bitexact",
-                            "-flags:a", "+bitexact", "-c:a", "libvorbis", "-q:a", "5", str(folder / f"{name}_{i + 1}.ogg")], input=pcm, check=True)
-        key = f"subtitles.dynasty.combat.{name}"
-        index[f"combat.{name}"] = {"subtitle": key, "sounds": [f"dynasty:combat/{name}_{i + 1}" for i in range(takes)]}
-        lang[key] = subtitle
-    (OUT / "sounds.json").write_text(json.dumps(index, indent=2) + "\n")
+def encode(x, path, channels=1, quality=5):
+    """Writes OGG that comes out the same every time."""
+    pcm = (np.clip(x, -1, 1) * 32767).astype("<i2").tobytes()
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(RATE), "-ac", str(channels), "-i", "-", "-map_metadata", "-1", "-fflags", "+bitexact",
+                    "-flags:a", "+bitexact", "-c:a", "libvorbis", "-q:a", str(quality), str(path)], input=pcm, check=True)
+
+
+def finish(x, peak, drive=1.6):
+    """A little saturation glues the layers and keeps the peak honest."""
+    tail = min(len(x), int(0.012 * RATE))
+    x[-tail:] *= np.linspace(1, 0, tail)
+    x = np.tanh(drive * x / np.abs(x).max())
+    return x / np.abs(x).max() * peak
+
+
+def take(job):
+    group, name, make, peak, drive, seed, i = job
+    encode(finish(make(np.random.default_rng(seed + i)), peak, drive), OUT / f"sounds/{group}/{name}_{i + 1}.ogg")
+
+
+def publish(group, sounds, seed=0, drive=1.6):
+    """Renders a group of sounds and enters them into sounds.json and the subtitles."""
+    (OUT / f"sounds/{group}").mkdir(parents=True, exist_ok=True)
+    jobs, index, lang = [], {}, {}
+    for n, (name, (make, takes, peak, subtitle)) in enumerate(sounds.items()):
+        jobs += [(group, name, make, peak, drive, seed + 1000 * n, i) for i in range(takes)]
+        index[f"{group}.{name}"] = {"sounds": [f"dynasty:{group}/{name}_{i + 1}" for i in range(takes)]}
+        if subtitle:
+            key = f"subtitles.dynasty.{group}.{name}"
+            index[f"{group}.{name}"] = {"subtitle": key} | index[f"{group}.{name}"]
+            lang[key] = subtitle
+    with ProcessPoolExecutor() as pool:
+        list(pool.map(take, jobs))
+    enter(index, lang)
+    print(group, len(jobs), "files")
+
+
+def enter(index, lang):
+    path = OUT / "sounds.json"
+    known = json.loads(path.read_text()) if path.exists() else {}
+    path.write_text(json.dumps(known | index, indent=2) + "\n")
     path = OUT / "lang/en_us.json"
-    words = json.loads(path.read_text())
-    words.update(lang)
-    path.write_text(json.dumps(words, indent=2, ensure_ascii=False) + "\n")
-    print(sum(s[1] for s in SOUNDS.values()), "files")
+    path.write_text(json.dumps(json.loads(path.read_text()) | lang, indent=2, ensure_ascii=False) + "\n")
 
 
 if __name__ == "__main__":
-    main()
+    publish("combat", SOUNDS)
