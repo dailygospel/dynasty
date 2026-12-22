@@ -72,6 +72,11 @@ public final class Score {
         breathe(client, client.player);
     }
 
+    /** @return whether somebody is out for the player's blood, or was a moment ago */
+    public static boolean isFighting() {
+        return fighting;
+    }
+
     private static void watch(LocalPlayer me) {
         if (me == null || !me.isAlive()) {
             fighting = false;

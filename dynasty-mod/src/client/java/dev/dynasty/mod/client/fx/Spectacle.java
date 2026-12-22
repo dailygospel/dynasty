@@ -440,7 +440,7 @@ public final class Spectacle {
 
     private static void seal(Vec3 at) {
         Hues h = Hues.LEY;
-        Motes.light(Cell.GLOW, at).size(2, 6).tint(h.core(), h.ember()).strength(1, 0.1).life(50);
+        Motes.light(Cell.GLOW, at).size(1.5, 4.5).tint(h.core(), h.ember()).strength(0.7, 0.05).life(50);
         for (int i = 0; i < 4; i++) {
             Motes.light(Cell.RING, at).after(i * 7).size(0.6, 5).ease(1.8).tint(h.core(), h.ember()).strength(0.6, 0.05).life(28);
             Motes.light(Cell.SIGNS, at).after(i * 4).size(1.5 + i * 0.5, 2.4 + i * 0.6).roll(i, i % 2 == 0 ? 0.03 : -0.03).tint(h.core(), h.ember()).strength(0.7, 0.15).life(46);

@@ -144,8 +144,8 @@ public final class Saga {
         return mana;
     }
 
-    /** @param amount mana regained, or spent if negative */
-    public void mana(double amount) {
-        mana = Math.clamp(mana + amount, 0.0, sheet == null ? 0 : sheet.maxMana());
+    /** @param left mana left from now on, up to what the character can hold */
+    public void mana(double left) {
+        mana = Math.clamp(left, 0.0, sheet == null ? 0 : sheet.maxMana());
     }
 }

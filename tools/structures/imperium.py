@@ -157,6 +157,13 @@ def mound(b):
 def entrance(b):
     cx, _ = MIDDLE
     b.room(27, 91, 33, 94, G, G + 4)
+    # The mound was heaped first, so its earth has to give way to masonry here.
+    for z in range(91, 95):
+        for x in range(26, 35):
+            for y in range(G - 1, G + 6):
+                shell = x in (26, 34) or y in (G - 1, G + 5)
+                if shell and "imperial" not in str(b.at(x, y, z)):
+                    b.set(x, y, z, tiles if y == G - 1 else stone)
     b.arch(29, 95, 31, 97, G, 4)
     for x in (29, 31):
         b.set(x, G + 3, 95, AIR)

@@ -21,6 +21,7 @@ import dev.dynasty.mod.magic.Magic;
 import dev.dynasty.mod.people.Footing;
 import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.stage.Marks;
+import dev.dynasty.mod.vault.VaultDirector;
 import dev.dynasty.terrain.Spot;
 import java.util.Comparator;
 import java.util.List;
@@ -34,6 +35,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -66,6 +68,9 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("town", this::town);
         chapter("camp", this::camp);
         chapter("vault", this::vault);
+        chapter("bell", this::bell);
+        chapter("home", this::home);
+        chapter("company", this::company);
         context.runOnClient(m -> m.disconnectFromWorld(Component.empty()));
         context.waitFor(m -> m.getSingleplayerServer() == null && CampaignManager.simulation().isEmpty(), 400);
         context.waitTicks(2);
@@ -80,6 +85,8 @@ public final class WandererTour implements FabricClientGameTest {
                 case "village" -> List.of("start bell", "give dynasty:seal_half 1", "event take:journal", "event tell:maud").forEach(this::deed);
                 case "town" -> List.of("event tell:corvane", "teach firebolt", "teach frost_lance", "teach mend").forEach(this::deed);
                 case "camp" -> List.of("give dynasty:seal_half 1", "event take:seal").forEach(this::deed);
+                case "vault" -> List.of("event open:vault", "event find:odo").forEach(this::deed);
+                case "bell" -> List.of("event slay:prelate", "give dynasty:crown_shard 1", "set shard_kept", "event choose:shard").forEach(this::deed);
                 default -> { }
             }
             return;
@@ -269,6 +276,7 @@ public final class WandererTour implements FabricClientGameTest {
         close();
         talk(n -> n.role().id().equals("merchant"));
         say("Let's trade");
+        say("Let me see");
         context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
         context.waitTicks(6);
         shoot("market");
@@ -298,50 +306,238 @@ public final class WandererTour implements FabricClientGameTest {
     }
 
     private void vault() {
-        List<Object[]> rooms = new java.util.ArrayList<>();
-        AtomicReference<Boolean> known = new AtomicReference<>();
-        Guide.onServer(context, (server, player) -> {
-            campaign().land().vault().pieces().forEach(p -> rooms.add(new Object[] {p.blueprint().id(), p.x(), p.y(), p.z(), p.maxX(), p.maxZ()}));
-            known.set(true);
-        });
-        context.waitFor(m -> known.get() != null, 60);
-        rooms.forEach(r -> System.out.println("[tour] " + java.util.Arrays.toString(r)));
-        Guide.onServer(context, (server, player) -> stand(player, "step", 0));
+        view("step", 0, "seal", 5);
         context.waitTicks(80);
         shoot("vault-door");
-        Guide.onServer(context, (server, player) -> {
-            BlockPos seal = BlockPos.containing(spot("seal"));
-            turn(player, player.position(), Vec3.atCenterOf(seal));
-        });
-        context.waitTicks(4);
         use();
         for (int i = 0; i < 6; i++) {
             context.waitTicks(14);
             shoot("seal-" + i);
         }
         context.waitTicks(80);
-        for (Object[] r : rooms) {
-            String name = ((String) r[0]).replaceAll(".*/", "");
-            Guide.onServer(context, (server, player) -> {
-                double x = ((int) r[1] + (int) r[4]) / 2.0 + 0.5;
-                double z = ((int) r[3] + (int) r[5]) / 2.0 + 0.5;
-                player.teleportTo(player.level(), x, (int) r[2] + 1.1, z, Set.of(), player.getYRot(), 5, true);
-            });
-            context.waitTicks(50);
-            shoot("vault-" + name);
-            aim();
-            clear();
+        view("step", 0, "seal", 5);
+        Guide.onServer(context, (server, player) -> {
+            Vec3 in = spot("seal", 4).subtract(spot("step", 0)).multiply(1, 0, 1).normalize();
+            Vec3 at = spot("step", 0).add(in.scale(8));
+            turn(player, at, at.add(in.scale(10)).add(0, -7, 0));
+        });
+        context.waitTicks(20);
+        shoot("vault-stair");
+        view("foe/ante/drowned_sentinel", 0, "foe/hall/drowned_acolyte", 0);
+        film("vault-ante", 3, 10);
+        clear();
+        view("rune/hall", 5, "rune/hall", 0);
+        film("vault-hall", 3, 10);
+        clear();
+        view("sconce/corridor", 3, "trap/0", 2);
+        film("vault-runes", 4, 12);
+        view("foe/script/drowned_sentinel", 1, "tome", 0);
+        film("vault-script", 3, 10);
+        clear();
+        view("odo", 0, "sconce/hall", 0);
+        talk(n -> n.role().id().equals("odo"));
+        context.waitTicks(60);
+        shoot("talk-odo");
+        say("Who rings");
+        say("How do I stop him");
+        say("Can you walk");
+        say("Go home, Odo");
+        view("foe/cistern/drowned_sentinel", 1, "foe/cistern/drowned_sentinel", 0);
+        film("vault-cistern", 3, 10);
+        clear();
+        open("cache/treasury", 1.8);
+        shoot("vault-treasury");
+    }
+
+    private void bell() {
+        view("gate/enter", 2, "foe/warden/warden", 0);
+        context.waitTicks(40);
+        shoot("warden-waits");
+        fight("warden", "foe/warden/warden");
+        view("gate/shrine", 1, "shrine", 0);
+        context.waitTicks(20);
+        shoot("shrine");
+        view("return", 0, "foe/bell/prelate", 0);
+        context.waitTicks(40);
+        shoot("bell-hall");
+        near("foe/bell/prelate", 6);
+        context.waitFor(m -> m.gui.screen() instanceof TalkScreen, 100);
+        context.waitTicks(50);
+        shoot("talk-prelate");
+        close();
+        fight("prelate", "foe/bell/prelate");
+        context.waitTicks(140);
+        near("foe/bell/prelate", 4);
+        look(Keepsake.class, k -> k.topic().equals("shard"));
+        shoot("shard");
+        use();
+        context.waitTicks(40);
+        shoot("talk-shard");
+        say("Take the shard");
+        say("[Go]");
+        context.waitTicks(30);
+        view("foe/bell/prelate", 0, "return", 0);
+        context.waitTicks(20);
+        shoot("way-home");
+    }
+
+    private void home() {
+        go(campaignMark("maud"), 6);
+        talk(n -> n.role().id().equals("reeve"));
+        context.waitTicks(50);
+        shoot("talk-home");
+        say("There was a man down there");
+        context.waitTicks(40);
+        shoot("home-thanks");
+        close();
+        context.waitTicks(30);
+        shoot("quest-done");
+        context.waitTicks(60);
+    }
+
+    private void company() {
+        deed("coin 9000");
+        deed("renown 30");
+        go(campaignMark("corvane"), 4);
+        context.waitTicks(40);
+        talk(n -> n.role().id().equals("isolde"));
+        context.waitTicks(40);
+        shoot("talk-isolde");
+        say("You look like you can use");
+        say("Come with me");
+        say("A fair share");
+        say("Welcome, Isolde");
+        context.waitTicks(20);
+        shoot("isolde-joins");
+        talk(n -> n.role().id().equals("innkeeper"));
+        say("Is there work");
+        say("I'll have a look");
+        context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
+        context.waitTicks(6);
+        shoot("board");
+        Guide.press(context, "dynasty.counter.do.accept");
+        context.waitTicks(16);
+        shoot("board-taken");
+        close();
+        go(campaignMark("captain"), 3);
+        context.waitTicks(60);
+        shoot("castle");
+        talk(n -> n.role().id().equals("captain"));
+        context.waitTicks(40);
+        shoot("talk-captain");
+        say("I'm hiring");
+        say("Let me see them");
+        context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
+        for (int i = 0; i < 3; i++) {
+            context.waitTicks(8);
+            shoot("hire-" + i);
+            Guide.press(context, "dynasty.counter.do.hire");
         }
+        close();
+        context.waitTicks(40);
+        look(HumanoidNpc.class, n -> n.role().id().equals("isolde"));
+        shoot("company");
+        use();
+        say("Who opened the gate");
+        say("Then let's go and see him");
+        say("We'll find out");
+        go(campaignMark("vane"), 9);
+        context.waitTicks(80);
+        shoot("den");
+        look(HumanoidNpc.class, n -> n.role().id().equals("vane"));
+        use();
+        context.waitTicks(40);
+        shoot("talk-vane");
+        say("She has a question");
+        say("[Draw]");
+        film("vane-fight", 6, 14);
+        clear();
+        context.waitTicks(40);
+        talk(n -> n.role().id().equals("vane"));
+        context.waitTicks(40);
+        shoot("vane-beaten");
+        say("Isolde. It's your choice");
+        say("She heard you");
+        context.waitTicks(40);
+        talk(n -> n.role().id().equals("isolde"));
+        context.waitTicks(40);
+        shoot("isolde-after");
+        say("You let him live");
+        say("Gladly");
+        context.waitTicks(40);
+        context.getInput().pressKey(InputConstants.KEY_J);
+        context.waitTicks(10);
+        shoot("journal-late");
+        close();
     }
 
-    private static Vec3 spot(String kind) {
-        Spot s = campaign().land().vault().spot(kind);
+    /** Stands some way off a marked place, on the player's side of it, and faces it. */
+    private void near(String kind, double off) {
+        Guide.onServer(context, (server, player) -> {
+            Vec3 at = spot(kind, 0);
+            Vec3 back = player.position().subtract(at).multiply(1, 0, 1).normalize().scale(off);
+            turn(player, at.add(back), at.add(0, 1.4, 0));
+        });
+        context.waitTicks(10);
+    }
+
+    /** Stands before a chest and opens it. */
+    private void open(String kind, double off) {
+        Guide.onServer(context, (server, player) -> {
+            Vec3 at = spot(kind, 0);
+            Vec3 out = Vec3.atLowerCornerOf(player.level().getBlockState(BlockPos.containing(at)).getValue(BlockStateProperties.HORIZONTAL_FACING).getUnitVec3i());
+            turn(player, at.add(out.scale(off)), at.add(0, 0.5, 0));
+        });
+        context.waitTicks(10);
+        use();
+        context.waitTicks(16);
+    }
+
+    /** Stands at one marked place and looks at another. */
+    private void view(String from, int n, String to, int k) {
+        Guide.onServer(context, (server, player) -> turn(player, spot(from, n).add(0, player.level().getBlockState(BlockPos.containing(spot(from, n))).isSolid() ? 1 : 0, 0),
+                spot(to, k).add(0, 1, 0)));
+        context.waitTicks(14);
+    }
+
+    private void film(String name, int pictures, int every) {
+        for (int i = 0; i < pictures; i++) {
+            context.waitTicks(every);
+            shoot(name + "-" + i);
+        }
+        heal();
+    }
+
+    /** Lets a great enemy show what they can do for a while, then wears them down. */
+    private void fight(String who, String post) {
+        near(post, 7);
+        for (int i = 0; i < 16; i++) {
+            aim();
+            context.waitTicks(16);
+            shoot(who + "-" + i);
+            heal();
+        }
+        for (int i = 0; i < 60; i++) {
+            AtomicReference<Boolean> over = new AtomicReference<>();
+            Guide.onServer(context, (server, player) -> {
+                campaign().land().vault().spots("ward").forEach(w -> VaultDirector.struck(player.level(), new Vec3(w.x() + 0.5, w.y() + 0.5, w.z() + 0.5), 1));
+                List<HumanoidNpc> left = player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(40), n -> n.role().id().equals(who) && n.isAlive());
+                left.stream().filter(n -> !n.isShielded()).forEach(n -> n.hurtServer(player.level(), player.damageSources().playerAttack(player), n.getMaxHealth() / 12));
+                over.set(left.isEmpty());
+            });
+            heal();
+            context.waitTicks(12);
+            if (Boolean.TRUE.equals(over.get())) {
+                shoot(who + "-falls");
+                return;
+            }
+        }
+        throw new AssertionError("The " + who + " would not fall");
+    }
+
+    private static Vec3 spot(String kind, int n) {
+        Spot s = campaign().land().vault().spots(kind).get(n);
         return new Vec3(s.x() + 0.5, s.y(), s.z() + 0.5);
-    }
-
-    private static void stand(ServerPlayer player, String kind, float pitch) {
-        Spot s = campaign().land().vault().spot(kind);
-        player.teleportTo(player.level(), s.x() + 0.5, s.y(), s.z() + 0.5, Set.of(), s.yaw(), pitch, true);
     }
 
     private void close() {

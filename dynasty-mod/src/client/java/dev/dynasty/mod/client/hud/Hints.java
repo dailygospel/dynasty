@@ -3,6 +3,7 @@ package dev.dynasty.mod.client.hud;
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.client.screen.Book;
+import dev.dynasty.mod.client.sound.Score;
 import dev.dynasty.mod.client.ui.Lettering;
 import dev.dynasty.mod.client.ui.Skin;
 import dev.dynasty.mod.combat.ShieldItem;
@@ -74,7 +75,7 @@ final class Hints {
     static void draw(GuiGraphicsExtractor g, float ticks) {
         if (now == null) {
             quiet -= ticks;
-            if (quiet > 0 || CLIENT.gui.screen() != null || Notices.hasBanner()) {
+            if (quiet > 0 || CLIENT.gui.screen() != null || Notices.hasBanner() || Score.isFighting()) {
                 return;
             }
             quiet = 20;

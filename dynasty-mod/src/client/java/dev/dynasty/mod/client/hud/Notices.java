@@ -1,6 +1,7 @@
 package dev.dynasty.mod.client.hud;
 
 import dev.dynasty.mod.client.sound.Chimes;
+import dev.dynasty.mod.client.sound.Score;
 import dev.dynasty.mod.client.ui.Lettering;
 import dev.dynasty.mod.client.ui.Skin;
 import dev.dynasty.mod.net.Topics;
@@ -96,7 +97,8 @@ public final class Notices {
 
     private static void banner(GuiGraphicsExtractor g, float ticks) {
         Shown s = BANNERS.peek();
-        if (s == null || Curtain.isShut()) {
+        // Great news waits until the swords are down, unless it has begun already.
+        if (s == null || Curtain.isShut() || s.age == 0 && Score.isFighting()) {
             return;
         }
         if (s.age == 0) {

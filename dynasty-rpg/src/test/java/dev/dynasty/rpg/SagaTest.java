@@ -51,7 +51,7 @@ class SagaTest {
         sheet.pay(5000);
         s.company().hire(RULES.troops().get("ostrane_levy"), "Odo", 2, 450, sheet);
         s.accept(new Contract("clear/1/2", Contract.Kind.CLEAR, 1, 7, "", 4, "", 2000, 5, 9));
-        s.mana(-20);
+        s.mana(s.mana() - 20);
         return s;
     }
 

@@ -126,14 +126,14 @@ public final class CounterScreen extends Screen {
         int ink = r.open() ? Skin.INK : 0xFF9A8768;
         if (isMarket()) {
             Skin.ink(g, Lettering.BOLD.of(r.title().show()), x + 21, mid - 1, ink);
-            Skin.right(g, Lettering.SMALL.plain(Integer.toString(r.stock())), x + w - 118, mid + 1, Skin.FADED, false);
+            Skin.right(g, Lettering.SMALL.plain(Integer.toString(r.stock())), x + w - 134, mid + 1, Skin.FADED, false);
             Skin.right(g, r.buy() > 0 ? price(r.buy()) : Lettering.SMALL.plain("-"), x + w - 66, mid, ink, false);
             Skin.right(g, price(r.sell()), x + w - 22, mid, ink, false);
             int mine = Known.saga().pack().getOrDefault(r.id(), 0);
             if (mine > 0) {
                 Skin.right(g, Lettering.BOLD.plain(Integer.toString(mine)), x + w - 5, mid - 1, Skin.MOSS, false);
             }
-            trend(g, x + w - 112, mid + 1, r.trend());
+            trend(g, x + w - 129, mid + 1, r.trend());
         } else {
             long cost = counter.kind().equals("board") ? r.sell() : r.buy();
             Component p = price(cost);
@@ -196,7 +196,7 @@ public final class CounterScreen extends Screen {
         Skin.rule(g, left + 10, top + 29, wide - 20, 0xFFA8752A);
         if (isMarket()) {
             int w = left + 10 + wide - SIDE - 26;
-            head(g, "stock", w - 118);
+            head(g, "stock", w - 134);
             head(g, "price", w - 66);
             head(g, "offer", w - 22);
             head(g, "own", w - 3);

@@ -13,6 +13,7 @@ import dev.dynasty.combat.anim.Pose;
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.client.combat.Onlooker;
 import dev.dynasty.mod.client.combat.Onlookers;
+import dev.dynasty.mod.client.hud.Overlay;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import java.util.Set;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -20,6 +21,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -81,6 +83,13 @@ public final class PersonRenderer extends GeoEntityRenderer<HumanoidNpc, LivingE
     @Override
     public boolean shouldShowName(HumanoidNpc person, double distance) {
         return false;
+    }
+
+    /** The drowned carry a little of the light they shine with, or nobody would see what they are about to do. */
+    @Override
+    protected int getBlockLightLevel(HumanoidNpc person, BlockPos at) {
+        int light = super.getBlockLightLevel(person, at);
+        return GLOWING.contains(role) ? Math.max(light, Overlay.GREAT.contains(role) ? 10 : 7) : light;
     }
 
     @Override

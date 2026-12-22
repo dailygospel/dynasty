@@ -233,6 +233,9 @@ public final class VaultDirector {
             people(guests);
             rest(guests);
         }
+        if (clock % 14 == 0 && !guests.isEmpty() && done("return")) {
+            at("return").forEach(p -> show(SpellFx.Kind.WAKE, middle(p).add(0, (clock % 42) / 22.0, 0), 2.2));
+        }
         if (boss != null) {
             boss.tick(guests);
         }
@@ -761,7 +764,9 @@ public final class VaultDirector {
             h.perform(Deed.parse("take dynasty:seal_half 2"));
             sealTurning = 0;
             Spot step = vault.spot("step");
-            show(SpellFx.Kind.SEAL, sealMiddle(), 1);
+            // In front of the stone, or the door would hide its own light.
+            Vec3 out = new Vec3(step.x() + 0.5, sealMiddle().y, step.z() + 0.5).subtract(sealMiddle()).normalize();
+            show(SpellFx.Kind.SEAL, sealMiddle().add(out.scale(1.5)), 1);
             Magic.sound(level, sealMiddle(), DynastySounds.SEAL, 2);
             tolls(new BlockPos(step.x(), step.y(), step.z()));
         } else {

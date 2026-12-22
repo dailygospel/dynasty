@@ -31,6 +31,7 @@ public final class Marks {
             case "chapel" -> point(spot(c.plan(c.homeland().home()), "chapel", "relic").orElseThrow());
             case "maud" -> person(c, c.homeland().home(), "reeve");
             case "corvane" -> person(c, c.homeland().town(), "magister");
+            case "captain" -> person(c, c.homeland().castle(), "captain");
             case "rook" -> hideout(c, c.homeland().camp());
             case "vane" -> hideout(c, c.homeland().den());
             case "vault" -> point(v.spot("step"));

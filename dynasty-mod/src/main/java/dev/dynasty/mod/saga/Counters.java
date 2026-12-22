@@ -77,6 +77,11 @@ final class Counters {
         return Math.round(price * (1 - hero.sheet().charm()));
     }
 
+    /** What a good costs on average across the land just now. */
+    private static double usual(Campaign c, Good g) {
+        return c.sim().state().settlements().values().stream().mapToLong(s -> s.market().price().get(g)).average().orElse(g.basePrice());
+    }
+
     static void show(Hero hero) {
         Desk d = hero.desk();
         Campaign c = hero.campaign();
@@ -90,7 +95,7 @@ final class Counters {
                     int stock = Counter.buy(s, g, 999).units();
                     long price = s.market().price().get(g);
                     rows.add(new Topics.Row(g.id().path(), Line.of("dynasty.good." + g.id().path()), Line.of("dynasty.good." + g.id().path() + ".text"),
-                            stock, buy.units() == 0 ? 0 : buy.pence(), sell.pence(), (int) Math.round(100.0 * price / g.basePrice()), stock > 0));
+                            stock, buy.units() == 0 ? 0 : buy.pence(), sell.pence(), (int) Math.round(100.0 * price / usual(c, g)), stock > 0));
                 }
             }
             case "shop" -> {

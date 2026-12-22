@@ -97,7 +97,9 @@ final class FightGoal extends Goal {
         }
         self.getNavigation().stop();
         Fighter other = Combat.fights(foe) ? Combat.of(foe).fighter() : null;
-        Steps steps = brain.think(new Senses(distance, other, Combat.angle(foe, self.position()), clear, turn));
+        // A giant's arms are longer than the brain, which thinks in weapons, would believe.
+        double gap = distance - Math.max(0, self.role().size() - 1.1) * 2.6;
+        Steps steps = brain.think(new Senses(gap, other, Combat.angle(foe, self.position()), clear, turn));
         if (me.act() == Act.DODGE) {
             dash(me, dx / Math.max(distance, 0.01), dz / Math.max(distance, 0.01));
             return;
