@@ -19,6 +19,7 @@ import dev.dynasty.mod.client.screen.TalkScreen;
 import dev.dynasty.mod.client.ui.Area;
 import dev.dynasty.mod.client.ui.OakButton;
 import dev.dynasty.mod.client.ui.TextField;
+import dev.dynasty.mod.entity.DynastyEntities;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Keepsake;
 import dev.dynasty.mod.entity.Purpose;
@@ -32,7 +33,6 @@ import dev.dynasty.rpg.company.Company;
 import dev.dynasty.rpg.work.Contract;
 import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.terrain.Spot;
-import dev.dynasty.terrain.people.Stop.Rest;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -59,6 +59,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.HitResult;
@@ -556,6 +557,7 @@ public final class WandererTour implements FabricClientGameTest {
         scene(only, "village", () -> fly(campaignMark("maud").add(0, 9, 0), 34, 0.2, 70, 130));
         scene(only, "town", () -> fly(campaignMark("corvane").add(0, 12, 0), 46, 2.4, 70, 260));
         scene(only, "spells", this::spells);
+        scene(only, "fallen", this::fallen);
         scene(only, "seal", () -> {
             view("step", 0, "seal", 5);
             context.waitTicks(100);
@@ -625,7 +627,8 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(10);
     }
 
-    private void spells() {
+    /** Leads the player to open ground, away from people, and waits until the screen is empty. */
+    private Vec3 clearing() {
         go(campaignMark("chapel").add(0, 0, 60), 0);
         AtomicReference<Vec3> stand = new AtomicReference<>();
         Guide.onServer(context, (server, player) -> {
@@ -637,12 +640,35 @@ public final class WandererTour implements FabricClientGameTest {
             heal();
             context.waitTicks(10);
         }
+        return stand.get();
+    }
+
+    /** How the living go, and how the drowned do. */
+    private void fallen() {
+        Vec3 stand = clearing();
+        Guide.onServer(context, (server, player) -> {
+            for (String who : List.of("cutthroat", "drowned_sentinel")) {
+                HumanoidNpc n = DynastyEntities.person(who).create(player.level(), EntitySpawnReason.EVENT);
+                n.snapTo(stand.x + (who.equals("cutthroat") ? -1.4 : 1.4), stand.y, stand.z - 4, 0, 0);
+                n.setNoAi(true);
+                player.level().addFreshEntity(n);
+            }
+            turn(player, stand, stand.add(0, 0.6, -4));
+        });
+        context.waitTicks(20);
+        Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(6), n -> n.isEnemy(player))
+                .forEach(n -> n.hurtServer(player.level(), player.damageSources().playerAttack(player), 200)));
+        roll("fallen", 60);
+    }
+
+    private void spells() {
+        Vec3 stand = clearing();
         // Targets that stand still, set out only now: a passing guard would not leave them alone for long.
-        Guide.onServer(context, (server, player) -> Bands.spawn(player.level(), BlockPos.containing(stand.get().add(0, 0, -9)), 2, 2, Purpose.NONE)
+        Guide.onServer(context, (server, player) -> Bands.spawn(player.level(), BlockPos.containing(stand.add(0, 0, -9)), 2, 2, Purpose.NONE)
                 .forEach(n -> n.setNoAi(true)));
         for (int slot = 0; slot < 3; slot++) {
             Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(30), n -> n.isEnemy(player)).stream()
-                    .findFirst().ifPresent(e -> turn(player, stand.get(), e)));
+                    .findFirst().ifPresent(e -> turn(player, stand, e)));
             context.waitTicks(6);
             String spell = List.of("firebolt", "frost_lance", "mend").get(slot);
             int at = context.computeOnClient(m -> Known.sheet().orElseThrow().wheel().indexOf(spell));
@@ -918,8 +944,8 @@ public final class WandererTour implements FabricClientGameTest {
             T e = player.level().getEntitiesOfClass(type, player.getBoundingBox().inflate(130), which).stream()
                     .min(Comparator.comparingDouble(player::distanceToSqr)).orElseThrow(() -> new AssertionError("Nobody to look at near " + player.position()));
             face(player, e);
-            if (e instanceof Keepsake || e instanceof HumanoidNpc n && n.rest() == Rest.LIE) {
-                // Things lie on tables and people in bunks, with little room around either.
+            if (e instanceof Keepsake || !clear(player, player.position(), e)) {
+                // Things lie on tables, people sleep in bunks and stand beside tents, with little room around any of them.
                 aside(player, e);
             }
         });
@@ -930,21 +956,26 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(4);
     }
 
-    /** Steps around until nobody stands between the player and a thing. */
+    /** Steps around until nothing and nobody stands between the player and a thing. */
     private static void aside(ServerPlayer player, Entity thing) {
-        Vec3 to = thing.getBoundingBox().getCenter();
-        for (int i = 0; i < 16; i++) {
-            Vec3 at = thing.position().add(Math.cos(i * Math.PI / 8) * 1.7, 0, Math.sin(i * Math.PI / 8) * 1.7);
-            Vec3 eye = at.add(0, player.getEyeHeight(), 0);
-            boolean free = player.level().noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(at).deflate(0.05))
-                    && player.level().clip(new ClipContext(eye, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS
-                    && player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(5), n -> n != thing && (n.getBoundingBox().inflate(0.4).clip(eye, to).isPresent()
-                            || n.getBoundingBox().inflate(0.3).contains(eye))).isEmpty();
-            if (free) {
+        for (int i = 0; i < 32; i++) {
+            double away = i < 16 ? 1.7 : 2.4;
+            Vec3 at = thing.position().add(Math.cos(i * Math.PI / 8) * away, 0, Math.sin(i * Math.PI / 8) * away);
+            if (clear(player, at, thing)) {
                 turn(player, at, thing);
                 return;
             }
         }
+    }
+
+    /** Whether there is room to stand somewhere and a free view of a thing from there. */
+    private static boolean clear(ServerPlayer player, Vec3 at, Entity thing) {
+        Vec3 to = thing.getBoundingBox().getCenter();
+        Vec3 eye = at.add(0, player.getEyeHeight(), 0);
+        return player.level().noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(at).deflate(0.05))
+                && player.level().clip(new ClipContext(eye, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS
+                && player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(5), n -> n != thing
+                        && (n.getBoundingBox().inflate(0.4).clip(eye, to).isPresent() || n.getBoundingBox().inflate(0.3).contains(eye))).isEmpty();
     }
 
     private static void face(ServerPlayer player, Entity e) {

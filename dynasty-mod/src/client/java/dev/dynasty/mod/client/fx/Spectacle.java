@@ -31,6 +31,8 @@ public final class Spectacle {
     /** Blocks around the eye in which lamps and runes smoulder. */
     private static final int NEAR = 18;
     /** How many blocks are looked at each tick to find them. */
+    /** How many ticks before a body goes its dust rises, so that nobody sees it go. */
+    private static final int SETTLE = 9;
     private static final int LOOKS = 420;
 
     private static ClientLevel level;
@@ -96,6 +98,7 @@ public final class Spectacle {
             switch (e) {
                 case SpellBolt b -> wake(b);
                 case Keepsake k -> invite(k);
+                case HumanoidNpc n when n.deathTime == n.lies() - SETTLE -> settle(n);
                 case HumanoidNpc n when n.isShielded() -> ward(n);
                 case HumanoidNpc n when n.role().side() == dev.dynasty.combat.Role.Side.DROWNED && n.isAlive() -> drip(n);
                 default -> {
@@ -503,6 +506,27 @@ public final class Spectacle {
         }
         if (n.tickCount % 5 == 0) {
             Motes.mist(Cell.SMOKE, n.position().add(0, 0.15, 0)).fly(ball(0.012)).size(0.4, 0.9).roll(angle(), 0.01).tint(0x7A96A6, 0x506470).strength(0.2, 0.3).life(34);
+        }
+    }
+
+    /** A body goes: the living leave a breath of dust, the drowned run away as the water they are made of. */
+    private static void settle(HumanoidNpc n) {
+        boolean wet = n.role().side() == dev.dynasty.combat.Role.Side.DROWNED;
+        double wide = n.getBbHeight() * 0.45;
+        for (int i = Motes.share(wet ? 14 : 22); i > 0; i--) {
+            Vec3 p = n.position().add((r().nextDouble() - 0.5) * 2 * wide, 0.1 + 0.25 * r().nextDouble(), (r().nextDouble() - 0.5) * 2 * wide);
+            Motes.mist(r().nextBoolean() ? Cell.SMOKE : Cell.CLOUD, p).fly(ball(0.018).add(0, 0.012, 0)).drag(0.95).after(r().nextInt(5)).size(0.45, 1.25).roll(angle(), 0.012)
+                    .tint(wet ? 0x86A4B2 : 0xA49A8A, wet ? 0x4E6674 : 0x7A7266).strength(0.62, 0.15).life(26 + r().nextInt(18));
+        }
+        if (!wet) {
+            return;
+        }
+        Motes.light(Cell.GLOW, n.position().add(0, 0.1, 0)).flat().size(1.2 * wide, 2.4 * wide).tint(Hues.LEY.body(), Hues.LEY.ember()).strength(0.45, 0.1).life(30);
+        for (int i = Motes.share(26); i > 0; i--) {
+            Vec3 p = n.position().add((r().nextDouble() - 0.5) * 2 * wide, 0.2 + 0.3 * r().nextDouble(), (r().nextDouble() - 0.5) * 2 * wide);
+            boolean soul = i % 4 == 0;
+            Motes.light(soul ? Cell.WISP : Cell.DROP, p).fly(ball(0.03).add(0, soul ? 0.05 : 0.09, 0)).lift(soul ? 0 : -0.014).floor(n.getY() + 0.04).after(r().nextInt(6))
+                    .size(soul ? 0.3 : 0.06, 0.03).roll(soul ? angle() : 0, 0).tint(0xBFE6F6, 0x3F7C9C).strength(0.7, 0.1).life(22 + r().nextInt(14));
         }
     }
 

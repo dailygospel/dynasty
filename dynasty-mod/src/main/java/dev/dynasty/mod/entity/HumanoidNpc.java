@@ -432,6 +432,25 @@ public final class HumanoidNpc extends PathfinderMob implements GeoEntity {
         return purpose == Purpose.NONE && super.shouldBeSaved();
     }
 
+    /** @return for how many ticks the body lies there: long enough to finish falling, and the drowned hold together no longer than that */
+    public int lies() {
+        return role.side() == Side.DROWNED ? 34 : 80;
+    }
+
+    @Override
+    protected void tickDeath() {
+        deathTime++;
+        if (deathTime >= lies() && !level().isClientSide() && !isRemoved()) {
+            remove(RemovalReason.KILLED);
+        }
+    }
+
+    /** Nobody aims at the fallen, or they would lie in the way of the living. */
+    @Override
+    public boolean isPickable() {
+        return isAlive() && super.isPickable();
+    }
+
     /** Somebody in bed is as long as the bed, though they stand no wider than anybody. */
     @Override
     public float getPickRadius() {

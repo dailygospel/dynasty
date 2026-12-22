@@ -39,7 +39,7 @@ import org.joml.Vector3f;
  * {@link Onlooker}'s, so that everybody moves by the same clips as the player.
  */
 public final class PersonRenderer extends GeoEntityRenderer<HumanoidNpc, LivingEntityRenderState> {
-    private record Figure(String model, float size, Pose pose, float yaw, float pitch, ItemStackRenderState main, Bone mainHand,
+    private record Figure(String model, float size, Pose pose, float yaw, float pitch, float sunk, ItemStackRenderState main, Bone mainHand,
                           ItemStackRenderState off) {
     }
 
@@ -68,6 +68,8 @@ public final class PersonRenderer extends GeoEntityRenderer<HumanoidNpc, LivingE
             return DynastyMod.id("entity/person");
         }
     }
+
+    private static final float SINKS = 8;
 
     private final String role;
 
@@ -119,6 +121,12 @@ public final class PersonRenderer extends GeoEntityRenderer<HumanoidNpc, LivingE
         return 0;
     }
 
+    /** A blow flushes whoever it hits for a moment; the fallen keep their own colours. */
+    @Override
+    public int getPackedOverlay(HumanoidNpc person, Void nothing, float u, float partial) {
+        return OverlayTexture.pack(OverlayTexture.u(u), OverlayTexture.v(person.hurtTime > 0 && person.isAlive()));
+    }
+
     @Override
     public void extractRenderState(HumanoidNpc person, LivingEntityRenderState state, float partial) {
         Onlooker o = Onlookers.of(person);
@@ -130,7 +138,8 @@ public final class PersonRenderer extends GeoEntityRenderer<HumanoidNpc, LivingE
         boolean bow = person.role().weapon().type() == WeaponClass.BOW;
         float yaw = Mth.wrapDegrees(Mth.rotLerp(partial, person.yHeadRotO, person.yHeadRot) - Mth.rotLerp(partial, person.yBodyRotO, person.yBodyRot));
         state.addGeckolibData(FIGURE, new Figure(role + "_" + person.look(), (float) person.role().size(), o.pose(partial),
-                person.isDeadOrDying() ? 0 : Math.clamp(yaw, -75, 75), person.isDeadOrDying() ? 0 : person.getXRot(partial), main,
+                person.isDeadOrDying() ? 0 : Math.clamp(yaw, -75, 75), person.isDeadOrDying() ? 0 : person.getXRot(partial),
+                Math.clamp((person.deathTime + partial - person.lies() + SINKS) / SINKS, 0, 1), main,
                 bow ? Bone.HAND_L : Bone.HAND_R, off));
         super.extractRenderState(person, state, partial);
     }
@@ -139,6 +148,8 @@ public final class PersonRenderer extends GeoEntityRenderer<HumanoidNpc, LivingE
     public void scaleModelForRender(RenderPassInfo<LivingEntityRenderState> pass, float width, float height) {
         float s = 0.9375F * pass.getGeckolibData(FIGURE).size;
         super.scaleModelForRender(pass, width * s, height * s);
+        // The last of a body goes into the ground, under its own dust.
+        pass.poseStack().translate(0, -0.4F * pass.getGeckolibData(FIGURE).sunk, 0);
     }
 
     @Override

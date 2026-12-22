@@ -265,7 +265,8 @@ public final class Overlay {
     // ---- whoever stands before the player
 
     private static void before(GuiGraphicsExtractor g, Minecraft client, float ticks) {
-        Entity e = client.hitResult instanceof EntityHitResult hit ? hit.getEntity() : null;
+        // Nobody chats across a great enemy, and its name stands where theirs would.
+        Entity e = bossShown <= 0 && client.hitResult instanceof EntityHitResult hit ? hit.getEntity() : null;
         if (e instanceof HumanoidNpc n) {
             e = n.meant(client.player, o -> o.hasCustomName() && Known.saga().company().people().stream().anyMatch(f -> f.name().equals(o.getCustomName().getString())));
         }
@@ -287,7 +288,7 @@ public final class Overlay {
         if (prompt <= 0) {
             return;
         }
-        float k = Notices.smooth(prompt);
+        float k = Notices.smooth(prompt) * (1 - bossShown);
         int x = g.guiWidth() / 2;
         int y = g.guiHeight() / 2 + 18;
         Component name = Lettering.BOLD.of(promptName);

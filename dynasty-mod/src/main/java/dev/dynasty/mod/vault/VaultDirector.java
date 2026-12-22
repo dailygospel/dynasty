@@ -511,8 +511,8 @@ public final class VaultDirector {
         }
 
         private void tick(List<ServerPlayer> guests) {
-            if (body.isRemoved()) {
-                if (body.isAlive() || boss == this && !done(name)) {
+            if (!body.isAlive()) {
+                if (boss == this && !done(name)) {
                     boss = null;
                 }
                 return;
