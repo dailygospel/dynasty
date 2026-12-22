@@ -12,6 +12,10 @@ import net.minecraft.world.phys.Vec3;
 /** Walks with a leader, each in a place of their own behind them, and catches up when left behind. */
 final class FollowGoal extends Goal {
     private static final double CATCH_UP = 34;
+    /** People closer together than this get in each other's way. */
+    private static final double ROOM = 1.5;
+    private static final int SPREAD = 50;
+    private static final int CONTENT = 30;
     private static final double[][] PLACES = {{-1.6, -2.2}, {1.6, -2.2}, {-2.6, -3.8}, {2.6, -3.8}, {0, -4.2}, {0, -5.6}, {-1.5, -5.4}, {1.5, -5.4},
             {-3.4, -5.6}, {3.4, -5.6}, {-0.9, -7}, {0.9, -7}, {-2.5, -7.2}, {2.5, -7.2}, {-4.2, -7.4}, {4.2, -7.4}};
 
@@ -20,6 +24,9 @@ final class FollowGoal extends Goal {
     private final int place;
     private final BooleanSupplier holds;
     private int repath;
+    /** Ticks left to find some room, and until it is worth looking for it again. */
+    private int spreading;
+    private int content;
 
     FollowGoal(HumanoidNpc self, ServerPlayer leader, int place, BooleanSupplier holds) {
         this.self = self;
@@ -31,12 +38,28 @@ final class FollowGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return leader.isAlive() && !holds.getAsBoolean() && away() > 3.2;
+        if (!leader.isAlive() || holds.getAsBoolean()) {
+            return false;
+        }
+        if (away() > 3.2) {
+            return true;
+        }
+        if (--content <= 0 && isCrowded()) {
+            spreading = SPREAD;
+            return true;
+        }
+        return false;
     }
 
     @Override
     public boolean canContinueToUse() {
-        return leader.isAlive() && !holds.getAsBoolean() && away() > 1.1;
+        if (!leader.isAlive() || holds.getAsBoolean()) {
+            return false;
+        }
+        if (spreading > 0) {
+            return --spreading > 0 && (self.position().distanceTo(spot()) > 0.7 || away() > 3.2);
+        }
+        return away() > 1.1;
     }
 
     @Override
@@ -47,6 +70,14 @@ final class FollowGoal extends Goal {
     @Override
     public void stop() {
         self.getNavigation().stop();
+        spreading = 0;
+        content = CONTENT;
+    }
+
+    /** Whether somebody else who follows stands so close that neither can be spoken to. Whoever came later gives way. */
+    private boolean isCrowded() {
+        return !self.level().getEntitiesOfClass(HumanoidNpc.class, self.getBoundingBox().inflate(ROOM), n -> n != self && n.getId() < self.getId()
+                && n.purpose() instanceof Retinue.Comrade c && c.leader() == leader && n.position().distanceTo(self.position()) < ROOM).isEmpty();
     }
 
     private Vec3 spot() {

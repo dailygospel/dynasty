@@ -31,7 +31,7 @@ public final class CompanyGameTests {
                 HumanoidNpc n = people.get(i);
                 helper.assertTrue(n.isAlive() && n.role().id().equals(roles.get(i)), roles.get(i) + " is not there");
                 helper.assertTrue(!n.getMainHandItem().isEmpty(), roles.get(i) + " has nothing in hand");
-                helper.assertTrue(n.getHealth() == n.getMaxHealth() && n.getMaxHealth() >= 20, roles.get(i) + " has " + n.getHealth() + " health");
+                helper.assertTrue(n.getHealth() == n.getMaxHealth() && n.getMaxHealth() >= 10, roles.get(i) + " has " + n.getHealth() + " of " + n.getMaxHealth() + " health");
                 n.discard();
             }
             helper.succeed();

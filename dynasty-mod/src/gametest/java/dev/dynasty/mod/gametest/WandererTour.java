@@ -569,9 +569,32 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(8);
         shoot("m5-book-company-late");
         over();
+        parade();
         for (String quest : List.of("names", "unpaid", "blank")) {
             require("done:" + quest, hero -> hero.value("done:" + quest) == 1);
         }
+    }
+
+    /** A full company of all six peoples in the busiest place there is: how it looks, and what it costs. */
+    private void parade() {
+        Guide.onServer(context, (server, player) -> {
+            Heroes.of(player).coin(1_000_000);
+            Campaign.rules().troops().values().stream().filter(t -> t.tier() == 2 || t.tier() == 3).limit(12).forEach(t -> Heroes.of(player).saga().company().join(t.id(), t.title(), 0));
+        });
+        go(campaignMark("corvane"), 4);
+        Guide.onServer(context, (server, player) -> {
+            Vec3 to = glade(player);
+            player.teleportTo(server.overworld(), to.x, to.y, to.z, Set.of(), 0, 8, true);
+        });
+        context.waitTicks(200);
+        shoot("m5-company-town");
+        Guide.onServer(context, (server, player) -> System.out.printf("[tour] town with a company: %.1f ms a tick, %d people about%n", server.getAverageTickTimeNanos() / 1e6,
+                player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(120)).size()));
+        context.waitTicks(5);
+        context.setScreen(() -> new Book(Book.Page.COMPANY));
+        context.waitTicks(8);
+        shoot("m5-book-company-full");
+        close();
     }
 
     /** Speaks to one of the companions and gives answers one after another; {@code a|b} takes whichever is offered. */
