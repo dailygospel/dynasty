@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds DYNASTY's people: GeckoLib models on the standard skeleton, each with its own clothes, face and painted texture.
 
-    python3 tools/art/people.py [preview.png]
+    python3 tools/art/people.py [preview.png [role ...]]
 
 One texel per pixel of the model, like the player's skin. A look is a list of garments; garments are functions that add
 boxes to bones. Elbows, knees and waist get a ring that turns halfway, so that a bent limb has no gap.
@@ -381,6 +381,10 @@ def export(name, m):
         if bone in cubes:
             entry["cubes"] = cubes[bone]
         bones.append(entry)
+    # What shines in the dark gets a mask of its own.
+    glow = pic.copy()
+    lit = (pic[..., 1] > 200) & (pic[..., 2] > 190) & (pic[..., 0] < 170) & (pic[..., 1].astype(int) - pic[..., 0] > 70)
+    glow[~lit] = 0
     if len(m.boxes) > 250:
         raise ValueError(f"{name}: {len(m.boxes)} boxes")
     dump(OUT / f"geckolib/models/entity/{name}.geo.json", {"format_version": "1.12.0", "minecraft:geometry": [{
@@ -389,26 +393,33 @@ def export(name, m):
     path = OUT / f"textures/entity/{name}.png"
     path.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(pic).save(path)
+    if lit.any():
+        Image.fromarray(glow).save(path.with_name(f"{name}_glowmask.png"))
     return seen, pic, rows
 
 
 def main():
+    from townsfolk import ROLES as TOWNSFOLK, commoner as more
+    looks = [(role, look, lambda make=make, look=look: make(look)) for role, make in ROLES.items() for look in range(3)]
+    looks += [("commoner", look, lambda look=look: more(look)) for look in range(3, 6)]
+    looks += [(role, look, lambda make=make, look=look: make(look)) for role, (make, count) in TOWNSFOLK.items() for look in range(count)]
+    only = set(sys.argv[2:])
     shots = []
-    for role, make in ROLES.items():
-        for look in range(3):
-            name = f"{role}_{look}"
-            m = make(look)
-            seen, pic, rows = export(name, m)
-            print(f"{name}: {len(m.boxes)} boxes, {rows} rows")
-            if len(sys.argv) > 1:
-                front = draw(seen, pic, size=(330, 430), yaw=-28, pitch=8, zoom=11.5, centre=(0, 17, 0))
-                back = draw(seen, pic, size=(330, 430), yaw=150, pitch=8, zoom=11.5, centre=(0, 17, 0))
-                shots.append((front, back))
+    for role, look, make in looks:
+        if only and role not in only:
+            continue
+        name = f"{role}_{look}"
+        m = make()
+        seen, pic, rows = export(name, m)
+        print(f"{name}: {len(m.boxes)} boxes, {rows} rows")
+        if len(sys.argv) > 1:
+            shots.append([draw(seen, pic, size=(250, 400), yaw=yaw, pitch=8, zoom=9.6, centre=(0, 18, 0)) for yaw in (-28, 150)])
     if shots:
-        im = Image.new("RGB", (330 * 6, 430 * 4))
-        for i, (f, k) in enumerate(shots):
-            im.paste(f, (660 * (i % 3), 430 * (i // 3)))
-            im.paste(k, (660 * (i % 3) + 330, 430 * (i // 3)))
+        across = 4
+        im = Image.new("RGB", (500 * across, 400 * -(-len(shots) // across)))
+        for i, pair in enumerate(shots):
+            for k, shot in enumerate(pair):
+                im.paste(shot, (500 * (i % across) + 250 * k, 400 * (i // across)))
         im.save(sys.argv[1])
 
 

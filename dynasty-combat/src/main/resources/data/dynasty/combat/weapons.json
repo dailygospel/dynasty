@@ -86,5 +86,56 @@
     "reach": 0.35,
     "girth": 0.18,
     "moves": "bow"
+  },
+  "imperial_sword": {
+    "class": "one_handed",
+    "damage": {
+      "slash": 17,
+      "pierce": 4,
+      "arcane": 3
+    },
+    "haft": 0.15,
+    "reach": 1.1,
+    "girth": 0.1,
+    "guard": {
+      "arc": 110,
+      "stability": 0.32,
+      "leak": 0.2,
+      "stops_arrows": false
+    },
+    "moves": "one_handed"
+  },
+  "bell_maul": {
+    "class": "two_handed",
+    "damage": {
+      "blunt": 40
+    },
+    "haft": 0.95,
+    "reach": 1.65,
+    "girth": 0.24,
+    "guard": {
+      "arc": 110,
+      "stability": 0.4,
+      "leak": 0.2,
+      "stops_arrows": false
+    },
+    "moves": "two_handed"
+  },
+  "crosier": {
+    "class": "two_handed",
+    "damage": {
+      "blunt": 18,
+      "arcane": 8
+    },
+    "haft": 0.8,
+    "reach": 1.5,
+    "girth": 0.14,
+    "guard": {
+      "arc": 120,
+      "stability": 0.5,
+      "leak": 0.1,
+      "stops_arrows": true
+    },
+    "moves": "two_handed"
   }
 }

@@ -145,6 +145,52 @@ def bearded_axe():
     ]
 
 
+VERDIGRIS = P.hexes("1e2e2b", "2f4a43", "47695e", "658a7b", "8aac9b")
+LEY = np.array([132, 255, 240.0])
+
+
+def imperial_sword():
+    """A legionary's straight blade. A line of ley still runs down the fuller."""
+    end = 1.1 / DRAWN
+    old = P.metal(VERDIGRIS, 21, 0.56, T, rust=0.12)
+    lit = P.over(blade(VERDIGRIS, 0.24, [lambda y: 0.05, lambda y: -0.05], 0.0, 22),
+                 (lambda p, s, x: (s in ("east", "west")) & (np.abs(p[..., 2]) < 0.012) & (P.grain(p, 23, T) > 0.12), LEY))
+    return [
+        b((-0.02, 0.02), (0.1, end - 0.16), (-0.052, 0.052), lit), b((-0.017, 0.017), (end - 0.16, end - 0.06), (-0.036, 0.036), lit),
+        b((-0.014, 0.014), (end - 0.06, end), (-0.018, 0.018), lit),
+        b((-0.034, 0.034), (0.05, 0.1), (-0.13, 0.13), old), b((-0.04, 0.04), (0.04, 0.11), (-0.16, -0.12), old), b((-0.04, 0.04), (0.04, 0.11), (0.12, 0.16), old),
+        b((-0.024, 0.024), (-0.12, 0.05), (-0.03, 0.03), wrap(P.DARKHIDE, 24)), b((-0.036, 0.036), (-0.19, -0.12), (-0.042, 0.042), old),
+    ]
+
+
+def bell_maul():
+    """A temple bell on a beam. The warden rang in more than the hours."""
+    top = 1.62 / DRAWN
+    haft = P.wood(P.OAK, 1, 31, 0.36, T)
+    bronze = P.metal(P.hexes("2c2413", "4a3d1f", "6f5d31", "8f7d49", "b5a56e"), 32, 0.5, T, rust=0.0)
+    green = P.over(bronze, (lambda p, s, x: P.noise(p, (0.09, 0.16, 0.09), 33) > 0.58, lambda p, s, x: P.metal(VERDIGRIS, 34, 0.55, T)(p, s, x)))
+    ring = P.over(green, (lambda p, s, x: np.abs(((p[..., 1] * DENSITY) % 6) - 2.5) < 0.6, LEY))
+    return [
+        b((-0.034, 0.034), (-0.55, top - 0.02), (-0.04, 0.04), haft), b((-0.042, 0.042), (-0.14, 0.12), (-0.048, 0.048), wrap(P.DARKHIDE, 35)),
+        b((-0.042, 0.042), (-0.5, -0.34), (-0.048, 0.048), wrap(P.DARKHIDE, 36)), b((-0.05, 0.05), (-0.6, -0.55), (-0.056, 0.056), green),
+        b((-0.09, 0.09), (top - 0.5, top - 0.4), (-0.1, 0.1), ring), b((-0.13, 0.13), (top - 0.4, top - 0.22), (-0.14, 0.14), green),
+        b((-0.16, 0.16), (top - 0.22, top - 0.1), (-0.17, 0.17), ring), b((-0.2, 0.2), (top - 0.1, top - 0.02), (-0.21, 0.21), green),
+        b((-0.06, 0.06), (top - 0.02, top + 0.06), (-0.06, 0.06), bronze),
+    ]
+
+
+def crosier():
+    """A staff that ends in a drowned crescent around a light."""
+    top = 1.5 / DRAWN
+    haft = P.metal(P.hexes("3f3a1c", "655c2c", "8d8242", "b3a860", "d8cf8c"), 41, 0.5, T, rust=0.1)
+    return [
+        b((-0.024, 0.024), (-0.62, top - 0.3), (-0.026, 0.026), haft), b((-0.036, 0.036), (-0.1, 0.1), (-0.038, 0.038), wrap(P.DARKHIDE, 42)),
+        b((-0.04, 0.04), (top - 0.34, top - 0.28), (-0.05, 0.05), haft), b((-0.026, 0.026), (top - 0.28, top - 0.22), (-0.14, 0.14), haft),
+        b((-0.026, 0.026), (top - 0.26, top), (0.12, 0.17), haft), b((-0.026, 0.026), (top - 0.26, top - 0.06), (-0.17, -0.12), haft),
+        b((-0.026, 0.026), (top - 0.03, top + 0.02), (-0.02, 0.14), haft), b((-0.045, 0.045), (top - 0.17, top - 0.08), (-0.045, 0.045), P.flat(LEY)),
+    ]
+
+
 def bow(pull, arrow):
     """The limbs bend with the pull; the string follows the fingers. Ahead is where the arrow goes."""
     yew = P.wood(P.YEW, 1, 3, 0.55, T)
@@ -290,6 +336,7 @@ def heater_shield():
 
 
 WEAPONS = {
+    "imperial_sword": (imperial_sword(), "blade"), "bell_maul": (bell_maul(), "blade"), "crosier": (crosier(), "blade"),
     "arming_sword": (arming_sword(), "blade"), "falchion": (falchion(), "blade"), "greatsword": (greatsword(), "blade"), "bearded_axe": (bearded_axe(), "blade"),
     "round_shield": (held_out(round_shield()), "shield"), "heater_shield": (held_out(heater_shield()), "shield"), "hunting_arrow": (arrow(), "blade"),
     "hunting_bow": (bow(0, False), "blade"), "hunting_bow_1": (bow(0.35, True), "blade"), "hunting_bow_2": (bow(0.7, True), "blade"), "hunting_bow_3": (bow(1, True), "blade"),

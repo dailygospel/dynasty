@@ -14,7 +14,9 @@
       "aggression": 0.16,
       "heavy": 0.2,
       "combo": 2
-    }
+    },
+    "side": "outlaw",
+    "looks": 3
   },
   "brute": {
     "weapon": "bearded_axe",
@@ -30,7 +32,9 @@
       "aggression": 0.15,
       "heavy": 0.38,
       "combo": 2
-    }
+    },
+    "side": "outlaw",
+    "looks": 3
   },
   "archer": {
     "weapon": "hunting_bow",
@@ -46,7 +50,9 @@
       "aggression": 0.1,
       "heavy": 0,
       "combo": 1
-    }
+    },
+    "side": "outlaw",
+    "looks": 3
   },
   "commoner": {
     "weapon": "unarmed",
@@ -61,6 +67,361 @@
       "dodging": 0.3,
       "aggression": 0.08,
       "heavy": 0.1,
+      "combo": 2
+    },
+    "side": "crown",
+    "looks": 6
+  },
+  "merchant": {
+    "weapon": "unarmed",
+    "armour": "cloth",
+    "health": 80,
+    "speed": 0.2,
+    "size": 1.0,
+    "side": "crown",
+    "looks": 2,
+    "temper": {
+      "reaction": 9,
+      "defence": 0.4,
+      "timing": 0,
+      "dodging": 0.3,
+      "aggression": 0.08,
+      "heavy": 0.1,
+      "combo": 2
+    }
+  },
+  "smith": {
+    "weapon": "unarmed",
+    "armour": "cloth",
+    "health": 80,
+    "speed": 0.2,
+    "size": 1.04,
+    "side": "crown",
+    "looks": 1,
+    "temper": {
+      "reaction": 9,
+      "defence": 0.4,
+      "timing": 0,
+      "dodging": 0.3,
+      "aggression": 0.08,
+      "heavy": 0.1,
+      "combo": 2
+    }
+  },
+  "priest": {
+    "weapon": "unarmed",
+    "armour": "cloth",
+    "health": 80,
+    "speed": 0.2,
+    "size": 0.98,
+    "side": "crown",
+    "looks": 1,
+    "temper": {
+      "reaction": 9,
+      "defence": 0.4,
+      "timing": 0,
+      "dodging": 0.3,
+      "aggression": 0.08,
+      "heavy": 0.1,
+      "combo": 2
+    }
+  },
+  "reeve": {
+    "weapon": "unarmed",
+    "armour": "cloth",
+    "health": 80,
+    "speed": 0.2,
+    "size": 0.95,
+    "side": "crown",
+    "looks": 1,
+    "temper": {
+      "reaction": 9,
+      "defence": 0.4,
+      "timing": 0,
+      "dodging": 0.3,
+      "aggression": 0.08,
+      "heavy": 0.1,
+      "combo": 2
+    }
+  },
+  "innkeeper": {
+    "weapon": "unarmed",
+    "armour": "cloth",
+    "health": 80,
+    "speed": 0.2,
+    "size": 1.0,
+    "side": "crown",
+    "looks": 2,
+    "temper": {
+      "reaction": 9,
+      "defence": 0.4,
+      "timing": 0,
+      "dodging": 0.3,
+      "aggression": 0.08,
+      "heavy": 0.1,
+      "combo": 2
+    }
+  },
+  "lord": {
+    "weapon": "unarmed",
+    "armour": "cloth",
+    "health": 80,
+    "speed": 0.2,
+    "size": 1.02,
+    "side": "crown",
+    "looks": 2,
+    "temper": {
+      "reaction": 9,
+      "defence": 0.4,
+      "timing": 0,
+      "dodging": 0.3,
+      "aggression": 0.08,
+      "heavy": 0.1,
+      "combo": 2
+    }
+  },
+  "magister": {
+    "weapon": "unarmed",
+    "armour": "cloth",
+    "health": 80,
+    "speed": 0.2,
+    "size": 0.97,
+    "side": "crown",
+    "looks": 1,
+    "temper": {
+      "reaction": 9,
+      "defence": 0.4,
+      "timing": 0,
+      "dodging": 0.3,
+      "aggression": 0.08,
+      "heavy": 0.1,
+      "combo": 2
+    }
+  },
+  "odo": {
+    "weapon": "unarmed",
+    "armour": "cloth",
+    "health": 80,
+    "speed": 0.2,
+    "size": 0.96,
+    "side": "crown",
+    "looks": 1,
+    "temper": {
+      "reaction": 9,
+      "defence": 0.4,
+      "timing": 0,
+      "dodging": 0.3,
+      "aggression": 0.08,
+      "heavy": 0.1,
+      "combo": 2
+    }
+  },
+  "guard": {
+    "weapon": "arming_sword",
+    "shield": "heater_shield",
+    "armour": "mail",
+    "health": 130,
+    "speed": 0.21,
+    "size": 1.02,
+    "side": "crown",
+    "looks": 2,
+    "temper": {
+      "reaction": 5,
+      "defence": 0.75,
+      "timing": 0.3,
+      "dodging": 0.1,
+      "aggression": 0.2,
+      "heavy": 0.2,
+      "combo": 2
+    }
+  },
+  "captain": {
+    "weapon": "greatsword",
+    "armour": "plate",
+    "health": 200,
+    "speed": 0.21,
+    "size": 1.05,
+    "side": "crown",
+    "looks": 1,
+    "temper": {
+      "reaction": 4,
+      "defence": 0.75,
+      "timing": 0.45,
+      "dodging": 0.15,
+      "aggression": 0.26,
+      "heavy": 0.3,
+      "combo": 3
+    }
+  },
+  "levy": {
+    "weapon": "falchion",
+    "shield": "round_shield",
+    "armour": "padded",
+    "health": 100,
+    "speed": 0.22,
+    "size": 1.0,
+    "side": "crown",
+    "looks": 2,
+    "temper": {
+      "reaction": 6,
+      "defence": 0.6,
+      "timing": 0.15,
+      "dodging": 0.15,
+      "aggression": 0.2,
+      "heavy": 0.15,
+      "combo": 2
+    }
+  },
+  "footman": {
+    "weapon": "arming_sword",
+    "shield": "heater_shield",
+    "armour": "mail",
+    "health": 145,
+    "speed": 0.22,
+    "size": 1.02,
+    "side": "crown",
+    "looks": 2,
+    "temper": {
+      "reaction": 4,
+      "defence": 0.78,
+      "timing": 0.35,
+      "dodging": 0.12,
+      "aggression": 0.24,
+      "heavy": 0.22,
+      "combo": 3
+    }
+  },
+  "isolde": {
+    "weapon": "arming_sword",
+    "armour": "mail",
+    "health": 170,
+    "speed": 0.23,
+    "size": 0.98,
+    "side": "crown",
+    "looks": 1,
+    "temper": {
+      "reaction": 3,
+      "defence": 0.8,
+      "timing": 0.55,
+      "dodging": 0.35,
+      "aggression": 0.3,
+      "heavy": 0.22,
+      "combo": 3
+    }
+  },
+  "rook": {
+    "weapon": "falchion",
+    "armour": "leather",
+    "health": 210,
+    "speed": 0.23,
+    "size": 1.0,
+    "side": "outlaw",
+    "looks": 1,
+    "temper": {
+      "reaction": 3,
+      "defence": 0.72,
+      "timing": 0.5,
+      "dodging": 0.45,
+      "aggression": 0.3,
+      "heavy": 0.2,
+      "combo": 3
+    }
+  },
+  "vane": {
+    "weapon": "greatsword",
+    "armour": "mail",
+    "health": 230,
+    "speed": 0.21,
+    "size": 1.05,
+    "side": "outlaw",
+    "looks": 1,
+    "temper": {
+      "reaction": 4,
+      "defence": 0.72,
+      "timing": 0.45,
+      "dodging": 0.12,
+      "aggression": 0.26,
+      "heavy": 0.34,
+      "combo": 3
+    }
+  },
+  "drowned_sentinel": {
+    "weapon": "imperial_sword",
+    "shield": "round_shield",
+    "armour": "leather",
+    "health": 95,
+    "speed": 0.18,
+    "size": 1.02,
+    "side": "drowned",
+    "looks": 2,
+    "temper": {
+      "reaction": 8,
+      "defence": 0.4,
+      "timing": 0.05,
+      "dodging": 0.0,
+      "aggression": 0.18,
+      "heavy": 0.25,
+      "combo": 2
+    }
+  },
+  "drowned_acolyte": {
+    "weapon": "unarmed",
+    "armour": "cloth",
+    "health": 62,
+    "speed": 0.18,
+    "size": 0.99,
+    "side": "drowned",
+    "looks": 1,
+    "spells": [
+      "frost_lance"
+    ],
+    "temper": {
+      "reaction": 8,
+      "defence": 0.2,
+      "timing": 0,
+      "dodging": 0.2,
+      "aggression": 0.1,
+      "heavy": 0.0,
+      "combo": 1
+    }
+  },
+  "warden": {
+    "weapon": "bell_maul",
+    "armour": "plate",
+    "health": 430,
+    "speed": 0.2,
+    "size": 1.38,
+    "side": "drowned",
+    "looks": 1,
+    "temper": {
+      "reaction": 7,
+      "defence": 0.25,
+      "timing": 0.05,
+      "dodging": 0.0,
+      "aggression": 0.3,
+      "heavy": 0.45,
+      "combo": 2
+    }
+  },
+  "prelate": {
+    "weapon": "crosier",
+    "armour": "mail",
+    "health": 520,
+    "speed": 0.19,
+    "size": 1.22,
+    "side": "drowned",
+    "looks": 1,
+    "spells": [
+      "frost_lance",
+      "firebolt"
+    ],
+    "temper": {
+      "reaction": 6,
+      "defence": 0.3,
+      "timing": 0.1,
+      "dodging": 0.0,
+      "aggression": 0.2,
+      "heavy": 0.3,
       "combo": 2
     }
   }
