@@ -1,0 +1,13 @@
+{
+  "dynasty.menu.title": "DYNASTY",
+  "dynasty.menu.subtitle": "From wanderer to sovereign",
+  "dynasty.menu.new_campaign": "New Campaign",
+  "dynasty.menu.continue": "Continue",
+  "dynasty.menu.load_campaign": "Load Campaign",
+  "dynasty.menu.settings": "Settings",
+  "dynasty.menu.quit": "Quit",
+  "dynasty.menu.prealpha": "DYNASTY pre-alpha (M0 technical build)",
+  "entity.dynasty.wanderer": "Wanderer",
+  "key.dynasty.test_attack": "Test attack animation (dev)",
+  "key.category.dynasty.dev": "DYNASTY (dev)"
+}

@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.dynasty.mod.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["PlayerModelMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

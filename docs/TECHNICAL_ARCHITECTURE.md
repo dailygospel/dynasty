@@ -15,16 +15,16 @@ Last updated: 2026-12-20
 | Java | **Java 25** (minimum for all 26.x) | Verified | Minecraft Wiki 26.4; [Fabric 26.1 post](https://fabricmc.net/2026/03/14/261.html) |
 | Data pack format | 129 (26.4) | Verified | Minecraft Wiki |
 | Resource pack format | 104 (26.4) | Verified | Minecraft Wiki |
-| Fabric Loader | 0.20.1 | Reported by third-party guide; re-verify in M0 | [linenide 26.4 guide](https://www.linenide.com/docs/guides/minecraft-26-4-for-modders) |
-| Fabric API | 0.169.3+26.4 | Reported; re-verify in M0 | same |
-| Fabric Loom | 1.19 (plugin id `net.fabricmc.fabric-loom`, no remapping) | Reported; re-verify in M0 | same + Fabric 26.1 post |
-| Gradle | 9.8.0 | Reported; re-verify in M0 | same |
+| Fabric Loader | 0.20.1 | Verified (meta.fabricmc.net, builds) | M0 build |
+| Fabric API | 0.170.0+26.4.1 | Verified (builds, GameTests pass) | M0 build |
+| Fabric Loom | 1.20.2 (plugin id `net.fabricmc.fabric-loom`, no remapping). Needs Gradle ≥ 9.9 and a Java 25 daemon | Verified | M0 build |
+| Gradle | 9.9.4 | Verified | M0 build |
 | Mappings | **None needed.** 26.x jars are unobfuscated; Fabric uses Mojang's official names. Yarn is no longer officially supported. | Verified | Fabric 26.1 post |
-| GeckoLib (Fabric) | 26.4 build exists (published 2026-12-10) | Verified exists; API not yet tested | [Maven: com.geckolib](https://mvnrepository.com/artifact/com.geckolib) |
-| Player Animation Library | Builds confirmed for 26.1 and 26.3; **26.4 not confirmed** | Unverified for 26.4 | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/player-animation-library/files/all) |
+| GeckoLib (Fabric) | `com.geckolib:geckolib-fabric-26.4:5.6` from GeckoLib's Maven (dl.cloudsmith.io) | Verified (builds; entity spawns in GameTest; rendering pending in-game check) | M0 spike A |
+| Player Animation Library | No 26.4 build (newest targets 26.1–26.3). **Not used**: DYNASTY has its own player animator (spike B) | Verified absent | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/player-animation-library/files/all), [Modrinth](https://modrinth.com/mod/player-animation-library) |
 | Sodium / Iris | Builds confirmed through 26.2; **26.4 not confirmed** | Unverified for 26.4 | Modrinth version pages |
 
-> "Re-verify in M0" means the first milestone pins exact versions by actually resolving them from `maven.fabricmc.net` and building. Versions in this table are not considered final until a green build exists. (The research container could not reach Fabric's meta API directly.)
+> Versions marked "Verified" were resolved from the official repositories and built in M0 (see docs/spikes/M0-spikes.md).
 
 ### 1.2 Key Platform Facts That Shape the Architecture
 
@@ -51,7 +51,7 @@ Principle: **every dependency must justify itself**, be actively maintained for 
 | Need | Decision | Rationale |
 |---|---|---|
 | Entity model + animation (NPCs, creatures, mounts) | **GeckoLib** (Fabric 26.4) | Mature, Blockbench-native workflow, keyframe + molang animations, actively updated within days of MC releases. Hidden behind `dynasty-client` render adapters. |
-| Player body animation (combat swings, casting) | **Spike in M0**: Player Animation Library if a 26.4 build is available; otherwise DYNASTY's own lightweight player-pose animator using the same Blockbench animation JSON format | Avoid hard dependency on an unconfirmed build. Own implementation is feasible because we only need a bounded set of poses. |
+| Player body animation (combat swings, casting) | **DYNASTY's own player-pose animator** (decided in M0 spike B: no Player Animation Library build exists for 26.4) using the same Blockbench animation JSON format | Avoids depending on a library that lags Minecraft releases; we only need a bounded set of poses. |
 | Config | Own small codec-based config | Avoids a dependency for a trivial need. |
 | UI | Own widget toolkit on top of vanilla `Screen` + `GuiGraphicsExtractor` | UI is a core differentiator; no current UI library is a safe long-term bet on 26.x. |
 | Performance (Sodium, etc.) | **Not a dependency.** Test compatibility as optional add-ons later. | Keeps the dependency set small and avoids rendering coupling. |

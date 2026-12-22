@@ -16,6 +16,15 @@ Every system in DYNASTY must serve at least one of these pillars. A feature that
 5. **Magic as a civilisation force.** Magic is common. It shapes economies, armies, architecture and politics, not just the player's hotbar.
 6. **One cohesive game.** Systems feed each other. A quest changes a lord's opinion, which changes a war, which changes trade prices, which changes what the player can afford to build.
 
+### Quality bar: AAA
+
+DYNASTY targets AAA presentation and polish within what Minecraft's engine allows. Every milestone that ships player-facing content is judged against this bar, not "good for a mod":
+- **Feel first.** Combat, movement and UI response get iteration time and playtests until they feel deliberate, weighty and responsive.
+- **Hand-authored hero content.** Models, animations, VFX, audio and UI are bespoke and art-directed. Script-generated or placeholder assets never reach a milestone build (assets/PLACEHOLDERS.md is the gate).
+- **Cohesion.** One art direction, one UI language and one audio identity across every system.
+- **Stability and performance** are part of quality: no crashes, hitches or broken saves (ROADMAP performance gates).
+- **Depth over breadth.** A smaller set of systems polished to this bar beats more systems that are rough.
+
 ### Non-goals (explicitly out of scope for v1)
 
 - Multiplayer. The architecture will not prevent it, but no v1 feature is designed or tested for it.

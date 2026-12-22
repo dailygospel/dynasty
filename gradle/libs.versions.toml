@@ -1,0 +1,35 @@
+[versions]
+# Platform (pinned; see docs/TECHNICAL_ARCHITECTURE.md §1.1)
+java = "25"
+minecraft = "26.4.1"
+# Resolved from meta.fabricmc.net / maven.fabricmc.net on 2026-12-20.
+fabric-loader = "0.20.1"
+fabric-api = "0.170.0+26.4.1"
+fabric-loom = "1.20.2"
+# From dl.cloudsmith.io/public/geckolib3/geckolib/maven (GeckoLib's official repo), 2026-12-20.
+geckolib = "5.6"
+
+# Libraries Minecraft already ships. Pure modules use them compileOnly so DYNASTY adds no runtime deps.
+# Align these with the versions Minecraft 26.4.1 bundles once Loom resolves them.
+gson = "2.13.2"
+slf4j = "2.0.17"
+
+# Test-only
+junit = "6.1.3"
+jqwik = "1.10.2"
+archunit = "1.5.1"
+
+[libraries]
+fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
+geckolib-fabric = { module = "com.geckolib:geckolib-fabric-26.4", version.ref = "geckolib" }
+fabric-api = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+jqwik = { module = "net.jqwik:jqwik", version.ref = "jqwik" }
+archunit = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
+
+[plugins]
+fabric-loom = { id = "net.fabricmc.fabric-loom", version.ref = "fabric-loom" }
