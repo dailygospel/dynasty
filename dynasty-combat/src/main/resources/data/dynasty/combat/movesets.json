@@ -1,0 +1,208 @@
+{
+  "one_handed": {
+    "stance": "stance_one_handed",
+    "block": "block_one_handed",
+    "sweeps": [
+      {
+        "animation": "attack_one_handed_light_1",
+        "stamina": 19,
+        "force": 1,
+        "poise_damage": 13,
+        "guard_damage": 30,
+        "lunge": 0.35
+      },
+      {
+        "animation": "attack_one_handed_light_2",
+        "stamina": 19,
+        "force": 1,
+        "poise_damage": 13,
+        "guard_damage": 30,
+        "lunge": 0.35
+      },
+      {
+        "animation": "attack_one_handed_light_3",
+        "stamina": 21,
+        "force": 1.2,
+        "poise_damage": 19,
+        "guard_damage": 36,
+        "lunge": 0.45
+      }
+    ],
+    "advance": {
+      "animation": "attack_one_handed_light_3",
+      "stamina": 21,
+      "force": 1.2,
+      "poise_damage": 19,
+      "guard_damage": 36,
+      "lunge": 0.6
+    },
+    "retreat": {
+      "animation": "attack_one_handed_thrust",
+      "stamina": 18,
+      "force": 0.9,
+      "poise_damage": 9,
+      "guard_damage": 24,
+      "lunge": 0.25,
+      "type": "pierce"
+    },
+    "heavy": {
+      "animation": "attack_one_handed_heavy",
+      "stamina": 27,
+      "force": 2.0,
+      "poise_damage": 48,
+      "guard_damage": 78,
+      "lunge": 0.8
+    }
+  },
+  "two_handed": {
+    "stance": "stance_two_handed",
+    "block": "block_two_handed",
+    "sweeps": [
+      {
+        "animation": "attack_two_handed_light_1",
+        "stamina": 27,
+        "force": 1,
+        "poise_damage": 24,
+        "guard_damage": 46,
+        "lunge": 0.4
+      },
+      {
+        "animation": "attack_two_handed_light_2",
+        "stamina": 27,
+        "force": 1,
+        "poise_damage": 24,
+        "guard_damage": 46,
+        "lunge": 0.4
+      },
+      {
+        "animation": "attack_two_handed_light_3",
+        "stamina": 30,
+        "force": 1.2,
+        "poise_damage": 30,
+        "guard_damage": 54,
+        "lunge": 0.5
+      }
+    ],
+    "advance": {
+      "animation": "attack_two_handed_light_3",
+      "stamina": 30,
+      "force": 1.2,
+      "poise_damage": 30,
+      "guard_damage": 54,
+      "lunge": 0.7
+    },
+    "retreat": {
+      "animation": "attack_two_handed_thrust",
+      "stamina": 25,
+      "force": 0.85,
+      "poise_damage": 16,
+      "guard_damage": 36,
+      "lunge": 0.3,
+      "type": "pierce"
+    },
+    "heavy": {
+      "animation": "attack_two_handed_heavy",
+      "stamina": 36,
+      "force": 1.9,
+      "poise_damage": 75,
+      "guard_damage": 110,
+      "lunge": 0.9
+    }
+  },
+  "unarmed": {
+    "stance": "stance_unarmed",
+    "block": "block_unarmed",
+    "sweeps": [
+      {
+        "animation": "attack_unarmed_light_1",
+        "stamina": 8,
+        "force": 1,
+        "poise_damage": 8,
+        "guard_damage": 12,
+        "lunge": 0.25
+      },
+      {
+        "animation": "attack_unarmed_light_2",
+        "stamina": 8,
+        "force": 1,
+        "poise_damage": 8,
+        "guard_damage": 12,
+        "lunge": 0.25,
+        "left": true
+      }
+    ],
+    "advance": {
+      "animation": "attack_unarmed_light_1",
+      "stamina": 8,
+      "force": 1,
+      "poise_damage": 8,
+      "guard_damage": 12,
+      "lunge": 0.35
+    },
+    "retreat": {
+      "animation": "attack_unarmed_light_2",
+      "stamina": 8,
+      "force": 1,
+      "poise_damage": 8,
+      "guard_damage": 12,
+      "lunge": 0.1,
+      "left": true
+    },
+    "heavy": {
+      "animation": "attack_unarmed_heavy",
+      "stamina": 18,
+      "force": 2.2,
+      "poise_damage": 30,
+      "guard_damage": 30,
+      "lunge": 0.6
+    }
+  },
+  "bow": {
+    "stance": "stance_bow",
+    "block": "block_unarmed",
+    "sweeps": [
+      {
+        "animation": "attack_unarmed_light_1",
+        "stamina": 8,
+        "force": 1,
+        "poise_damage": 8,
+        "guard_damage": 12,
+        "lunge": 0.25
+      },
+      {
+        "animation": "attack_unarmed_light_2",
+        "stamina": 8,
+        "force": 1,
+        "poise_damage": 8,
+        "guard_damage": 12,
+        "lunge": 0.25,
+        "left": true
+      }
+    ],
+    "advance": {
+      "animation": "attack_unarmed_light_1",
+      "stamina": 8,
+      "force": 1,
+      "poise_damage": 8,
+      "guard_damage": 12,
+      "lunge": 0.35
+    },
+    "retreat": {
+      "animation": "attack_unarmed_light_2",
+      "stamina": 8,
+      "force": 1,
+      "poise_damage": 8,
+      "guard_damage": 12,
+      "lunge": 0.1,
+      "left": true
+    },
+    "heavy": {
+      "animation": "attack_unarmed_heavy",
+      "stamina": 18,
+      "force": 2.2,
+      "poise_damage": 30,
+      "guard_damage": 30,
+      "lunge": 0.6
+    }
+  }
+}

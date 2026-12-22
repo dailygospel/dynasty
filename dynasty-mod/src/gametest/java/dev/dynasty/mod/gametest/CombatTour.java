@@ -1,0 +1,234 @@
+package dev.dynasty.mod.gametest;
+
+import dev.dynasty.combat.Act;
+import dev.dynasty.mod.client.combat.OwnFight;
+import dev.dynasty.mod.combat.DynastyItems;
+import dev.dynasty.mod.entity.DynastyEntities;
+import dev.dynasty.mod.entity.HumanoidNpc;
+import java.util.Comparator;
+import java.util.Set;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+
+/**
+ * Looks at a fight through a real client: every weapon in the player's hands, blocks, a bow being drawn, and bandits up
+ * close. Takes the pictures for docs/verification/M3.md; {@link ContinentGameTests} and the combat tests do the judging.
+ */
+public final class CombatTour implements FabricClientGameTest {
+    private static final double GROUND = -60;
+
+    @Override
+    public void runTest(ClientGameTestContext context) {
+        context.getInput().resizeWindow(1920, 1080);
+        context.runOnClient(m -> m.options.renderDistance().set(8));
+        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+            context.waitTicks(40);
+            server(world, (s, p) -> {
+                command(s, "time set 2500");
+                command(s, "gamerule minecraft:advance_time false");
+                command(s, "gamerule minecraft:spawn_mobs false");
+                command(s, "weather clear");
+                p.setGameMode(GameType.SURVIVAL);
+            });
+            gallery(context, world);
+            hands(context, world);
+            thirdPerson(context, world);
+            fight(context, world);
+        }
+        context.waitTicks(2);
+        // The harness only accepts vanilla's own title screen at the end.
+        context.setScreen(() -> new TitleScreen() { });
+    }
+
+    /** Every face of every role, side by side. */
+    private static void gallery(ClientGameTestContext context, TestSingleplayerContext world) {
+        int row = 0;
+        for (String role : DynastyEntities.people().keySet()) {
+            double z = 1000 + 40 * row++;
+            server(world, (s, p) -> {
+                p.setGameMode(GameType.SPECTATOR);
+                p.teleportTo(s.overworld(), 0.5, GROUND + 0.35, z - 3.4, Set.of(), 0, 4, true);
+                for (int i = 0; i < 6; i++) {
+                    person(s, role, i % 3, (i - 2.5) * 1.35, z, i < 3 ? 180 : 20);
+                }
+            });
+            context.waitTicks(25);
+            shoot(context, "people-" + role);
+        }
+    }
+
+    /** What the player sees of their own hands, moment by moment. */
+    private static void hands(ClientGameTestContext context, TestSingleplayerContext world) {
+        server(world, (s, p) -> {
+            command(s, "kill @e[type=!player]");
+            p.setGameMode(GameType.SURVIVAL);
+            p.teleportTo(s.overworld(), 0.5, GROUND, 0.5, Set.of(), 0, 6, true);
+        });
+        context.runOnClient(m -> m.options.setCameraType(CameraType.FIRST_PERSON));
+        equip(context, world, "arming_sword", "round_shield");
+        shoot(context, "fp-sword");
+        moments(context, "fp-sword-swing", 6, 3, 2, 2, 3);
+        block(context, "fp-shield-block");
+        equip(context, world, "greatsword", null);
+        shoot(context, "fp-greatsword");
+        moments(context, "fp-greatsword-swing", 7, 3, 2, 2, 3);
+        block(context, "fp-greatsword-block");
+        equip(context, world, "bearded_axe", null);
+        shoot(context, "fp-axe");
+        equip(context, world, "hunting_bow", null);
+        shoot(context, "fp-bow");
+        context.getInput().holdKey(o -> o.keyAttack);
+        context.waitTicks(14);
+        shoot(context, "fp-bow-half");
+        context.waitTicks(14);
+        shoot(context, "fp-bow-full");
+        context.getInput().releaseKey(o -> o.keyAttack);
+        context.waitTicks(3);
+        shoot(context, "fp-bow-loosed");
+        context.waitTicks(20);
+        context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+        context.waitTicks(5);
+        shoot(context, "inventory");
+        context.setScreen(() -> null);
+    }
+
+    /** The player from outside. */
+    private static void thirdPerson(ClientGameTestContext context, TestSingleplayerContext world) {
+        context.runOnClient(m -> m.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        equip(context, world, "arming_sword", "heater_shield");
+        shoot(context, "tp-sword");
+        moments(context, "tp-sword-swing", 6, 3, 2, 2, 3);
+        block(context, "tp-shield-block");
+        equip(context, world, "greatsword", null);
+        shoot(context, "tp-greatsword");
+        moments(context, "tp-greatsword-swing", 7, 3, 2, 2, 3);
+        equip(context, world, "hunting_bow", null);
+        context.getInput().holdKey(o -> o.keyAttack);
+        context.waitTicks(28);
+        shoot(context, "tp-bow");
+        context.getInput().releaseKey(o -> o.keyAttack);
+        context.waitTicks(20);
+        context.runOnClient(m -> m.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+        equip(context, world, "arming_sword", "round_shield");
+        context.getInput().holdKey(o -> o.keyUp);
+        context.getInput().holdKey(o -> o.keySprint);
+        context.waitTicks(12);
+        shoot(context, "tp-run");
+        context.getInput().releaseKey(o -> o.keySprint);
+        context.getInput().releaseKey(o -> o.keyUp);
+        context.waitTicks(10);
+        context.runOnClient(m -> m.options.setCameraType(CameraType.FIRST_PERSON));
+    }
+
+    /** A cutthroat, close up, while the player stands and blocks; then an archer and a brute. */
+    private static void fight(ClientGameTestContext context, TestSingleplayerContext world) {
+        equip(context, world, "arming_sword", "round_shield");
+        server(world, (s, p) -> {
+            p.teleportTo(s.overworld(), 200.5, GROUND, 0.5, Set.of(), 0, 4, true);
+            HumanoidNpc n = person(s, "cutthroat", 0, 200.5, 5, 180);
+            n.setNoAi(false);
+            HumanoidNpc b = person(s, "brute", 1, 203, 6, 180);
+            b.setNoAi(false);
+        });
+        context.getInput().holdKey(o -> o.keyUse);
+        for (int i = 0; i < 12; i++) {
+            for (int t = 0; t < 9; t++) {
+                face(context);
+                context.waitTicks(1);
+            }
+            shoot(context, "fight-" + (char) ('a' + i));
+        }
+        context.getInput().releaseKey(o -> o.keyUse);
+        server(world, (s, p) -> command(s, "kill @e[type=!player]"));
+        context.waitTicks(16);
+        shoot(context, "fight-death");
+    }
+
+    // ---- helpers
+
+    /** Keeps the eyes on the nearest living enemy, as a player would. */
+    private static void face(ClientGameTestContext context) {
+        context.runOnClient(m -> m.level.getEntitiesOfClass(HumanoidNpc.class, m.player.getBoundingBox().inflate(16)).stream()
+                .filter(LivingEntity::isAlive).min(Comparator.comparingDouble(m.player::distanceToSqr)).ifPresent(n -> {
+                    m.player.lookAt(EntityAnchorArgument.Anchor.EYES, n.getEyePosition().subtract(0, 0.35, 0));
+                }));
+    }
+
+    private static void moments(ClientGameTestContext context, String name, int... waits) {
+        context.getInput().pressKey(o -> o.keyAttack);
+        for (int i = 0; i < waits.length; i++) {
+            context.waitTicks(waits[i]);
+            shoot(context, name + "-" + (i + 1));
+        }
+        context.waitTicks(30);
+    }
+
+    private static void block(ClientGameTestContext context, String name) {
+        context.getInput().holdKey(o -> o.keyUse);
+        context.waitTicks(10);
+        if (context.computeOnClient(m -> OwnFight.fighter().act()) != Act.GUARD) {
+            throw new AssertionError("The guard did not come up");
+        }
+        shoot(context, name);
+        context.getInput().releaseKey(o -> o.keyUse);
+        context.waitTicks(10);
+    }
+
+    private static void equip(ClientGameTestContext context, TestSingleplayerContext world, String weapon, String shield) {
+        server(world, (s, p) -> {
+            p.getInventory().setSelectedSlot(0);
+            p.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(DynastyItems.get(weapon)));
+            p.setItemSlot(EquipmentSlot.OFFHAND, shield == null ? ItemStack.EMPTY : new ItemStack(DynastyItems.get(shield)));
+            p.getInventory().setItem(1, new ItemStack(DynastyItems.get("greatsword")));
+            p.getInventory().setItem(2, new ItemStack(DynastyItems.get("bearded_axe")));
+            p.getInventory().setItem(3, new ItemStack(DynastyItems.get("hunting_bow")));
+            p.getInventory().setItem(4, new ItemStack(DynastyItems.ARROW, 16));
+            p.getInventory().setItem(5, new ItemStack(DynastyItems.get("falchion")));
+            p.getInventory().setItem(6, new ItemStack(DynastyItems.get("heater_shield")));
+            p.getInventory().setItem(7, new ItemStack(DynastyItems.get("round_shield")));
+        });
+        context.waitTicks(20);
+    }
+
+    static HumanoidNpc person(MinecraftServer server, String role, int look, double x, double z, float yaw) {
+        HumanoidNpc n = DynastyEntities.person(role).create(server.overworld(), EntitySpawnReason.COMMAND);
+        n.setLook(look);
+        n.snapTo(x, GROUND, z, yaw, 0);
+        n.setYHeadRot(yaw);
+        n.yBodyRot = yaw;
+        n.setNoAi(true);
+        n.setPersistenceRequired();
+        server.overworld().addFreshEntity(n);
+        return n;
+    }
+
+    private interface Deed {
+        void run(MinecraftServer server, ServerPlayer player);
+    }
+
+    private static void server(TestSingleplayerContext world, Deed deed) {
+        world.getServer().runOnServer(s -> deed.run(s, s.getPlayerList().getPlayers().getFirst()));
+    }
+
+    private static void command(MinecraftServer server, String command) {
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), command);
+    }
+
+    private static void shoot(ClientGameTestContext context, String name) {
+        context.takeScreenshot(TestScreenshotOptions.of("m3-" + name).disableCounterPrefix());
+    }
+}

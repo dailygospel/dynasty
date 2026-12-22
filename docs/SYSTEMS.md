@@ -215,29 +215,30 @@ record CharacterSheet(Attributes attrs, Map<SkillId, SkillProgress> skills,
 
 ## 13. Combat (G/P/C)
 
-### Data
+The rules live in `dynasty-combat`, which knows nothing of Minecraft. `dynasty-mod` gives them bodies: `Combatant` on the server, `Onlooker` and `OwnFight` on the client.
 
-```json
-{
-  "id": "dynasty:arming_sword",
-  "class": "one_handed",
-  "damage": { "slash": 9, "pierce": 5 },
-  "reach": 2.6, "weight": 1.2,
-  "moveset": "dynasty:movesets/one_handed_basic"
-}
-```
+### Data (`dynasty-combat/src/main/resources/data/dynasty/combat/`)
 
-Movesets define attacks: `{windup_ms, active_ms, recovery_ms, stamina, poise_damage, hitbox_track, animation}`.
+| File | Contents |
+|---|---|
+| `weapons.json` | class, damage per type, reach and haft in blocks from the fist, weight on the feet |
+| `movesets.json` | per weapon class: stance, block, and for each attack its animation, stamina, force, poise and guard damage, lunge |
+| `shields.json`, `armours.json` | stability and arc of a guard; resistances and poise |
+| `roles.json` | who a person is: equipment, health, speed, and the temper of its brain |
+| `humanoid.animation.json` | poses for the shared skeleton, written by `tools/anim/build.py` from `tools/anim/clips.py`. Timing is read from the markers `charge`, `active_start`, `active_end` and `combo` |
+
+Health and stamina count to 100; one Minecraft health point is five.
 
 ### Flow
 
-1. Client: input → `AttackIntent{type, direction}` → plays predicted animation locally.
-2. Server: validates stamina/state → starts `AttackInstance` → each server tick during `active` window, sweeps hitbox between previous and current keyframe poses → hits resolved once per target per attack.
-3. Damage: `final = Σ_type(raw × (1 − resist_type)) × modifiers`; poise; block/perfect-block checks.
-4. Events: `AttackStarted`, `EntityHit`, `Blocked`, `PerfectBlock`, `Staggered`, `Killed`.
-5. Client receives `CombatFx` payload for hit-stop, sounds, particles.
+1. Client: input → `FightIntent{wish, direction}`, and the same wish goes to a predicted `Fighter`, so the swing starts at once. A payload never names a target.
+2. Server: `Fighter` checks stamina and state. In every tick between `active_start` and `active_end`, `Swing` samples the animation five times and follows the blade from each position to the next. Whoever it touches is claimed once per swing. Walls stop blades.
+3. `health = Σ_type(raw × (1 − resistance_type))`. Guard, perfect block (guard raised at most 5 ticks before the blow), dodge (safe in ticks 1 to 6) and poise decide the `Outcome`.
+4. `FighterState` tells everybody who watches what a fighter does; `CombatFx` is the cue for sparks, hit-stop and a shaken camera.
 
-Vanilla melee is disabled for DYNASTY weapons (mixin on attack path); vanilla items still behave vanilla-like only where explicitly allowed.
+The client draws the same animation the server cuts with, so a blade hits where it is seen. `CombatGameTests` holds the two within 0.05 blocks.
+
+Vanilla's attack does nothing with a DYNASTY weapon in hand or against a DYNASTY person. Vanilla mobs' blows can be blocked and dodged.
 
 ---
 
@@ -267,7 +268,9 @@ Spell definition (data):
 ## 15. NPC Physical AI (P)
 
 - DYNASTY humanoid entity base `HumanoidNpc` with: equipment, `CharacterSheet` reference, faction, combat brain.
-- **Decision (M0 spike)**: use Minecraft's `Brain` (activities/behaviours/memories) for scheduling, plus a custom combat controller for spacing, blocking, dodging and attack selection. Reason: Brain already integrates with pathfinding and sensors; combat needs tighter control than goals provide.
+- **Decision (M3)**: fighting is steered by DYNASTY's own `Brain` in `dynasty-combat`, which sees only what a person could see and may only do what a player may do. It keeps its distance, waits for openings, blocks and dodges after a human reaction time, and learns the rhythm of somebody who swings without pause. Because it is pure Java, thousands of duels run in a unit test. Minecraft goals carry it (`FightGoal`) and cover idling; Minecraft's own `Brain` stays the plan for daily schedules, when people get them.
+- **Turns**: of a band, one attacks at a time, two from four fighters up; the others circle. Archers keep away and do not shoot through comrades.
+- **Bands** (`Bands`, `BandLedger`): every hideout on the map gets a camp and four to six outlaws when a player comes near. A beaten camp stays empty for five days. Now and then two or three wait beside a road, away from settlements.
 - **LOD**: units beyond 48 blocks from the player in battles run simplified AI (formation keeping, target selection every 20 ticks instead of every tick).
 - Formation system: group target slots computed per formation type; units path to slots.
 

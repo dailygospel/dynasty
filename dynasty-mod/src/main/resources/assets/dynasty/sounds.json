@@ -1,0 +1,126 @@
+{
+  "combat.swing": {
+    "subtitle": "subtitles.dynasty.combat.swing",
+    "sounds": [
+      "dynasty:combat/swing_1",
+      "dynasty:combat/swing_2",
+      "dynasty:combat/swing_3",
+      "dynasty:combat/swing_4"
+    ]
+  },
+  "combat.swing_heavy": {
+    "subtitle": "subtitles.dynasty.combat.swing_heavy",
+    "sounds": [
+      "dynasty:combat/swing_heavy_1",
+      "dynasty:combat/swing_heavy_2",
+      "dynasty:combat/swing_heavy_3"
+    ]
+  },
+  "combat.hit": {
+    "subtitle": "subtitles.dynasty.combat.hit",
+    "sounds": [
+      "dynasty:combat/hit_1",
+      "dynasty:combat/hit_2",
+      "dynasty:combat/hit_3",
+      "dynasty:combat/hit_4"
+    ]
+  },
+  "combat.hit_heavy": {
+    "subtitle": "subtitles.dynasty.combat.hit_heavy",
+    "sounds": [
+      "dynasty:combat/hit_heavy_1",
+      "dynasty:combat/hit_heavy_2",
+      "dynasty:combat/hit_heavy_3"
+    ]
+  },
+  "combat.block_wood": {
+    "subtitle": "subtitles.dynasty.combat.block_wood",
+    "sounds": [
+      "dynasty:combat/block_wood_1",
+      "dynasty:combat/block_wood_2",
+      "dynasty:combat/block_wood_3",
+      "dynasty:combat/block_wood_4"
+    ]
+  },
+  "combat.block_steel": {
+    "subtitle": "subtitles.dynasty.combat.block_steel",
+    "sounds": [
+      "dynasty:combat/block_steel_1",
+      "dynasty:combat/block_steel_2",
+      "dynasty:combat/block_steel_3",
+      "dynasty:combat/block_steel_4"
+    ]
+  },
+  "combat.perfect": {
+    "subtitle": "subtitles.dynasty.combat.perfect",
+    "sounds": [
+      "dynasty:combat/perfect_1",
+      "dynasty:combat/perfect_2",
+      "dynasty:combat/perfect_3"
+    ]
+  },
+  "combat.guard_break": {
+    "subtitle": "subtitles.dynasty.combat.guard_break",
+    "sounds": [
+      "dynasty:combat/guard_break_1",
+      "dynasty:combat/guard_break_2",
+      "dynasty:combat/guard_break_3"
+    ]
+  },
+  "combat.wall": {
+    "subtitle": "subtitles.dynasty.combat.wall",
+    "sounds": [
+      "dynasty:combat/wall_1",
+      "dynasty:combat/wall_2",
+      "dynasty:combat/wall_3"
+    ]
+  },
+  "combat.warning": {
+    "subtitle": "subtitles.dynasty.combat.warning",
+    "sounds": [
+      "dynasty:combat/warning_1",
+      "dynasty:combat/warning_2",
+      "dynasty:combat/warning_3"
+    ]
+  },
+  "combat.dodge": {
+    "subtitle": "subtitles.dynasty.combat.dodge",
+    "sounds": [
+      "dynasty:combat/dodge_1",
+      "dynasty:combat/dodge_2",
+      "dynasty:combat/dodge_3"
+    ]
+  },
+  "combat.exhausted": {
+    "subtitle": "subtitles.dynasty.combat.exhausted",
+    "sounds": [
+      "dynasty:combat/exhausted_1",
+      "dynasty:combat/exhausted_2",
+      "dynasty:combat/exhausted_3"
+    ]
+  },
+  "combat.bow_draw": {
+    "subtitle": "subtitles.dynasty.combat.bow_draw",
+    "sounds": [
+      "dynasty:combat/bow_draw_1",
+      "dynasty:combat/bow_draw_2",
+      "dynasty:combat/bow_draw_3"
+    ]
+  },
+  "combat.bow_loose": {
+    "subtitle": "subtitles.dynasty.combat.bow_loose",
+    "sounds": [
+      "dynasty:combat/bow_loose_1",
+      "dynasty:combat/bow_loose_2",
+      "dynasty:combat/bow_loose_3"
+    ]
+  },
+  "combat.arrow_hit": {
+    "subtitle": "subtitles.dynasty.combat.arrow_hit",
+    "sounds": [
+      "dynasty:combat/arrow_hit_1",
+      "dynasty:combat/arrow_hit_2",
+      "dynasty:combat/arrow_hit_3"
+    ]
+  }
+}

@@ -5,7 +5,9 @@ import dev.dynasty.mod.client.campaign.NewCampaignScreen;
 import dev.dynasty.mod.client.screen.DynastyTitleScreen;
 import dev.dynasty.mod.client.ui.OakButton;
 import dev.dynasty.mod.client.ui.TextField;
+import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.worldgen.LiveLand;
+import dev.dynasty.strategy.worldgen.PointOfInterest;
 import dev.dynasty.strategy.worldgen.SettlementSite;
 import dev.dynasty.strategy.worldgen.SettlementType;
 import dev.dynasty.terrain.LandModel;
@@ -23,10 +25,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * Plays the M2 checklist with a real client: sets up a campaign in the wizard, enters it, visits a village, a castle and a
- * town, and takes the pictures for docs/verification. Needs a display, so it runs on request only:
+ * Plays the M2 checklist with a real client: sets up a campaign in the wizard, enters it, visits a village, a castle, a
+ * town and an outlaws' camp, and takes the pictures for docs/verification. Needs a display, so it runs on request only:
  * {@code ./gradlew :dynasty-mod:runClientGameTest}.
  */
 public final class CampaignTour implements FabricClientGameTest {
@@ -73,6 +76,17 @@ public final class CampaignTour implements FabricClientGameTest {
             double ez = home.doorZ() + 0.5 + 9 * Math.signum(home.doorZ() - (home.z() + home.maxZ()) / 2.0);
             look(context, ex, home.y() + 2.5, ez, home.doorX(), home.y() + 3.5, home.doorZ());
             shoot(context, name + "-street");
+        }
+        // M3: a hideout has its camp and its band.
+        PointOfInterest den = LiveLand.model().map().pointsOfInterest().stream().filter(p -> p.kind() == PointOfInterest.Kind.BANDIT_HIDEOUT)
+                .min(Comparator.comparingDouble(p -> Math.hypot(p.x(), p.z()))).orElseThrow();
+        look(context, den.x() - 40, 120, den.z(), den.x(), 90, den.z());
+        int ground = context.computeOnClient(m -> m.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, den.x() + 1, den.z() + 1));
+        look(context, den.x() - 5.5, ground + 4, den.z() - 6, den.x() + 0.5, ground, den.z() + 0.5);
+        context.takeScreenshot(TestScreenshotOptions.of("m3-camp").withSize(1920, 1080).disableCounterPrefix());
+        long band = context.computeOnClient(m -> (long) m.level.getEntitiesOfClass(HumanoidNpc.class, m.player.getBoundingBox().inflate(40)).size());
+        if (band < 3) {
+            throw new AssertionError("Only " + band + " outlaws at " + den);
         }
         context.runOnClient(m -> {
             m.gui.hud.toggle();

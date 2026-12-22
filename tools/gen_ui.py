@@ -130,7 +130,64 @@ def frame():
     save("panel/frame", im, 8)
 
 
+def plain(name, im):
+    path = OUT / f"{name}.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    im.save(path)
+
+
+def bar_frame(name, metal, width):
+    """An iron trough with gilded ends, for health and breath."""
+    im = Image.new("RGBA", (width, 11), (20, 15, 13, 235))
+    ring(im, 0, IRON[0] + (255,), IRON[0] + (255,))
+    ring(im, 1, metal[3] + (255,), metal[1] + (255,))
+    for x in (2, width - 3):
+        for y in range(2, 9):
+            im.putpixel((x, y), GOLD[2 if y < 5 else 1] + (255,))
+    for x in range(3, width - 3):
+        im.putpixel((x, 2), (8, 6, 5, 255))
+    for x, y in ((0, 0), (width - 1, 0), (0, 10), (width - 1, 10)):
+        im.putpixel((x, y), (0, 0, 0, 0))
+    plain(name, im)
+
+
+def bar_fill(name, ramp, width, height, seed):
+    """Liquid light: bright near the top, with a slow grain so that a moving edge is easy to follow."""
+    rng = random.Random(seed)
+    im = Image.new("RGBA", (width, height))
+    rows = [2, 3, 2, 2, 1, 1, 0]
+    grain = [rng.uniform(0.94, 1.06) for _ in range(width)]
+    for y in range(height):
+        for x in range(width):
+            im.putpixel((x, y), shade(ramp[rows[min(6, y * 7 // height)]], grain[x]) + (255,))
+    plain(name, im)
+
+
+def emblem(name, rows, colours):
+    im = Image.new("RGBA", (len(rows[0]), len(rows)))
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c != ".":
+                im.putpixel((x, y), colours[c] + (255,))
+    plain(name, im)
+
+
+CRIMSON = [(92, 18, 20), (136, 28, 28), (176, 42, 38), (214, 78, 64)]
+BREATH = [(104, 70, 20), (158, 112, 36), (202, 154, 62), (236, 200, 112)]
+
+
+def hud():
+    bar_frame("hud/bar", IRON, 88)
+    bar_fill("hud/health", CRIMSON, 82, 6, 1)
+    bar_fill("hud/stamina", BREATH, 82, 6, 2)
+    bar_fill("hud/spent", [(60, 54, 50), (82, 75, 70), (104, 96, 89), (128, 119, 110)], 82, 6, 3)
+    k = {"#": IRON[0], "g": GOLD[2], "G": GOLD[3], "d": GOLD[0], "r": CRIMSON[2], "R": CRIMSON[3], "s": CRIMSON[0], "b": BREATH[2], "B": BREATH[3], "w": (236, 228, 208)}
+    emblem("hud/heart", ["..#...#..", ".#R#.#r#.", "#RRr#rrs#", "#Rrrrrrs#", "#rrrrrrs#", ".#rrrrs#.", "..#rrs#..", "...#s#...", "....#...."], k)
+    emblem("hud/breath", ["....####.", "...#BBB#.", "..#BBb#..", ".#BBb###.", "#BBBBBb#.", "###Bbb#..", "..#Bb#...", ".#Bb#....", ".###....."], k)
+
+
 def main():
+    hud()
     button("widget/button", OAK, IRON)
     button("widget/button_highlighted", shade(OAK, 1.35), GOLD)
     button("widget/button_disabled", (52, 46, 42), IRON[:2] + [(70, 66, 64), (84, 80, 77)])

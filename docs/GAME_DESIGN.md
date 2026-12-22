@@ -215,6 +215,16 @@ Each skill has a perk tree with choice nodes every 25 points (pick 1 of 2). Perk
 - **Hit detection**: weapon-swept hitboxes (oriented boxes traced across animation keyframes), server-authoritative. Replaces vanilla's instant raycast attack.
 - **Damage model**: damage types (slash, pierce, blunt, fire, frost, arcane…) vs. armour resistances.
 
+**Controls** (as built in M3)
+
+| Input | Does |
+|---|---|
+| Attack, tap | Light attack. Moving sideways sweeps, forward comes down from above, backward thrusts; taps in a row chain |
+| Attack, hold | Heavy attack: breaks guards and staggers. Holding longer makes it stronger |
+| Use, hold | Raise shield or weapon. Raised just before the blow, it throws the attacker off balance |
+| Left Alt | Dash where you are moving, or back |
+| Attack, hold and let go, with a bow | Draw and loose. An arrow flies straightest just after the full draw |
+
 ### 6.3 Ranged
 
 Bows with draw-time accuracy, crossbows with reload, thrown weapons. Projectile physics use vanilla projectile entities with custom drag/gravity.

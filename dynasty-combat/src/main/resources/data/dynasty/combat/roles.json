@@ -1,0 +1,67 @@
+{
+  "cutthroat": {
+    "weapon": "falchion",
+    "shield": "round_shield",
+    "armour": "leather",
+    "health": 116,
+    "speed": 0.21,
+    "size": 1.0,
+    "temper": {
+      "reaction": 6,
+      "defence": 0.65,
+      "timing": 0.15,
+      "dodging": 0.15,
+      "aggression": 0.16,
+      "heavy": 0.2,
+      "combo": 2
+    }
+  },
+  "brute": {
+    "weapon": "bearded_axe",
+    "armour": "padded",
+    "health": 130,
+    "speed": 0.19,
+    "size": 1.07,
+    "temper": {
+      "reaction": 7,
+      "defence": 0.45,
+      "timing": 0.05,
+      "dodging": 0.1,
+      "aggression": 0.15,
+      "heavy": 0.38,
+      "combo": 2
+    }
+  },
+  "archer": {
+    "weapon": "hunting_bow",
+    "armour": "cloth",
+    "health": 60,
+    "speed": 0.21,
+    "size": 0.97,
+    "temper": {
+      "reaction": 6,
+      "defence": 0.3,
+      "timing": 0,
+      "dodging": 0.6,
+      "aggression": 0.1,
+      "heavy": 0,
+      "combo": 1
+    }
+  },
+  "commoner": {
+    "weapon": "unarmed",
+    "armour": "cloth",
+    "health": 60,
+    "speed": 0.2,
+    "size": 0.98,
+    "temper": {
+      "reaction": 9,
+      "defence": 0.4,
+      "timing": 0,
+      "dodging": 0.3,
+      "aggression": 0.08,
+      "heavy": 0.1,
+      "combo": 2
+    }
+  }
+}

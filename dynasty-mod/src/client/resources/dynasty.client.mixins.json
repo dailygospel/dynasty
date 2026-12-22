@@ -2,6 +2,9 @@
   "required": true,
   "package": "dev.dynasty.mod.client.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["PlayerModelMixin", "WorldOpenFlowsMixin"],
+  "client": [
+    "AvatarRendererMixin", "CameraMixin", "FirstPersonHandsMixin", "LocalPlayerMixin", "ModelPartAccessor", "PlayerModelMixin",
+    "WorldOpenFlowsMixin"
+  ],
   "injectors": { "defaultRequire": 1 }
 }

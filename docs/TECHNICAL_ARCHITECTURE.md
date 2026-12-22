@@ -118,6 +118,7 @@ dynasty/
 ├─ dynasty-persistence/         # pure Java 25 (+ DFU codecs as compileOnly api)
 ├─ dynasty-strategy/            # pure Java 25
 ├─ dynasty-terrain/             # pure Java 25: continent map → block heights, roads, settlement plans
+├─ dynasty-combat/              # pure Java 25: fighting rules, animation sampling, hit paths, combat brain
 ├─ dynasty-content/             # data definitions + loaders (pure Java) and datapack/resources
 ├─ dynasty-world/               # Fabric: worldgen, entities, physical AI (main source set)
 ├─ dynasty-bridge/              # Fabric: strategic ↔ physical sync
@@ -183,6 +184,10 @@ public sealed interface StrategicCommand permits
 - Runs at **1 strategic tick = 1 in-game hour**, advanced by the world clock (default: 1 Minecraft day ≈ 1 strategic day).
 - Systems run in a **fixed, documented order** each tick (see SYSTEMS.md §Tick Order).
 - **Commands** are the only mutation path; each is validated and logged (useful for debugging and replays).
+
+### 4.3b dynasty-combat (Fighting Rules)
+
+`Fighter` is one side of a fight as a state machine that ticks 20 times a second. The server runs the real one, the client a predicted one for its own player, and tests run hundreds of them against each other. `Swing` finds the blade in the world from an animation, and `Brain` steers a fighter. Depends on Gson and on JOML (matrices and quaternions), both of which Minecraft ships, so neither adds anything to the jar. ArchUnit keeps Minecraft out.
 
 ### 4.3a dynasty-terrain (Block-Level Land)
 
@@ -362,7 +367,7 @@ Every milestone has a performance gate (see ROADMAP.md).
 | Minecraft breaking changes 4×/year | Maintenance burden | Pin versions; pure-Java core; thin, documented mixin layer |
 | Entity count / AI cost | Large battles stutter | On-field cap (~150), reinforcement waves, LOD AI (simplified AI for far units), batched pathfinding |
 | Vanilla combat model (cooldown, raycast) | Doesn't fit action RPG | Replace attack handling with DYNASTY combat via mixin on attack input + server-side swept hitboxes |
-| Player model animation in vanilla is limited | Combat feel | Player Animation Library or own animator (spike in M0) |
+| Player model animation in vanilla is limited | Combat feel | Own animator: one skeleton and one set of poses for the player and for people (M3) |
 | Block-world structure destruction | Sieges | Pre-authored breach segments rather than free destruction |
 | Chunk loading radius | Strategic world must exist outside loaded chunks | Strategic sim is abstract and chunk-independent by design |
 | Mouse-direction attacks unsupported | M&B-style directional combat | Movement-key directional intent instead |
