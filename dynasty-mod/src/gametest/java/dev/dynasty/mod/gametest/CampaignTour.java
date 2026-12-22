@@ -77,9 +77,14 @@ public final class CampaignTour implements FabricClientGameTest {
             Guide.look(context, ex, home.y() + 2.5, ez, home.doorX(), home.y() + 3.5, home.doorZ());
             shoot(context, name + "-street");
         }
-        // M3: a hideout has its camp and its band.
-        PointOfInterest den = LiveLand.model().map().pointsOfInterest().stream().filter(p -> p.kind() == PointOfInterest.Kind.BANDIT_HIDEOUT)
-                .min(Comparator.comparingDouble(p -> Math.hypot(p.x(), p.z()))).orElseThrow();
+        // M3: a hideout has its camp and its band. Nobody stirs for a spectator, so it takes a visitor in the flesh.
+        PointOfInterest den = CampaignManager.simulation().orElseThrow().state().outlaws().values().stream().filter(b -> b.strength() >= 3)
+                .map(b -> LiveLand.model().map().pointsOfInterest().get(b.hideout())).min(Comparator.comparingDouble(p -> Math.hypot(p.x(), p.z()))).orElseThrow();
+        Guide.onServer(context, (server, player) -> {
+            player.setGameMode(GameType.CREATIVE);
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+        });
         Guide.look(context, den.x() - 40, 120, den.z(), den.x(), 90, den.z());
         int ground = context.computeOnClient(m -> m.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, den.x() + 1, den.z() + 1));
         Guide.look(context, den.x() - 5.5, ground + 4, den.z() - 6, den.x() + 0.5, ground, den.z() + 0.5);
