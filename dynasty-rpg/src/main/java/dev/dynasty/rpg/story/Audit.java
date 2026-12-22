@@ -55,7 +55,7 @@ public final class Audit {
         m.put("work", Set.of("ready", "escort", "lord"));
         m.put("trait", Arrays.stream(Trait.values()).map(t -> t.name().toLowerCase(Locale.ROOT)).collect(Collectors.toSet()));
         m.put("lord", Set.of("road", "errand", "met", "gifted"));
-        m.put("crown", Set.of("same"));
+        m.put("crown", Set.of("same", "land"));
         return m;
     }
 

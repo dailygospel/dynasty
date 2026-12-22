@@ -87,7 +87,10 @@ class FealtyTest {
         assertEquals(List.of(), Invariants.violations(sim.state()));
     }
 
-    /** Nobody is made landless so that a newcomer can have a village, and nearly every crown has one to give. */
+    /**
+     * Nobody is made landless so that a newcomer can have a village: a crown gives one whenever some house holds a village
+     * and more besides. A few small realms have none to give, and their lords say so before anybody kneels.
+     */
     @Test
     void fiefsAreTakenFromThoseWhoHaveMore() {
         int found = 0;
@@ -97,12 +100,28 @@ class FealtyTest {
             for (Kingdom k : sim.state().standingKingdoms()) {
                 crowns++;
                 Optional<Settlement> s = Fiefs.village(sim.state(), sim.map(), k.id(), k.capital(), k.capital());
-                if (s.isPresent()) {
-                    found++;
-                    assertTrue(sim.state().holdings(s.get().owner()).size() > 1);
-                }
+                boolean spare = sim.state().clansOf(k.id()).stream().map(c -> sim.state().holdings(c.id()))
+                        .anyMatch(l -> l.size() > 1 && l.stream().anyMatch(h -> h.type() == SettlementType.VILLAGE));
+                assertEquals(spare, s.isPresent(), k.name());
+                found += spare ? 1 : 0;
             }
         }
-        assertTrue(found >= crowns * 0.9, found + " of " + crowns);
+        assertTrue(found * 4 >= crowns * 3, found + " of " + crowns);
+    }
+
+    /** A village feeds a lord and a few soldiers. It does not make anybody rich in a week. */
+    @Test
+    void aVillagePaysItsLordAModestIncome() {
+        for (long seed = 1; seed <= 3; seed++) {
+            Simulation sim = Worlds.create(CampaignSettings.standard(seed));
+            Kingdom k = sim.state().standingKingdoms().stream()
+                    .filter(c -> Fiefs.village(sim.state(), sim.map(), c.id(), c.capital(), c.capital()).isPresent()).findFirst().orElseThrow();
+            Clan mine = swear(sim, k);
+            enfeoff(sim, mine);
+            sim.advance(28L * CampaignDate.HOURS_PER_DAY);
+            long perDay = sim.state().clans().get(mine.id()).treasury() / 28;
+            assertTrue(perDay > 100 && perDay < 1000, "seed " + seed + ": " + perDay + " pence a day");
+            assertEquals(List.of(), Invariants.violations(sim.state()));
+        }
     }
 }

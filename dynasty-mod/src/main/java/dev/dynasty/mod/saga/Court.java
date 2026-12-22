@@ -97,6 +97,7 @@ final class Court {
         }
         return switch (subject) {
             case "crown:same" -> same(hero, id) ? 1 : 0;
+            case "crown:land" -> land(hero, house(hero, id).kingdom()).isPresent() ? 1 : 0;
             case "work:lord" -> Counters.due(hero, house(hero, id)).size();
             case "lord:met" -> hero.saga().standing().acquaintances().containsKey(id.value()) ? 1 : 0;
             case "lord:road" -> world(hero).parties().get(id) instanceof Party p && p.marching() ? 1 : 0;
@@ -235,16 +236,21 @@ final class Court {
         if (own == null) {
             return;
         }
-        Campaign c = hero.campaign();
-        var here = hero.here();
-        var home = c.homeland().home();
-        Optional<Settlement> land = Fiefs.village(c.sim().state(), c.sim().map(), own.kingdom(), home, here == null ? home : here.info().site().id());
-        if (land.isPresent() && c.sim().apply(new StrategicCommand.GrantFief(land.get().id(), own.id())).accepted()) {
+        Optional<Settlement> land = land(hero, own.kingdom());
+        if (land.isPresent() && hero.campaign().sim().apply(new StrategicCommand.GrantFief(land.get().id(), own.id())).accepted()) {
             hero.saga().flags().remove(PROMISED);
             hero.notice("triumph", Line.of("dynasty.notice.fief", land.get().name()), Line.of("dynasty.notice.fief.text"));
         } else {
             hero.saga().flags().add(PROMISED);
         }
+    }
+
+    /** @return the village a crown would give the player: their own if it can, else one close by */
+    private static Optional<Settlement> land(Hero hero, KingdomId crown) {
+        Campaign c = hero.campaign();
+        var here = hero.here();
+        var home = c.homeland().home();
+        return Fiefs.village(c.sim().state(), c.sim().map(), crown, home, here == null ? home : here.info().site().id());
     }
 
     static void tithe(Hero hero) {

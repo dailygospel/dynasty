@@ -36,6 +36,8 @@ public final class EconomySystem {
     static final double MAX_PRICE = 4.0;
     /** Coin per head the mints aim for, in pence. */
     static final long COIN_PER_HEAD = 2500;
+    /** Pence a day that each head on their land leaves a lord who plays, at the usual tax. The estate runs on the rest. */
+    private static final double DUES = 1.5;
     /** Daily pay of a soldier in pence. */
     static final long WAGE = 150;
 
@@ -425,6 +427,7 @@ public final class EconomySystem {
 
     /** Taxes up; wages, court and crown spending down. */
     private void finance(WorldState state, List<Town> towns, Town[] byId, long[] clans, long[] crowns) {
+        long[] before = clans.clone();
         for (Town t : towns) {
             long tax = t.purse * t.was.tax().rate() / 10_000;
             int crown = state.clans().get(t.was.owner()).kingdom().value();
@@ -471,8 +474,14 @@ public final class EconomySystem {
             crownPeople[state.clans().get(t.was.owner()).kingdom().value()] += t.people;
         }
         long[] clanBudget = budgets(clans);
-        // Whoever plays spends their own coin.
-        state.clans().values().stream().filter(Clan::player).forEach(c -> clanBudget[c.id().value()] = 0);
+        // Whoever plays spends their own coin. The estate runs on most of what it brings in, and the rest is theirs to fetch.
+        for (Clan c : state.clans().values()) {
+            if (c.player()) {
+                long gain = Math.max(0, clans[c.id().value()] - before[c.id().value()]);
+                double dues = towns.stream().filter(t -> t.clan == c.id().value()).mapToDouble(t -> t.people * DUES * t.was.tax().rate() / 100).sum();
+                clanBudget[c.id().value()] = gain - Math.min(gain / 2, (long) dues);
+            }
+        }
         long[] crownBudget = budgets(crowns);
         for (Town t : towns) {
             int crown = state.clans().get(t.was.owner()).kingdom().value();

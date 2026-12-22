@@ -26,6 +26,7 @@ import dev.dynasty.mod.entity.Purpose;
 import dev.dynasty.mod.magic.Magic;
 import dev.dynasty.mod.people.Footing;
 import dev.dynasty.mod.people.Townsfolk;
+import dev.dynasty.mod.saga.Hero;
 import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.stage.Marks;
 import dev.dynasty.mod.vault.VaultDirector;
@@ -38,6 +39,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -102,6 +104,8 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("company", this::company);
         chapter("banner", this::banner);
         chapter("work", this::work);
+        chapter("friends", this::friends);
+        chapter("court", this::court);
         if (System.getProperty("dynasty.chapters", "").contains("reel")) {
             reel();
         }
@@ -121,7 +125,9 @@ public final class WandererTour implements FabricClientGameTest {
                 case "camp" -> List.of("give dynasty:seal_half 1", "event take:seal").forEach(this::deed);
                 case "vault" -> List.of("event open:vault", "event find:odo").forEach(this::deed);
                 case "bell" -> List.of("event slay:prelate", "give dynasty:crown_shard 1", "set shard_kept", "event choose:shard").forEach(this::deed);
+                case "home" -> List.of("finish bell", "set met_maud").forEach(this::deed);
                 case "company" -> List.of("join isolde", "start iron").forEach(this::deed);
+                case "banner" -> deed("finish iron");
                 default -> { }
             }
             return;
@@ -524,6 +530,291 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(10);
         shoot("journal-late");
         close();
+    }
+
+    // ---- companions and the court
+
+    /** Asks the other three companions along, and sees each of their stories to its end. */
+    private void friends() {
+        go(campaignMark("maud"), 5);
+        meet("brannoc", "I need somebody who can swing that axe", "For people who can't pay for help", "Welcome, Brannoc");
+        go(campaignMark("corvane"), 4);
+        meet("esmeray", "How|four thousand|I lost count", "I could use somebody who sees far", "Both. I go places", "Welcome, Esmeray");
+        meet("evander", "What do I owe you|Why aren't you", "I could use a healer", "It isn't", "Welcome, Evander");
+        for (String who : List.of("brannoc", "esmeray", "evander")) {
+            // What a few weeks on the road together would have earned.
+            deed("approve " + who + " 20");
+        }
+        context.setScreen(() -> new Book(Book.Page.COMPANY));
+        context.waitTicks(8);
+        shoot("m5-book-company");
+        over();
+        names();
+        unpaid();
+        blank();
+        context.setScreen(() -> new Book(Book.Page.COMPANY));
+        context.waitTicks(8);
+        shoot("m5-book-company-late");
+        over();
+        for (String quest : List.of("names", "unpaid", "blank")) {
+            require("done:" + quest, hero -> hero.value("done:" + quest) == 1);
+        }
+    }
+
+    /** Speaks to one of the companions and gives answers one after another; {@code a|b} takes whichever is offered. */
+    private void meet(String who, String... words) {
+        talk(n -> n.role().id().equals(who));
+        context.waitTicks(40);
+        shoot("m5-talk-" + who);
+        for (String w : words) {
+            say(w);
+        }
+        over();
+        context.waitTicks(10);
+    }
+
+    private void names() {
+        meet("evander", "That year with no names", "Who would still have", "I know a man", "Come on");
+        meet("magister", "roll of the vault", "Thank you");
+        go(campaignMark("chapel"), 2.2);
+        look(Keepsake.class, k -> k.topic().equals("roll"));
+        shoot("m5-roll");
+        use();
+        say("Read them aloud");
+        context.waitTicks(60);
+        shoot("m5-roll-text");
+        say("Stop at sixty-one");
+        say("[Go]");
+        meet("evander", "There was one name", "Sixty-two");
+    }
+
+    private void unpaid() {
+        meet("brannoc", "About those forty men", "Then let's ask him", "stand on your foot");
+        go(campaignMark("captain"), 3);
+        meet("captain", "Forty woodsmen", "Where is this Cael", "Then I'll ask him");
+        go(campaignMark("cael"), 3);
+        talk(n -> n.role().id().equals("commoner") && n.getCustomName() != null && n.getCustomName().getString().equals("Cael"));
+        context.waitTicks(40);
+        shoot("m5-talk-cael");
+        say("Forty men waited");
+        say("What do you want to do");
+        say("Twenty crowns");
+        say("By daylight");
+        meet("brannoc", "robbed", "wait for the bear");
+    }
+
+    private void blank() {
+        meet("esmeray", "Tell me about the missing corner", "Then let's fill it in", "do what I can");
+        for (String mark : List.of("keep", "vault", "vane")) {
+            go(campaignMark(mark), 6);
+            rest(120);
+        }
+        meet("esmeray", "Give it to the guild", "more than they had");
+    }
+
+    /** From a sword for hire to holding a village: hired, errands done, an oath sworn, and home to one's own land. */
+    private void court() {
+        deed("coin 20000");
+        go(campaignMark("captain"), 3);
+        lord();
+        context.waitTicks(40);
+        shoot("m5-lord");
+        say("I'd like to earn your good opinion");
+        context.waitTicks(40);
+        shoot("m5-lord-court");
+        say("Fifty crowns");
+        say("My lord");
+        if (standing(h -> h.sheet().renown() >= 50 ? 1 : 0) == 0) {
+            System.out.println("[tour] not yet known well enough to be hired; gets by on 50 more renown");
+            deed("renown 50");
+        }
+        say("pay for swords");
+        context.waitTicks(40);
+        shoot("m5-hire");
+        say("I'll carry them");
+        context.waitTicks(20);
+        shoot("m5-hired");
+        say("I'll begin with the roads");
+        context.waitTicks(30);
+        shoot("m5-hired-banner");
+        for (int i = 0; i < 12 && standing(h -> h.value("merit") >= 20 && h.saga().standing().influence() > 0 ? 1 : 0) == 0; i++) {
+            errand(i);
+        }
+        System.out.printf("[tour] served %d days, merit %d%n", standing(h -> (int) h.saga().standing().served(h.campaign().day())), standing(h -> (int) h.value("merit")));
+        go(campaignMark("captain"), 3);
+        lord();
+        say("I would swear fealty");
+        context.waitTicks(60);
+        shoot("m5-oath");
+        say("I have served");
+        context.waitTicks(80);
+        shoot("m5-kneel");
+        say("[Kneel]");
+        context.waitTicks(50);
+        shoot("m5-risen");
+        say("I will.");
+        for (int i = 0; i < 8; i++) {
+            context.waitTicks(4);
+            shoot("m5-oath-" + i);
+        }
+        require("fief", h -> h.value("sworn") == 1 && h.saga().standing().clan() >= 0);
+        context.waitTicks(80);
+        context.setScreen(() -> new Book(Book.Page.REALM));
+        context.waitTicks(8);
+        shoot("m5-book-realm");
+        over();
+        land();
+    }
+
+    /** Rides to the village just received and settles its taxes. */
+    private void land() {
+        for (int i = 0; i < 8; i++) {
+            night();
+        }
+        AtomicReference<Boolean> held = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            Campaign c = CampaignManager.campaign();
+            var house = new dev.dynasty.strategy.id.ClanId(Heroes.of(player).saga().standing().clan());
+            var land = c.sim().state().holdings(house);
+            held.set(!land.isEmpty());
+            if (held.get()) {
+                Vec3 at = Footing.on(player.level(), Townsfolk.paymaster(c, land.getFirst().id()).at());
+                player.teleportTo(server.overworld(), at.x, at.y, at.z, Set.of(), 180, 5, true);
+                System.out.printf("[tour] holds %s, chest %d pence%n", land.getFirst().name(), c.sim().state().clans().get(house).treasury());
+            }
+        });
+        context.waitFor(m -> held.get() != null, 100);
+        if (!held.get()) {
+            throw new AssertionError("A vassal without land");
+        }
+        context.waitTicks(100);
+        talk(n -> n.role().id().equals("reeve"));
+        context.waitTicks(50);
+        shoot("m5-fief");
+        say("Let's talk about the taxes|About the village");
+        context.waitTicks(30);
+        shoot("m5-fief-taxes");
+        over();
+    }
+
+    /** Does what the lord of the castle asks for and comes back for the pay. */
+    private void errand(int round) {
+        go(campaignMark("captain"), 3);
+        lord();
+        String id = "";
+        if (offered("Is there anything you need done")) {
+            say("Is there anything you need done");
+            context.waitTicks(30);
+            if (round == 0) {
+                shoot("m5-errand");
+            }
+            if (offered("I'll see to it")) {
+                say("I'll see to it");
+                id = "taken";
+            }
+        }
+        over();
+        if (!id.isEmpty()) {
+            AtomicReference<Contract> work = new AtomicReference<>();
+            Guide.onServer(context, (server, player) -> work.set(Heroes.of(player).saga().contracts().stream().filter(w -> w.patron() >= 0).findFirst().orElseThrow()));
+            context.waitFor(m -> work.get() != null, 100);
+            Contract w = work.get();
+            if (w.kind() == Contract.Kind.DELIVER) {
+                Guide.onServer(context, (server, player) -> Heroes.of(player).saga().load(DynastyId.parse(w.good()).path(), w.units()));
+            } else {
+                hunt(w);
+            }
+            go(campaignMark("captain"), 3);
+            lord();
+            context.waitTicks(40);
+            if (round == 0) {
+                shoot("m5-errand-done");
+            }
+            over();
+            System.out.printf("[tour] errand %s: %s, renown %d%n", w.id(), w.kind(), w.renown());
+        }
+        for (int i = 0; i < 5; i++) {
+            night();
+        }
+    }
+
+    /** Clears out a hideout until the work is done. */
+    private void hunt(Contract w) {
+        Guide.onServer(context, (server, player) -> {
+            var p = campaign().sim().map().pointsOfInterest().get(w.to());
+            Vec3 at = Vec3.atBottomCenterOf(Footing.guess(p.x(), p.z()));
+            player.teleportTo(server.overworld(), at.x, at.y + 0.1, at.z + 9, Set.of(), 180, 5, true);
+        });
+        context.waitTicks(100);
+        clear();
+        for (int i = 0; i < 40; i++) {
+            // Those who never saw the player come have to be looked for.
+            Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(40), n -> n.isAlive() && n.isEnemy(player))
+                    .forEach(n -> n.hurtServer(player.level(), player.damageSources().playerAttack(player), 200)));
+            context.waitTicks(10);
+            if (standing(h -> h.saga().contracts().stream().filter(c -> c.id().equals(w.id())).allMatch(Contract::isReady) ? 1 : 0) == 1) {
+                return;
+            }
+        }
+        throw new AssertionError("The outlaws of " + w.id() + " are not to be found");
+    }
+
+    /** Speaks to the lord of the castle; one who is on the road is waited for. */
+    private void lord() {
+        for (int i = 0; i < 20; i++) {
+            AtomicReference<Boolean> here = new AtomicReference<>();
+            Guide.onServer(context, (server, player) -> here.set(!player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(130),
+                    n -> n.role().id().equals("lord")).isEmpty()));
+            context.waitFor(m -> here.get() != null, 100);
+            if (here.get()) {
+                talk(n -> n.role().id().equals("lord"));
+                return;
+            }
+            night();
+            context.waitTicks(60);
+        }
+        throw new AssertionError("The lord never comes home");
+    }
+
+    /** Sleeps until morning, and then some, so that the day's business is done. */
+    private void night() {
+        deed("rest");
+        Guide.onServer(context, (server, player) -> Guide.command(server, "time add 3300"));
+        context.waitTicks(50);
+    }
+
+    /** Whether an answer can be given, once the other has finished speaking. */
+    private boolean offered(String words) {
+        for (int i = 0; i < 12; i++) {
+            if (context.computeOnClient(m -> m.gui.screen() instanceof TalkScreen
+                    && Guide.widgets(m.gui.screen(), Area.class).stream().anyMatch(a -> a.getMessage().getString().contains(words)))) {
+                return true;
+            }
+            context.getInput().pressKey(' ');
+            context.waitTicks(4);
+        }
+        return false;
+    }
+
+    private int standing(java.util.function.ToIntFunction<Hero> what) {
+        AtomicReference<Integer> out = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> out.set(what.applyAsInt(Heroes.of(player))));
+        context.waitFor(m -> out.get() != null, 100);
+        return out.get();
+    }
+
+    private void require(String what, Predicate<Hero> test) {
+        if (standing(h -> test.test(h) ? 1 : 0) == 0) {
+            throw new AssertionError("Not so: " + what);
+        }
+    }
+
+    /** Leaves whatever is open; a conversation that ran its course has closed by itself. */
+    private void over() {
+        context.waitTicks(6);
+        if (context.computeOnClient(m -> m.gui.screen() != null)) {
+            close();
+        }
     }
 
     // ---- the reel: staged scenes, a picture for every tick, to be put together as a video
@@ -1005,7 +1296,8 @@ public final class WandererTour implements FabricClientGameTest {
             Integer at = context.computeOnClient(m -> {
                 List<Area> open = m.gui.screen() == null ? List.of() : Guide.widgets(m.gui.screen(), Area.class);
                 for (int k = 0; k < open.size(); k++) {
-                    if (open.get(k).getMessage().getString().contains(words)) {
+                    String line = open.get(k).getMessage().getString();
+                    if (Arrays.stream(words.split("\\|")).anyMatch(line::contains)) {
                         return k;
                     }
                 }
@@ -1027,6 +1319,6 @@ public final class WandererTour implements FabricClientGameTest {
         if (FAST) {
             return;
         }
-        context.takeScreenshot(TestScreenshotOptions.of("m4-" + name).withSize(1920, 1080).disableCounterPrefix());
+        context.takeScreenshot(TestScreenshotOptions.of(name.startsWith("m5-") ? name : "m4-" + name).withSize(1920, 1080).disableCounterPrefix());
     }
 }

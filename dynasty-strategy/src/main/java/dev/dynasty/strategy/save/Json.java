@@ -2,6 +2,7 @@ package dev.dynasty.strategy.save;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.TypeAdapter;
 import com.google.gson.TypeAdapterFactory;
@@ -17,6 +18,7 @@ import dev.dynasty.strategy.id.KingdomId;
 import dev.dynasty.strategy.id.LordId;
 import dev.dynasty.strategy.id.RegionId;
 import dev.dynasty.strategy.id.SettlementId;
+import dev.dynasty.strategy.realm.Clan;
 import java.io.IOException;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
@@ -44,6 +46,7 @@ final class Json {
                 .registerTypeAdapter(GoodVector.class, new GoodVectorAdapter(content))
                 .registerTypeAdapter(OptionalLong.class, new OptionalLongAdapter())
                 .registerTypeAdapterFactory(new OptionalFactory())
+                .registerTypeAdapterFactory(new ClanFactory())
                 .create();
     }
 
@@ -120,6 +123,34 @@ final class Json {
                     Optional<E> v = in.hasNext() ? Optional.of(inner.read(in)) : Optional.empty();
                     in.endArray();
                     return v;
+                }
+            };
+        }
+    }
+
+    /** Marks only the houses somebody plays: worlds without one read as they did before there were any. */
+    private static final class ClanFactory implements TypeAdapterFactory {
+        @Override
+        @SuppressWarnings("unchecked")
+        public <T> TypeAdapter<T> create(Gson gson, TypeToken<T> type) {
+            if (type.getRawType() != Clan.class) {
+                return null;
+            }
+            TypeAdapter<Clan> plain = gson.getDelegateAdapter(this, TypeToken.get(Clan.class));
+            TypeAdapter<JsonObject> tree = gson.getAdapter(JsonObject.class);
+            return (TypeAdapter<T>) new TypeAdapter<Clan>() {
+                @Override
+                public void write(JsonWriter out, Clan v) throws IOException {
+                    JsonObject o = plain.toJsonTree(v).getAsJsonObject();
+                    if (!v.player()) {
+                        o.remove("player");
+                    }
+                    tree.write(out, o);
+                }
+
+                @Override
+                public Clan read(JsonReader in) throws IOException {
+                    return plain.read(in);
                 }
             };
         }

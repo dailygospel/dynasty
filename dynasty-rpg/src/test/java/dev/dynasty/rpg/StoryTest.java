@@ -184,6 +184,9 @@ class StoryTest {
         f.put("renown", 50.0);
         assertTrue(can(lord, "hire", facts, "signed"));
         f.putAll(Map.of("hired", 1.0, "crown:same", 1.0));
+        assertTrue(can(lord, "hub_hello", facts, "landless") && !can(lord, "hub_hello", facts, "oath"), "nobody kneels for land that isn't there");
+        f.put("crown:land", 1.0);
+        assertTrue(can(lord, "hub_hello", facts, "oath") && !can(lord, "hub_hello", facts, "landless"));
         assertTrue(can(lord, "hub_hello", facts, "service") && !can(lord, "hub_hello", facts, "hire"));
         assertFalse(can(lord, "oath", facts, "kneel"));
         f.putAll(Map.of("merit", 20.0, "relation", 10.0));
