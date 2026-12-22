@@ -73,8 +73,8 @@ hand = Player([(8, 117, 1, 0), (0, 116, 0.4, 1)], force=92)
 kit = Player([(128, 48, 1, 0)], force=100)
 
 # Everything beaten: player, key, share of the level, where it stands
-BEATEN = {"O": [(taiko, 41, 1.0, 0.5)], "o": [(hand, 45, 0.8, 0.4)], "x": [(kit, 37, 0.5, 0.62), (hand, 57, 0.4, 0.6)], "*": [(kit, 54, 0.5, 0.7)],
-          "T": [(timpani, 38, 0.9, 0.42)], "t": [(timpani, 45, 0.8, 0.42)], "C": [(kit, 49, 0.7, 0.58)], "S": [(kit, 59, 0.5, 0.45)]}
+BEATEN = {"O": [(taiko, 41, 0.36, 0.5)], "o": [(hand, 45, 0.55, 0.4)], "x": [(kit, 37, 0.5, 0.62), (hand, 57, 0.4, 0.6)], "*": [(kit, 54, 0.5, 0.7)],
+          "T": [(timpani, 38, 0.45, 0.42)], "t": [(timpani, 45, 0.45, 0.42)], "C": [(kit, 49, 0.7, 0.58)], "S": [(kit, 59, 0.5, 0.45)]}
 
 
 def varlen(n):
@@ -229,7 +229,7 @@ class Page:
             for k, c in enumerate(rhythm):
                 if c != ".":
                     f = pitch(root + str(octave)) * {"r": 1, "o": 2, "5": 1.5, "s": 2 ** (1 / 12), "7": 2 ** (10 / 12)}[c]
-                    self.note(bass, f, at + i * each + k * step, step * 0.62, level, 0.55, 0.3, 1.08 if k % 4 == 0 else 0.86, 0.006)
+                    self.note(bass, f, at + i * each + k * step, step * 0.62, level * 0.62, 0.55, 0.3, 1.08 if k % 4 == 0 else 0.86, 0.006)
 
     def perform(self):
         """Has everybody play their parts."""
@@ -254,6 +254,8 @@ class Page:
             tail = (band(r.standard_normal(n), 150, 5000) * np.exp(-6.9 * s / seconds) + 0.7 * band(r.standard_normal(n), 100, 1400) * np.exp(-5 * s / seconds)) * np.minimum(1, s / 0.03)
             tail /= np.sqrt((tail ** 2).sum())
             out[:, c] += np.fft.irfft(np.fft.rfft(self.hall[:, c], size) * np.fft.rfft(tail, size), size)[:len(out)]
+        # The lowest octave is held back, or drums and basses would drown the tune.
+        out = np.stack([out[:, c] - 0.5 * band(out[:, c], 0, 90) for c in range(2)], 1)
         if loop:
             out[:self.over] += out[self.n:]
             return out[:self.n]
