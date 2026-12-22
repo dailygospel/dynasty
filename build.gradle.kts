@@ -11,7 +11,7 @@ allprojects {
 val catalog = the<org.gradle.accessors.dm.LibrariesForLibs>()
 
 // Conventions for pure-Java modules.
-configure(listOf(project(":dynasty-core"), project(":dynasty-persistence"))) {
+configure(listOf("core", "persistence", "content", "strategy", "simharness").map { project(":dynasty-$it") }) {
     apply(plugin = "java-library")
 
     repositories { mavenCentral() }

@@ -1,0 +1,85 @@
+package dev.dynasty.strategy.realm;
+
+import dev.dynasty.strategy.economy.MoneySupply;
+import dev.dynasty.strategy.id.ClanId;
+import dev.dynasty.strategy.id.KingdomId;
+import dev.dynasty.strategy.id.LordId;
+import dev.dynasty.strategy.id.SettlementId;
+import java.util.List;
+import java.util.SortedMap;
+import java.util.SortedSet;
+
+/** Read-only view of everything that changes in the strategic world. All values are immutable records. */
+public interface StateView {
+    /** @return day since campaign start */
+    long day();
+
+    /** @return kingdoms, fallen ones included */
+    SortedMap<KingdomId, Kingdom> kingdoms();
+
+    /** @return clans, extinct ones included */
+    SortedMap<ClanId, Clan> clans();
+
+    /** @return nobles, the dead included */
+    SortedMap<LordId, Lord> lords();
+
+    /** @return ids of living nobles */
+    SortedSet<LordId> living();
+
+    /** @return settlements, ruins included */
+    SortedMap<SettlementId, Settlement> settlements();
+
+    /** @return kingdom relations, -100..100; a missing pair means 0 */
+    SortedMap<KingdomPair, Double> relations();
+
+    /** @return the money ledger */
+    MoneySupply money();
+
+    /** @return recorded events, oldest first */
+    List<ChronicleEntry> chronicle();
+
+    /**
+     * @param s settlement
+     * @return kingdom that holds it
+     */
+    default KingdomId kingdomOf(Settlement s) {
+        return clans().get(s.owner()).kingdom();
+    }
+
+    /**
+     * @param k kingdom
+     * @return its standing settlements in id order
+     */
+    default List<Settlement> holdings(KingdomId k) {
+        return settlements().values().stream().filter(s -> !s.ruined() && kingdomOf(s).equals(k)).toList();
+    }
+
+    /**
+     * @param c clan
+     * @return its standing settlements in id order
+     */
+    default List<Settlement> holdings(ClanId c) {
+        return settlements().values().stream().filter(s -> !s.ruined() && s.owner().equals(c)).toList();
+    }
+
+    /**
+     * @param c clan
+     * @return its living members in id order
+     */
+    default List<Lord> members(ClanId c) {
+        return living().stream().map(lords()::get).filter(l -> l.clan().equals(c)).toList();
+    }
+
+    /**
+     * @param k kingdom
+     * @return its living clans in id order
+     */
+    default List<Clan> clansOf(KingdomId k) {
+        return clans().values().stream().filter(c -> !c.extinct() && c.kingdom().equals(k)).toList();
+    }
+
+    /** @return kingdoms still standing, in id order */
+    default List<Kingdom> standingKingdoms() {
+        return kingdoms().values().stream().filter(k -> !k.fallen()).toList();
+    }
+}

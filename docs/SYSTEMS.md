@@ -61,6 +61,8 @@ Notation: `Layer` = Strategic (S), Physical (P), Gameplay (G), Presentation (C),
 
 Order is a tested contract; changing it requires a design note.
 
+**Built in M1**: step 1, steps 2–3 (the economy, daily at midnight), noble lives (births, deaths, successions; right after the economy) and step 10. Steps 4–9 arrive with their systems.
+
 ---
 
 ## 2. Continent Generator (S)
@@ -76,6 +78,12 @@ seed ─► LandmassStage ─► ClimateStage ─► RegionStage ─► Hydrolog
 ```
 
 Each stage gets its own named RNG stream so adding a stage doesn't reshuffle earlier ones.
+
+**As built (M1)**
+- The continent is saved with the campaign, not regenerated, so later changes to the generator never alter an existing world.
+- The terrain and yields per terrain are data (`data/dynasty/terrain/yields.json`).
+- History simulates wars, marriages, successions, uprisings and ruined settlements year by year. The economy then runs for three settling years before day 0, so markets open in balance.
+- Generation uses `StrictMath` only, so a seed gives the same world on every computer.
 
 ---
 
@@ -100,7 +108,7 @@ record Lord(LordId id, String name, ClanId clan, CultureId culture, Traits trait
             Skills skills, Optional<PartyId> party, LordGoals goals, boolean alive, Age age) {}
 ```
 
-Events: `KingdomFounded`, `KingdomDestroyed`, `ClanDefected`, `LordDied`, `RulerSucceeded`.
+**As built (M1)**: every notable event is a `ChronicleEntry{day, kind, args}`. The same record is saved as the campaign's history and posted on the event bus, so the chronicle and what other systems hear can't disagree. Text comes from translation keys (`lang/chronicle.en_us.json`).
 
 ---
 
@@ -126,7 +134,13 @@ Daily update: production (by buildings + region resources) → consumption → f
 - Player trade transactions are `TradeCommand`s; slippage applied per unit.
 - Minecraft item bridge: `StockpileExchange` with per-good conversion ratio and daily demand cap.
 
-Invariants (property-tested): no negative stock; total money conserved except at defined sources (tax, loot, ransom) and sinks (wages, upkeep, construction).
+Invariants (property-tested): no negative stock; money in all purses and treasuries equals coin minted minus coin worn out. Taxes, wages, upkeep and trade only move coin between purses.
+
+**As built (M1)**
+- Money is counted in whole pence and goods in whole thousandths. There is no rounding drift.
+- Until caravans exist, each village and castle trades with its market town over the road; towns don't trade with each other.
+- Food comes first: people buy food before anything else, work the fields harder when stores run low, and a town lets food out of its gates only once it has three weeks in store.
+- People move between a town and its villages, towards food, work and room.
 
 ---
 

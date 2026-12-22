@@ -1,0 +1,189 @@
+{
+  "coast": {
+    "capacity": 0.85,
+    "yields": {
+      "fish": 6.44,
+      "grain": 4.732,
+      "salt": 2.3692,
+      "fruit": 2.4267,
+      "timber": 3.1111,
+      "stone": 1.4255,
+      "iron_ore": 0.7778,
+      "clay": 2.3333,
+      "hides": 0.6222,
+      "wool": 0.56
+    }
+  },
+  "heartland": {
+    "capacity": 1.3,
+    "yields": {
+      "grain": 9.1,
+      "meat": 2.08,
+      "fruit": 4.8533,
+      "cheese": 2.2157,
+      "wool": 1.26,
+      "flax": 3.36,
+      "hides": 1.4,
+      "clay": 6.5333,
+      "wine": 0.4846,
+      "horses": 0.0373,
+      "timber": 3.1111,
+      "herbs": 0.6462,
+      "stone": 1.4255,
+      "iron_ore": 0.7778,
+      "salt": 0.8615
+    }
+  },
+  "temperate_forest": {
+    "capacity": 0.95,
+    "yields": {
+      "grain": 5.46,
+      "meat": 2.6,
+      "timber": 7.4667,
+      "hides": 2.3333,
+      "herbs": 1.5077,
+      "fruit": 3.9433,
+      "clay": 3.2667,
+      "stone": 1.5273,
+      "iron_ore": 0.7778,
+      "salt": 0.8615,
+      "wool": 0.56
+    }
+  },
+  "highland": {
+    "capacity": 0.75,
+    "yields": {
+      "grain": 4.368,
+      "cheese": 3.007,
+      "wool": 2.52,
+      "stone": 5.6,
+      "iron_ore": 3.4222,
+      "meat": 2.2533,
+      "silver_ore": 0.3111,
+      "timber": 3.1111,
+      "herbs": 0.7538,
+      "salt": 0.8615,
+      "clay": 2.3333,
+      "hides": 0.6222
+    }
+  },
+  "mountain": {
+    "capacity": 0.4,
+    "yields": {
+      "stone": 6.1091,
+      "iron_ore": 4.0444,
+      "silver_ore": 0.6844,
+      "wool": 1.4,
+      "cheese": 2.2157,
+      "meat": 1.3867,
+      "grain": 1.82,
+      "timber": 3.1111,
+      "salt": 0.8615,
+      "clay": 2.3333,
+      "hides": 0.6222
+    }
+  },
+  "steppe": {
+    "capacity": 0.8,
+    "yields": {
+      "grain": 5.46,
+      "meat": 3.4667,
+      "horses": 0.112,
+      "hides": 2.9556,
+      "wool": 2.66,
+      "cheese": 2.3739,
+      "salt": 0.8615,
+      "flax": 1.12,
+      "stone": 1.4255,
+      "timber": 3.1111,
+      "iron_ore": 0.7778,
+      "clay": 2.3333
+    }
+  },
+  "marsh": {
+    "capacity": 0.6,
+    "yields": {
+      "fish": 5.04,
+      "grain": 4.004,
+      "clay": 10.2667,
+      "herbs": 2.1538,
+      "salt": 1.2923,
+      "flax": 2.24,
+      "meat": 1.2133,
+      "stone": 1.4255,
+      "timber": 3.1111,
+      "iron_ore": 0.7778,
+      "hides": 0.6222,
+      "wool": 0.56
+    }
+  },
+  "tundra": {
+    "capacity": 0.5,
+    "yields": {
+      "meat": 3.2933,
+      "fish": 3.92,
+      "hides": 3.4222,
+      "grain": 2.912,
+      "timber": 3.7333,
+      "iron_ore": 2.4889,
+      "stone": 2.5455,
+      "cheese": 1.1078,
+      "salt": 0.8615,
+      "clay": 2.3333,
+      "wool": 0.56
+    }
+  },
+  "arid": {
+    "capacity": 0.65,
+    "yields": {
+      "grain": 4.368,
+      "fruit": 6.0667,
+      "spices": 0.3422,
+      "salt": 2.1538,
+      "wine": 1.0769,
+      "silver_ore": 0.3111,
+      "horses": 0.056,
+      "clay": 7.4667,
+      "meat": 1.7333,
+      "stone": 2.5455,
+      "timber": 3.1111,
+      "iron_ore": 0.7778,
+      "hides": 0.6222,
+      "wool": 0.56
+    }
+  },
+  "enchanted_woods": {
+    "capacity": 0.8,
+    "yields": {
+      "grain": 4.732,
+      "fruit": 5.1567,
+      "herbs": 2.5846,
+      "timber": 4.9778,
+      "ley_crystal": 0.21,
+      "meat": 1.9067,
+      "flax": 1.4933,
+      "stone": 1.4255,
+      "iron_ore": 0.7778,
+      "salt": 0.8615,
+      "clay": 2.3333,
+      "hides": 0.6222,
+      "wool": 0.56
+    }
+  },
+  "blighted": {
+    "capacity": 0.35,
+    "yields": {
+      "grain": 2.912,
+      "ley_crystal": 0.1575,
+      "iron_ore": 2.4889,
+      "stone": 4.0727,
+      "herbs": 1.0769,
+      "meat": 1.2133,
+      "timber": 3.1111,
+      "salt": 0.8615,
+      "clay": 2.3333,
+      "hides": 0.6222,
+      "wool": 0.56
+    }
+  }
+}

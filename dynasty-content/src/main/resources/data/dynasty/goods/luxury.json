@@ -1,0 +1,54 @@
+{
+  "wine": {
+    "base_price": 520,
+    "cover_days": 60,
+    "per_capita": 0.006,
+    "spoilage": 0.0003,
+    "season_yield": [
+      0.1,
+      0.6,
+      3.0,
+      0.3
+    ],
+    "court_share": 0.24
+  },
+  "spices": {
+    "base_price": 1800,
+    "cover_days": 60,
+    "per_capita": 0.0008,
+    "spoilage": 0.0003,
+    "season_yield": [
+      0.5,
+      1.8,
+      1.4,
+      0.3
+    ],
+    "court_share": 0.16
+  },
+  "jewellery": {
+    "base_price": 12000,
+    "cover_days": 60,
+    "per_capita": 6e-05,
+    "spoilage": 0.0003,
+    "season_yield": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "court_share": 0.18
+  },
+  "tomes": {
+    "base_price": 6000,
+    "cover_days": 60,
+    "per_capita": 8e-05,
+    "spoilage": 0.0003,
+    "season_yield": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "court_share": 0.1
+  }
+}

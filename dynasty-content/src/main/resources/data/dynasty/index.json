@@ -1,0 +1,26 @@
+{
+  "goods": [
+    "goods/food.json",
+    "goods/luxury.json",
+    "goods/processed.json",
+    "goods/raw.json"
+  ],
+  "recipes": [
+    "recipes/workshops.json"
+  ],
+  "terrain": [
+    "terrain/yields.json"
+  ],
+  "cultures": [
+    "cultures/celestine.json",
+    "cultures/druhmar.json",
+    "cultures/grael.json",
+    "cultures/ostrane.json",
+    "cultures/sarith.json",
+    "cultures/vaelmark.json"
+  ],
+  "lang": [
+    "lang/chronicle.en_us.json",
+    "lang/places.en_us.json"
+  ]
+}

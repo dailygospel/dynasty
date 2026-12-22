@@ -4,7 +4,7 @@
 
 Begin as a nameless wanderer. Fight, trade and adventure across a procedurally generated continent of rival kingdoms. Earn renown, swear fealty, win land, build settlements with your own hands or your people's, master magic, command armies — and found a dynasty.
 
-> **Project status: pre-production.** Design and technical foundation documents are in draft and awaiting approval. **No gameplay is implemented yet.** Nothing in this repository should be read as a working feature until the roadmap marks it verified.
+> **Project status: early development.** M0 (foundation) and the headless world simulation of M1 are built and tested; see [docs/verification](docs/verification). The simulation is not connected to the game yet, so **there is no gameplay to try**. Nothing in this repository should be read as a working feature until a verification record says so.
 
 ## Target Platform (pinned, verified 2026-12-20)
 
@@ -27,12 +27,14 @@ Begin as a nameless wanderer. Fight, trade and adventure across a procedurally g
 | [TESTING.md](docs/TESTING.md) | Test strategy, CI gates, in-game verification procedure |
 | [ASSET_GUIDELINES.md](docs/ASSET_GUIDELINES.md) | Art direction, tools, formats, asset pipeline and review |
 
-## Repository Layout (planned)
+## Repository Layout
+
+Built so far: `core`, `persistence`, `content`, `strategy`, `simharness`, `mod`. The rest is planned.
 
 ```
 dynasty-core/          pure Java: ids, events, clock, RNG
 dynasty-persistence/   pure Java: save format, migrations, atomic IO
-dynasty-strategy/      pure Java: kingdoms, economy, diplomacy, armies, AI
+dynasty-strategy/      pure Java: continent, kingdoms, economy (later: diplomacy, armies, AI)
 dynasty-content/       data definitions and loaders
 dynasty-world/         Fabric: worldgen, entities, physical AI
 dynasty-bridge/        Fabric: strategic ↔ physical sync
@@ -44,14 +46,17 @@ art-src/               source art (Git LFS)
 docs/
 ```
 
-## Building (from M0 onward)
+## Building
 
 ```bash
 # Requires JDK 25
 ./gradlew build            # compile + all automated tests
 ./gradlew :dynasty-mod:runClient     # launch the game in dev
 ./gradlew :dynasty-mod:runGameTest   # headless server game tests (also part of build)
-# ./gradlew validateContent          # content validation arrives with dynasty-content (M1)
+./gradlew validateContent  # check the JSON game data (also part of build)
+
+# Generate worlds, simulate them, and write maps, chronicles and statistics
+./gradlew :dynasty-simharness:run --args="--seeds 1-10 --years 100 --out build/harness"
 ```
 
 ## Contributing Rules

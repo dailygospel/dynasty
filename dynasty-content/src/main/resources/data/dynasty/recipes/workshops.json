@@ -1,0 +1,92 @@
+{
+  "brewery": {
+    "output": "ale",
+    "labour": 0.18,
+    "inputs": {
+      "grain": 0.8
+    }
+  },
+  "smithy": {
+    "output": "tools",
+    "labour": 1.1,
+    "inputs": {
+      "iron_ore": 1.0,
+      "timber": 0.8
+    }
+  },
+  "weaponsmith": {
+    "output": "weapons",
+    "labour": 2.4,
+    "inputs": {
+      "iron_ore": 2.0,
+      "timber": 0.6
+    }
+  },
+  "armoury": {
+    "output": "armour",
+    "labour": 6.0,
+    "inputs": {
+      "iron_ore": 4.0,
+      "leather": 1.0
+    }
+  },
+  "weavery": {
+    "output": "cloth",
+    "labour": 1.0,
+    "inputs": {
+      "wool": 1.2
+    }
+  },
+  "linen_house": {
+    "output": "cloth",
+    "labour": 1.1,
+    "inputs": {
+      "flax": 1.5
+    }
+  },
+  "tannery": {
+    "output": "leather",
+    "labour": 0.6,
+    "inputs": {
+      "hides": 1.2
+    }
+  },
+  "potter": {
+    "output": "pottery",
+    "labour": 0.35,
+    "inputs": {
+      "clay": 1.0,
+      "timber": 0.2
+    }
+  },
+  "apothecary": {
+    "output": "potions",
+    "labour": 1.6,
+    "inputs": {
+      "herbs": 2.0
+    }
+  },
+  "goldsmith": {
+    "output": "jewellery",
+    "labour": 14.0,
+    "inputs": {
+      "silver_ore": 6.0
+    }
+  },
+  "scriptorium": {
+    "output": "tomes",
+    "labour": 12.0,
+    "inputs": {
+      "leather": 1.5,
+      "herbs": 0.5
+    }
+  },
+  "enchanter": {
+    "output": "enchanted_goods",
+    "labour": 14.0,
+    "inputs": {
+      "ley_crystal": 2.0,
+      "tools": 1.0
+    }
+  }
+}

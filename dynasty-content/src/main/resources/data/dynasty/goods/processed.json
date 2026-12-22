@@ -1,0 +1,104 @@
+{
+  "tools": {
+    "base_price": 700,
+    "cover_days": 45,
+    "per_capita": 0.0045,
+    "spoilage": 0.0003,
+    "season_yield": [
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "cloth": {
+    "base_price": 620,
+    "cover_days": 45,
+    "per_capita": 0.007,
+    "spoilage": 0.0003,
+    "season_yield": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "court_share": 0.1
+  },
+  "leather": {
+    "base_price": 480,
+    "cover_days": 45,
+    "per_capita": 0.004,
+    "spoilage": 0.0003,
+    "season_yield": [
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "pottery": {
+    "base_price": 200,
+    "cover_days": 45,
+    "per_capita": 0.008,
+    "spoilage": 0.0003,
+    "season_yield": [
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "weapons": {
+    "base_price": 1500,
+    "cover_days": 60,
+    "per_capita": 0,
+    "spoilage": 0.0003,
+    "season_yield": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "per_soldier": 0.006
+  },
+  "armour": {
+    "base_price": 3600,
+    "cover_days": 60,
+    "per_capita": 0,
+    "spoilage": 0.0003,
+    "season_yield": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "per_soldier": 0.003
+  },
+  "potions": {
+    "base_price": 1400,
+    "cover_days": 40,
+    "per_capita": 0.0008,
+    "spoilage": 0.002,
+    "season_yield": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "per_soldier": 0.002
+  },
+  "enchanted_goods": {
+    "base_price": 14000,
+    "cover_days": 40,
+    "per_capita": 4e-05,
+    "spoilage": 0.0003,
+    "season_yield": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "per_soldier": 0.0002,
+    "court_share": 0.12
+  }
+}
