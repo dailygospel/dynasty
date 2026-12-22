@@ -1,6 +1,7 @@
 package dev.dynasty.mod.client.fx;
 
 import dev.dynasty.mod.client.fx.Glow.Cell;
+import dev.dynasty.mod.client.fx.Glow.Film;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
@@ -18,6 +19,8 @@ public final class Motes {
     private static final List<Mote> ALL = new ArrayList<>();
     private static final Glow.Batch LIGHT = new Glow.Batch();
     private static final Glow.Batch MIST = new Glow.Batch();
+    private static final Glow.Batch VAPOUR = new Glow.Batch();
+    private static final Glow.Batch FIRE = new Glow.Batch();
     private static final RandomSource RANDOM = RandomSource.create();
 
     private Motes() {
@@ -52,7 +55,7 @@ public final class Motes {
      * @return the speck, to be told what to do
      */
     public static Mote light(Cell cell, Vec3 at) {
-        return add(new Mote(cell, false, at));
+        return add(new Mote(cell, null, false, at));
     }
 
     /**
@@ -63,7 +66,28 @@ public final class Motes {
      * @return the puff
      */
     public static Mote mist(Cell cell, Vec3 at) {
-        return add(new Mote(cell, true, at));
+        return add(new Mote(cell, null, true, at));
+    }
+
+    /**
+     * Lights a fire.
+     *
+     * @param film how it burns
+     * @param at where
+     * @return the fire
+     */
+    public static Mote fire(Film film, Vec3 at) {
+        return add(new Mote(null, film, false, at));
+    }
+
+    /**
+     * Lets a cloud unfold.
+     *
+     * @param at where
+     * @return the cloud
+     */
+    public static Mote cloud(Vec3 at) {
+        return add(new Mote(null, Film.CLOUD, true, at));
     }
 
     private static Mote add(Mote m) {
@@ -96,9 +120,11 @@ public final class Motes {
         Vec3 eye = camera.pos;
         float day = 1 - level.getSkyDarken() / 15F;
         for (Mote m : ALL) {
-            m.draw(m.mist ? MIST : LIGHT, eye, camera.orientation, partial, m.mist ? brightness(level, m.at(), day) : 1);
+            m.draw(m.film == null ? m.mist ? MIST : LIGHT : m.mist ? VAPOUR : FIRE, eye, camera.orientation, partial, m.mist ? brightness(level, m.at(), day) : 1);
         }
         MIST.submit(Glow.MIST, context.poseStack(), context.submitNodeCollector());
+        VAPOUR.submit(Glow.VAPOUR, context.poseStack(), context.submitNodeCollector());
+        FIRE.submit(Glow.FIRE, context.poseStack(), context.submitNodeCollector());
         LIGHT.submit(Glow.LIGHT, context.poseStack(), context.submitNodeCollector());
     }
 

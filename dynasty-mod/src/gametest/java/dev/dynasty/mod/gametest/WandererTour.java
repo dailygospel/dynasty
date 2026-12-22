@@ -906,6 +906,7 @@ public final class WandererTour implements FabricClientGameTest {
             double yaw = Math.toRadians(m.player.getYRot());
             double right = everywhere ? 0 : (-d.x * Math.cos(yaw) - d.z * Math.sin(yaw)) / Math.max(1, d.length());
             try {
+                Files.createDirectories(Path.of("screenshots"));
                 Files.writeString(Path.of("screenshots/reel-sounds.txt"), "%s %s %.3f %.3f %.3f%n".formatted(frame, sound.getSound().getPath(), gain, right,
                         Math.clamp(sound.getPitch(), 0.5F, 2F)), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
             } catch (IOException e) {

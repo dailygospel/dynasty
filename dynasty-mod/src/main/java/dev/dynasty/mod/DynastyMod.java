@@ -9,6 +9,7 @@ import dev.dynasty.mod.combat.DynastyItems;
 import dev.dynasty.mod.combat.DynastyParticles;
 import dev.dynasty.mod.combat.DynastySounds;
 import dev.dynasty.mod.entity.DynastyEntities;
+import dev.dynasty.mod.entity.Guise;
 import dev.dynasty.mod.magic.Magic;
 import dev.dynasty.mod.people.Townsfolk;
 import dev.dynasty.mod.people.Travellers;
@@ -38,6 +39,7 @@ public final class DynastyMod implements ModInitializer {
         DynastyParticles.register();
         DynastyItems.register();
         DynastyEntities.register();
+        Guise.register();
         Combat.register();
         Magic.register();
         Heroes.register();

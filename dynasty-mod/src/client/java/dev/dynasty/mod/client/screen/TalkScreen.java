@@ -22,6 +22,8 @@ import net.minecraft.world.entity.Entity;
 /** A conversation: the words appear as they are spoken, the answers once they are said. */
 public final class TalkScreen extends Screen {
     private static final float LETTERS = 2.1F;
+    /** Letters between one sound of a voice and the next. */
+    private static final int BREATH = 70;
     private static final int ROW = 15;
     /** What a second line of an answer adds. */
     private static final int MORE = 11;
@@ -208,6 +210,15 @@ public final class TalkScreen extends Screen {
         return client.gui.screen() instanceof TalkScreen t && t.say.who() >= 0 && client.level != null ? client.level.getEntity(t.say.who()) : null;
     }
 
+    /**
+     * @param who anybody
+     * @param now ticks
+     * @return whether their mouth is open at this moment, because they are saying something
+     */
+    public static boolean speaks(Minecraft client, Entity who, float now) {
+        return client.gui.screen() instanceof TalkScreen t && t.say.who() == who.getId() && !t.isSaid() && Math.floorMod((int) (now / 2.2F) * 7919, 13) > 5;
+    }
+
     @Override
     public boolean isPauseScreen() {
         return false;
@@ -225,8 +236,9 @@ public final class TalkScreen extends Screen {
         if (!isSaid()) {
             float before = spoken;
             spoken += LETTERS * ticks;
-            if ((int) (before / 4) != (int) (spoken / 4) && say.who() >= 0) {
-                Chimes.murmur(say.who());
+            Entity who = partner(minecraft);
+            if (who != null && (before == 0 || (int) (before / BREATH) != (int) (spoken / BREATH))) {
+                Chimes.murmur(who);
             }
             if (isSaid()) {
                 offer();

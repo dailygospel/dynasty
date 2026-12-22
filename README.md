@@ -14,7 +14,7 @@ Begin as a nameless wanderer. Fight, trade and adventure across a procedurally g
 | Java | 25 |
 | Loader | Fabric Loader 0.20.1, Fabric API 0.170.0+26.4.1, Loom 1.20.2, Gradle 9.9.4 |
 | Mappings | Mojang official names (26.x is unobfuscated) |
-| Animation | GeckoLib 5.6 (NPCs/creatures), DYNASTY player animator |
+| Animation | DYNASTY's own skinned meshes and animator, for people and players alike |
 
 ## Documents
 
@@ -73,7 +73,8 @@ python3 tools/structures/ostrane.py   # Ostrane buildings and their blueprints
 python3 tools/art/weapons.py          # weapon and shield models (needs NumPy)
 python3 tools/art/people.py           # people
 python3 tools/art/effects.py          # combat particles
-python3 tools/art/sounds.py           # combat sounds
+python3 tools/art/recordings.py       # sounds, from the recordings in art-src/audio (needs FFmpeg)
+python3 tools/art/music.py            # music (needs FluidSynth and the MuseScore General library)
 python3 tools/anim/build.py           # animations; tools/anim/preview.py draws contact sheets
 ```
 
@@ -87,4 +88,4 @@ python3 tools/anim/build.py           # animations; tools/anim/preview.py draws 
 
 ## Legal
 
-DYNASTY is an unofficial fan project and is not affiliated with Mojang Studios or Microsoft. It requires a legitimate copy of Minecraft: Java Edition and complies with the Minecraft EULA and Usage Guidelines. All DYNASTY assets are original.
+DYNASTY is an unofficial fan project and is not affiliated with Mojang Studios or Microsoft. It requires a legitimate copy of Minecraft: Java Edition and complies with the Minecraft EULA and Usage Guidelines. DYNASTY's assets are original, or made from sources in the public domain; `art-src/audio/SOURCES.md` and `art-src/motion/SOURCES.md` name them.

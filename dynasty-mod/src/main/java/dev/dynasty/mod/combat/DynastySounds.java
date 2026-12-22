@@ -1,14 +1,18 @@
 package dev.dynasty.mod.combat;
 
 import dev.dynasty.mod.DynastyMod;
+import dev.dynasty.mod.entity.Guise;
+import dev.dynasty.mod.entity.HumanoidNpc;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.Entity;
 
-/** Sounds of a fight. Made by {@code tools/gen_sounds.py}. */
+/** Every sound of the game. Made from recordings by {@code tools/art/recordings.py}. */
 public final class DynastySounds {
     private static final Map<String, SoundEvent> SPELLS = new HashMap<>();
 
@@ -20,6 +24,14 @@ public final class DynastySounds {
     public static final SoundEvent HIT = sound("combat.hit");
     /** The same, but worse. */
     public static final SoundEvent HIT_HEAVY = sound("combat.hit_heavy");
+    /** A blow on somebody in mail or plate. */
+    public static final SoundEvent HIT_MAIL = sound("combat.hit_mail");
+    /** Somebody goes down for good. */
+    public static final SoundEvent FALL = sound("combat.fall");
+    /** A blade leaves its sheath. */
+    public static final SoundEvent DRAW = sound("combat.draw");
+    /** A blade is put away. */
+    public static final SoundEvent SHEATHE = sound("combat.sheathe");
     /** A blow on a wooden shield. */
     public static final SoundEvent BLOCK_WOOD = sound("combat.block_wood");
     /** Steel on steel. */
@@ -85,12 +97,6 @@ public final class DynastySounds {
     public static final SoundEvent DRINK = sound("item.drink");
     /** Pages. */
     public static final SoundEvent PAGE = sound("item.page");
-    /** A man's cry of pain. */
-    public static final SoundEvent HURT = sound("voice.hurt");
-    /** Somebody's last breath. */
-    public static final SoundEvent DEATH = sound("voice.death");
-    /** A battle cry. */
-    public static final SoundEvent CRY = sound("voice.cry");
     /** Something was chosen. */
     public static final SoundEvent UI_CLICK = sound("ui.click");
     /** Something is pointed at. */
@@ -125,15 +131,38 @@ public final class DynastySounds {
     public static final SoundEvent UI_WARM = sound("ui.warm");
     /** A friend thinks worse of one. */
     public static final SoundEvent UI_COLD = sound("ui.cold");
-    /** Speech without words. */
-    public static final SoundEvent MURMUR = sound("voice.murmur");
-
     /** A smith's hammer comes down. */
     public static final SoundEvent HAMMER = sound("life.hammer");
     /** A hoe bites. */
     public static final SoundEvent HOE = sound("life.hoe");
     /** A broom draws. */
     public static final SoundEvent BROOM = sound("life.broom");
+
+    /** What a throat can do. Men and women have voices of their own. */
+    public enum Voice {
+        /** A cry of pain. */
+        HURT,
+        /** A last breath. */
+        DEATH,
+        /** A battle cry. */
+        CRY,
+        /** Strain, as a heavy blow is swung. */
+        EFFORT,
+        /** Speech without words. */
+        MURMUR;
+
+        private final SoundEvent man = sound("voice." + name().toLowerCase(Locale.ROOT));
+        private final SoundEvent woman = sound("voice." + name().toLowerCase(Locale.ROOT) + "_woman");
+
+        /**
+         * @param who anybody
+         * @return the sound of them doing it
+         */
+        public SoundEvent of(Entity who) {
+            boolean female = who instanceof HumanoidNpc npc ? npc.isWoman() : Guise.isWoman(who);
+            return female ? woman : man;
+        }
+    }
 
     private DynastySounds() {
     }
@@ -177,6 +206,7 @@ public final class DynastySounds {
 
     /** Forces class init. */
     public static void register() {
+        Voice.values();
         for (String air : List.of("day", "night", "town", "vault")) {
             sound("air." + air);
         }

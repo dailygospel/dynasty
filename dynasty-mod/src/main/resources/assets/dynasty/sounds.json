@@ -13,7 +13,8 @@
     "sounds": [
       "dynasty:combat/swing_heavy_1",
       "dynasty:combat/swing_heavy_2",
-      "dynasty:combat/swing_heavy_3"
+      "dynasty:combat/swing_heavy_3",
+      "dynasty:combat/swing_heavy_4"
     ]
   },
   "combat.hit": {
@@ -22,7 +23,8 @@
       "dynasty:combat/hit_1",
       "dynasty:combat/hit_2",
       "dynasty:combat/hit_3",
-      "dynasty:combat/hit_4"
+      "dynasty:combat/hit_4",
+      "dynasty:combat/hit_5"
     ]
   },
   "combat.hit_heavy": {
@@ -30,7 +32,8 @@
     "sounds": [
       "dynasty:combat/hit_heavy_1",
       "dynasty:combat/hit_heavy_2",
-      "dynasty:combat/hit_heavy_3"
+      "dynasty:combat/hit_heavy_3",
+      "dynasty:combat/hit_heavy_4"
     ]
   },
   "combat.block_wood": {
@@ -48,7 +51,9 @@
       "dynasty:combat/block_steel_1",
       "dynasty:combat/block_steel_2",
       "dynasty:combat/block_steel_3",
-      "dynasty:combat/block_steel_4"
+      "dynasty:combat/block_steel_4",
+      "dynasty:combat/block_steel_5",
+      "dynasty:combat/block_steel_6"
     ]
   },
   "combat.perfect": {
@@ -330,7 +335,8 @@
       "dynasty:vault/drowned_1",
       "dynasty:vault/drowned_2",
       "dynasty:vault/drowned_3",
-      "dynasty:vault/drowned_4"
+      "dynasty:vault/drowned_4",
+      "dynasty:vault/drowned_5"
     ]
   },
   "vault.drowned_death": {
@@ -385,7 +391,8 @@
       "dynasty:item/page_1",
       "dynasty:item/page_2",
       "dynasty:item/page_3",
-      "dynasty:item/page_4"
+      "dynasty:item/page_4",
+      "dynasty:item/page_5"
     ]
   },
   "voice.hurt": {
@@ -395,7 +402,10 @@
       "dynasty:voice/hurt_2",
       "dynasty:voice/hurt_3",
       "dynasty:voice/hurt_4",
-      "dynasty:voice/hurt_5"
+      "dynasty:voice/hurt_5",
+      "dynasty:voice/hurt_6",
+      "dynasty:voice/hurt_7",
+      "dynasty:voice/hurt_8"
     ]
   },
   "voice.death": {
@@ -404,7 +414,8 @@
       "dynasty:voice/death_1",
       "dynasty:voice/death_2",
       "dynasty:voice/death_3",
-      "dynasty:voice/death_4"
+      "dynasty:voice/death_4",
+      "dynasty:voice/death_5"
     ]
   },
   "voice.cry": {
@@ -413,7 +424,8 @@
       "dynasty:voice/cry_1",
       "dynasty:voice/cry_2",
       "dynasty:voice/cry_3",
-      "dynasty:voice/cry_4"
+      "dynasty:voice/cry_4",
+      "dynasty:voice/cry_5"
     ]
   },
   "voice.murmur": {
@@ -423,7 +435,8 @@
       "dynasty:voice/murmur_3",
       "dynasty:voice/murmur_4",
       "dynasty:voice/murmur_5",
-      "dynasty:voice/murmur_6"
+      "dynasty:voice/murmur_6",
+      "dynasty:voice/murmur_7"
     ]
   },
   "ui.click": {
@@ -596,7 +609,8 @@
       "dynasty:life/hammer_1",
       "dynasty:life/hammer_2",
       "dynasty:life/hammer_3",
-      "dynasty:life/hammer_4"
+      "dynasty:life/hammer_4",
+      "dynasty:life/hammer_5"
     ]
   },
   "life.hoe": {
@@ -612,7 +626,104 @@
     "sounds": [
       "dynasty:life/broom_1",
       "dynasty:life/broom_2",
-      "dynasty:life/broom_3"
+      "dynasty:life/broom_3",
+      "dynasty:life/broom_4"
+    ]
+  },
+  "combat.hit_mail": {
+    "subtitle": "subtitles.dynasty.combat.hit_mail",
+    "sounds": [
+      "dynasty:combat/hit_mail_1",
+      "dynasty:combat/hit_mail_2",
+      "dynasty:combat/hit_mail_3",
+      "dynasty:combat/hit_mail_4"
+    ]
+  },
+  "combat.fall": {
+    "subtitle": "subtitles.dynasty.combat.fall",
+    "sounds": [
+      "dynasty:combat/fall_1",
+      "dynasty:combat/fall_2",
+      "dynasty:combat/fall_3",
+      "dynasty:combat/fall_4"
+    ]
+  },
+  "combat.draw": {
+    "subtitle": "subtitles.dynasty.combat.draw",
+    "sounds": [
+      "dynasty:combat/draw_1",
+      "dynasty:combat/draw_2",
+      "dynasty:combat/draw_3"
+    ]
+  },
+  "combat.sheathe": {
+    "subtitle": "subtitles.dynasty.combat.sheathe",
+    "sounds": [
+      "dynasty:combat/sheathe_1",
+      "dynasty:combat/sheathe_2"
+    ]
+  },
+  "voice.effort": {
+    "subtitle": "subtitles.dynasty.voice.effort",
+    "sounds": [
+      "dynasty:voice/effort_1",
+      "dynasty:voice/effort_2",
+      "dynasty:voice/effort_3",
+      "dynasty:voice/effort_4",
+      "dynasty:voice/effort_5",
+      "dynasty:voice/effort_6",
+      "dynasty:voice/effort_7"
+    ]
+  },
+  "voice.hurt_woman": {
+    "subtitle": "subtitles.dynasty.voice.hurt_woman",
+    "sounds": [
+      "dynasty:voice/hurt_woman_1",
+      "dynasty:voice/hurt_woman_2",
+      "dynasty:voice/hurt_woman_3",
+      "dynasty:voice/hurt_woman_4",
+      "dynasty:voice/hurt_woman_5",
+      "dynasty:voice/hurt_woman_6"
+    ]
+  },
+  "voice.death_woman": {
+    "subtitle": "subtitles.dynasty.voice.death_woman",
+    "sounds": [
+      "dynasty:voice/death_woman_1",
+      "dynasty:voice/death_woman_2",
+      "dynasty:voice/death_woman_3",
+      "dynasty:voice/death_woman_4"
+    ]
+  },
+  "voice.cry_woman": {
+    "subtitle": "subtitles.dynasty.voice.cry_woman",
+    "sounds": [
+      "dynasty:voice/cry_woman_1",
+      "dynasty:voice/cry_woman_2",
+      "dynasty:voice/cry_woman_3",
+      "dynasty:voice/cry_woman_4"
+    ]
+  },
+  "voice.effort_woman": {
+    "subtitle": "subtitles.dynasty.voice.effort_woman",
+    "sounds": [
+      "dynasty:voice/effort_woman_1",
+      "dynasty:voice/effort_woman_2",
+      "dynasty:voice/effort_woman_3",
+      "dynasty:voice/effort_woman_4",
+      "dynasty:voice/effort_woman_5",
+      "dynasty:voice/effort_woman_6"
+    ]
+  },
+  "voice.murmur_woman": {
+    "sounds": [
+      "dynasty:voice/murmur_woman_1",
+      "dynasty:voice/murmur_woman_2",
+      "dynasty:voice/murmur_woman_3",
+      "dynasty:voice/murmur_woman_4",
+      "dynasty:voice/murmur_woman_5",
+      "dynasty:voice/murmur_woman_6",
+      "dynasty:voice/murmur_woman_7"
     ]
   },
   "ui.oath": {

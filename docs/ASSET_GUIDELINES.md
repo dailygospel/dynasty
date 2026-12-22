@@ -18,7 +18,7 @@ Principle: **every asset shipped is original and made for DYNASTY.** No ripped, 
 
 | Asset type | Tool | Exported format |
 |---|---|---|
-| Entity models & animations | **Blockbench** (GeckoLib plugin) | `.geo.json`, `.animation.json`, PNG textures |
+| People & animations | `tools/art/people.py`, `tools/anim/build.py` | skinned meshes (`people/*.json`), `.animation.json`, PNG textures |
 | Block & item models | Blockbench (Java Block/Item mode) | Minecraft model JSON + PNG |
 | Textures | Aseprite (or Krita / LibreSprite) | PNG (indexed where possible) |
 | Structures | In-game with DYNASTY dev tools (structure blocks + blueprint tool) | `.nbt` + JSON metadata |
@@ -60,7 +60,7 @@ data/dynasty/
 ## 5. Textures
 
 - PNG, no alpha unless needed; power-of-two sheets for entities.
-- Emissive parts in a separate `_e` texture (GeckoLib glow layer), used sparingly (runes, magic, eyes).
+- Emissive parts in a separate `_e` texture, used sparingly (runes, magic, eyes).
 - Each texture reviewed at 100% and at gameplay distance.
 
 ## 6. Structures and Blueprints

@@ -6,10 +6,13 @@ import dev.dynasty.combat.CombatContent;
 import dev.dynasty.combat.Fighter;
 import dev.dynasty.combat.Move;
 import dev.dynasty.combat.Moveset;
+import dev.dynasty.combat.Swing;
 import dev.dynasty.combat.Weapon;
 import dev.dynasty.combat.WeaponClass;
+import dev.dynasty.combat.anim.Bone;
 import dev.dynasty.combat.anim.Clip;
 import dev.dynasty.combat.anim.Pose;
+import dev.dynasty.mod.client.fx.Clash;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.combat.net.FighterState;
@@ -21,6 +24,7 @@ import java.util.stream.Stream;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3d;
 
 /**
  * What is seen of one fighter. Knows from the server (or, for the player at this screen, from the prediction) what the
@@ -95,6 +99,10 @@ public final class Onlooker {
     private int dying;
     private String pastime = "";
     private int busy;
+    /** Radians the trunk is bent ahead and to the left by blows, and how far the fists are pushed in. */
+    private final Spring bent = new Spring(0.3F, 0.34F);
+    private final Spring swayed = new Spring(0.3F, 0.34F);
+    private final Spring pushed = new Spring(0.36F, 0.4F);
 
     Onlooker(LivingEntity body) {
         this.body = body;
@@ -143,7 +151,68 @@ public final class Onlooker {
         stop = ticks;
     }
 
+    /**
+     * A blow is felt: the body gives way.
+     *
+     * @param way where it is pushed
+     * @param force degrees the view of a player would be kicked
+     * @param caught whether arms and weapon took the blow
+     */
+    void struck(Vec3 way, float force, boolean caught) {
+        double yaw = Math.toRadians(facing(1));
+        double ahead = -Math.sin(yaw) * way.x + Math.cos(yaw) * way.z;
+        double side = Math.cos(yaw) * way.x + Math.sin(yaw) * way.z;
+        float k = Math.min(0.62F, force * (caught ? 0.09F : 0.24F));
+        bent.push((float) Math.clamp(ahead, -1, 1) * k);
+        swayed.push((float) Math.clamp(side, -1, 1) * k);
+        pushed.push(caught ? force * 0.55F : force * 0.3F);
+    }
+
+    /**
+     * Where the blade of an attack goes at this moment.
+     *
+     * @param otherwise answer if there is no blade
+     * @return a direction of length 1
+     */
+    public Vec3 cut(Vec3 otherwise) {
+        Move move = move();
+        if (move == null || !(body.getMainHandItem().getItem() instanceof WeaponItem w)) {
+            return otherwise;
+        }
+        double t = Math.clamp(seconds(1), move.activeStart() / (double) Move.TICKS, move.activeEnd() / (double) Move.TICKS);
+        Vector3d a = tip(move, w.weapon(), t - 0.04);
+        Vector3d d = tip(move, w.weapon(), t).sub(a);
+        return d.lengthSquared() < 1e-4 ? otherwise : new Vec3(d.x, d.y, d.z).normalize();
+    }
+
+    private Vector3d tip(Move move, Weapon weapon, double seconds) {
+        double size = body instanceof HumanoidNpc npc ? npc.role().size() : 1;
+        var stand = new Swing.Stand(body.getX(), body.getY(), body.getZ(), facing(1), body.getXRot(), size);
+        return Swing.blade(Combat.content().rules().clips().get(move.id()).sample(seconds, new Pose()).aim(body.getXRot()), move.hand(), weapon, stand).tip();
+    }
+
+    /** What feet and weapons do to the ground. */
+    private void dust() {
+        if (act == Act.DODGE && (tick == 1 || tick == 6)) {
+            Clash.scuff(body, body.getDeltaMovement().scale(-0.4), 1);
+        }
+        Move move = move();
+        if (move == null) {
+            return;
+        }
+        if (tick == move.activeStart() && move.lunge() > 0) {
+            Clash.scuff(body, body.getLookAngle().scale(-0.06), move.heavy() ? 1 : 0.5);
+        }
+        if (move.heavy() && tick == move.activeEnd() - 1 && body.getMainHandItem().getItem() instanceof WeaponItem w) {
+            Vector3d tip = tip(move, w.weapon(), move.activeEnd() / (double) Move.TICKS);
+            Clash.slam(body, new Vec3(tip.x, tip.y, tip.z), w.weapon().type() == WeaponClass.TWO_HANDED ? 1 : 0.6);
+        }
+    }
+
     void tick(boolean predicted) {
+        bent.tick();
+        swayed.tick();
+        pushed.tick();
         age++;
         if (!predicted && !holding) {
             tick++;
@@ -163,6 +232,9 @@ public final class Onlooker {
         wary = Mth.approach(wary, calm < WARY ? 1 : 0, calm < WARY ? 0.34F : 0.08F);
         if (body.isDeadOrDying()) {
             dying++;
+            Craft.fall(body, dying);
+        } else {
+            dust();
         }
         step();
     }
@@ -180,7 +252,7 @@ public final class Onlooker {
             left = Mth.lerp(0.4F, left, (float) ((Math.cos(yaw) * d.x + Math.sin(yaw) * d.z) / v));
         }
         // Blocks a full pair of steps covers.
-        double stride = Mth.lerp(running(speed), 1.75, 3.1);
+        double stride = Mth.lerp(running(speed), 1.7, 3.7);
         phaseBefore = phase;
         phase += (float) (v / stride);
     }
@@ -288,7 +360,7 @@ public final class Onlooker {
         Pose out = new Pose();
         if (dying > 0) {
             serial = -2 - remoteSerial;
-            clips.get("death_1").sample((dying + partial) / Move.TICKS, out);
+            clips.get("death_" + (1 + Craft.death(body))).sample((dying + partial) / Move.TICKS, out);
             return outside.flow(out, clock(partial));
         }
         float v = Mth.lerp(partial, speedBefore, speed);
@@ -317,7 +389,22 @@ public final class Onlooker {
                 }
             }
         }
-        return outside.flow(out, clock(partial));
+        return reel(outside.flow(out, clock(partial)), partial);
+    }
+
+    /** Bends a pose under the blows of the last moments. */
+    private Pose reel(Pose p, float partial) {
+        float ahead = bent.at(partial);
+        float side = swayed.at(partial);
+        if (Math.abs(ahead) + Math.abs(side) < 1e-3F) {
+            return p;
+        }
+        p.turn(Bone.TORSO).rotateLocalX(ahead * 0.5F).rotateLocalZ(-side * 0.5F);
+        p.turn(Bone.CHEST).rotateLocalX(ahead * 0.6F).rotateLocalZ(-side * 0.5F).rotateLocalY(side * 0.7F);
+        // The head comes last.
+        p.turn(Bone.HEAD).rotateLocalX(-ahead * 0.5F).rotateLocalZ(side * 0.8F);
+        p.shift(Bone.HIPS).add(side * 2.5F, -Math.abs(ahead) * 1.2F, ahead * 3);
+        return p;
     }
 
     private Pose gait(Map<String, Clip> clips, float partial, float v, float moving) {
@@ -356,7 +443,21 @@ public final class Onlooker {
      */
     public Pose firstPerson(float partial) {
         Pose out = Combat.content().firstPerson().get(clip.name()).sample(seconds(partial), new Pose());
-        return inside.flow(out, clock(partial));
+        inside.flow(out, clock(partial));
+        // Steps are felt in the arms, a run brings the weapon down, and a blow that is caught drives the fists back.
+        float v = Mth.lerp(partial, speedBefore, speed);
+        float moving = Math.clamp((v - 0.01F) / 0.1F, 0, 1);
+        float step = Mth.lerp(partial, phaseBefore, phase) * Mth.TWO_PI;
+        float calm = act == Act.READY ? 1 - Mth.lerp(partial, waryBefore, wary) : 0;
+        float run = act == Act.READY ? running(v) : 0;
+        float back = pushed.at(partial);
+        float x = Mth.sin(step) * 0.45F * moving + swayed.at(partial) * 6;
+        float y = -Math.abs(Mth.cos(step)) * 0.5F * moving - run * 1.5F - calm * 1.1F - Math.abs(back) * 0.35F;
+        for (Bone arm : new Bone[] {Bone.ARM_R, Bone.ARM_L}) {
+            out.shift(arm).add(x, y, -back);
+        }
+        out.turn(Bone.HAND_R).rotateLocalX(run * 0.35F + calm * 0.2F - back * 0.05F);
+        return out;
     }
 
 }

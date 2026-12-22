@@ -9,6 +9,7 @@ import dev.dynasty.combat.anim.Clip;
 import dev.dynasty.combat.anim.Pose;
 import dev.dynasty.mod.client.combat.Onlooker;
 import dev.dynasty.mod.client.combat.Onlookers;
+import dev.dynasty.mod.client.fx.Glow;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.entity.HumanoidNpc;
@@ -17,7 +18,6 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -26,8 +26,8 @@ import org.joml.Vector3f;
 /** The gleam a blade leaves in the air, drawn along the very path the server strikes along. */
 public final class Trail {
     /** Seconds the gleam lasts behind the blade. */
-    private static final double TAIL = 0.13;
-    private static final int STEPS = 12;
+    private static final double TAIL = 0.17;
+    private static final int STEPS = 20;
     private static final double AFTER = 0.08;
 
     private record Edge(Vector3f base, Vector3f tip) {
@@ -62,8 +62,8 @@ public final class Trail {
             Move move = o.move();
             draw(o, partial, Combat.content().rules().clips().get(move.id()), context.poseStack(), context.submitNodeCollector(), pose -> {
                 Swing.Blade b = Swing.blade(pose.aim((float) stand.pitch()), move.hand(), weapon, stand);
-                return new Edge(new Vector3f(b.base().lerp(b.tip(), 0.35)), new Vector3f(b.tip()));
-            }, 0.5F);
+                return new Edge(new Vector3f(b.base().lerp(b.tip(), 0.15)), new Vector3f(b.tip()));
+            }, 0.85F);
         }
     }
 
@@ -77,8 +77,8 @@ public final class Trail {
         draw(self, partial, Combat.content().firstPerson().get(move.id()), stack, out, pose -> {
             Matrix4f m = pose.transform(move.hand(), new Matrix4f());
             float px = (float) (16 / Swing.SCALE);
-            return new Edge(model(m, (float) Mth.lerp(0.45, weapon.haft(), weapon.reach()) * px), model(m, (float) weapon.reach() * px));
-        }, 0.34F);
+            return new Edge(model(m, (float) Mth.lerp(0.2, weapon.haft(), weapon.reach()) * px), model(m, (float) weapon.reach() * px));
+        }, 0.6F);
     }
 
     private static Vector3f model(Matrix4f hand, float along) {
@@ -106,27 +106,26 @@ public final class Trail {
             float fresh = (float) Math.clamp(1 - (now - t) / (TAIL + AFTER), 0, 1);
             glow.add(fresh * fresh * strength * (move.heavy() ? 1.5F : 1));
         }
-        int tint = move.heavy() ? 0xFFE2B0 : 0xE6EEFF;
-        out.submitCustomGeometry(stack, RenderTypes.lightning(), (pose, buffer) -> {
+        int tint = move.heavy() ? 0xFFD9A0 : 0xDCE8FF;
+        double head = Math.max(to - from, 1e-3) / TAIL;
+        out.submitCustomGeometry(stack, Glow.CUT, (pose, buffer) -> {
             for (int i = 0; i < STEPS; i++) {
                 Edge a = edges.get(i);
                 Edge b = edges.get(i + 1);
                 float ga = glow.get(i);
                 float gb = glow.get(i + 1);
-                // Both sides: a sweep is seen from above and below.
-                vertex(buffer, pose, a.base, tint, 0);
-                vertex(buffer, pose, b.base, tint, 0);
-                vertex(buffer, pose, b.tip, tint, gb);
-                vertex(buffer, pose, a.tip, tint, ga);
-                vertex(buffer, pose, a.tip, tint, ga);
-                vertex(buffer, pose, b.tip, tint, gb);
-                vertex(buffer, pose, b.base, tint, 0);
-                vertex(buffer, pose, a.base, tint, 0);
+                float ua = (float) (1 - head * (1 - i / (double) STEPS));
+                float ub = (float) (1 - head * (1 - (i + 1) / (double) STEPS));
+                vertex(buffer, pose, a.base, tint, ga, ua, 1);
+                vertex(buffer, pose, b.base, tint, gb, ub, 1);
+                vertex(buffer, pose, b.tip, tint, gb, ub, 0);
+                vertex(buffer, pose, a.tip, tint, ga, ua, 0);
             }
         });
     }
 
-    private static void vertex(VertexConsumer buffer, PoseStack.Pose pose, Vector3f p, int rgb, float alpha) {
-        buffer.addVertex(pose, p.x, p.y, p.z).setColor(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, Math.clamp((int) (alpha * 255), 0, 255));
+    private static void vertex(VertexConsumer buffer, PoseStack.Pose pose, Vector3f p, int rgb, float alpha, float u, float v) {
+        buffer.addVertex(pose, p.x, p.y, p.z).setUv(Math.clamp(u, 0.01F, 0.99F), Mth.lerp(v, 0.02F, 0.98F))
+                .setColor(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, Math.clamp((int) (alpha * 255), 0, 255));
     }
 }

@@ -418,6 +418,8 @@
   "dynasty.creation.gifts": "Gifts",
   "dynasty.creation.points": "%s to spend",
   "dynasty.creation.begin": "Set out",
+  "dynasty.creation.man": "Man",
+  "dynasty.creation.woman": "Woman",
   "dynasty.creation.starts": "You begin with %1$s and %2$s.",
   "dynasty.culture.ostrane.text": "Farmers, knights and old feudal pride. This is their land.",
   "dynasty.culture.celestine.text": "Heirs of the fallen Imperium, who still date letters by its emperors.",
@@ -733,5 +735,14 @@
   "dynasty.lord.nature.greedy": "The kind with a full strongbox. Everybody has a price. I am merely the only one here who has it written down. A gift says more to me than an hour of talk.",
   "dynasty.lord.nature.scholarly": "The kind that reads. It is not considered manly, womanly or lordly, but it has kept me out of two wars. Give me an argument with a good spine and I shall follow it anywhere.",
   "dynasty.lord.nature.wrathful": "The loud kind! I shout, I break a chair, and then it is over and we eat! It is the quiet ones you should be afraid of! Anybody who threatens me had better be good at it!",
-  "dynasty.lord.nature.patient": "The slow kind. I plant oaks. I shall not sit under any of them, and it does not trouble me. Come back often. I change my mind about as fast as they grow, but I do change it."
+  "dynasty.lord.nature.patient": "The slow kind. I plant oaks. I shall not sit under any of them, and it does not trouble me. Come back often. I change my mind about as fast as they grow, but I do change it.",
+  "subtitles.dynasty.combat.hit_mail": "Blow lands on armour",
+  "subtitles.dynasty.combat.fall": "Someone falls",
+  "subtitles.dynasty.combat.draw": "Blade is drawn",
+  "subtitles.dynasty.combat.sheathe": "Blade is put away",
+  "subtitles.dynasty.voice.effort": "Someone strains",
+  "subtitles.dynasty.voice.hurt_woman": "Someone is hurt",
+  "subtitles.dynasty.voice.death_woman": "Someone dies",
+  "subtitles.dynasty.voice.cry_woman": "Someone shouts",
+  "subtitles.dynasty.voice.effort_woman": "Someone strains"
 }

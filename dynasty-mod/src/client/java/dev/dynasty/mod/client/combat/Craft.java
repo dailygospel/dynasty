@@ -21,6 +21,8 @@ import net.minecraft.world.phys.Vec3;
 final class Craft {
     private static final String STRIKE = "strike";
     private static final double HEARD = 18;
+    /** Ticks after which the trunk lands in each of the deaths. */
+    private static final int[] LANDS = {12, 12, 20};
 
     private Craft() {
     }
@@ -57,6 +59,23 @@ final class Craft {
             }
             case "work_sweep" -> sound(who, DynastySounds.BROOM, 0.25F);
             default -> { }
+        }
+    }
+
+    /** @return which of the three deaths somebody dies, from 0 */
+    static int death(LivingEntity who) {
+        return who.getId() % 3;
+    }
+
+    /**
+     * A dying body is heard as it meets the ground.
+     *
+     * @param who who dies
+     * @param ticks ticks since they were struck down
+     */
+    static void fall(LivingEntity who, int ticks) {
+        if (ticks == LANDS[death(who)]) {
+            sound(who, DynastySounds.FALL, 0.8F);
         }
     }
 

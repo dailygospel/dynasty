@@ -22,4 +22,9 @@ public record Weapon(String id, WeaponClass type, Damage damage, double haft, do
             throw new IllegalArgumentException(id + ": blade from " + haft + " to " + reach + ", girth " + girth);
         }
     }
+
+    /** @return whether it is all edge from the hand on, so that it is worn in a sheath */
+    public boolean isBlade() {
+        return type != WeaponClass.UNARMED && type != WeaponClass.BOW && haft < 0.3;
+    }
 }

@@ -17,7 +17,7 @@ import org.joml.Vector3f;
  * Minecraft's models have Y down and the face towards -Z, with the origin at the neck.
  */
 public final class Bones {
-    private static final float NECK = 24;
+    static final float NECK = 24;
     /**
      * From the fist to an item in it. Item models point up (+Y) and cut towards -Z; a weapon points out of the fist (+Z)
      * and cuts towards the knuckles (-Y).

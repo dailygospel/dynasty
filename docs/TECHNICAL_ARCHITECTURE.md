@@ -20,7 +20,7 @@ Last updated: 2026-12-20
 | Fabric Loom | 1.20.2 (plugin id `net.fabricmc.fabric-loom`, no remapping). Needs Gradle ≥ 9.9 and a Java 25 daemon | Verified | M0 build |
 | Gradle | 9.9.4 | Verified | M0 build |
 | Mappings | **None needed.** 26.x jars are unobfuscated; Fabric uses Mojang's official names. Yarn is no longer officially supported. | Verified | Fabric 26.1 post |
-| GeckoLib (Fabric) | `com.geckolib:geckolib-fabric-26.4:5.6` from GeckoLib's Maven (dl.cloudsmith.io) | Verified (builds; entity spawns in GameTest; rendering pending in-game check) | M0 spike A |
+| ~~GeckoLib (Fabric)~~ | Removed in M4 | Replaced by DYNASTY's own skinned meshes | M0 spike A |
 | Player Animation Library | No 26.4 build (newest targets 26.1–26.3). **Not used**: DYNASTY has its own player animator (spike B) | Verified absent | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/player-animation-library/files/all), [Modrinth](https://modrinth.com/mod/player-animation-library) |
 | Sodium / Iris | Builds confirmed through 26.2; **26.4 not confirmed** | Unverified for 26.4 | Modrinth version pages |
 
@@ -50,7 +50,7 @@ Principle: **every dependency must justify itself**, be actively maintained for 
 
 | Need | Decision | Rationale |
 |---|---|---|
-| Entity model + animation (NPCs, creatures, mounts) | **GeckoLib** (Fabric 26.4) | Mature, Blockbench-native workflow, keyframe + molang animations, actively updated within days of MC releases. Hidden behind `dynasty-client` render adapters. |
+| Entity model + animation (NPCs, creatures, mounts) | **DYNASTY's own skinned meshes** (`client/render`), since M4; GeckoLib until then | Boxes on joints could not reach the quality bar: cloth and skin have to bend. Meshes, paints and clips are built by `tools/art/people.py` and `tools/anim/build.py`. |
 | Player body animation (combat swings, casting) | **DYNASTY's own player-pose animator** (decided in M0 spike B: no Player Animation Library build exists for 26.4) using the same Blockbench animation JSON format | Avoids depending on a library that lags Minecraft releases; we only need a bounded set of poses. |
 | Config | Own small codec-based config | Avoids a dependency for a trivial need. |
 | UI | Own widget toolkit on top of vanilla `Screen` + `GuiGraphicsExtractor` | UI is a core differentiator; no current UI library is a safe long-term bet on 26.x. |
@@ -247,7 +247,7 @@ Systems talk to each other **only via events and documented service interfaces**
 
 ### 4.6 dynasty-client (Presentation)
 
-Entity renderers (GeckoLib-backed), player animation layer, HUD elements (`HudElementRegistry`), DYNASTY UI toolkit and screens, campaign-map renderer, VFX, audio, keybinds.
+Entity renderers (skinned meshes), player animation layer, HUD elements (`HudElementRegistry`), DYNASTY UI toolkit and screens, campaign-map renderer, VFX, audio, keybinds.
 The client holds **view models** only, populated by S2C payloads. It never mutates game state; it sends C2S *intent* payloads (e.g. `CastSpellIntent`, `IssueOrderIntent`) which the server validates.
 
 ### 4.7 dynasty-persistence (Persistent Campaign Data)
@@ -334,7 +334,7 @@ Strategic state uses **immutable records + persistent maps keyed by id** where p
 
 DYNASTY is delivered as a **curated game instance**, not a mod to drop into an existing install:
 
-- A launcher-ready instance (Modrinth `.mrpack`-style profile, built by CI) containing: pinned Minecraft version, Fabric Loader, Fabric API, GeckoLib, DYNASTY, the DYNASTY resource pack and datapack, default options (keybinds, video settings), and the custom title screen.
+- A launcher-ready instance (Modrinth `.mrpack`-style profile, built by CI) containing: pinned Minecraft version, Fabric Loader, Fabric API, DYNASTY, the DYNASTY resource pack and datapack, default options (keybinds, video settings), and the custom title screen.
 - Vanilla main menu, world creation and singleplayer list are replaced by DYNASTY's own campaign menus.
 - Vanilla content that conflicts with DYNASTY (villages, villager trading, vanilla structures, End/Nether progression) is disabled or replaced via datapack and registry overrides.
 
@@ -342,7 +342,7 @@ DYNASTY is delivered as a **curated game instance**, not a mod to drop into an e
 
 ## 9. Version Policy
 
-- **Pin**: `minecraft=26.4.1`, exact Loader/API/Loom/GeckoLib versions in `gradle/libs.versions.toml`.
+- **Pin**: `minecraft=26.4.1`, exact Loader/API/Loom versions in `gradle/libs.versions.toml`.
 - **Upgrade cadence**: evaluate each new Minecraft release; upgrade only between milestones, on a branch, with all automated tests and the in-game verification checklist passing.
 - **Isolation pays off here**: `core`, `persistence`, `strategy`, `content` should need zero changes on a Minecraft upgrade.
 

@@ -1,6 +1,7 @@
 package dev.dynasty.mod.client.fx;
 
 import dev.dynasty.mod.client.fx.Glow.Cell;
+import dev.dynasty.mod.client.fx.Glow.Film;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -15,7 +16,10 @@ public final class Mote {
     }
 
     final Cell cell;
+    final Film film;
     final boolean mist;
+    private float pace = 1;
+    private float lead;
     private double x;
     private double y;
     private double z;
@@ -48,8 +52,9 @@ public final class Mote {
     private int age;
     private int wait;
 
-    Mote(Cell cell, boolean mist, Vec3 at) {
+    Mote(Cell cell, Film film, boolean mist, Vec3 at) {
         this.cell = cell;
+        this.film = film;
         this.mist = mist;
         x = at.x;
         y = at.y;
@@ -57,6 +62,13 @@ public final class Mote {
         px = x;
         py = y;
         pz = z;
+    }
+
+    /** Sets how often a film is shown during its life, and the share of it that is skipped at first. */
+    public Mote play(double times, double skipped) {
+        pace = (float) times;
+        lead = (float) skipped;
+        return this;
     }
 
     /** Sets how fast it goes, in blocks per tick. */
@@ -225,7 +237,8 @@ public final class Mote {
             return;
         }
         float t = Math.clamp((age + partial) / life, 0, 1);
-        float a = strength * (t < rise ? t / rise : 1 - (t - rise) / (1 - rise));
+        // A film knows itself how it ends.
+        float a = strength * (t < rise ? t / rise : film == null ? 1 - (t - rise) / (1 - rise) : Math.min(1, (1 - t) * 4));
         float k = ease == 1 ? t : 1 - (float) Math.pow(1 - t, ease);
         float s = Mth.lerp(k, from, to);
         if (a <= 0.004F || s <= 0) {
@@ -274,7 +287,12 @@ public final class Mote {
         if (mist) {
             colour = ARGB.scaleRGB(colour, light);
         }
-        batch.add(cell, c, right, up, ARGB.color(Math.clamp((int) (a * near * 255), 0, 255), colour));
+        int argb = ARGB.color(Math.clamp((int) (a * near * 255), 0, 255), colour);
+        if (film == null) {
+            batch.add(cell, c, right, up, argb);
+        } else {
+            batch.add(film, lead + t * pace, c, right, up, argb);
+        }
     }
 
     Vec3 at() {
