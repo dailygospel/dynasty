@@ -145,8 +145,10 @@ final class Presence {
                 z = Counters.hideout(hero, w).z();
             } else {
                 SettlementSite s = c.sim().map().site(new SettlementId(w.payer()));
-                x = s.x();
-                z = s.z();
+                // From afar the place will do; once there, one looks for a person.
+                boolean there = Math.hypot(s.x() - at.getX(), s.z() - at.getZ()) < c.plan(s.id()).reach() + 30;
+                x = there ? Counters.paymaster(hero, w).at().x() : s.x();
+                z = there ? Counters.paymaster(hero, w).at().z() : s.z();
             }
             out.add(new Topics.Mark("work", Counters.title(hero, w), x, at.getY(), z));
         }

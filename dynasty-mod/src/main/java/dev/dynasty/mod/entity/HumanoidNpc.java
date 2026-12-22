@@ -10,10 +10,13 @@ import dev.dynasty.combat.WeaponClass;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.DynastyItems;
 import dev.dynasty.mod.combat.DynastySounds;
+import dev.dynasty.mod.people.Retinue.Comrade;
 import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.saga.Talks;
 import dev.dynasty.terrain.people.Stop.Rest;
+import java.util.Comparator;
 import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -47,6 +50,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A person nobody plays. Holds real weapons, fights by the same rules as the player and is animated by the same clips.
@@ -58,6 +62,8 @@ public final class HumanoidNpc extends PathfinderMob implements GeoEntity {
     private static final EntityDataAccessor<Integer> REST = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> OPEN = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> SHIELDED = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.BOOLEAN);
+
+    private static final double EARSHOT = 4.5;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final Role role;
@@ -245,11 +251,30 @@ public final class HumanoidNpc extends PathfinderMob implements GeoEntity {
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand == InteractionHand.MAIN_HAND && isOpen() && isAlive() && !isAggressive()) {
             if (player instanceof ServerPlayer p) {
-                Talks.begin(p, this);
+                Talks.begin(p, meant(p, n -> n.purpose instanceof Comrade c && c.leader() == p));
             }
             return InteractionResult.SUCCESS;
         }
         return super.mobInteract(player, hand);
+    }
+
+    /**
+     * Whom a player means who speaks to this person. The player's own people crowd around them, so words meant for
+     * somebody behind one of them pass by.
+     *
+     * @param by the player
+     * @param own tells the player's own people
+     * @return this person, or whoever stands behind
+     */
+    public HumanoidNpc meant(Player by, Predicate<HumanoidNpc> own) {
+        if (!own.test(this)) {
+            return this;
+        }
+        Vec3 eye = by.getEyePosition();
+        Vec3 end = eye.add(by.getLookAngle().scale(EARSHOT));
+        return level().getEntitiesOfClass(HumanoidNpc.class, by.getBoundingBox().inflate(EARSHOT), n -> n.isOpen() && n.isAlive() && !n.isAggressive()
+                && !own.test(n) && n.getBoundingBox().inflate(0.15).clip(eye, end).isPresent() && by.hasLineOfSight(n)).stream()
+                .min(Comparator.comparingDouble(by::distanceToSqr)).orElse(this);
     }
 
     // ---- body
@@ -405,6 +430,12 @@ public final class HumanoidNpc extends PathfinderMob implements GeoEntity {
     @Override
     public boolean shouldBeSaved() {
         return purpose == Purpose.NONE && super.shouldBeSaved();
+    }
+
+    /** Somebody in bed is as long as the bed, though they stand no wider than anybody. */
+    @Override
+    public float getPickRadius() {
+        return rest() == Rest.LIE ? 0.6f : super.getPickRadius();
     }
 
     @Override

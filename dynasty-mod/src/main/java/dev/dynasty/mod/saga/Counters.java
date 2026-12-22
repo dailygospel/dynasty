@@ -6,6 +6,7 @@ import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.combat.DynastySounds;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.Topics;
+import dev.dynasty.mod.people.Townsfolk;
 import dev.dynasty.rpg.company.Follower;
 import dev.dynasty.rpg.company.Troop;
 import dev.dynasty.rpg.work.Board;
@@ -270,10 +271,20 @@ final class Counters {
     static Line text(Hero hero, Contract w) {
         long days = Math.max(0, w.due() - hero.campaign().sim().state().day());
         return switch (w.kind()) {
-            case CLEAR -> Line.of("dynasty.work.clear.text", w.left(), hero.name(new SettlementId(w.from())), days, Gossip.money(w.pay()));
-            case DELIVER -> Line.of("dynasty.work.deliver.text", hero.name(new SettlementId(w.to())), days, Gossip.money(w.pay()));
-            case ESCORT -> Line.of("dynasty.work.escort.text", w.who(), hero.name(new SettlementId(w.to())), days, Gossip.money(w.pay()));
+            case CLEAR -> w.isReady() ? pay(hero, w) : Line.of("dynasty.work.clear.text", w.left(), hero.name(new SettlementId(w.from())), days, Gossip.money(w.pay()));
+            case DELIVER -> Line.of("dynasty.work.deliver.text", paymaster(hero, w).name(), hero.name(new SettlementId(w.to())), days, Gossip.money(w.pay()));
+            case ESCORT -> w.isReady() ? pay(hero, w) : Line.of("dynasty.work.escort.text", w.who(), hero.name(new SettlementId(w.to())), days, Gossip.money(w.pay()));
         };
+    }
+
+    static Townsfolk.Paymaster paymaster(Hero hero, Contract w) {
+        return Townsfolk.paymaster(hero.campaign(), new SettlementId(w.payer()));
+    }
+
+    /** Where the pay waits, and with whom. */
+    private static Line pay(Hero hero, Contract w) {
+        Townsfolk.Paymaster p = paymaster(hero, w);
+        return Line.of("dynasty.work.pay", p.name(), "@dynasty.role." + p.role(), hero.name(new SettlementId(w.payer())), Gossip.money(w.pay()));
     }
 
     static PointOfInterest hideout(Hero hero, Contract w) {
@@ -318,7 +329,7 @@ final class Counters {
             for (Contract w : hero.saga().contracts()) {
                 if (w.kind() == Contract.Kind.ESCORT && !w.isReady() && w.to() == here.info().site().id().value()) {
                     w.done();
-                    hero.notice("work", Line.of("dynasty.notice.arrived", w.who()), Line.of("dynasty.notice.arrived.text"));
+                    hero.notice("work", Line.of("dynasty.notice.arrived", w.who()), pay(hero, w));
                 }
             }
         }
@@ -344,7 +355,7 @@ final class Counters {
                 w.done();
             }
             if (done || last) {
-                hero.notice("work", title(hero, w), Line.of("dynasty.notice.cleared", hero.name(new SettlementId(w.from()))));
+                hero.notice("work", title(hero, w), pay(hero, w));
             }
         }
     }

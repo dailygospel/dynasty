@@ -49,7 +49,8 @@ public record Resident(int slot, String role, String name, boolean woman, int lo
         int turn = Math.floorMod(slot + (int) day, 1 << 16);
         return switch (rhythm) {
             case FIXTURE -> work.get(0);
-            case TAVERN -> m < 420 && m > 40 ? bed : work.get(m / 100 % work.size());
+            // Up before the guests, whom somebody has to wake.
+            case TAVERN -> m < 320 && m > 40 ? bed : work.get(m / 100 % work.size());
             case WATCH -> watch(day, m, turn);
             case LABOUR -> {
                 if (m < 360 || m >= 1290) {

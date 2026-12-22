@@ -254,6 +254,9 @@ public final class Overlay {
 
     private static void before(GuiGraphicsExtractor g, Minecraft client, float ticks) {
         Entity e = client.hitResult instanceof EntityHitResult hit ? hit.getEntity() : null;
+        if (e instanceof HumanoidNpc n) {
+            e = n.meant(client.player, o -> o.hasCustomName() && Known.saga().company().people().stream().anyMatch(f -> f.name().equals(o.getCustomName().getString())));
+        }
         boolean seen = false;
         if (e instanceof HumanoidNpc n && n.isAlive() && !n.isAggressive() && n.distanceTo(client.player) < 5) {
             promptName = n.hasCustomName() ? n.getCustomName() : Component.translatable("dynasty.role." + n.role().id());

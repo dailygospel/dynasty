@@ -7,6 +7,7 @@ Needs xvfb-run where there is no screen (TESTING.md section 4). Logs stay in bui
 """
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -36,7 +37,10 @@ def play(seed):
     crashes = [p.name for p in (RUN / "crash-reports").glob("*.txt") if p.stat().st_mtime > began]
     # Whatever our own code complained about, even if the game went on.
     errors = [line for line in text.splitlines() if re.search(r"/(ERROR|FATAL)\]", line) and "dynasty" in line.lower()]
-    trouble = re.findall(r"AssertionError: .*", text)
+    # The next world wipes the pictures of this one.
+    for shot in (RUN / "screenshots").glob("trouble-*.png"):
+        shutil.copy(shot, WORK / f"seed-{seed}-{shot.name}")
+    trouble = sorted(set(re.findall(r"AssertionError: .*", text)))
     ok = code == 0 and not crashes and not errors
     print(f"seed {seed}: {'played to the end' if ok else 'FAILED'} in {(time.time() - began) / 60:.1f} min, {len(crashes)} crashes, {len(errors)} errors", flush=True)
     for line in [*trouble[:3], *errors[:5], *(x for x in text.splitlines() if x.startswith("[tour]"))]:

@@ -11,7 +11,10 @@ import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.client.screen.Book;
 import dev.dynasty.mod.client.screen.CounterScreen;
 import dev.dynasty.mod.client.screen.CreationScreen;
+import dev.dynasty.mod.client.screen.DefeatScreen;
 import dev.dynasty.mod.client.screen.DynastyTitleScreen;
+import dev.dynasty.mod.client.screen.LoadScreen;
+import dev.dynasty.mod.client.screen.PauseMenu;
 import dev.dynasty.mod.client.screen.TalkScreen;
 import dev.dynasty.mod.client.ui.Area;
 import dev.dynasty.mod.client.ui.OakButton;
@@ -21,6 +24,7 @@ import dev.dynasty.mod.entity.Keepsake;
 import dev.dynasty.mod.entity.Purpose;
 import dev.dynasty.mod.magic.Magic;
 import dev.dynasty.mod.people.Footing;
+import dev.dynasty.mod.people.Townsfolk;
 import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.stage.Marks;
 import dev.dynasty.mod.vault.VaultDirector;
@@ -28,26 +32,36 @@ import dev.dynasty.rpg.company.Company;
 import dev.dynasty.rpg.work.Contract;
 import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.terrain.Spot;
+import dev.dynasty.terrain.people.Stop.Rest;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -114,7 +128,7 @@ public final class WandererTour implements FabricClientGameTest {
         try {
             play.run();
         } catch (AssertionError e) {
-            shoot("trouble");
+            context.takeScreenshot(TestScreenshotOptions.of("trouble-" + name).disableCounterPrefix());
             throw e;
         }
     }
@@ -190,6 +204,17 @@ public final class WandererTour implements FabricClientGameTest {
             context.waitTicks(page.equals("map") ? 60 : 8);
             shoot("book-" + page);
         }
+        Map<String, Function<Minecraft, Screen>> others = new LinkedHashMap<>();
+        others.put("pause", m -> new PauseMenu());
+        others.put("load", m -> new LoadScreen(null));
+        others.put("inventory", m -> new InventoryScreen(m.player));
+        others.put("options", m -> new OptionsScreen(new PauseMenu(), m.options));
+        others.put("defeat", m -> new DefeatScreen(false));
+        others.forEach((name, screen) -> {
+            context.runOnClient(m -> m.gui.setScreen(screen.apply(m)));
+            context.waitTicks(30);
+            shoot("screen-" + name);
+        });
         context.setScreen(() -> null);
     }
 
@@ -769,6 +794,12 @@ public final class WandererTour implements FabricClientGameTest {
         deed("coin 9000");
         go(campaignMark("corvane"), 4);
         context.waitTicks(40);
+        // By now it may be night and the stalls are shut: a bed, and up with the sun.
+        talk(n -> n.role().id().equals("innkeeper"));
+        say("A bed for the night");
+        say("Good night");
+        context.waitTicks(200);
+        shoot("morning");
         for (String kind : List.of("Bring", "safely")) {
             talk(n -> n.role().id().equals("innkeeper"));
             say("Is there work");
@@ -810,9 +841,9 @@ public final class WandererTour implements FabricClientGameTest {
 
     private void deliver(Contract c) {
         Guide.onServer(context, (server, player) -> {
-            var site = CampaignManager.campaign().sim().map().site(new SettlementId(c.to()));
-            BlockPos at = Footing.ground(player.level(), site.x(), site.z());
-            player.teleportTo(server.overworld(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), 180, 5, true);
+            // Straight to whoever pays, as the compass would lead.
+            Vec3 at = Footing.on(player.level(), Townsfolk.paymaster(CampaignManager.campaign(), new SettlementId(c.payer())).at());
+            player.teleportTo(server.overworld(), at.x, at.y, at.z, Set.of(), 180, 5, true);
         });
         context.waitTicks(120);
         shoot("arrived-" + c.kind().name().toLowerCase(java.util.Locale.ROOT));
@@ -856,11 +887,30 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(50);
     }
 
+    /** Walks up to somebody and speaks to them; whoever is still on the way to their counter gets a moment. */
     private void talk(Predicate<HumanoidNpc> who) {
-        look(HumanoidNpc.class, who);
-        use();
-        context.waitFor(m -> m.gui.screen() instanceof TalkScreen, 60);
-        context.waitTicks(12);
+        AtomicReference<Boolean> there = new AtomicReference<>(false);
+        for (int i = 0; i < 40 && !there.get(); i++) {
+            // A place just reached fills with its people little by little.
+            Guide.onServer(context, (server, player) -> there.set(!player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(130), who).isEmpty()));
+            context.waitTicks(20);
+        }
+        for (int i = 0; ; i++) {
+            look(HumanoidNpc.class, who);
+            use();
+            context.waitTicks(14);
+            if (context.computeOnClient(m -> m.gui.screen() instanceof TalkScreen)) {
+                return;
+            }
+            if (i == 30) {
+                AtomicReference<String> found = new AtomicReference<>();
+                Guide.onServer(context, (server, player) -> found.set(player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(4)).stream()
+                        .map(n -> n.role().id() + " '" + n.pastime() + "' " + n.rest() + " " + n.position()).toList() + " at " + player.level().getOverworldClockTime() % 24000));
+                context.waitFor(m -> found.get() != null, 100);
+                throw new AssertionError("Nobody answers: " + found.get());
+            }
+            context.waitTicks(50);
+        }
     }
 
     private <T extends Entity> void look(Class<T> type, Predicate<T> which) {
@@ -868,12 +918,33 @@ public final class WandererTour implements FabricClientGameTest {
             T e = player.level().getEntitiesOfClass(type, player.getBoundingBox().inflate(130), which).stream()
                     .min(Comparator.comparingDouble(player::distanceToSqr)).orElseThrow(() -> new AssertionError("Nobody to look at near " + player.position()));
             face(player, e);
+            if (e instanceof Keepsake || e instanceof HumanoidNpc n && n.rest() == Rest.LIE) {
+                // Things lie on tables and people in bunks, with little room around either.
+                aside(player, e);
+            }
         });
         context.waitTicks(8);
         // Once more from wherever the feet have found ground.
         Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(type, player.getBoundingBox().inflate(130), which).stream()
                 .min(Comparator.comparingDouble(player::distanceToSqr)).ifPresent(e -> turn(player, player.position(), e)));
         context.waitTicks(4);
+    }
+
+    /** Steps around until nobody stands between the player and a thing. */
+    private static void aside(ServerPlayer player, Entity thing) {
+        Vec3 to = thing.getBoundingBox().getCenter();
+        for (int i = 0; i < 16; i++) {
+            Vec3 at = thing.position().add(Math.cos(i * Math.PI / 8) * 1.7, 0, Math.sin(i * Math.PI / 8) * 1.7);
+            Vec3 eye = at.add(0, player.getEyeHeight(), 0);
+            boolean free = player.level().noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(at).deflate(0.05))
+                    && player.level().clip(new ClipContext(eye, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS
+                    && player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(5), n -> n != thing && (n.getBoundingBox().inflate(0.4).clip(eye, to).isPresent()
+                            || n.getBoundingBox().inflate(0.3).contains(eye))).isEmpty();
+            if (free) {
+                turn(player, at, thing);
+                return;
+            }
+        }
     }
 
     private static void face(ServerPlayer player, Entity e) {
@@ -917,8 +988,8 @@ public final class WandererTour implements FabricClientGameTest {
             context.getInput().pressKey(' ');
             context.waitTicks(4);
         }
-        shoot("lost-for-words");
-        throw new AssertionError("Could not say \"" + words + "\"");
+        String heard = context.computeOnClient(m -> m.gui.screen() == null ? "nothing" : Guide.widgets(m.gui.screen(), Area.class).stream().map(a -> a.getMessage().getString()).toList().toString());
+        throw new AssertionError("Could not say \"" + words + "\", only " + heard);
     }
 
     private void shoot(String name) {

@@ -11,9 +11,11 @@ import dev.dynasty.strategy.realm.Lord;
 import dev.dynasty.strategy.realm.Settlement;
 import dev.dynasty.strategy.worldgen.SettlementType;
 import dev.dynasty.terrain.SitePlan;
+import dev.dynasty.terrain.Spot;
 import dev.dynasty.terrain.people.Resident;
 import dev.dynasty.terrain.people.Stop;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -31,6 +33,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class Townsfolk {
     private static final int CHECK = 20;
+    private static final List<String> PAYING = List.of("reeve", "innkeeper", "captain");
     private static final int COME = 118;
     private static final int GO = 150;
     /** Days until somebody else has taken over a dead person's work. */
@@ -152,8 +155,7 @@ public final class Townsfolk {
             case "magister" -> town ? "corvane" : "villager";
             default -> r.role();
         };
-        Line name = Line.plain(home && r.role().equals("reeve") ? "Maud" : town && r.role().equals("magister") ? "Corvane"
-                : r.role().equals("lord") ? holder(c, plan).name() : r.name());
+        Line name = name(c, plan, r);
         Vec3 on = Footing.on(level, at.spot());
         npc.snapTo(on.x, on.y, on.z, at.spot().yaw(), 0);
         npc.setYBodyRot(at.spot().yaw());
@@ -167,6 +169,33 @@ public final class Townsfolk {
             return true;
         }
         return false;
+    }
+
+    private static Line name(Campaign c, SitePlan plan, Resident r) {
+        SettlementId at = plan.info().site().id();
+        return Line.plain(at.equals(c.homeland().home()) && r.role().equals("reeve") ? "Maud" : at.equals(c.homeland().town()) && r.role().equals("magister") ? "Corvane"
+                : r.role().equals("lord") ? holder(c, plan).name() : r.name());
+    }
+
+    /**
+     * Somebody who pays for work.
+     *
+     * @param name what they are called
+     * @param role what they are
+     * @param at where they are to be found just now
+     */
+    public record Paymaster(String name, String role, Spot at) {
+    }
+
+    /**
+     * @param c campaign
+     * @param where a settlement
+     * @return who hands out the pay for its notices
+     */
+    public static Paymaster paymaster(Campaign c, SettlementId where) {
+        SitePlan plan = c.plan(where);
+        return c.folk(plan).stream().filter(r -> PAYING.contains(r.role())).findFirst()
+                .map(r -> new Paymaster(name(c, plan, r).text(), r.role(), r.at(c.day(), c.minute()).spot())).orElseThrow();
     }
 
     /** A lord who is on the road is not at home. */

@@ -11,6 +11,7 @@ import dev.dynasty.strategy.worldgen.SettlementType;
 import dev.dynasty.terrain.people.Folk;
 import dev.dynasty.terrain.people.Resident;
 import dev.dynasty.terrain.people.Stop;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -86,6 +87,22 @@ class HomelandTest {
         assertTrue(fields >= 2, () -> fields + " in the fields at ten");
         // Two people never share a bed.
         assertEquals(village.size(), village.stream().map(r -> r.bed().spot()).distinct().count());
+    }
+
+    /** Contracts send the player to any of them, and somebody there has to pay. */
+    @ParameterizedTest
+    @ValueSource(longs = {1, 2, 3, 11})
+    void everyPlaceHasSomebodyWhoPays(long seed) {
+        LandModel land = Worlds.land(seed);
+        List<String> without = new ArrayList<>();
+        for (int i = 0; i < land.plans().size(); i++) {
+            SitePlan plan = land.plans().get(i);
+            if (!plan.info().ruined() && folk(land, i).stream().noneMatch(r -> List.of("reeve", "innkeeper", "captain").contains(r.role()))) {
+                without.add(i + " " + plan.info().site().type() + " with " + plan.pieces().stream().map(p -> p.blueprint().id()).distinct().toList()
+                        + " and " + folk(land, i).size() + " people");
+            }
+        }
+        assertTrue(without.isEmpty(), () -> String.join("\n", without));
     }
 
     @Test
