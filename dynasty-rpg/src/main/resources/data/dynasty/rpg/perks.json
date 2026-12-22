@@ -1,0 +1,14 @@
+{
+  "one_handed/riposte": {"title": "Riposte", "text": "The blow after a perfect block does 60% more harm.", "boons": {"riposte": 0.6}},
+  "one_handed/flowing_blade": {"title": "Flowing Blade", "text": "Strikes that follow another cost 35% less stamina.", "boons": {"flow": 0.35}},
+  "two_handed/sunder": {"title": "Sunder", "text": "Your blows strain a guard 40% more.", "boons": {"sunder": 0.4}},
+  "two_handed/headlong": {"title": "Headlong", "text": "Heavy blows do 25% more harm.", "boons": {"headlong": 0.25}},
+  "shield/bulwark": {"title": "Bulwark", "text": "Blocking costs 30% less stamina.", "boons": {"bulwark": 0.3}},
+  "shield/rebound": {"title": "Rebound", "text": "A perfect block gives back 25 more stamina.", "boons": {"rebound": 25}},
+  "archery/steady_hand": {"title": "Steady Hand", "text": "Arrows stray half as far.", "boons": {"steady": 0.5}},
+  "archery/swift_draw": {"title": "Swift Draw", "text": "You draw the bow 25% faster.", "boons": {"swift_draw": 0.25}},
+  "evocation/kindling": {"title": "Kindling", "text": "Those you set alight burn twice as long.", "boons": {"kindling": 1}},
+  "evocation/shatter": {"title": "Shatter", "text": "Frost does 50% more harm to those already chilled.", "boons": {"shatter": 0.5}},
+  "restoration/second_wind": {"title": "Second Wind", "text": "Healing yourself also restores 35 stamina.", "boons": {"second_wind": 35}},
+  "restoration/communion": {"title": "Communion", "text": "Healing yourself heals your company nearby for half as much.", "boons": {"communion": 0.5}}
+}

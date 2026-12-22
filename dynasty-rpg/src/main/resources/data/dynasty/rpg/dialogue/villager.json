@@ -1,0 +1,84 @@
+{
+ "greetings": [
+  [
+   "work:escort",
+   "road"
+  ],
+  [
+   "quest:bell & at:home",
+   "bell"
+  ],
+  [
+   "done:bell & at:home",
+   "thanks"
+  ],
+  [
+   "night",
+   "night"
+  ],
+  [
+   "",
+   "hello"
+  ]
+ ],
+ "nodes": {
+  "hello": {
+   "say": "{chat}",
+   "answers": [
+    {
+     "say": "How's life in {here}?",
+     "to": "life"
+    },
+    {
+     "say": "Good day.",
+     "to": "end"
+    }
+   ]
+  },
+  "life": {
+   "say": "{mood}",
+   "answers": [
+    {
+     "say": "Good day.",
+     "to": "end"
+    }
+   ]
+  },
+  "night": {
+   "say": "It's late. I've animals to see to at first light.",
+   "answers": [
+    {
+     "say": "Good night.",
+     "to": "end"
+    }
+   ]
+  },
+  "bell": {
+   "say": "You're the one Maud sent for. Please make it stop. My youngest counts along with it in her sleep.",
+   "answers": [
+    {
+     "say": "I'm working on it.",
+     "to": "end"
+    }
+   ]
+  },
+  "thanks": {
+   "say": "We slept! All of us! My mother says you're to have a cheese. I'll find you the cheese.",
+   "answers": [
+    {
+     "say": "That's kind.",
+     "to": "end"
+    }
+   ]
+  },
+  "road": {
+   "say": "I'm right behind you. Not too fast, please. These are my good shoes.",
+   "answers": [
+    {
+     "say": "Stay close.",
+     "to": "end"
+    }
+   ]
+  }
+ }
+}

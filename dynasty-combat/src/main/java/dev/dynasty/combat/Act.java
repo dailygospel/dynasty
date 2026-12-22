@@ -17,5 +17,7 @@ public enum Act {
     /** Thrown off balance. */
     STAGGER,
     /** Thrown wide open: a broken guard or a turned blow. */
-    REEL
+    REEL,
+    /** Shaping a spell. */
+    CAST
 }

@@ -110,13 +110,13 @@ def sheet(names, fp, side, frames=9):
     for row, name in enumerate(names):
         clip = (first_person if fp else clips).CLIPS[name]
         t = build.Track(clip)
-        kind = "great" if "two_handed" in name else "bow" if "bow" in name else "" if "unarmed" in name or name in ("idle", "walk", "run", "strafe") else "sword"
+        kind = "great" if "two_handed" in name else "bow" if "bow" in name else "sword" if name.startswith(("stance_o", "attack", "block", "cast", "dodge")) else ""
         for i in range(frames):
             sec = clip["length"] * i / (frames - 1)
             p = t.pose(sec)
             faces = quads(p, kind, kind == "sword", ("arm_r", "forearm_r", "hand_r", "arm_l", "forearm_l", "hand_l") if fp else None)
             m = clip.get("marks", {})
-            hot = m and m["active_start"] - 1e-6 <= sec <= m["active_end"] + 1e-6
+            hot = "active_start" in m and m["active_start"] - 1e-6 <= sec <= m["active_end"] + 1e-6
             bg = (96, 60, 56) if hot else (58, 66, 74)
             if fp:
                 faces = [(q + FP_SHIFT, n, c) for q, n, c in faces]

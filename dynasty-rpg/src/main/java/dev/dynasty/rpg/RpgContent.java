@@ -1,0 +1,293 @@
+package dev.dynasty.rpg;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+import dev.dynasty.combat.DamageType;
+import dev.dynasty.rpg.character.Attribute;
+import dev.dynasty.rpg.character.Background;
+import dev.dynasty.rpg.character.Boon;
+import dev.dynasty.rpg.character.Perk;
+import dev.dynasty.rpg.character.Skill;
+import dev.dynasty.rpg.company.CompanionProfile;
+import dev.dynasty.rpg.company.Troop;
+import dev.dynasty.rpg.magic.Spell;
+import dev.dynasty.rpg.story.Check;
+import dev.dynasty.rpg.story.Deed;
+import dev.dynasty.rpg.story.Dialogue;
+import dev.dynasty.rpg.story.Quest;
+import dev.dynasty.rpg.work.Ware;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * Backgrounds, perks, spells, soldiers, stories and conversations as read from {@code data/dynasty/rpg}. References between
+ * them are checked when the game starts.
+ *
+ * @param backgrounds backgrounds by id
+ * @param perks perks by id
+ * @param spells spells by id
+ * @param troops soldiers by id
+ * @param companions companions by id
+ * @param quests stories by id
+ * @param dialogues conversations by id
+ * @param shops wares by shop
+ * @param goods trade goods a traveller can deal in, by path, with their weight in the pack
+ */
+public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> perks, Map<String, Spell> spells, Map<String, Troop> troops,
+                         Map<String, CompanionProfile> companions, Map<String, Quest> quests, Map<String, Dialogue> dialogues,
+                         Map<String, List<Ware>> shops, Map<String, Integer> goods) {
+    private static final String ROOT = "/data/dynasty/rpg/";
+    private static final List<String> TALKS = List.of("captain", "corvane", "guard", "innkeeper", "isolde", "lord", "maud", "merchant",
+            "odo", "prelate", "priest", "reeve", "rook", "shard", "smith", "soldier", "vane", "villager");
+
+    /**
+     * Reads what ships with DYNASTY.
+     *
+     * @return the content
+     * @throws IllegalArgumentException naming the entry at fault
+     */
+    public static RpgContent loadBundled() {
+        Map<String, Background> backgrounds = new LinkedHashMap<>();
+        Map<String, Perk> perks = new LinkedHashMap<>();
+        Map<String, Spell> spells = new LinkedHashMap<>();
+        Map<String, Troop> troops = new LinkedHashMap<>();
+        Map<String, CompanionProfile> companions = new LinkedHashMap<>();
+        Map<String, Quest> quests = new LinkedHashMap<>();
+        Map<String, Dialogue> dialogues = new LinkedHashMap<>();
+        Map<String, List<Ware>> shops = new LinkedHashMap<>();
+        Map<String, Integer> goods = new LinkedHashMap<>();
+        each("spells.json", (id, e) -> spells.put(id, spell(id, e.getAsJsonObject())));
+        each("backgrounds.json", (id, e) -> {
+            JsonObject o = e.getAsJsonObject();
+            List<String> known = strings(o, "spells");
+            known.forEach(s -> known(spells, s));
+            backgrounds.put(id, new Background(id, text(o, "title"), text(o, "text"), numbers(Attribute.class, o.getAsJsonObject("attributes")),
+                    numbers(Skill.class, o.getAsJsonObject("skills")), known, strings(o, "items"), o.get("purse").getAsLong()));
+        });
+        each("perks.json", (id, e) -> {
+            JsonObject o = e.getAsJsonObject();
+            Map<Boon, Double> boons = new EnumMap<>(Boon.class);
+            o.getAsJsonObject("boons").entrySet().forEach(b -> boons.put(named(Boon.class, b.getKey()), b.getValue().getAsDouble()));
+            perks.put(id, new Perk(id, named(Skill.class, id.substring(0, id.indexOf('/'))), text(o, "title"), text(o, "text"), boons));
+        });
+        each("troops.json", (id, e) -> {
+            JsonObject o = e.getAsJsonObject();
+            troops.put(id, new Troop(id, text(o, "title"), text(o, "role"), o.get("tier").getAsInt(), o.get("bounty").getAsLong(),
+                    o.get("wage").getAsLong(), text(o, "next"), o.get("experience").getAsInt(), o.get("promotion").getAsLong()));
+        });
+        troops.values().stream().filter(t -> !t.next().isEmpty()).forEach(t -> known(troops, t.next()));
+        each("companions.json", (id, e) -> {
+            JsonObject o = e.getAsJsonObject();
+            companions.put(id, new CompanionProfile(id, text(o, "name"), text(o, "title"), text(o, "role"), text(o, "text")));
+        });
+        each("quests.json", (id, e) -> quests.put(id, quest(id, e.getAsJsonObject())));
+        each("shops.json", (id, e) -> {
+            List<Ware> wares = new ArrayList<>();
+            for (JsonElement w : e.getAsJsonArray()) {
+                JsonObject o = w.getAsJsonObject();
+                wares.add(new Ware(o.has("item") ? text(o, "item") : "", o.has("spell") ? known(spells, text(o, "spell")).id() : "",
+                        o.get("price").getAsLong()));
+            }
+            shops.put(id, List.copyOf(wares));
+        });
+        JsonObject market = file("market.json");
+        market.getAsJsonArray("goods").forEach(g -> goods.put(g.getAsString(), market.getAsJsonObject("weight").get(g.getAsString()).getAsInt()));
+        for (String id : TALKS) {
+            try {
+                dialogues.put(id, dialogue(id, file("dialogue/" + id + ".json")));
+            } catch (IllegalArgumentException | IllegalStateException | NullPointerException x) {
+                throw new IllegalArgumentException("dialogue '" + id + "': " + x.getMessage(), x);
+            }
+        }
+        RpgContent all = new RpgContent(backgrounds, perks, spells, troops, companions, quests, dialogues, shops, goods);
+        all.check();
+        return all;
+    }
+
+    /** Keeps the order of the files, which is the order things are shown in. */
+    public RpgContent {
+        backgrounds = Collections.unmodifiableMap(backgrounds);
+        perks = Collections.unmodifiableMap(perks);
+        spells = Collections.unmodifiableMap(spells);
+        troops = Collections.unmodifiableMap(troops);
+        companions = Collections.unmodifiableMap(companions);
+        quests = Collections.unmodifiableMap(quests);
+        dialogues = Collections.unmodifiableMap(dialogues);
+        shops = Collections.unmodifiableMap(shops);
+        goods = Collections.unmodifiableMap(goods);
+    }
+
+    /**
+     * @param skill skill
+     * @return the two perks it offers
+     */
+    public List<Perk> perks(Skill skill) {
+        return perks.values().stream().filter(p -> p.skill() == skill).toList();
+    }
+
+    /** Deeds must name things that exist, and every goal must be reachable by some deed or by the world. */
+    private void check() {
+        for (Skill s : Skill.values()) {
+            require(perks(s).size() == 2, s.key() + " needs two perks to choose from");
+        }
+        List<Deed> all = new ArrayList<>();
+        quests.values().forEach(q -> {
+            all.addAll(q.reward());
+            q.stages().forEach(s -> all.addAll(s.after()));
+        });
+        for (Dialogue d : dialogues.values()) {
+            for (Dialogue.Node n : d.nodes().values()) {
+                all.addAll(n.deeds());
+                n.choices().forEach(c -> all.addAll(c.deeds()));
+            }
+        }
+        for (Deed d : all) {
+            switch (d.verb()) {
+                case "start", "finish", "fail" -> known(quests, d.args().get(0));
+                case "stage" -> require(known(quests, d.args().get(0)).index(d.args().get(1)) >= 0, "unknown stage in " + d);
+                case "teach" -> known(spells, d.args().get(0));
+                case "join", "leave" -> known(companions, d.args().get(0));
+                case "shop" -> known(shops, d.args().get(0));
+                case "practise" -> named(Skill.class, d.args().get(0));
+                case "coin", "renown" -> d.number(0);
+                case "give", "take" -> d.number(1);
+                default -> {
+                }
+            }
+        }
+    }
+
+    private static Spell spell(String id, JsonObject o) {
+        JsonObject b = o.getAsJsonObject("bolt");
+        Optional<Spell.Bolt> bolt = Optional.ofNullable(b).map(x -> new Spell.Bolt(named(DamageType.class, text(x, "type")), num(x, "harm"), num(x, "speed"),
+                num(x, "drop"), num(x, "range"), num(x, "burst"), num(x, "poise"), num(x, "guard"), (int) num(x, "pierce"), num(x, "burning"), num(x, "chill")));
+        return new Spell(id, text(o, "title"), text(o, "text"), named(Skill.class, text(o, "school")), num(o, "mana"), text(o, "gesture"),
+                num(o, "pace"), bolt, o.has("heal") ? num(o, "heal") : 0, Integer.parseInt(text(o, "colour").substring(1), 16));
+    }
+
+    private static Quest quest(String id, JsonObject o) {
+        List<Quest.Stage> stages = new ArrayList<>();
+        for (JsonElement e : o.getAsJsonArray("stages")) {
+            JsonObject s = e.getAsJsonObject();
+            List<Quest.Goal> goals = new ArrayList<>();
+            for (JsonElement g : s.getAsJsonArray("goals")) {
+                JsonObject x = g.getAsJsonObject();
+                goals.add(new Quest.Goal(text(x, "text"), text(x, "event"), x.has("count") ? x.get("count").getAsInt() : 1, text(x, "mark")));
+            }
+            stages.add(new Quest.Stage(text(s, "id"), text(s, "text"), goals, deeds(s, "after")));
+        }
+        return new Quest(id, text(o, "title"), stages, deeds(o, "reward"));
+    }
+
+    private static Dialogue dialogue(String id, JsonObject o) {
+        List<Dialogue.Way> greetings = new ArrayList<>();
+        for (JsonElement e : o.getAsJsonArray("greetings")) {
+            JsonArray g = e.getAsJsonArray();
+            List<Check> when = new ArrayList<>();
+            for (String part : g.get(0).getAsString().split("&")) {
+                if (!part.isBlank()) {
+                    when.add(Check.parse(part));
+                }
+            }
+            greetings.add(new Dialogue.Way(when, g.get(1).getAsString()));
+        }
+        Map<String, Dialogue.Node> nodes = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("nodes").entrySet()) {
+            JsonObject n = e.getValue().getAsJsonObject();
+            List<Dialogue.Choice> choices = new ArrayList<>();
+            for (JsonElement a : n.getAsJsonArray("answers")) {
+                JsonObject c = a.getAsJsonObject();
+                choices.add(new Dialogue.Choice(text(c, "say"), checks(c, "when"), checks(c, "needs"), deeds(c, "do"), text(c, "to")));
+            }
+            nodes.put(e.getKey(), new Dialogue.Node(e.getKey(), text(n, "say"), deeds(n, "do"), List.copyOf(choices),
+                    n.has("gesture") ? text(n, "gesture") : ""));
+        }
+        return new Dialogue(id, greetings, nodes);
+    }
+
+    private static List<Check> checks(JsonObject o, String key) {
+        return strings(o, key).stream().map(Check::parse).toList();
+    }
+
+    private static List<Deed> deeds(JsonObject o, String key) {
+        return strings(o, key).stream().map(Deed::parse).toList();
+    }
+
+    private static List<String> strings(JsonObject o, String key) {
+        List<String> out = new ArrayList<>();
+        if (o.has(key)) {
+            o.getAsJsonArray(key).forEach(e -> out.add(e.getAsString()));
+        }
+        return List.copyOf(out);
+    }
+
+    private static <E extends Enum<E>> Map<E, Integer> numbers(Class<E> type, JsonObject o) {
+        Map<E, Integer> out = new EnumMap<>(type);
+        o.entrySet().forEach(e -> out.put(named(type, e.getKey()), e.getValue().getAsInt()));
+        return out;
+    }
+
+    private static <E extends Enum<E>> E named(Class<E> type, String key) {
+        return Enum.valueOf(type, key.toUpperCase(Locale.ROOT));
+    }
+
+    private static <T> T known(Map<String, T> all, String key) {
+        T t = all.get(key);
+        require(t != null, "unknown '" + key + "'");
+        return t;
+    }
+
+    private static void require(boolean ok, String message) {
+        if (!ok) {
+            throw new IllegalArgumentException(message);
+        }
+    }
+
+    private static String text(JsonObject o, String key) {
+        require(o.has(key), "missing " + key);
+        return o.get(key).getAsString();
+    }
+
+    private static double num(JsonObject o, String key) {
+        require(o.has(key), "missing " + key);
+        return o.get(key).getAsDouble();
+    }
+
+    private interface Entry {
+        void read(String id, JsonElement e);
+    }
+
+    private static void each(String file, Entry entry) {
+        for (Map.Entry<String, JsonElement> e : file(file).entrySet()) {
+            try {
+                entry.read(e.getKey(), e.getValue());
+            } catch (IllegalArgumentException | IllegalStateException | NullPointerException | ClassCastException x) {
+                throw new IllegalArgumentException(file + ", '" + e.getKey() + "': " + x.getMessage(), x);
+            }
+        }
+    }
+
+    private static JsonObject file(String name) {
+        InputStream in = RpgContent.class.getResourceAsStream(ROOT + name);
+        require(in != null, "Missing " + ROOT + name);
+        try (Reader r = new InputStreamReader(in, StandardCharsets.UTF_8)) {
+            return JsonParser.parseReader(r).getAsJsonObject();
+        } catch (IOException | JsonParseException e) {
+            throw new IllegalArgumentException(name + ": " + e.getMessage(), e);
+        }
+    }
+}

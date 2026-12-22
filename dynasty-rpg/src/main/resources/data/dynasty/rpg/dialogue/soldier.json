@@ -1,0 +1,19 @@
+{
+ "greetings": [
+  [
+   "",
+   "hello"
+  ]
+ ],
+ "nodes": {
+  "hello": {
+   "say": "{chat}",
+   "answers": [
+    {
+     "say": "Stay sharp.",
+     "to": "end"
+    }
+   ]
+  }
+ }
+}

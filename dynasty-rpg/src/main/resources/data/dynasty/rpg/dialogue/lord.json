@@ -1,0 +1,67 @@
+{
+ "greetings": [
+  [
+   "done:bell",
+   "famous"
+  ],
+  [
+   "renown >= 20",
+   "known"
+  ],
+  [
+   "",
+   "hello"
+  ]
+ ],
+ "nodes": {
+  "hello": {
+   "say": "You may approach. {owner}, of {here}. I am told you can fight. I am told that about a great many people, and most of them are buried here.",
+   "answers": [
+    {
+     "say": "How stands the realm?",
+     "to": "realm"
+    },
+    {
+     "say": "I'll earn a better welcome.",
+     "to": "end"
+    }
+   ]
+  },
+  "known": {
+   "say": "Ah, {player}. Your name has reached my table, which few manage without being poured. Go on as you are. A time may come when I need somebody like you.",
+   "answers": [
+    {
+     "say": "How stands the realm?",
+     "to": "realm"
+    },
+    {
+     "say": "My lord does me honour.",
+     "to": "end"
+    }
+   ]
+  },
+  "famous": {
+   "say": "The one who went below {village} and came up again. My chaplain wants you blessed and my marshal wants you hired. I should like to see what you do next.",
+   "answers": [
+    {
+     "say": "How stands the realm?",
+     "to": "realm"
+    },
+    {
+     "say": "So should I.",
+     "to": "end"
+    }
+   ]
+  },
+  "realm": {
+   "say": "{realm}",
+   "gesture": "talk",
+   "answers": [
+    {
+     "say": "I'll leave you to it.",
+     "to": "end"
+    }
+   ]
+  }
+ }
+}

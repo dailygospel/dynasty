@@ -89,7 +89,32 @@ def gait(base, seconds, stride, lift, bob, lean, swing, side=False):
     return dict(loop=True, length=seconds, base=base, keys=keys)
 
 
+def cast(base, length, release, keys):
+    return dict(loop=False, length=length, base=base, keys=[(0, {})] + keys + [(length, dict(base))], marks={"release": release})
+
+
+def loop(base, length, keys, marks=None):
+    """A piece of work, over and over. It ends as it began."""
+    return dict(loop=True, length=length, base=base, keys=[(0, {})] + keys + [(length, dict(base))], marks=marks or {})
+
+
 R90, L90 = 90, -90
+
+# The weapon hangs in the right hand while the left hand shapes the spell.
+CASTER = dict(SWORD, hand_l=(5.5, 17.5, 6), grip_l=(-10, 60, -90))
+
+# A seat is half a block high; the thighs lie on it.
+SEATED = dict(STAND, hips=(0, -3.4, -1), hips_turn=(0, -4, 0), torso=(0, 4, 0), chest=(0, 4, 0), look=(0, 4, 0),
+              hand_r=(-3.4, 11.4, 6), grip_r=(12, -4, 0), elbow_r=(-1, -0.3, -0.6), hand_l=(3.4, 11.4, 6), grip_l=(-12, -4, 0), elbow_l=(1, -0.3, -0.6),
+              foot_r=(-2.6, 1.5, 6.2, -10, 0), foot_l=(2.6, 1.5, 6.6, 10, 0))
+
+LYING = dict(STAND, hips=(0, -9.6, 0), hips_turn=(0, -90, 0), look=(8, -88, 0),
+             hand_r=(-3.6, 5.6, -3), grip_r=(60, 0, 0), elbow_r=(-1, -0.2, 0), hand_l=(3.2, 5.8, -4.4), grip_l=(-60, 0, 0), elbow_l=(1, -0.2, 0),
+             foot_r=(-2.2, 2.2, 10.2, -10, -70), foot_l=(2.2, 2.2, 10.2, 10, -70))
+
+KNEELING = dict(STAND, hips=(0, -5.4, 0), hips_turn=(0, 0, 0), torso=(0, 6, 0), chest=(0, 8, 0), look=(0, 26, 0),
+                hand_r=(-0.9, 14.6, 6.6), grip_r=(10, 66, 90), elbow_r=(-1, -0.6, 0), hand_l=(0.9, 14.6, 6.6), grip_l=(-10, 66, -90), elbow_l=(1, -0.6, 0),
+                foot_r=(-2.4, 1.6, -4.6, 0, 62), foot_l=(2.4, 1.5, 3.6, 4, 0))
 
 CLIPS = {
     # ---- standing and moving
@@ -279,5 +304,91 @@ CLIPS = {
         (0.9, dict(hips=(0, -9.6, -5))),
         (1.0, dict(hips=(0, -10, -5))),
         (1.15, {}),
+    ]),
+
+    # ---- spells
+    "cast_bolt": cast(CASTER, 0.75, 0.35, [
+        (0.2, dict(hips=(0.8, -1.8, -1.2), hips_turn=(26, 0, 0), chest=(24, 2, 0), hand_l=(8.6, 21, -1.5), grip_l=(-20, 40, -90), elbow_l=(1, -0.2, -0.8),
+                   hand_r=(-6.5, 16.5, 5.5), foot_l=(2.6, 2.2, 2.4, 6, -8))),
+        (0.35, dict(hips=(0, -1.7, 2.2), hips_turn=(-26, 4, 0), chest=(-30, 6, 0), hand_l=(1.4, 22.4, 14.5), grip_l=(0, 70, -90), elbow_l=(1, -0.5, 0),
+                    hand_r=(-8.5, 15, -0.5), foot_l=(2.8, 1.5, 5.2, 4, 0))),
+        (0.48, dict(hand_l=(1.6, 23, 14), grip_l=(0, 80, -90))),
+    ]),
+    "cast_lance": cast(CASTER, 1.05, 0.55, [
+        (0.3, dict(hips=(0.6, -1.2, -1.6), hips_turn=(34, -6, 0), chest=(26, -8, 0), hand_l=(8, 29, -3.5), grip_l=(0, 10, -90), elbow_l=(1, 0.2, -0.3),
+                   hand_r=(-3.5, 20, 9.5), grip_r=(30, 60, 40), foot_l=(2.6, 2.6, 2.2, 6, -10))),
+        (0.44, dict(hips=(0.4, -1.4, -1.2), hand_l=(8, 29.6, -4.5))),
+        (0.55, dict(hips=(0, -2.2, 2.8), hips_turn=(-30, 8, 0), chest=(-34, 12, 0), hand_l=(0.4, 22.5, 14), grip_l=(0, -10, -90), hand_r=(-9, 15, -1.5), grip_r=(-10, 20, 0),
+                    foot_l=(2.8, 1.5, 6, 4, 0))),
+        (0.72, dict(hips=(0, -2.4, 3), hand_l=(-3, 16.5, 11.5), grip_l=(20, -40, -90))),
+    ]),
+    "cast_mend": cast(CASTER, 1.35, 0.8, [
+        (0.3, dict(hips=(0, -1.4, 0), hips_turn=(-6, 2, 0), chest=(0, 8, 0), look=(0, 14, 0), hand_l=(1, 18.5, 7), grip_l=(-60, 10, 180), elbow_l=(1, -0.6, 0), hand_r=(-8.5, 14, 2), grip_r=(10, -30, 0))),
+        (0.62, dict(hand_l=(1, 19.5, 7.4))),
+        (0.8, dict(hips=(0, -0.4, 0), chest=(0, -6, 0), look=(0, -14, 0), hand_l=(3.5, 28.5, 8), grip_l=(-30, 40, 180), elbow_l=(1, -0.2, 0.2))),
+        (1.05, dict(hand_l=(4, 29, 7.6))),
+    ]),
+    "cast_wave": cast(CASTER, 1.5, 0.85, [
+        (0.45, dict(hips=(0, -0.4, -1.8), hips_turn=(-6, -10, 0), chest=(0, -14, 0), look=(0, -4, 0), hand_r=(-9.5, 30, 0), grip_r=(-10, 80, 0), elbow_r=(-1, 0.3, 0),
+                    hand_l=(9.5, 30, 0), grip_l=(10, 80, 0), elbow_l=(1, 0.3, 0))),
+        (0.72, dict(hand_r=(-9.5, 31, -1), hand_l=(9.5, 31, -1))),
+        (0.85, dict(hips=(0, -3.4, 2.4), hips_turn=(0, 16, 0), chest=(0, 22, 0), hand_r=(-5, 12, 11), grip_r=(-8, -40, 0), hand_l=(5, 12, 11), grip_l=(8, -40, 0))),
+        (1.1, dict(hips=(0, -3.6, 2.4))),
+    ]),
+
+    # ---- everyday life
+    "sit": breathe(SEATED, 3.6, 0.15),
+    "sit_drink": loop(SEATED, 4.5, [
+        (1.0, dict(hand_r=(-4.2, 14, 9), grip_r=(8, 0, 0))),
+        (1.7, dict(hand_r=(-1.8, 22.6, 7), grip_r=(30, 26, 0), look=(0, -8, 0))),
+        (2.5, dict(hand_r=(-1.8, 23.4, 6.8), grip_r=(30, 44, 0), look=(0, -16, 0))),
+        (3.3, dict(hand_r=(-4.2, 14, 9), grip_r=(8, 0, 0), look=(0, 4, 0))),
+    ]),
+    "sleep": breathe(LYING, 4.4, -0.25),
+    "pray": breathe(KNEELING, 4.0, 0.12),
+    "yield": breathe(dict(KNEELING, look=(0, 16, 0), hips=(0, -5.8, 0), hand_r=(-7.6, 23.5, 4), grip_r=(-10, 86, 0), hand_l=(7.6, 23.5, 4), grip_l=(10, 86, 0),
+                         foot_l=(2.4, 1.6, -4.4, 0, 62)), 1.8, 0.4),
+    "hurt_sit": breathe(dict(SEATED, hips=(0, -10, 0), hips_turn=(0, -14, 0), chest=(6, 18, 5), look=(6, 30, 6), hand_r=(1.5, 11.5, 3), grip_r=(70, 0, 0), hand_l=(7, 3, -2.5), grip_l=(20, -60, 0),
+                             foot_r=(-3, 1.6, 9.6, -14, -20), foot_l=(3.2, 1.5, 7, 10, 0)), 1.9, 0.3),
+    "arms_crossed": breathe(dict(STAND, hand_r=(3.2, 18.6, 4.8), grip_r=(86, 6, 0), elbow_r=(-1, -0.8, 0.2), hand_l=(-3, 17.4, 5), grip_l=(-86, 6, 0), elbow_l=(1, -0.8, 0.2)), 3.4, 0.18),
+    "talk": loop(STAND, 4.2, [
+        (0.5, dict(chest=(-6, 2, 0), hand_r=(-6.4, 17.5, 7), grip_r=(20, 20, 90))),
+        (1.0, dict(hand_r=(-7.6, 18.4, 6.4), grip_r=(-10, 28, 90), look=(3, 2, 0))),
+        (1.6, dict(chest=(5, 1, 0), hand_r=(-6.8, 14.5, 3), grip_r=(0, -20, 40), hand_l=(6.4, 17.2, 7), grip_l=(-20, 20, -90))),
+        (2.3, dict(hand_l=(7.8, 18.6, 6), grip_l=(14, 30, -90), look=(-3, 0, 0))),
+        (3.0, dict(chest=(0, 3, 0), hand_l=(7.2, 14.2, 3), grip_l=(0, 10, 60), look=(0, 5, 0))),
+    ]),
+    "work_hammer": loop(dict(STAND, hips=(0, -1, 0), hips_turn=(-16, 0, 0), chest=(0, 10, 0), look=(0, 22, 0), hand_r=(-3.4, 16.5, 9), grip_r=(6, 10, 0),
+                             hand_l=(3.6, 14.4, 9.2), grip_l=(-20, 0, 0), foot_r=(-3.2, 1.5, -2.4, -30, 0), foot_l=(2.6, 1.5, 2.4, 6, 0)), 1.3, [
+        (0.42, dict(chest=(-10, 2, 0), hand_r=(-7.5, 27, 1), grip_r=(-6, 100, 0), elbow_r=(-1, 0.1, 0.2))),
+        (0.56, dict(hand_r=(-7.5, 27.4, 0.4))),
+        (0.72, dict(chest=(4, 14, 0), hand_r=(-3.2, 14.8, 9.6), grip_r=(6, -4, 0))),
+        (0.82, dict(hand_r=(-3.4, 16.6, 9.2), grip_r=(6, 14, 0))),
+    ], {"strike": 0.72}),
+    "work_field": loop(dict(STAND, hips=(0, -1.4, 0), hips_turn=(-10, 6, 0), chest=(0, 14, 0), look=(0, 30, 0), hand_r=(-3.4, 17, 8), grip_r=(0, -34, 0), on_haft=(1, 6, 0),
+                            foot_r=(-3.4, 1.5, -2.8, -24, 0), foot_l=(2.6, 1.5, 3, 6, 0)), 1.9, [
+        (0.6, dict(hips=(0, -0.7, -0.8), chest=(-8, 0, 0), hand_r=(-4.5, 23.5, 5), grip_r=(0, 30, 0), look=(0, 22, 0))),
+        (0.95, dict(hips=(0, -2.2, 1), chest=(4, 22, 0), hand_r=(-3, 14.6, 8.4), grip_r=(0, -44, 0))),
+        (1.4, dict(hips=(0, -1.6, -0.6), hand_r=(-3.2, 16, 5.4), grip_r=(0, -40, 0))),
+    ], {"strike": 0.95}),
+    "work_sweep": loop(dict(STAND, hips=(0, -0.6, 0), chest=(0, 8, 0), look=(0, 24, 0), hand_r=(-3, 19.5, 6), grip_r=(-14, -58, 0), on_haft=(1, 6, 0)), 1.7, [
+        (0.55, dict(hips_turn=(16, 0, 0), chest=(14, 9, 0), hand_r=(0, 19, 6.4), grip_r=(24, -56, 0))),
+        (1.1, dict(hips_turn=(-16, 0, 0), chest=(-14, 9, 0), hand_r=(-5.4, 19.2, 5.4), grip_r=(-40, -56, 0))),
+    ]),
+    "work_counter": loop(dict(STAND, chest=(0, 8, 0), look=(0, 20, 0), hand_r=(-4, 16, 7.6), grip_r=(20, 0, 0), hand_l=(4, 16, 7.6), grip_l=(-20, 0, 0)), 3.8, [
+        (0.8, dict(chest=(-12, 10, 0), hand_r=(-7, 16, 8), look=(-14, 22, 0))),
+        (1.5, dict(hand_r=(-1.5, 18, 8.4), hand_l=(1.5, 18, 8.4), chest=(0, 6, 0), look=(0, 24, 0))),
+        (2.6, dict(chest=(12, 10, 0), hand_l=(7, 16, 8), hand_r=(-3, 16, 7.8), look=(14, 22, 0))),
+    ]),
+    "warm_hands": breathe(dict(STAND, chest=(0, 8, 0), look=(0, 18, 0), hand_r=(-3, 17, 9), grip_r=(4, 34, 0), hand_l=(3, 17, 9), grip_l=(-4, 34, 0)), 2.8, 0.25),
+    "cheer": loop(STAND, 1.0, [
+        (0.25, dict(hips=(0, -1.6, 0), hand_r=(-6, 22, 5), grip_r=(0, 60, 0))),
+        (0.5, dict(hips=(0, 0.4, 0), chest=(0, -6, 0), look=(0, -10, 0), hand_r=(-6.5, 32, 1.5), grip_r=(0, 90, 0), hand_l=(7, 17, 4))),
+    ]),
+    "bow_head": dict(loop=False, length=1.6, base=STAND, keys=[
+        (0, {}),
+        (0.55, dict(hips=(0, -0.4, -1.2), hips_turn=(0, 14, 0), chest=(0, 20, 0), look=(0, 34, 0), hand_r=(1, 18, 6), grip_r=(70, 0, 0))),
+        (1.0, dict(look=(0, 36, 0))),
+        (1.6, dict(STAND)),
     ]),
 }

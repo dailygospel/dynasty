@@ -1,0 +1,38 @@
+{
+  "squire": {
+    "title": "Disgraced Squire",
+    "text": "You carried a knight's shield for six years and his blame for one night. The sword they let you keep. The name they did not.",
+    "attributes": {"might": 2, "endurance": 2}, "skills": {"one_handed": 20, "shield": 18}, "spells": [],
+    "items": ["dynasty:arming_sword", "dynasty:round_shield", "minecraft:bread*6"], "purse": 900
+  },
+  "hedge_mage": {
+    "title": "Hedge Mage",
+    "text": "No college would have you, so you learnt from a dying hermit, three burnt books and a great many mistakes.",
+    "attributes": {"intellect": 3, "will": 1}, "skills": {"evocation": 20, "restoration": 12}, "spells": ["firebolt", "frost_lance"],
+    "items": ["dynasty:falchion", "minecraft:bread*6"], "purse": 700
+  },
+  "huntsman": {
+    "title": "Huntsman",
+    "text": "The lord's deer fed your village through the hungry winter. The lord's foresters are still looking for whoever shot them.",
+    "attributes": {"finesse": 3, "endurance": 1}, "skills": {"archery": 20, "one_handed": 12}, "spells": [],
+    "items": ["dynasty:hunting_bow", "minecraft:arrow*48", "dynasty:falchion", "minecraft:cooked_mutton*6"], "purse": 700
+  },
+  "foundling": {
+    "title": "Temple Foundling",
+    "text": "The sisters taught you to mend a wound and hold a line. They never told you who left you on their step.",
+    "attributes": {"will": 3, "endurance": 1}, "skills": {"restoration": 20, "shield": 14}, "spells": ["mend"],
+    "items": ["dynasty:arming_sword", "dynasty:round_shield", "minecraft:bread*8"], "purse": 500
+  },
+  "sellsword": {
+    "title": "Sellsword",
+    "text": "Your company broke at the fords two summers ago. You have been living off its reputation, and that is running out.",
+    "attributes": {"might": 3, "finesse": 1}, "skills": {"two_handed": 20, "one_handed": 12}, "spells": [],
+    "items": ["dynasty:greatsword", "minecraft:bread*6"], "purse": 1000
+  },
+  "pedlar": {
+    "title": "Pedlar's Child",
+    "text": "You know what cloth costs in five towns and which gatekeepers can be talked round. Your father's debts know you, too.",
+    "attributes": {"presence": 3, "finesse": 1}, "skills": {"one_handed": 12, "archery": 12}, "spells": [],
+    "items": ["dynasty:falchion", "minecraft:bread*6"], "purse": 3200
+  }
+}

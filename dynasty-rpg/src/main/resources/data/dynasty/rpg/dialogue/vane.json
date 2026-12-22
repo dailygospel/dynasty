@@ -1,0 +1,15 @@
+{
+  "greetings": [["flag:vane_beaten & companion:isolde", "beaten"], ["flag:vane_beaten", "beaten_alone"], ["companion:isolde & quest:iron", "meet"], ["", "hello"]],
+  "nodes": {
+    "hello": {"say": "You've ten breaths to be somewhere else. I'm counting quickly today.", "answers": [{"say": "I'm going.", "to": "end"}, {"say": "Count faster.", "do": ["fight"], "to": "end"}]},
+    "meet": {"say": "Issa. ...They told me you'd died at the gate. I had a mass said for you. I paid for it.", "answers": [
+        {"say": "With whose silver?", "do": ["fight"], "to": "silver"}, {"say": "She has a question for you.", "to": "ask"}]},
+    "ask": {"say": "She always did. The answer's the same as it ever was, girl: they were going to win. I bought four lives with thirty-six. I'd hoped yours was one of them. Now draw, because I can't have you telling that to my men.", "do": ["fight"], "answers": [{"say": "[Draw]", "to": "end"}]},
+    "silver": {"say": "With theirs. Whose else? Draw, then. I'd rather it was you than the drink.", "answers": [{"say": "[Draw]", "to": "end"}]},
+    "beaten": {"say": "Enough. Enough. You drop your left shoulder still, Issa. I told you about that. ...Well? It's your sword.", "answers": [
+        {"say": "Isolde. It's your choice, but he's finished either way. Let him walk.", "do": ["set vane_spared", "event judge:vane", "renown 4", "vanish"], "to": "spared"},
+        {"say": "Forty people, Isolde. Do it.", "do": ["set vane_dead", "event judge:vane", "cue vane_dies"], "to": "end"}]},
+    "beaten_alone": {"say": "Enough. You've won. If you see a girl called Isolde Marrek, tell her... no. Don't tell her anything.", "answers": [{"say": "Go.", "do": ["set vane_spared", "vanish"], "to": "end"}]},
+    "spared": {"say": "She'd have made a better captain than me. You might tell her that, when I'm out of earshot.", "answers": [{"say": "She heard you.", "to": "end"}]}
+  }
+}

@@ -73,7 +73,7 @@ OVERRIDES = {
                   0.2: dict(hand_l=(2.2, 20, 13.6), hand_r=(-8.4, 18.4, 4))},
     "block_unarmed": {0.12: dict(hand_r=(-3.4, 20.6, 9.5), hand_l=(3.4, 21, 10.5))},
 }
-SEEN = [n for n in clips.CLIPS if n.startswith(("stance_", "attack_", "block_", "draw_", "loose_", "dodge_", "stagger", "reel"))]
+SEEN = [n for n in clips.CLIPS if n.startswith(("stance_", "attack_", "block_", "draw_", "loose_", "dodge_", "stagger", "reel", "cast_"))]
 
 
 def stance(kind):

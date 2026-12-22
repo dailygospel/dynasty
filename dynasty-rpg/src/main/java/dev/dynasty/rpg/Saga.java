@@ -1,0 +1,151 @@
+package dev.dynasty.rpg;
+
+import dev.dynasty.rpg.character.Sheet;
+import dev.dynasty.rpg.company.Company;
+import dev.dynasty.rpg.story.QuestLog;
+import dev.dynasty.rpg.work.Contract;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+
+/** One player's part in a campaign. Changed on the server only; saved with the rest of the world. */
+public final class Saga {
+    /** Pack weight everybody can carry. */
+    public static final int CARRY = 30;
+    /** Contracts one can have at a time. */
+    public static final int CONTRACTS = 3;
+
+    private Sheet sheet;
+    private final QuestLog quests = new QuestLog();
+    private final Company company = new Company();
+    private final Set<String> flags = new TreeSet<>();
+    private final Map<String, Integer> pack = new TreeMap<>();
+    private final List<Contract> contracts = new ArrayList<>();
+    private final Set<String> taken = new TreeSet<>();
+    private long paidDay = -1;
+    private double mana = -1;
+
+    /** @return the wanderer; empty until the player has made one */
+    public Optional<Sheet> sheet() {
+        return Optional.ofNullable(sheet);
+    }
+
+    /**
+     * @param made the wanderer
+     * @throws IllegalStateException if there is one already
+     */
+    public void begin(Sheet made) {
+        if (sheet != null) {
+            throw new IllegalStateException("This saga has begun");
+        }
+        sheet = made;
+        mana = made.maxMana();
+    }
+
+    /** @return stories */
+    public QuestLog quests() {
+        return quests;
+    }
+
+    /** @return people who walk with the player */
+    public Company company() {
+        return company;
+    }
+
+    /** @return what stories remember */
+    public Set<String> flags() {
+        return flags;
+    }
+
+    /** @return trade goods carried, by path */
+    public Map<String, Integer> pack() {
+        return java.util.Collections.unmodifiableMap(pack);
+    }
+
+    /**
+     * @param good good
+     * @param change units added, or taken if negative
+     * @return whether that was possible; if not, nothing changed
+     */
+    public boolean load(String good, int change) {
+        int now = pack.getOrDefault(good, 0) + change;
+        if (now < 0) {
+            return false;
+        }
+        if (now == 0) {
+            pack.remove(good);
+        } else {
+            pack.put(good, now);
+        }
+        return true;
+    }
+
+    /**
+     * @param rules content
+     * @return weight of the pack
+     */
+    public int weight(RpgContent rules) {
+        return pack.entrySet().stream().mapToInt(e -> e.getValue() * rules.goods().getOrDefault(e.getKey(), 1)).sum();
+    }
+
+    /** @return weight the player and company can carry */
+    public int capacity() {
+        int might = sheet == null ? 0 : 3 * (sheet.get(dev.dynasty.rpg.character.Attribute.MIGHT) - 3);
+        return CARRY + might + 8 * company.people().size();
+    }
+
+    /** @return work taken on */
+    public List<Contract> contracts() {
+        return java.util.Collections.unmodifiableList(contracts);
+    }
+
+    /**
+     * @param c contract
+     * @return whether it can be taken: there is room, and it was not taken before
+     */
+    public boolean accept(Contract c) {
+        return contracts.size() < CONTRACTS && taken.add(c.id()) && contracts.add(c);
+    }
+
+    /**
+     * @param id contract id
+     * @return whether it was ever taken
+     */
+    public boolean took(String id) {
+        return taken.contains(id);
+    }
+
+    /** @param c contract that is paid, given up or overdue */
+    public void close(Contract c) {
+        contracts.remove(c);
+    }
+
+    /**
+     * @param day today
+     * @return whether wages are due, at most once a day
+     */
+    public boolean payday(long day) {
+        if (paidDay < 0) {
+            paidDay = day;
+        }
+        if (day <= paidDay) {
+            return false;
+        }
+        paidDay = day;
+        return true;
+    }
+
+    /** @return mana left */
+    public double mana() {
+        return mana;
+    }
+
+    /** @param amount mana regained, or spent if negative */
+    public void mana(double amount) {
+        mana = Math.clamp(mana + amount, 0.0, sheet == null ? 0 : sheet.maxMana());
+    }
+}

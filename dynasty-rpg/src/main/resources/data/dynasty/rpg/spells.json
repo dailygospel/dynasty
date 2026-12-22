@@ -1,0 +1,16 @@
+{
+  "firebolt": {
+    "title": "Firebolt", "text": "Throws a bolt of fire that bursts where it lands and sets the target alight.",
+    "school": "evocation", "mana": 14, "gesture": "cast_bolt", "pace": 0.6, "colour": "#ff8a2b",
+    "bolt": {"type": "fire", "harm": 24, "speed": 1.7, "drop": 0.004, "range": 56, "burst": 1.8, "poise": 16, "guard": 26, "pierce": 0, "burning": 3, "chill": 0}
+  },
+  "frost_lance": {
+    "title": "Frost Lance", "text": "Hurls a spear of ice that runs through two bodies and slows whoever it hits.",
+    "school": "evocation", "mana": 22, "gesture": "cast_lance", "pace": 0.45, "colour": "#8fd8ff",
+    "bolt": {"type": "frost", "harm": 34, "speed": 2.4, "drop": 0.008, "range": 64, "burst": 0, "poise": 30, "guard": 40, "pierce": 1, "burning": 0, "chill": 4}
+  },
+  "mend": {
+    "title": "Mend", "text": "Closes your wounds with drawn light.",
+    "school": "restoration", "mana": 26, "gesture": "cast_mend", "pace": 0.4, "colour": "#ffe28a", "heal": 38
+  }
+}

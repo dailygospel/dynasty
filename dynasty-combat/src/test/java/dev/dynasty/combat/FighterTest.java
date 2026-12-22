@@ -288,4 +288,58 @@ class FighterTest {
         assertEquals(Act.READY, f.act());
         assertFalse(f.isCutting());
     }
+
+    private static Casting bolt() {
+        return Casting.of("firebolt", CONTENT.rules().clips().get("cast_bolt"), 0.6);
+    }
+
+    @Test
+    void aSpellLeavesTheHandOnceAndCanBeLost() {
+        Fighter f = swordsman();
+        f.cast(bolt());
+        f.tick();
+        assertEquals(Act.CAST, f.act());
+        ticks(f, bolt().release() - 1);
+        assertEquals(0, f.drainEvents().stream().filter(FightEvent.Cast.class::isInstance).count());
+        ticks(f, bolt().length());
+        assertEquals(1, f.drainEvents().stream().filter(FightEvent.Cast.class::isInstance).count());
+        assertEquals(Act.READY, f.act());
+        f.cast(bolt());
+        ticks(f, 3);
+        f.receive(new Blow(new Damage(Map.of(DamageType.SLASH, 5.0)), 500, 0, false, false, 0));
+        ticks(f, 40);
+        assertEquals(0, f.drainEvents().stream().filter(FightEvent.Cast.class::isInstance).count(), "a stagger breaks the spell");
+    }
+
+    @Test
+    void prowessBendsTheRules() {
+        Fighter plain = swordsman();
+        Fighter gifted = swordsman();
+        gifted.prowess(new Prowess(1.5, 1, 0.5, 0.5, 0.5, 2, 0.6, 20, 2, 0.5));
+        swingUntilCutting(plain, Direction.NONE, false);
+        swingUntilCutting(gifted, Direction.NONE, false);
+        assertEquals(1.5, gifted.blow(0).damage().total() / plain.blow(0).damage().total(), 1e-9);
+        assertEquals(2, gifted.blow(0).guardDamage() / plain.blow(0).guardDamage(), 1e-9);
+        assertEquals(0.5, (Fighter.STAMINA - gifted.stamina()) / (Fighter.STAMINA - plain.stamina()), 1e-9);
+        Fighter archer = with("hunting_bow", null, "cloth");
+        archer.prowess(gifted.prowess());
+        archer.press(Direction.NONE);
+        ticks(archer, 1 + Fighter.FULL_DRAW / 2);
+        assertEquals(1, archer.drawn(), 1e-9);
+    }
+
+    @Test
+    void theAnswerToATurnedBlowHitsHarder() {
+        Fighter f = swordsman();
+        f.prowess(new Prowess(1, 1, 1, 1, 1, 1, 0.6, 0, 1, 1));
+        ticks(f, 20);
+        f.guard(true);
+        ticks(f, 2);
+        assertEquals(Outcome.Result.PERFECT_BLOCK, f.receive(light(0)).result());
+        f.guard(false);
+        swingUntilCutting(f, Direction.NONE, false);
+        Fighter plain = swordsman();
+        swingUntilCutting(plain, Direction.NONE, false);
+        assertEquals(1.6, f.blow(0).damage().total() / plain.blow(0).damage().total(), 1e-9);
+    }
 }

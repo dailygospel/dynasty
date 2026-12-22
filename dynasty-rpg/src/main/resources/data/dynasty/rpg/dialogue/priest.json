@@ -1,0 +1,114 @@
+{
+ "greetings": [
+  [
+   "quest:bell = 1",
+   "bell"
+  ],
+  [
+   "",
+   "hello"
+  ]
+ ],
+ "nodes": {
+  "bell": {
+   "say": "You're here for Odo's journal. By the altar, child, where he left it. I have not dared to read past the second page. He draws the same face over and over.",
+   "answers": [
+    {
+     "say": "I'll read it.",
+     "to": "end"
+    },
+    {
+     "say": "Can you see to my wounds?",
+     "to": "heal"
+    }
+   ]
+  },
+  "hello": {
+   "say": "Light keep you. You carry a good deal of dried mud and, unless I'm mistaken, some of it is blood.",
+   "answers": [
+    {
+     "say": "Can you see to my wounds?",
+     "to": "heal"
+    },
+    {
+     "say": "Can you teach me that?",
+     "when": [
+      "!flag:priest_taught"
+     ],
+     "to": "teach"
+    },
+    {
+     "say": "What do you believe is out there?",
+     "to": "faith"
+    },
+    {
+     "say": "Light keep you too.",
+     "to": "end"
+    }
+   ]
+  },
+  "heal": {
+   "say": "Hold still. There. It is not a miracle. It is attention.",
+   "do": [
+    "heal"
+   ],
+   "gesture": "talk",
+   "answers": [
+    {
+     "say": "Thank you.",
+     "to": "end"
+    }
+   ]
+  },
+  "teach": {
+   "say": "The mending? It asks more patience than most have who carry a sword. The temple asks for a gift, too. Eight crowns, for the poor.",
+   "answers": [
+    {
+     "say": "Here.",
+     "needs": [
+      "coin >= 800"
+     ],
+     "do": [
+      "coin -800",
+      "teach mend",
+      "set priest_taught"
+     ],
+     "to": "taught"
+    },
+    {
+     "say": "I've sat with the sick all my life.",
+     "needs": [
+      "restoration >= 15"
+     ],
+     "do": [
+      "teach mend",
+      "set priest_taught"
+     ],
+     "to": "taught"
+    },
+    {
+     "say": "Another time.",
+     "to": "end"
+    }
+   ]
+  },
+  "taught": {
+   "say": "Think of what the flesh remembers being. Then remind it. ...Yes. Like that. Gently.",
+   "answers": [
+    {
+     "say": "I'll practise.",
+     "to": "end"
+    }
+   ]
+  },
+  "faith": {
+   "say": "That the dead are mostly tired, and the living mostly frightened. One gets a long way with those two.",
+   "answers": [
+    {
+     "say": "I'll remember that.",
+     "to": "end"
+    }
+   ]
+  }
+ }
+}

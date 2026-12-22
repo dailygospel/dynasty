@@ -15,6 +15,7 @@ include("dynasty-content")
 include("dynasty-strategy")
 include("dynasty-terrain")
 include("dynasty-combat")
+include("dynasty-rpg")
 include("dynasty-simharness")
 
 // Fabric mod. In M0 a single module with split client/main source sets; dynasty-world, -bridge, -gameplay

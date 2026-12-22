@@ -1,0 +1,12 @@
+{
+  "greetings": [["", "speak"]],
+  "nodes": {
+    "speak": {"say": "You are late. The water is at the third stair. Have they sent word? Has the emperor sent word?",
+      "answers": [{"say": "The emperor is dead, Prelate. The Imperium is gone.", "to": "gone"},
+                  {"say": "He sent me. Your watch is over.", "needs": ["presence >= 6"], "do": ["set prelate_doubts"], "to": "relieved"},
+                  {"say": "I've come for the shard.", "to": "thief"}]},
+    "gone": {"say": "No. No, I would have heard. I have been ringing. Somebody would have come. You are the water. You are only the water, with a face.", "do": ["fight"], "answers": [{"say": "Then I'm sorry.", "to": "end"}]},
+    "relieved": {"say": "Over. Then I may... no. If I may stop, then why does it still ring? Why does it STILL...", "do": ["fight"], "answers": [{"say": "Let me help you.", "to": "end"}]},
+    "thief": {"say": "Of course you have. They all come for it, in the end. The bell is for you, then. It has always been for you.", "do": ["fight"], "answers": [{"say": "So be it.", "to": "end"}]}
+  }
+}

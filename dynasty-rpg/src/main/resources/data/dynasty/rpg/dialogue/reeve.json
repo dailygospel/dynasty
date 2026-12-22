@@ -1,0 +1,96 @@
+{
+ "greetings": [
+  [
+   "work:ready",
+   "paid"
+  ],
+  [
+   "flag:met_reeve",
+   "again"
+  ],
+  [
+   "",
+   "hello"
+  ]
+ ],
+ "nodes": {
+  "hello": {
+   "say": "Welcome to {here}, stranger. Wipe your boots, keep your blade in its sheath, and we'll get along.",
+   "do": [
+    "set met_reeve"
+   ],
+   "answers": [
+    {
+     "say": "Is there work here?",
+     "to": "work"
+    },
+    {
+     "say": "How are things in {here}?",
+     "to": "life"
+    },
+    {
+     "say": "Farewell.",
+     "to": "end"
+    }
+   ]
+  },
+  "again": {
+   "say": "You're becoming a familiar face in {here}. I haven't decided whether I like that.",
+   "answers": [
+    {
+     "say": "Is there work here?",
+     "to": "work"
+    },
+    {
+     "say": "How are things in {here}?",
+     "to": "life"
+    },
+    {
+     "say": "Farewell.",
+     "to": "end"
+    }
+   ]
+  },
+  "life": {
+   "say": "{mood}",
+   "answers": [
+    {
+     "say": "Is there work here?",
+     "to": "work"
+    },
+    {
+     "say": "Farewell.",
+     "to": "end"
+    }
+   ]
+  },
+  "work": {
+   "say": "The board's there for anyone who can read it and a few who can't. Take what suits you.",
+   "do": [
+    "board"
+   ],
+   "answers": [
+    {
+     "say": "I'll have a look.",
+     "to": "end"
+    }
+   ]
+  },
+  "paid": {
+   "say": "I heard. Good work, and quicker than I'd feared. Here's what we agreed.",
+   "do": [
+    "collect"
+   ],
+   "answers": [
+    {
+     "say": "Anything else?",
+     "to": "work"
+    },
+    {
+     "say": "Thank you.",
+     "to": "end"
+    }
+   ]
+  }
+ }
+}

@@ -47,7 +47,7 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.launcher)
 
-    for (module in listOf("core", "persistence", "content", "strategy", "terrain", "combat")) {
+    for (module in listOf("core", "persistence", "content", "strategy", "terrain", "combat", "rpg")) {
         implementation(project(":dynasty-$module"))
         include(project(":dynasty-$module"))
     }
