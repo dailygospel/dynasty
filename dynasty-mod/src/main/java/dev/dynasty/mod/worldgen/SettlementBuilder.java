@@ -1,0 +1,66 @@
+package dev.dynasty.mod.worldgen;
+
+import dev.dynasty.mod.DynastyMod;
+import dev.dynasty.terrain.LandModel;
+import dev.dynasty.terrain.SitePlan;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+
+/** Places the parts of settlement buildings that fall inside a chunk. */
+final class SettlementBuilder {
+    private static final Rotation[] TURNS = {Rotation.NONE, Rotation.CLOCKWISE_90, Rotation.CLOCKWISE_180, Rotation.COUNTERCLOCKWISE_90};
+    private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+
+    private SettlementBuilder() {
+    }
+
+    static void build(WorldGenLevel level, ChunkPos pos) {
+        StructureTemplateManager templates = level.getLevel().getServer().getStructureTemplateManager();
+        for (LandModel.Placed placed : LiveLand.model().piecesIn(pos.x(), pos.z())) {
+            SitePlan.Piece p = placed.piece();
+            Identifier id = Identifier.fromNamespaceAndPath(DynastyMod.MOD_ID, p.blueprint().id());
+            StructureTemplate template = templates.get(id)
+                    .orElseThrow(() -> new IllegalStateException("Missing structure template " + id));
+            level(level, pos, p);
+            BlockPos corner = new BlockPos(p.x(), p.y() - p.blueprint().sink(), p.z());
+            BlockPos origin = template.getZeroPositionWithTransform(corner, Mirror.NONE, TURNS[p.turns()]);
+            StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(TURNS[p.turns()])
+                    .setBoundingBox(new BoundingBox(pos.getMinBlockX(), level.getMinY(), pos.getMinBlockZ(),
+                            pos.getMaxBlockX(), level.getMaxY(), pos.getMaxBlockZ()))
+                    .setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING).setKnownShape(true);
+            if (placed.settlement().ruined()) {
+                settings.addProcessor(RuinProcessor.INSTANCE);
+            }
+            template.placeInWorld(level, origin, new BlockPos(p.x(), p.y(), p.z()), settings,
+                    RandomSource.create(origin.asLong()), QUIET);
+        }
+    }
+
+    /** Brings the plot to the building's floor: footings where the ground falls away, a cutting where it rises. */
+    private static void level(WorldGenLevel level, ChunkPos pos, SitePlan.Piece p) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int x = Math.max(p.x(), pos.getMinBlockX()); x <= Math.min(p.maxX(), pos.getMaxBlockX()); x++) {
+            for (int z = Math.max(p.z(), pos.getMinBlockZ()); z <= Math.min(p.maxZ(), pos.getMaxBlockZ()); z++) {
+                int ground = LiveLand.chunk(x >> 4, z >> 4).ground(LiveLand.column(x, z));
+                for (int y = ground; y < p.y(); y++) {
+                    level.setBlock(at.set(x, y, z), Blocks.COBBLESTONE.defaultBlockState(), QUIET);
+                }
+                for (int y = p.y(); y <= ground; y++) {
+                    level.setBlock(at.set(x, y, z), Blocks.AIR.defaultBlockState(), QUIET);
+                }
+            }
+        }
+    }
+}

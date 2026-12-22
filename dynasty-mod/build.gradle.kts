@@ -47,10 +47,10 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.launcher)
 
-    implementation(project(":dynasty-core"))
-    implementation(project(":dynasty-persistence"))
-    include(project(":dynasty-core"))
-    include(project(":dynasty-persistence"))
+    for (module in listOf("core", "persistence", "content", "strategy", "terrain")) {
+        implementation(project(":dynasty-$module"))
+        include(project(":dynasty-$module"))
+    }
 }
 
 tasks.processResources {
@@ -69,7 +69,16 @@ fabricApi {
         createSourceSet.set(true)
         modId.set("dynasty-gametest")
         enableGameTests.set(true)
-        enableClientGameTests.set(false)
+        enableClientGameTests.set(true)
         eula.set(true)
     }
+}
+
+// The test server keeps its world between runs. Old chunks would hide changes to worldgen and make the speed test
+// measure the disk instead of the generator.
+val deleteGameTestWorld by tasks.registering(Delete::class) {
+    delete(layout.buildDirectory.dir("run/gameTest/world"))
+}
+tasks.named("runGameTest") {
+    dependsOn(deleteGameTestWorld)
 }

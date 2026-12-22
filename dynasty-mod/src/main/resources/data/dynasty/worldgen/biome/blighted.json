@@ -1,0 +1,89 @@
+{
+  "has_precipitation": true,
+  "temperature": 0.6,
+  "downfall": 0.3,
+  "effects": {
+    "water_color": "#5a5b52",
+    "grass_color": "#7d7a64",
+    "foliage_color": "#6d6852",
+    "dry_foliage_color": "#75685a"
+  },
+  "attributes": {
+    "minecraft:gameplay/natural_mob_spawns": {
+      "modifier": "overlay",
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {
+          "creature": [
+            {
+              "type": "minecraft:wolf",
+              "weight": 3,
+              "count": 3
+            }
+          ],
+          "ambient": [
+            {
+              "type": "minecraft:bat",
+              "weight": 10,
+              "count": 4
+            }
+          ]
+        }
+      }
+    },
+    "minecraft:visual/sky_color": "#8d8790",
+    "minecraft:visual/fog_color": "#8c8683"
+  },
+  "carvers": [
+    "minecraft:cave",
+    "minecraft:cave_extra_underground"
+  ],
+  "features": [
+    [],
+    [],
+    [
+      "dynasty:blighted_boulders"
+    ],
+    [],
+    [],
+    [],
+    [
+      "minecraft:ore_granite_lower",
+      "minecraft:ore_diorite_lower",
+      "minecraft:ore_andesite_lower",
+      "minecraft:ore_tuff",
+      "minecraft:ore_coal_upper",
+      "minecraft:ore_coal_lower",
+      "minecraft:ore_iron_upper",
+      "minecraft:ore_iron_middle",
+      "minecraft:ore_iron_small",
+      "minecraft:ore_gold",
+      "minecraft:ore_gold_lower",
+      "minecraft:ore_redstone",
+      "minecraft:ore_redstone_lower",
+      "minecraft:ore_diamond",
+      "minecraft:ore_diamond_medium",
+      "minecraft:ore_diamond_large",
+      "minecraft:ore_diamond_buried",
+      "minecraft:ore_lapis",
+      "minecraft:ore_lapis_buried",
+      "minecraft:ore_copper",
+      "dynasty:deep_dirt",
+      "dynasty:deep_gravel",
+      "minecraft:disk_clay"
+    ],
+    [],
+    [
+      "minecraft:spring_water"
+    ],
+    [
+      "minecraft:glow_lichen",
+      "dynasty:blighted_trees",
+      "dynasty:dry_grass",
+      "dynasty:dead_bushes"
+    ],
+    [
+      "minecraft:freeze_top_layer"
+    ]
+  ]
+}

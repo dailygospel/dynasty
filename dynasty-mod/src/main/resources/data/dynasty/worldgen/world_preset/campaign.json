@@ -1,0 +1,19 @@
+{
+  "dimensions": {
+    "minecraft:overworld": {
+      "type": "minecraft:overworld",
+      "generator": {
+        "type": "dynasty:continent",
+        "biome_source": {
+          "type": "dynasty:continent"
+        },
+        "campaign": {
+          "size": 8192,
+          "kingdoms": 6,
+          "history_years": 100,
+          "difficulty": "standard"
+        }
+      }
+    }
+  }
+}

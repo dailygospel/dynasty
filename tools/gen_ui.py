@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Draws DYNASTY's interface sprites: oak and iron controls, parchment panels.
+
+    python3 tools/gen_ui.py
+"""
+import json
+import random
+from pathlib import Path
+
+from PIL import Image
+
+OUT = Path("dynasty-mod/src/main/resources/assets/dynasty/textures/gui/sprites")
+IRON = [(30, 27, 27), (58, 54, 53), (92, 86, 82), (128, 120, 112)]
+GOLD = [(92, 66, 28), (150, 112, 50), (206, 166, 86), (238, 210, 138)]
+OAK = (74, 52, 34)
+
+
+def shade(c, k):
+    return tuple(max(0, min(255, round(v * k))) for v in c)
+
+
+def save(name, im, border):
+    path = OUT / f"{name}.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    im.save(path)
+    path.with_name(path.name + ".mcmeta").write_text(json.dumps(
+        {"gui": {"scaling": {"type": "nine_slice", "width": im.width, "height": im.height, "border": border}}}, indent=2) + "\n")
+
+
+def ring(im, inset, light, dark):
+    """A one-pixel bevel: lit from the top left."""
+    w, h = im.size
+    for x in range(inset, w - inset):
+        im.putpixel((x, inset), light)
+        im.putpixel((x, h - 1 - inset), dark)
+    for y in range(inset, h - inset):
+        im.putpixel((inset, y), light if y < h - 1 - inset else dark)
+        im.putpixel((w - 1 - inset, y), dark)
+
+
+def boards(w, h, base, seed):
+    """Horizontal oak grain."""
+    rng = random.Random(seed)
+    im = Image.new("RGBA", (w, h))
+    for y in range(h):
+        row = rng.uniform(0.93, 1.05)
+        x = 0
+        while x < w:
+            run = rng.randint(6, 26)
+            k = row * rng.uniform(0.95, 1.05)
+            for i in range(x, min(w, x + run)):
+                im.putpixel((i, y), shade(base, k * (1.08 - 0.16 * y / h)) + (255,))
+            x += run
+    return im
+
+
+def rivet(im, x, y, metal):
+    im.putpixel((x, y), metal[3] + (255,))
+    im.putpixel((x + 1, y), metal[2] + (255,))
+    im.putpixel((x, y + 1), metal[2] + (255,))
+    im.putpixel((x + 1, y + 1), metal[0] + (255,))
+
+
+def button(name, base, metal):
+    im = boards(200, 20, base, 3)
+    ring(im, 0, IRON[0] + (255,), IRON[0] + (255,))
+    ring(im, 1, metal[2] + (255,), metal[1] + (255,))
+    ring(im, 2, shade(base, 0.55) + (255,), shade(base, 1.25) + (255,))
+    for x in (3, 195):
+        for y in (4, 14):
+            rivet(im, x, y, metal)
+    save(name, im, 6)
+
+
+def field(name, metal):
+    im = Image.new("RGBA", (200, 20), (28, 21, 16, 255))
+    ring(im, 0, IRON[0] + (255,), IRON[0] + (255,))
+    ring(im, 1, metal[1] + (255,), metal[2] + (255,))
+    ring(im, 2, (16, 12, 9, 255), (40, 30, 23, 255))
+    save(name, im, 4)
+
+
+def handle(name, metal):
+    im = Image.new("RGBA", (8, 20), metal[1] + (255,))
+    ring(im, 0, IRON[0] + (255,), IRON[0] + (255,))
+    ring(im, 1, metal[3] + (255,), metal[0] + (255,))
+    for y in (7, 9, 11):
+        for x in (3, 4):
+            im.putpixel((x, y), metal[0] + (255,))
+    save(name, im, 2)
+
+
+def parchment():
+    rng = random.Random(5)
+    n = 96
+    coarse = [[rng.uniform(-1, 1) for _ in range(9)] for _ in range(9)]
+    im = Image.new("RGBA", (n, n))
+    for y in range(n):
+        for x in range(n):
+            gx, gy = x / 12, y / 12
+            i, j = int(gx), int(gy)
+            fx, fy = gx - i, gy - j
+            v = (coarse[j][i] * (1 - fx) + coarse[j][i + 1] * fx) * (1 - fy) + (coarse[j + 1][i] * (1 - fx) + coarse[j + 1][i + 1] * fx) * fy
+            edge = min(x, y, n - 1 - x, n - 1 - y)
+            k = 1 + 0.03 * v + rng.uniform(-0.012, 0.012) - 0.22 * max(0, (12 - edge) / 12) ** 2
+            im.putpixel((x, y), shade((226, 208, 170), k) + (255,))
+    ring(im, 0, IRON[0] + (255,), IRON[0] + (255,))
+    ring(im, 1, GOLD[2] + (255,), GOLD[1] + (255,))
+    ring(im, 2, GOLD[0] + (255,), GOLD[0] + (255,))
+    save("panel/parchment", im, 14)
+
+
+def frame():
+    """An iron frame with gilded corners and an open middle."""
+    n = 32
+    im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    ring(im, 0, IRON[0] + (255,), IRON[0] + (255,))
+    ring(im, 1, IRON[3] + (255,), IRON[2] + (255,))
+    ring(im, 2, IRON[2] + (255,), IRON[1] + (255,))
+    ring(im, 3, IRON[0] + (255,), IRON[0] + (255,))
+    for cx in (0, n - 8):
+        for cy in (0, n - 8):
+            for y in range(8):
+                for x in range(8):
+                    a, b = (x if cx == 0 else 7 - x), (y if cy == 0 else 7 - y)
+                    if a + b < 9 and (a < 4 or b < 4 or a + b < 7):
+                        tone = 0 if a == 0 or b == 0 or a + b in (8, 6) and a > 3 - 1 and b > 3 - 1 else 3 if x + y < 5 else 2 if x + y < 9 else 1
+                        im.putpixel((cx + x, cy + y), GOLD[tone] + (255,))
+            rivet(im, cx + 3, cy + 3, IRON)
+    save("panel/frame", im, 8)
+
+
+def main():
+    button("widget/button", OAK, IRON)
+    button("widget/button_highlighted", shade(OAK, 1.35), GOLD)
+    button("widget/button_disabled", (52, 46, 42), IRON[:2] + [(70, 66, 64), (84, 80, 77)])
+    field("widget/field", IRON)
+    field("widget/field_highlighted", GOLD)
+    handle("widget/handle", IRON)
+    handle("widget/handle_highlighted", GOLD)
+    parchment()
+    frame()
+
+
+main()

@@ -36,7 +36,7 @@ public final class DynastyClient implements ClientModInitializer {
 
         // Spike D: replace the vanilla main menu whenever it would be shown (startup, after leaving a world).
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
-            if (screen instanceof TitleScreen) {
+            if (screen.getClass() == TitleScreen.class) {
                 client.gui.setScreen(new DynastyTitleScreen());
             }
         });

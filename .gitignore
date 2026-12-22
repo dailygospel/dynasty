@@ -6,3 +6,5 @@ run/
 .idea/
 .vscode/
 *.log
+__pycache__/
+.jqwik-database

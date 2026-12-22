@@ -5,7 +5,7 @@ import java.util.SplittableRandom;
 /**
  * Seeded 2D gradient noise. Uses only IEEE basic arithmetic, so results are bit-identical on every platform.
  */
-final class Noise {
+public final class Noise {
     private static final double[] GX = new double[16];
     private static final double[] GZ = new double[16];
 
@@ -20,7 +20,10 @@ final class Noise {
     private final double ox;
     private final double oz;
 
-    Noise(SplittableRandom rng) {
+    /**
+     * @param rng seeds the permutation
+     */
+    public Noise(SplittableRandom rng) {
         int[] p = new int[256];
         for (int i = 0; i < 256; i++) {
             p[i] = i;
@@ -38,8 +41,14 @@ final class Noise {
         oz = rng.nextDouble() * 256;
     }
 
-    /** One octave, roughly -1..1. */
-    double at(double x, double z) {
+    /**
+     * One octave.
+     *
+     * @param x x in noise units
+     * @param z z in noise units
+     * @return roughly -1..1
+     */
+    public double at(double x, double z) {
         x += ox;
         z += oz;
         double fx = Math.floor(x);
@@ -55,8 +64,15 @@ final class Noise {
         return lerp(v, a, b) * 1.5;
     }
 
-    /** Fractal sum, roughly -1..1. */
-    double fbm(double x, double z, int octaves) {
+    /**
+     * Fractal sum.
+     *
+     * @param x x in noise units
+     * @param z z in noise units
+     * @param octaves octaves, each half as strong
+     * @return roughly -1..1
+     */
+    public double fbm(double x, double z, int octaves) {
         double sum = 0;
         double amp = 1;
         double norm = 0;
@@ -70,8 +86,15 @@ final class Noise {
         return sum / norm;
     }
 
-    /** Sharp-crested ridges, 0..1. */
-    double ridged(double x, double z, int octaves) {
+    /**
+     * Sharp-crested ridges.
+     *
+     * @param x x in noise units
+     * @param z z in noise units
+     * @param octaves octaves, each half as strong
+     * @return 0..1
+     */
+    public double ridged(double x, double z, int octaves) {
         double sum = 0;
         double amp = 1;
         double norm = 0;
@@ -91,11 +114,25 @@ final class Noise {
         return GX[h] * dx + GZ[h] * dz;
     }
 
-    static double lerp(double t, double a, double b) {
+    /**
+     * @param t weight of {@code b}
+     * @param a value at 0
+     * @param b value at 1
+     * @return the blend
+     */
+    public static double lerp(double t, double a, double b) {
         return a + t * (b - a);
     }
 
-    static double smooth(double edge0, double edge1, double x) {
+    /**
+     * Smoothstep.
+     *
+     * @param edge0 where the result is 0
+     * @param edge1 where the result is 1
+     * @param x position
+     * @return 0..1
+     */
+    public static double smooth(double edge0, double edge1, double x) {
         double t = Math.clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
         return t * t * (3 - 2 * t);
     }

@@ -6,6 +6,7 @@ import dev.dynasty.strategy.id.KingdomId;
 import dev.dynasty.strategy.realm.Kingdom;
 import dev.dynasty.strategy.realm.Settlement;
 import dev.dynasty.strategy.realm.StateView;
+import dev.dynasty.strategy.realm.Territory;
 import dev.dynasty.strategy.worldgen.ContinentMap;
 import dev.dynasty.strategy.worldgen.MapGrid;
 import dev.dynasty.strategy.worldgen.PointOfInterest;

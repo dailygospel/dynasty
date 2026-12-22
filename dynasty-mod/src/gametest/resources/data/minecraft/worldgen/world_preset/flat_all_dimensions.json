@@ -1,0 +1,35 @@
+{
+  "dimensions": {
+    "minecraft:overworld": {
+      "type": "minecraft:overworld",
+      "generator": {
+        "type": "minecraft:flat",
+        "settings": {
+          "biome": "minecraft:desert",
+          "features": false,
+          "lakes": false,
+          "layers": [
+            { "block": "minecraft:bedrock", "height": 1 },
+            { "block": "minecraft:sandstone", "height": 67 }
+          ]
+        }
+      }
+    },
+    "dynasty-gametest:continent": {
+      "type": "minecraft:overworld",
+      "generator": {
+        "type": "dynasty:continent",
+        "biome_source": { "type": "dynasty:continent" },
+        "campaign": { "size": 4096, "kingdoms": 3, "history_years": 20, "difficulty": "standard" }
+      }
+    },
+    "dynasty-gametest:vanilla": {
+      "type": "minecraft:overworld",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": { "type": "minecraft:multi_noise", "preset": "minecraft:overworld" },
+        "settings": "minecraft:overworld"
+      }
+    }
+  }
+}

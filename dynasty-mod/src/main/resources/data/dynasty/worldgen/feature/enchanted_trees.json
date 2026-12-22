@@ -1,0 +1,59 @@
+{
+  "type": "minecraft:random_selector",
+  "default": {
+    "feature": "dynasty:ley_tree",
+    "placement": [
+      {
+        "type": "minecraft:block_predicate_filter",
+        "predicate": {
+          "type": "minecraft:would_survive",
+          "state": "minecraft:oak_sapling"
+        }
+      }
+    ]
+  },
+  "features": [
+    {
+      "chance": 0.3,
+      "feature": "minecraft:super_birch_bees_0002"
+    },
+    {
+      "chance": 0.1,
+      "feature": "minecraft:cherry_checked"
+    },
+    {
+      "chance": 0.18,
+      "feature": "minecraft:dark_oak_leaf_litter"
+    },
+    {
+      "chance": 0.03,
+      "feature": {
+        "feature": "minecraft:huge_brown_mushroom",
+        "placement": [
+          {
+            "type": "minecraft:block_predicate_filter",
+            "predicate": {
+              "type": "minecraft:would_survive",
+              "state": "minecraft:oak_sapling"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "chance": 0.03,
+      "feature": {
+        "feature": "minecraft:huge_red_mushroom",
+        "placement": [
+          {
+            "type": "minecraft:block_predicate_filter",
+            "predicate": {
+              "type": "minecraft:would_survive",
+              "state": "minecraft:oak_sapling"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

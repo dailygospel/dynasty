@@ -29,13 +29,14 @@ Begin as a nameless wanderer. Fight, trade and adventure across a procedurally g
 
 ## Repository Layout
 
-Built so far: `core`, `persistence`, `content`, `strategy`, `simharness`, `mod`. The rest is planned.
+Built so far: `core`, `persistence`, `content`, `strategy`, `terrain`, `simharness`, `mod`. The rest is planned.
 
 ```
 dynasty-core/          pure Java: ids, events, clock, RNG
 dynasty-persistence/   pure Java: save format, migrations, atomic IO
 dynasty-strategy/      pure Java: continent, kingdoms, economy (later: diplomacy, armies, AI)
 dynasty-content/       data definitions and loaders
+dynasty-terrain/       pure Java: block-level land, roads, settlement plans
 dynasty-world/         Fabric: worldgen, entities, physical AI
 dynasty-bridge/        Fabric: strategic ↔ physical sync
 dynasty-gameplay/      Fabric: combat, magic, quests, construction
@@ -53,10 +54,20 @@ docs/
 ./gradlew build            # compile + all automated tests
 ./gradlew :dynasty-mod:runClient     # launch the game in dev
 ./gradlew :dynasty-mod:runGameTest   # headless server game tests (also part of build)
+./gradlew :dynasty-mod:runClientGameTest  # scripted tour with a real client and screenshots (needs a display)
 ./gradlew validateContent  # check the JSON game data (also part of build)
 
 # Generate worlds, simulate them, and write maps, chronicles and statistics
 ./gradlew :dynasty-simharness:run --args="--seeds 1-10 --years 100 --out build/harness"
+```
+
+Art and data that are drawn by scripts, run from the repository root (Python 3 with Pillow):
+
+```bash
+python3 tools/gen_blocks.py           # thatch and plaster
+python3 tools/gen_ui.py               # interface sprites
+python3 tools/gen_worldgen_data.py    # biomes, trees, plants
+python3 tools/structures/ostrane.py   # Ostrane buildings and their blueprints
 ```
 
 ## Contributing Rules
