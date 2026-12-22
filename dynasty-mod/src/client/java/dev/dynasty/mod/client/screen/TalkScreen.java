@@ -180,6 +180,15 @@ public final class TalkScreen extends Screen {
         return client.gui.screen() instanceof TalkScreen t && t.say.who() >= 0 && client.level != null ? client.level.getEntity(t.say.who()) : null;
     }
 
+    /**
+     * @param who anybody
+     * @param now ticks
+     * @return whether their mouth is open at this moment, because they are saying something
+     */
+    public static boolean speaks(Minecraft client, Entity who, float now) {
+        return client.gui.screen() instanceof TalkScreen t && t.say.who() == who.getId() && !t.isSaid() && Math.floorMod((int) (now / 2.2F) * 7919, 13) > 5;
+    }
+
     @Override
     public boolean isPauseScreen() {
         return false;

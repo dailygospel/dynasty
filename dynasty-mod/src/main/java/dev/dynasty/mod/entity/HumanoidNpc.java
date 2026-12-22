@@ -1,9 +1,5 @@
 package dev.dynasty.mod.entity;
 
-import com.geckolib.animatable.GeoEntity;
-import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.animatable.manager.AnimatableManager;
-import com.geckolib.util.GeckoLibUtil;
 import dev.dynasty.combat.Role.Side;
 import dev.dynasty.combat.Role;
 import dev.dynasty.combat.WeaponClass;
@@ -56,7 +52,7 @@ import net.minecraft.world.phys.Vec3;
  * A person nobody plays. Holds real weapons, fights by the same rules as the player and is animated by the same clips.
  * Outlaws and the drowned attack on sight; everybody else only defends themselves and their neighbours.
  */
-public final class HumanoidNpc extends PathfinderMob implements GeoEntity {
+public final class HumanoidNpc extends PathfinderMob {
     private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> PASTIME = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> REST = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.INT);
@@ -65,7 +61,6 @@ public final class HumanoidNpc extends PathfinderMob implements GeoEntity {
 
     private static final double EARSHOT = 4.5;
 
-    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final Role role;
     private Purpose purpose = Purpose.NONE;
     /** Tick until which nobody shouts again. */
@@ -482,16 +477,5 @@ public final class HumanoidNpc extends PathfinderMob implements GeoEntity {
     protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
         setLook(in.getIntOr("look", 0));
-    }
-
-    // ---- GeckoLib draws the model; the poses come from the client's own animator, shared with the player
-
-    @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-    }
-
-    @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return cache;
     }
 }

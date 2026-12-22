@@ -7,6 +7,7 @@
     "CameraMixin",
     "FirstPersonHandsMixin",
     "LevelLoadingScreenMixin",
+    "LivingEntityRendererMixin",
     "LocalPlayerMixin",
     "MinecraftMixin",
     "ModelPartAccessor",

@@ -5,6 +5,7 @@ import dev.dynasty.combat.Prowess;
 import dev.dynasty.combat.WeaponClass;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.combat.Combat;
+import dev.dynasty.mod.entity.Guise;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.Topics;
 import dev.dynasty.mod.people.Retinue;
@@ -164,6 +165,7 @@ public final class Hero implements Facts {
         JsonElement now = Sagas.single(saga);
         if (!now.equals(told)) {
             told = now;
+            saga.sheet().ifPresent(s -> Guise.wear(player, s));
             Topics.tell(player, new Topics.Self(now));
         }
     }

@@ -2,9 +2,11 @@ package dev.dynasty.mod.client.render;
 
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.entity.DynastyEntities;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.core.Registry;
 
 /** Hooks everything that is drawn in a fight into the game. */
@@ -20,6 +22,11 @@ public final class CombatRendering {
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, DynastyEntities.BOLT, BoltRenderer::new);
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, DynastyEntities.KEEPSAKE, KeepsakeRenderer::new);
         Registry.register(BuiltInClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE, DynastyMod.id("draw"), BowDraw.CODEC);
+        LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, layers, context) -> {
+            if (renderer instanceof AvatarRenderer<?> r) {
+                layers.register(new WandererLayer(r));
+            }
+        });
         LevelRenderEvents.COLLECT_SUBMITS.register(Trail::submit);
         Fleck.register();
     }
