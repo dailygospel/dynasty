@@ -55,6 +55,19 @@ Test-only dependencies (JUnit, jqwik, ArchUnit, JMH) are not shipped.
 - `quest/clear_camp_completes` — spawn camp, kill occupants via commands, assert stage advance.
 - `worldgen/road_continuity` — sample road chunks between two settlements; assert continuous walkable path.
 
+Combat tests put real server players into the world with nobody at the keyboard (`Swordsman`). Some stand still, some fight with the habits of a good player or of a button masher.
+
+One group of tests can be run on its own: `JAVA_TOOL_OPTIONS=-Dfabric-api.gametest.filter=dynasty-gametest:*duels* ./gradlew :dynasty-mod:runGameTest`.
+
+### Client game tests without a screen
+
+Minecraft needs an sRGB framebuffer, which Xvfb's GLX does not have but Mesa's EGL does. On Debian or Ubuntu, with `libegl1 libegl-mesa0 mesa-vulkan-drivers xvfb` installed:
+
+```bash
+export SDL_VIDEO_FORCE_EGL=1 SDL_VIDEO_X11_FORCE_EGL=1 LIBGL_ALWAYS_SOFTWARE=1
+xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew :dynasty-mod:runClientGameTest
+```
+
 ## 5. In-Game Verification Procedure
 
 For each milestone, `docs/verification/M<n>.md` contains:

@@ -1,0 +1,90 @@
+{
+  "unarmed": {
+    "class": "unarmed",
+    "damage": {
+      "blunt": 6
+    },
+    "haft": 0,
+    "reach": 0.35,
+    "girth": 0.18,
+    "moves": "unarmed"
+  },
+  "arming_sword": {
+    "class": "one_handed",
+    "damage": {
+      "slash": 20,
+      "pierce": 3
+    },
+    "haft": 0.15,
+    "reach": 1.15,
+    "girth": 0.1,
+    "guard": {
+      "arc": 110,
+      "stability": 0.32,
+      "leak": 0.2,
+      "stops_arrows": false
+    },
+    "moves": "one_handed"
+  },
+  "falchion": {
+    "class": "one_handed",
+    "damage": {
+      "slash": 16,
+      "blunt": 3
+    },
+    "haft": 0.15,
+    "reach": 1.05,
+    "girth": 0.1,
+    "guard": {
+      "arc": 110,
+      "stability": 0.32,
+      "leak": 0.2,
+      "stops_arrows": false
+    },
+    "moves": "one_handed"
+  },
+  "greatsword": {
+    "class": "two_handed",
+    "damage": {
+      "slash": 31,
+      "blunt": 4
+    },
+    "haft": 0.25,
+    "reach": 1.65,
+    "girth": 0.12,
+    "guard": {
+      "arc": 120,
+      "stability": 0.42,
+      "leak": 0.15,
+      "stops_arrows": false
+    },
+    "moves": "two_handed"
+  },
+  "bearded_axe": {
+    "class": "two_handed",
+    "damage": {
+      "slash": 20,
+      "blunt": 12
+    },
+    "haft": 0.75,
+    "reach": 1.45,
+    "girth": 0.2,
+    "guard": {
+      "arc": 120,
+      "stability": 0.42,
+      "leak": 0.15,
+      "stops_arrows": false
+    },
+    "moves": "two_handed"
+  },
+  "hunting_bow": {
+    "class": "bow",
+    "damage": {
+      "pierce": 30
+    },
+    "haft": 0,
+    "reach": 0.35,
+    "girth": 0.18,
+    "moves": "bow"
+  }
+}

@@ -4,3 +4,4 @@
 *.ogg binary
 *.nbt binary
 art-src/** filter=lfs diff=lfs merge=lfs -text
+art-src/**/*.md !filter !diff !merge text eol=lf

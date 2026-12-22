@@ -81,6 +81,8 @@ Automated tests: unit (damage math, stamina), GameTests (hit registration, block
 In-game verification: scripted checklist — 10 duel scenarios, 1v3 skirmish.
 Performance: 20 fighting NPCs ≤ 25 ms MSPT.
 
+Status: built; every automated criterion met. The playtest with three testers is open. See [verification/M3.md](verification/M3.md).
+
 ---
 
 ## M4 — ★ FIRST PLAYABLE: "The Wanderer" (vertical slice)

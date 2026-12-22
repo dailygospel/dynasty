@@ -4,7 +4,7 @@
 
 Begin as a nameless wanderer. Fight, trade and adventure across a procedurally generated continent of rival kingdoms. Earn renown, swear fealty, win land, build settlements with your own hands or your people's, master magic, command armies — and found a dynasty.
 
-> **Project status: early development.** M0 (foundation) and the headless world simulation of M1 are built and tested; see [docs/verification](docs/verification). The simulation is not connected to the game yet, so **there is no gameplay to try**. Nothing in this repository should be read as a working feature until a verification record says so.
+> **Project status: early development.** M0 to M3 are built: a simulated continent, the same continent to walk on, and fighting. You can start a campaign, travel between settlements and fight outlaws; there are no quests, trade or progression yet. See [docs/verification](docs/verification) for what has been checked and what has not. Nothing in this repository should be read as a working feature until a verification record says so.
 
 ## Target Platform (pinned, verified 2026-12-20)
 
@@ -29,7 +29,7 @@ Begin as a nameless wanderer. Fight, trade and adventure across a procedurally g
 
 ## Repository Layout
 
-Built so far: `core`, `persistence`, `content`, `strategy`, `terrain`, `simharness`, `mod`. The rest is planned.
+Built so far: `core`, `persistence`, `content`, `strategy`, `terrain`, `combat`, `simharness`, `mod`. The rest is planned.
 
 ```
 dynasty-core/          pure Java: ids, events, clock, RNG
@@ -37,9 +37,10 @@ dynasty-persistence/   pure Java: save format, migrations, atomic IO
 dynasty-strategy/      pure Java: continent, kingdoms, economy (later: diplomacy, armies, AI)
 dynasty-content/       data definitions and loaders
 dynasty-terrain/       pure Java: block-level land, roads, settlement plans
+dynasty-combat/        pure Java: fighting rules, animations, combat brain
 dynasty-world/         Fabric: worldgen, entities, physical AI
 dynasty-bridge/        Fabric: strategic ↔ physical sync
-dynasty-gameplay/      Fabric: combat, magic, quests, construction
+dynasty-gameplay/      Fabric: magic, quests, construction
 dynasty-client/        Fabric client: rendering, UI, audio
 dynasty-mod/           Fabric: packaged mod and entrypoints
 dynasty-simharness/    headless simulation CLI
@@ -68,6 +69,11 @@ python3 tools/gen_blocks.py           # thatch and plaster
 python3 tools/gen_ui.py               # interface sprites
 python3 tools/gen_worldgen_data.py    # biomes, trees, plants
 python3 tools/structures/ostrane.py   # Ostrane buildings and their blueprints
+python3 tools/art/weapons.py          # weapon and shield models (needs NumPy)
+python3 tools/art/people.py           # people
+python3 tools/art/effects.py          # combat particles
+python3 tools/art/sounds.py           # combat sounds
+python3 tools/anim/build.py           # animations; tools/anim/preview.py draws contact sheets
 ```
 
 ## Contributing Rules

@@ -1,0 +1,267 @@
+package dev.dynasty.mod.combat;
+
+import dev.dynasty.combat.Act;
+import dev.dynasty.combat.Armour;
+import dev.dynasty.combat.Blow;
+import dev.dynasty.combat.Box;
+import dev.dynasty.combat.DamageType;
+import dev.dynasty.combat.FightEvent;
+import dev.dynasty.combat.Fighter;
+import dev.dynasty.combat.Guard;
+import dev.dynasty.combat.Loadout;
+import dev.dynasty.combat.Outcome;
+import dev.dynasty.combat.Swing;
+import dev.dynasty.combat.Weapon;
+import dev.dynasty.combat.WeaponClass;
+import dev.dynasty.mod.campaign.CampaignManager;
+import dev.dynasty.mod.combat.net.CombatFx;
+import dev.dynasty.mod.combat.net.FighterState;
+import dev.dynasty.mod.entity.DynastyArrow;
+import dev.dynasty.mod.entity.HumanoidNpc;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3d;
+
+/** Ties a {@link Fighter} to a body in the world. Server only. */
+public final class Combatant {
+    /** Ticks without a wound or a swing until healing begins. */
+    private static final int CALM = 160;
+    private static final Weapon FISTS = Combat.content().weapon("unarmed");
+
+    private final LivingEntity body;
+    private final Fighter fighter;
+    private FighterState sent;
+    private int quiet;
+    private int lastArmour = -1;
+    private Armour armour;
+    private boolean rang;
+    private int calm;
+    private float lastHealth;
+
+    Combatant(LivingEntity body) {
+        this.body = body;
+        this.fighter = new Fighter(Combat.content().rules(), loadout());
+    }
+
+    /** @return its state in the fight */
+    public Fighter fighter() {
+        return fighter;
+    }
+
+    /** Lets a tick pass: moves the fight on, strikes whoever the blade meets, tells everybody who watches. */
+    public void tick() {
+        fighter.equip(loadout());
+        fighter.tick();
+        ServerLevel level = (ServerLevel) body.level();
+        for (FightEvent e : fighter.drainEvents()) {
+            on(level, e);
+        }
+        if (fighter.isCutting()) {
+            cut(level);
+        }
+        if (body instanceof ServerPlayer p && CampaignManager.simulation().isPresent()) {
+            mend(p);
+        }
+        tell();
+    }
+
+    /** Out of danger, wounds close slowly. Hunger has no say in it: DYNASTY has none. */
+    private void mend(ServerPlayer p) {
+        p.getFoodData().setFoodLevel(20);
+        calm = p.getHealth() < lastHealth || fighter.act() == Act.STRIKE ? 0 : calm + 1;
+        if (calm > CALM && calm % 10 == 0 && p.getHealth() < p.getMaxHealth()) {
+            p.heal(0.2F);
+        }
+        lastHealth = p.getHealth();
+    }
+
+    // ---- equipment
+
+    private Loadout loadout() {
+        ItemStack main = body.getMainHandItem();
+        Weapon weapon = main.getItem() instanceof WeaponItem w ? w.weapon() : FISTS;
+        Optional<Guard> shield = body.getOffhandItem().getItem() instanceof ShieldItem s ? Optional.of(s.guard()) : Optional.empty();
+        return new Loadout(weapon, shield, body instanceof HumanoidNpc npc ? npc.role().armour() : worn());
+    }
+
+    /** Until DYNASTY has armour of its own (M4), Minecraft's armour points stand for resistance against everything solid. */
+    private Armour worn() {
+        int points = body.getArmorValue();
+        if (points != lastArmour) {
+            lastArmour = points;
+            double r = Math.min(0.4, points * 0.02);
+            Map<DamageType, Double> resist = new EnumMap<>(DamageType.class);
+            for (DamageType t : List.of(DamageType.SLASH, DamageType.PIERCE, DamageType.BLUNT)) {
+                resist.put(t, r);
+            }
+            armour = new Armour("worn", resist, 30 + points * 2);
+        }
+        return armour;
+    }
+
+    // ---- what happens
+
+    private void on(ServerLevel level, FightEvent e) {
+        float pitch = 0.94F + level.getRandom().nextFloat() * 0.12F;
+        switch (e) {
+            case FightEvent.Began(Act act) -> {
+                rang = false;
+                if (act == Act.DODGE) {
+                    sound(level, DynastySounds.DODGE, 0.7F, pitch);
+                } else if (act == Act.DRAW) {
+                    sound(level, DynastySounds.BOW_DRAW, 0.7F, pitch);
+                }
+            }
+            case FightEvent.WoundUp w -> {
+                sound(level, DynastySounds.WARNING, 0.8F, pitch);
+                Vec3 at = body.getEyePosition();
+                Combat.show(level, new CombatFx(CombatFx.Kind.WARNING, body.getId(), -1, at, true, false));
+            }
+            case FightEvent.Swung s -> {
+                boolean big = s.move().heavy() || fighter.loadout().weapon().type() == WeaponClass.TWO_HANDED;
+                sound(level, big ? DynastySounds.SWING_HEAVY : DynastySounds.SWING, 0.8F, pitch);
+                if (!(body instanceof Player)) {
+                    lunge(body, s.move().lunge());
+                }
+            }
+            case FightEvent.Loosed l -> loose(level, l);
+            case FightEvent.Exhausted x -> sound(level, DynastySounds.EXHAUSTED, 0.7F, pitch);
+        }
+    }
+
+    private void sound(ServerLevel level, net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+        level.playSound(null, body, sound, body.getSoundSource(), volume, pitch);
+    }
+
+    /**
+     * Carries somebody into a blow.
+     *
+     * @param body who
+     * @param blocks how far
+     */
+    public static void lunge(LivingEntity body, double blocks) {
+        if (body.onGround()) {
+            double yaw = Math.toRadians(body.getYRot());
+            body.setDeltaMovement(body.getDeltaMovement().add(-Math.sin(yaw) * blocks * 0.4, 0, Math.cos(yaw) * blocks * 0.4));
+        }
+    }
+
+    private void loose(ServerLevel level, FightEvent.Loosed l) {
+        if (body instanceof ServerPlayer p && !p.hasInfiniteMaterials()) {
+            int slot = p.getInventory().findSlotMatchingItem(new ItemStack(DynastyItems.ARROW));
+            if (slot < 0) {
+                return;
+            }
+            p.getInventory().removeItem(slot, 1);
+        }
+        sound(level, DynastySounds.BOW_LOOSE, 0.9F, 0.9F + 0.2F * (float) l.power());
+        level.addFreshEntity(DynastyArrow.shoot(level, body, fighter.loadout().weapon(), l.power(), l.spread()));
+    }
+
+    // ---- the blade
+
+    private Swing.Stand stand() {
+        double size = body instanceof HumanoidNpc npc ? npc.role().size() : 1;
+        return new Swing.Stand(body.getX(), body.getY(), body.getZ(), body.getYRot(), body.getXRot(), size);
+    }
+
+    private void cut(ServerLevel level) {
+        List<Swing.Blade> path = new ArrayList<>();
+        Swing.path(fighter, stand(), path::add);
+        double reach = fighter.loadout().weapon().reach() + 2.5;
+        double girth = fighter.loadout().weapon().girth();
+        AABB around = body.getBoundingBox().inflate(reach);
+        for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, around, this::mayStrike)) {
+            AABB b = victim.getBoundingBox();
+            Box box = new Box(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ);
+            Vector3d hit = null;
+            for (int i = 1; i < path.size() && hit == null; i++) {
+                hit = Swing.contact(path.get(i - 1), path.get(i), box, girth);
+            }
+            if (hit == null) {
+                continue;
+            }
+            Vec3 at = new Vec3(hit.x, hit.y, hit.z);
+            if (wall(level, body.getEyePosition(), b.getCenter()) != null && wall(level, body.getEyePosition(), at) != null) {
+                continue;
+            }
+            if (fighter.claim(victim)) {
+                meet(victim, at);
+                if (!fighter.isCutting()) {
+                    return;
+                }
+            }
+        }
+        if (!rang) {
+            Swing.Blade tip = path.getLast();
+            Vec3 stone = wall(level, body.getEyePosition(), new Vec3(tip.tip().x, tip.tip().y, tip.tip().z));
+            if (stone != null && fighter.loadout().weapon() != FISTS) {
+                rang = true;
+                level.playSound(null, stone.x, stone.y, stone.z, DynastySounds.WALL, body.getSoundSource(), 0.5F, 1);
+                Combat.show(level, new CombatFx(CombatFx.Kind.WALL, body.getId(), -1, stone, false, false));
+            }
+        }
+    }
+
+    private Vec3 wall(ServerLevel level, Vec3 from, Vec3 to) {
+        HitResult r = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, body));
+        return r.getType() == HitResult.Type.BLOCK ? r.getLocation() : null;
+    }
+
+    private boolean mayStrike(LivingEntity victim) {
+        if (victim == body || !victim.isAlive() || victim.isSpectator() || victim.isPassengerOfSameVehicle(body)) {
+            return false;
+        }
+        if (body instanceof Player a && victim instanceof Player b) {
+            return a.canHarmPlayer(b);
+        }
+        return !(body instanceof HumanoidNpc npc) || npc.isEnemy(victim);
+    }
+
+    private void meet(LivingEntity victim, Vec3 at) {
+        Blow blow = fighter.blow(Combat.angle(victim, body.position()));
+        if (body instanceof Player p) {
+            p.setLastHurtMob(victim);
+        }
+        Outcome o = Combat.strike(victim, blow, body, body, at);
+        if (o.result() == Outcome.Result.PERFECT_BLOCK) {
+            fighter.deflected();
+        } else if (o.result() == Outcome.Result.BLOCKED) {
+            fighter.rebuffed();
+        }
+    }
+
+    // ---- telling
+
+    private void tell() {
+        FighterState now = FighterState.of(body.getId(), fighter);
+        quiet++;
+        boolean news = sent == null || sent.serial() != now.serial() || sent.holding() != now.holding() || !sent.clip().equals(now.clip())
+                || sent.exhausted() != now.exhausted();
+        boolean drift = sent != null && quiet >= 4 && (sent.stamina() != now.stamina() || sent.poise() != now.poise());
+        if (news || drift) {
+            sent = now;
+            quiet = 0;
+            for (ServerPlayer p : PlayerLookup.tracking(body)) {
+                ServerPlayNetworking.send(p, now);
+            }
+            if (body instanceof ServerPlayer p) {
+                ServerPlayNetworking.send(p, now);
+            }
+        }
+    }
+}

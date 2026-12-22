@@ -1,31 +1,61 @@
 package dev.dynasty.mod.entity;
 
+import dev.dynasty.combat.Role;
 import dev.dynasty.mod.DynastyMod;
+import dev.dynasty.mod.combat.Combat;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 
-/** DYNASTY entity types. */
+/** DYNASTY entity types. There is one per {@linkplain Role role}; summon them with {@code /summon dynasty:cutthroat}. */
 public final class DynastyEntities {
-    /** Spike A humanoid. Summon with {@code /summon dynasty:wanderer}. */
-    public static final EntityType<WandererNpc> WANDERER = register("wanderer",
-            EntityType.Builder.<WandererNpc>of(WandererNpc::new, MobCategory.CREATURE).sized(0.6F, 1.95F).clientTrackingRange(10));
+    private static final Map<String, EntityType<HumanoidNpc>> PEOPLE = new LinkedHashMap<>();
+    /** An arrow in flight. */
+    public static final EntityType<DynastyArrow> ARROW = register("hunting_arrow",
+            EntityType.Builder.<DynastyArrow>of(DynastyArrow::new, MobCategory.MISC).sized(0.4F, 0.4F).eyeHeight(0.13F).clientTrackingRange(5)
+                    .updateInterval(10).noLootTable());
 
     private DynastyEntities() {
     }
 
-    /** Forces class init and registers attributes. */
+    /** Registers one type per role. */
     public static void register() {
-        FabricDefaultAttributeRegistry.register(WANDERER, WandererNpc.createAttributes());
+        for (Role role : Combat.content().roles().values()) {
+            float size = (float) role.size();
+            EntityType<HumanoidNpc> type = register(role.id(), EntityType.Builder.<HumanoidNpc>of((t, level) -> new HumanoidNpc(t, level, role),
+                    MobCategory.MISC).sized(0.6F * size, 1.9F * size).eyeHeight(1.68F * size).clientTrackingRange(8).updateInterval(2).noLootTable());
+            FabricDefaultAttributeRegistry.register(type, HumanoidNpc.attributes(role));
+            PEOPLE.put(role.id(), type);
+        }
     }
 
-    private static <T extends net.minecraft.world.entity.Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
-        ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(DynastyMod.MOD_ID, name));
+    /** @return entity types by role */
+    public static Map<String, EntityType<HumanoidNpc>> people() {
+        return PEOPLE;
+    }
+
+    /**
+     * @param role name of a role
+     * @return its entity type
+     * @throws IllegalArgumentException if there is none
+     */
+    public static EntityType<HumanoidNpc> person(String role) {
+        EntityType<HumanoidNpc> t = PEOPLE.get(role);
+        if (t == null) {
+            throw new IllegalArgumentException("Nobody is a '" + role + "'");
+        }
+        return t;
+    }
+
+    private static <T extends Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
+        ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, DynastyMod.id(name));
         return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.build(key));
     }
 }

@@ -1,0 +1,14 @@
+{
+  "round_shield": {
+    "arc": 150,
+    "stability": 0.6,
+    "leak": 0,
+    "stops_arrows": true
+  },
+  "heater_shield": {
+    "arc": 140,
+    "stability": 0.68,
+    "leak": 0,
+    "stops_arrows": true
+  }
+}

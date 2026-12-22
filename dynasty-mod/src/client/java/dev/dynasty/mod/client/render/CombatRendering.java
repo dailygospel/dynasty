@@ -1,0 +1,24 @@
+package dev.dynasty.mod.client.render;
+
+import dev.dynasty.mod.DynastyMod;
+import dev.dynasty.mod.entity.DynastyEntities;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.core.Registry;
+
+/** Hooks everything that is drawn in a fight into the game. */
+public final class CombatRendering {
+    private CombatRendering() {
+    }
+
+    /** Registers renderers. */
+    public static void register() {
+        DynastyEntities.people().forEach((role, type) ->
+                EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, type, context -> new PersonRenderer(context, role)));
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, DynastyEntities.ARROW, ArrowRenderer::new);
+        Registry.register(BuiltInClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE, DynastyMod.id("draw"), BowDraw.CODEC);
+        LevelRenderEvents.COLLECT_SUBMITS.register(Trail::submit);
+        Fleck.register();
+    }
+}

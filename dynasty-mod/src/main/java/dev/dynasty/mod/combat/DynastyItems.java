@@ -1,0 +1,59 @@
+package dev.dynasty.mod.combat;
+
+import dev.dynasty.combat.CombatContent;
+import dev.dynasty.combat.WeaponClass;
+import dev.dynasty.mod.DynastyMod;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Function;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+
+/** Weapons and shields, one item per entry in the combat data. */
+public final class DynastyItems {
+    private static final Map<String, Item> ITEMS = new LinkedHashMap<>();
+    /** What the bow shoots. */
+    public static final Item ARROW = item("hunting_arrow", Item::new, 64);
+
+    private DynastyItems() {
+    }
+
+    /** Registers everything. */
+    public static void register() {
+        CombatContent content = Combat.content();
+        content.weapons().forEach((id, w) -> {
+            if (w.type() != WeaponClass.UNARMED) {
+                item(id, p -> new WeaponItem(p, w), 1);
+            }
+        });
+        content.shields().forEach((id, g) -> item(id, p -> new ShieldItem(p, g), 1));
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(tab -> ITEMS.values().forEach(tab::accept));
+    }
+
+    /**
+     * @param id name in the combat data
+     * @return the item
+     * @throws IllegalArgumentException if there is none
+     */
+    public static Item get(String id) {
+        Item i = ITEMS.get(id);
+        if (i == null) {
+            throw new IllegalArgumentException("No item for '" + id + "'");
+        }
+        return i;
+    }
+
+    private static Item item(String name, Function<Item.Properties, Item> factory, int stack) {
+        Identifier id = DynastyMod.id(name);
+        Item i = Registry.register(BuiltInRegistries.ITEM, id,
+                factory.apply(new Item.Properties().stacksTo(stack).setId(ResourceKey.create(Registries.ITEM, id))));
+        ITEMS.put(name, i);
+        return i;
+    }
+}
