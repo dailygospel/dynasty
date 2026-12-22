@@ -96,7 +96,7 @@ public final class Brain {
         boolean threat = foe != null && foe.isWindingUp() && s.distance() < reach(foe) + 1.6 && s.foeFacing() < 60;
         if (!threat) {
             seen = false;
-            rhythm = Math.max(0, rhythm - 0.022);
+            rhythm = Math.max(0, rhythm - 0.018);
             return;
         }
         if (!seen) {
@@ -135,7 +135,7 @@ public final class Brain {
         if (canDodge && (mustDodge || random.nextDouble() < temper.dodging())) {
             return Answer.DODGE;
         }
-        sharp = random.nextDouble() < temper.timing() + 1.6 * Math.max(0, rhythm - 0.45);
+        sharp = random.nextDouble() < temper.timing() + 1.6 * Math.max(0, rhythm - 0.45) + 2 * Math.max(0, rhythm - 0.7);
         if (sharp) {
             // Waits for the last moment, which is what turns a blow.
             answerAt = Math.max(answerAt, foe.move().activeStart() - foe.actTick() - 1);

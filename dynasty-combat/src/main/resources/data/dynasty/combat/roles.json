@@ -26,8 +26,8 @@
     "size": 1.07,
     "temper": {
       "reaction": 7,
-      "defence": 0.45,
-      "timing": 0.05,
+      "defence": 0.6,
+      "timing": 0.12,
       "dodging": 0.1,
       "aggression": 0.15,
       "heavy": 0.38,

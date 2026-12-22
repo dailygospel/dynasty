@@ -76,6 +76,12 @@ public final class Swing {
         return new Blade(place(hand, weapon.haft(), stand), place(hand, weapon.reach(), stand));
     }
 
+    /** As {@link #blade(Pose, Bone, Weapon, Stand)}, but from the fist on: at close quarters hilt and shaft strike too. */
+    static Blade striking(Pose pose, Bone fist, Weapon weapon, Stand stand) {
+        Matrix4f hand = pose.transform(fist, new Matrix4f());
+        return new Blade(place(hand, 0, stand), place(hand, weapon.reach(), stand));
+    }
+
     /**
      * Finds a hand.
      *
@@ -99,7 +105,7 @@ public final class Swing {
     }
 
     /**
-     * Visits the blade's positions during the current tick, oldest first.
+     * Visits the positions of the part that strikes during the current tick, oldest first.
      *
      * @param fighter attacker, in the middle of a cut
      * @param stand where the attacker is
@@ -107,11 +113,12 @@ public final class Swing {
      */
     public static void path(Fighter fighter, Stand stand, Consumer<Blade> visitor) {
         Move move = fighter.move();
+        Weapon weapon = fighter.loadout().weapon();
         Pose pose = new Pose();
         for (int i = 0; i <= STEPS; i++) {
             double t = (fighter.actTick() + i / (double) STEPS) / Move.TICKS;
             move.clip().sample(t, pose).aim((float) stand.pitch());
-            visitor.accept(blade(pose, move.hand(), fighter.loadout().weapon(), stand));
+            visitor.accept(striking(pose, move.hand(), weapon, stand));
         }
     }
 
