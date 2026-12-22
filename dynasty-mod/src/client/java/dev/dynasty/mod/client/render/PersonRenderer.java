@@ -66,7 +66,7 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
         return false;
     }
 
-    /** Whoever stands between the eyes and the one who is speaking steps out of the picture. */
+    /** Whoever stands between the eyes and the one who is speaking steps out of the picture, and nobody is seen from inside their head. */
     @Override
     public boolean shouldRender(HumanoidNpc person, Frustum seen, double x, double y, double z, float partial) {
         Entity partner = TalkScreen.partner(Minecraft.getInstance());
@@ -79,7 +79,7 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
                 return false;
             }
         }
-        return super.shouldRender(person, seen, x, y, z, partial);
+        return person.getEyePosition(partial).distanceToSqr(x, y, z) > 0.3 && super.shouldRender(person, seen, x, y, z, partial);
     }
 
     /** The drowned carry a little of the light they shine with, or nobody would see what they are about to do. */

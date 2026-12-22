@@ -180,8 +180,8 @@ public final class Clash {
         int[] dust = dust(who.level() instanceof ClientLevel l ? l : null, below);
         for (int i = Motes.share(8 * strength); i > 0; i--) {
             double a = angle();
-            Motes.mist(Cell.SMOKE, who.position().add(Math.cos(a) * 0.3, 0.08, Math.sin(a) * 0.3)).fly(drift.x + Math.cos(a) * 0.03, 0.015, drift.z + Math.sin(a) * 0.03)
-                    .drag(0.88).size(0.12, 0.5 * strength + 0.12).ease(1.7).roll(angle(), 0.02).tint(dust[0], dust[1]).strength(0.42, 0.1).life(16 + r().nextInt(10));
+            Motes.cloud(who.position().add(Math.cos(a) * 0.3, 0.08, Math.sin(a) * 0.3)).fly(drift.x + Math.cos(a) * 0.03, 0.015, drift.z + Math.sin(a) * 0.03)
+                    .drag(0.88).size(0.16, 0.6 * strength + 0.16).ease(1.7).roll(angle(), 0.02).tint(dust[0], dust[1]).strength(0.42, 0.1).life(16 + r().nextInt(10));
         }
         if (who.level() instanceof ClientLevel level) {
             chips(level, below, who.position().add(0, 0.1, 0), drift.add(0, 0.05, 0), (int) (6 * strength));
@@ -210,11 +210,11 @@ public final class Clash {
         for (int i = 0; i < n; i++) {
             double a = i * Math.TAU / n + r().nextDouble() * 0.2;
             double v = (0.12 + 0.1 * r().nextDouble()) * (0.5 + 0.5 * strength);
-            Motes.mist(i % 2 == 0 ? Cell.CLOUD : Cell.SMOKE, at.add(Math.cos(a) * 0.15, 0.08, Math.sin(a) * 0.15)).fly(Math.cos(a) * v, 0.02 + 0.02 * r().nextDouble(), Math.sin(a) * v)
+            Motes.cloud(at.add(Math.cos(a) * 0.15, 0.08, Math.sin(a) * 0.15)).fly(Math.cos(a) * v, 0.02 + 0.02 * r().nextDouble(), Math.sin(a) * v)
                     .drag(0.84).size(0.18, 0.85 * strength).ease(1.7).roll(angle(), 0.02).tint(dust[0], dust[1]).strength(0.55, 0.06).life(20 + r().nextInt(16));
         }
         for (int i = Motes.share(4 * strength); i > 0; i--) {
-            Motes.mist(Cell.CLOUD, at.add(ball(0.15))).fly(ball(0.015).add(0, 0.07, 0)).drag(0.88).size(0.2, 0.9 * strength).ease(1.6).roll(angle(), 0.015)
+            Motes.cloud(at.add(ball(0.15))).fly(ball(0.015).add(0, 0.07, 0)).drag(0.88).size(0.2, 0.9 * strength).ease(1.6).roll(angle(), 0.015)
                     .tint(dust[0], dust[1]).strength(0.5, 0.06).life(24 + r().nextInt(12));
         }
         chips(level, below, at, new Vec3(0, 0.16, 0), (int) (26 * strength));

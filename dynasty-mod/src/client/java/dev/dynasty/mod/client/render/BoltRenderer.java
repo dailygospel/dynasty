@@ -2,6 +2,7 @@ package dev.dynasty.mod.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.dynasty.mod.client.fx.Glow.Cell;
+import dev.dynasty.mod.client.fx.Glow.Film;
 import dev.dynasty.mod.client.fx.Glow;
 import dev.dynasty.mod.client.fx.Hues;
 import dev.dynasty.mod.magic.SpellBolt;
@@ -24,6 +25,7 @@ public final class BoltRenderer extends EntityRenderer<SpellBolt, BoltRenderer.S
     }
 
     private final Glow.Batch batch = new Glow.Batch();
+    private final Glow.Batch fire = new Glow.Batch();
 
     /** @param context renderer context */
     public BoltRenderer(EntityRendererProvider.Context context) {
@@ -53,25 +55,31 @@ public final class BoltRenderer extends EntityRenderer<SpellBolt, BoltRenderer.S
         Hues h = Hues.of(state.spell);
         float t = state.ageInTicks;
         Vector3f here = new Vector3f();
-        billboard(here, 1.05F + 0.1F * Mth.sin(t * 1.7), 0, camera, Cell.GLOW, 0xB0000000 | h.body());
+        // It leaves the caster's own hand as a spark, or it would fill the screen.
+        float near = Math.clamp((float) Math.sqrt(state.distanceToCameraSq) / 5 - 0.12F, 0.12F, 1F);
+        billboard(here, near * (0.85F + 0.08F * Mth.sin(t * 1.7)), 0, camera, Cell.GLOW, 0x80000000 | h.body());
         if (h == Hues.FROST) {
             // Three crossed splinters make a spear.
             Vector3f side = perpendicular(state.way);
-            Vector3f ahead = new Vector3f(state.way).mul(0.85F);
+            Vector3f ahead = new Vector3f(state.way).mul(0.85F * near);
             for (int i = 0; i < 3; i++) {
-                Vector3f right = side.rotateAxis(i * Mth.PI / 3 + t * 0.25F, state.way.x, state.way.y, state.way.z, new Vector3f()).mul(0.34F);
+                Vector3f right = side.rotateAxis(i * Mth.PI / 3 + t * 0.25F, state.way.x, state.way.y, state.way.z, new Vector3f()).mul(0.34F * near);
                 batch.add(Cell.SHARD, here, right, ahead, 0xFF000000 | (i == 0 ? h.core() : h.body()));
             }
-            billboard(new Vector3f(state.way).mul(0.6F), 0.42F, t * 0.3F, camera, Cell.STAR, 0xE0000000 | h.core());
+            billboard(new Vector3f(state.way).mul(0.6F * near), 0.42F * near, t * 0.3F, camera, Cell.STAR, 0xE0000000 | h.core());
         } else {
-            billboard(here, 0.3F, 0, camera, Cell.EMBER, 0xFF000000 | h.core());
-            for (int i = 0; i < 4; i++) {
-                float a = t * 0.9F + i * Mth.HALF_PI;
-                Vector3f p = perpendicular(state.way).rotateAxis(a, state.way.x, state.way.y, state.way.z).mul(0.09F).sub(new Vector3f(state.way).mul(0.12F));
-                billboard(p, 0.27F, a * 1.7F, camera, Cell.values()[Cell.FLAME_1.ordinal() + i % 3], 0xD0000000 | (i % 2 == 0 ? h.core() : h.body()));
+            // Flames that are blown backwards, crossed so that they are seen from everywhere.
+            Vector3f side = perpendicular(state.way);
+            Vector3f back = new Vector3f(state.way).mul(-0.62F * near);
+            Vector3f mid = new Vector3f(state.way).mul(-0.3F * near);
+            for (int i = 0; i < 3; i++) {
+                Vector3f right = side.rotateAxis(i * Mth.PI / 3 + t * 0.35F, state.way.x, state.way.y, state.way.z, new Vector3f()).mul(0.5F * near);
+                fire.add(Film.FLAME, t * 0.11F + i * 0.37F, mid, right, back, 0xF0000000 | h.body());
             }
-            billboard(here, 0.62F, t * 0.2F, camera, Cell.STAR, 0x90000000 | h.core());
+            billboard(here, 0.24F * near, t * 0.4F, camera, Cell.EMBER, 0xFF000000 | h.core());
+            billboard(here, 0.5F * near, t * 0.2F, camera, Cell.STAR, 0x90000000 | h.core());
         }
+        fire.submit(Glow.FIRE, stack, out);
         batch.submit(Glow.LIGHT, stack, out);
     }
 
