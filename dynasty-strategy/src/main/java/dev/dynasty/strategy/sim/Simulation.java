@@ -1,33 +1,47 @@
 package dev.dynasty.strategy.sim;
 
 import dev.dynasty.content.GameContent;
+import dev.dynasty.content.Good;
 import dev.dynasty.core.event.EventBus;
 import dev.dynasty.core.random.RandomStreams;
 import dev.dynasty.core.time.CampaignDate;
 import dev.dynasty.core.time.GameClock;
 import dev.dynasty.core.time.MutableGameClock;
+import dev.dynasty.strategy.economy.Counter;
 import dev.dynasty.strategy.economy.EconomySystem;
+import dev.dynasty.strategy.economy.GoodVector;
+import dev.dynasty.strategy.economy.Market;
+import dev.dynasty.strategy.economy.Prices;
+import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.realm.ChronicleEntry;
 import dev.dynasty.strategy.realm.Clan;
 import dev.dynasty.strategy.realm.Houses;
 import dev.dynasty.strategy.realm.Settlement;
 import dev.dynasty.strategy.realm.StateView;
 import dev.dynasty.strategy.realm.WorldState;
+import dev.dynasty.strategy.travel.OutlawBand;
+import dev.dynasty.strategy.travel.Party;
+import dev.dynasty.strategy.travel.Wayfaring;
 import dev.dynasty.strategy.worldgen.CampaignSettings;
 import dev.dynasty.strategy.worldgen.ContinentMap;
 import dev.dynasty.strategy.worldgen.Genesis;
 
 /**
- * Default {@link StrategicWorld}. Each tick runs in the order documented in SYSTEMS.md §1: clock, economy and noble
- * lives (daily, at midnight), then events. All state is in the clock and {@link WorldState}; daily randomness is derived
+ * Default {@link StrategicWorld}. Each tick runs in the order documented in SYSTEMS.md §1: clock, economy, noble
+ * lives and outlaws (daily, at midnight), parties on the road, then events. All state is in the clock and {@link WorldState}; daily randomness is derived
  * from the seed and the date. So saving and loading at any tick cannot change what happens next.
  */
 public final class Simulation implements StrategicWorld {
+    /** Security gained by a settlement when somebody rids it of its outlaws. */
+    private static final double RELIEF = 6;
+
     private final ContinentMap map;
     private final WorldState state;
     private final MutableGameClock clock;
     private final EconomySystem economy;
     private final Houses houses;
+    private final Wayfaring wayfaring;
+    private final GameContent content;
     private final RandomStreams streams;
     private final EventBus events;
     private int published;
@@ -48,7 +62,11 @@ public final class Simulation implements StrategicWorld {
         this.streams = new RandomStreams(map.settings().seed());
         this.economy = new EconomySystem(content, map, streams);
         this.houses = new Houses(content, state);
+        this.wayfaring = new Wayfaring(map, streams);
+        this.content = content;
         this.events = events;
+        // A new campaign, or one saved before lords took to the road.
+        wayfaring.muster(state, tick);
         this.published = state.chronicle().size();
     }
 
@@ -80,6 +98,19 @@ public final class Simulation implements StrategicWorld {
         return clock;
     }
 
+    /**
+     * @param hideout position in {@code ContinentMap.pointsOfInterest()}
+     * @return the settlement that suffers most from the outlaws there
+     */
+    public SettlementId victimOf(int hideout) {
+        return wayfaring.victim(hideout);
+    }
+
+    /** @return the content this world is made of */
+    public GameContent content() {
+        return content;
+    }
+
     /** @return an independent copy of the state, for saving off-thread */
     public WorldState snapshot() {
         return state.copy();
@@ -96,7 +127,9 @@ public final class Simulation implements StrategicWorld {
                 state.setDay(tick / CampaignDate.HOURS_PER_DAY);
                 economy.day(state);
                 houses.birthdays(streams.stream("houses/day", state.day()));
+                wayfaring.day(state, tick);
             }
+            wayfaring.hour(state, tick);
             publish();
         }
     }
@@ -121,8 +154,95 @@ public final class Simulation implements StrategicWorld {
                 yield new CommandResult.Accepted();
             }
             case StrategicCommand.TransferHolding c -> transfer(c);
+            case StrategicCommand.Buy c -> buy(c);
+            case StrategicCommand.Sell c -> sell(c);
+            case StrategicCommand.Spend c -> pay(c.settlement(), c.pence());
+            case StrategicCommand.Reward c -> pay(c.settlement(), Math.negateExact(c.pence()));
+            case StrategicCommand.StrikeOutlaws c -> {
+                OutlawBand b = state.outlaws().get(c.hideout());
+                if (b == null || c.fallen() <= 0 || b.strength() == 0) {
+                    yield new CommandResult.Rejected("No outlaws there");
+                }
+                wayfaring.strike(state, b, c.fallen());
+                Settlement near = state.settlements().get(wayfaring.victim(c.hideout()));
+                if (state.outlaws().get(c.hideout()).strength() == 0 && !near.ruined()) {
+                    state.put(near.withSafer(RELIEF));
+                }
+                yield new CommandResult.Accepted();
+            }
+            case StrategicCommand.StrikeParty c -> {
+                Party p = state.parties().get(c.leader());
+                if (p == null || c.fallen() <= 0) {
+                    yield new CommandResult.Rejected("No such party");
+                }
+                state.put(p.withSoldiers(Math.max(0, p.soldiers() - c.fallen())));
+                yield new CommandResult.Accepted();
+            }
         };
         return r;
+    }
+
+    private CommandResult buy(StrategicCommand.Buy c) {
+        Settlement s = state.settlements().get(c.settlement());
+        Good good = content.good(c.good()).orElse(null);
+        if (s == null || s.ruined() || good == null || c.units() <= 0) {
+            return new CommandResult.Rejected("No such trade");
+        }
+        Counter.Deal deal = Counter.buy(s, good, c.units());
+        if (deal.units() < c.units()) {
+            return new CommandResult.Rejected("Not enough in store");
+        }
+        if (deal.pence() > c.most()) {
+            return new CommandResult.Rejected("The price has risen");
+        }
+        deal(s, good, -c.units(), deal.pence());
+        return new CommandResult.Accepted();
+    }
+
+    private CommandResult sell(StrategicCommand.Sell c) {
+        Settlement s = state.settlements().get(c.settlement());
+        Good good = content.good(c.good()).orElse(null);
+        if (s == null || s.ruined() || good == null || c.units() <= 0) {
+            return new CommandResult.Rejected("No such trade");
+        }
+        Counter.Deal deal = Counter.sell(s, good, c.units());
+        if (deal.units() < c.units()) {
+            return new CommandResult.Rejected("The merchants are short of coin");
+        }
+        if (deal.pence() < c.least()) {
+            return new CommandResult.Rejected("The price has fallen");
+        }
+        deal(s, good, c.units(), -deal.pence());
+        return new CommandResult.Accepted();
+    }
+
+    /** Moves goods and coin between a town and somebody outside the ledger. */
+    private void deal(Settlement s, Good good, int units, long pence) {
+        long[] stock = s.market().stock().toArray();
+        long[] price = s.market().price().toArray();
+        int i = good.index();
+        stock[i] += units * Market.UNIT;
+        price[i] = Prices.of(good, s.population(), s.market().demand().get(good), stock[i]);
+        state.put(s.withTrade(s.purse() + pence, new Market(GoodVector.of(stock), s.market().demand(), GoodVector.of(price))));
+        balance(pence);
+    }
+
+    private CommandResult pay(SettlementId to, long pence) {
+        Settlement s = state.settlements().get(to);
+        if (s == null || s.ruined()) {
+            return new CommandResult.Rejected("No such settlement: " + to);
+        }
+        if (s.purse() + pence < 0) {
+            return new CommandResult.Rejected(s.name() + " cannot afford it");
+        }
+        state.put(s.withTrade(s.purse() + pence, s.market()));
+        balance(pence);
+        return new CommandResult.Accepted();
+    }
+
+    /** Coin in a traveller's pocket is not in circulation. */
+    private void balance(long pence) {
+        state.setMoney(pence >= 0 ? state.money().mint(pence) : state.money().retire(-pence));
     }
 
     private CommandResult transfer(StrategicCommand.TransferHolding c) {

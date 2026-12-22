@@ -95,7 +95,11 @@ class DeterminismTest {
         }
         Simulation s = saves(source).load(new SimpleEventBus());
         assertEquals(60, s.state().day());
-        assertEquals(Files.readString(source.resolve("fingerprint.txt")), print(s).toString());
+        // Sections added since, such as travel, start fresh; everything the save knew must read as it was written.
+        Map<String, String> known = print(s);
+        known.keySet().retainAll(java.util.Set.of("clock", "continent", "realms", "lords", "settlements", "economy", "diplomacy", "chronicle"));
+        assertEquals(Files.readString(source.resolve("fingerprint.txt")), known.toString());
+        assertEquals(false, s.state().parties().isEmpty());
         s.advance(CampaignDate.TICKS_PER_YEAR);
         assertEquals(java.util.List.of(), dev.dynasty.strategy.sim.Invariants.violations(s.state()));
     }

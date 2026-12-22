@@ -72,6 +72,25 @@ public record Settlement(SettlementId id, SettlementType type, String name, Dyna
                 newSecurity, newHunger, tax, pence, stores);
     }
 
+    /**
+     * @param pence purse
+     * @param stores market
+     * @return updated settlement
+     */
+    public Settlement withTrade(long pence, Market stores) {
+        return new Settlement(id, type, name, culture, owner, ruined, population, garrison, prosperity, loyalty, security, hunger,
+                tax, pence, stores);
+    }
+
+    /**
+     * @param change what is added to security
+     * @return updated settlement
+     */
+    public Settlement withSafer(double change) {
+        return new Settlement(id, type, name, culture, owner, ruined, population, garrison, prosperity, loyalty,
+                Math.clamp(security + change, 0.0, 100.0), hunger, tax, purse, market);
+    }
+
     Settlement razed(Market empty) {
         return new Settlement(id, type, name, culture, owner, true, 0, 0, 0, 0, 0, 0, tax, 0, empty);
     }

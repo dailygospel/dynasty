@@ -5,6 +5,8 @@ import dev.dynasty.strategy.realm.Kingdom;
 import dev.dynasty.strategy.realm.Lord;
 import dev.dynasty.strategy.realm.Settlement;
 import dev.dynasty.strategy.realm.StateView;
+import dev.dynasty.strategy.travel.OutlawBand;
+import dev.dynasty.strategy.travel.Party;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -68,6 +70,14 @@ public final class Invariants {
         for (var id : s.living()) {
             check(out, s.lords().get(id).alive(), id + " listed as living but dead");
             check(out, !s.clans().get(s.lords().get(id).clan()).extinct(), id + " belongs to an extinct clan");
+        }
+        for (Party p : s.parties().values()) {
+            check(out, s.lords().get(p.leader()).alive(), p.leader() + " leads a party but is dead");
+            check(out, p.soldiers() >= 0 && p.along() >= 0, p.leader() + " leads an impossible party");
+            check(out, p.marching() || p.along() == 0, p.leader() + " is on the road without a goal");
+        }
+        for (OutlawBand b : s.outlaws().values()) {
+            check(out, b.strength() >= 0 && b.strength() <= OutlawBand.MOST, "hideout " + b.hideout() + " strength " + b.strength());
         }
         check(out, coin == s.money().circulating(), "coin " + coin + " != ledger " + s.money().circulating());
         return out;

@@ -22,6 +22,9 @@ import java.util.TreeMap;
 
 /** The dawn of recorded history: divides the land among cultures, names it, and seats the first noble houses. */
 public final class Founding {
+    /** The culture whose lands the player starts in. Every continent has one realm of it. */
+    public static final DynastyId HOMELAND = DynastyId.of("ostrane");
+
     /** What founding needs to know about the land. */
     public interface Land {
         /** @return settlement sites, position = id */
@@ -192,9 +195,39 @@ public final class Founding {
 
     /** Gives each kingdom the culture best suited to its heartland; no culture repeats until all are used. */
     private Culture[] cultures(int[] capitals) {
-        Culture[] out = new Culture[kingdoms];
+        Culture[] out = cultures(capitals, new Culture[kingdoms]);
+        if (Arrays.stream(out).noneMatch(c -> c.id().equals(HOMELAND))) {
+            // With fewer kingdoms than cultures the homeland can lose out: then it goes first instead.
+            Culture home = content.culture(HOMELAND);
+            Culture[] settled = new Culture[kingdoms];
+            int best = 0;
+            for (int k = 1; k < kingdoms; k++) {
+                best = suits(home, capitals[k]) > suits(home, capitals[best]) ? k : best;
+            }
+            settled[best] = home;
+            out = cultures(capitals, settled);
+        }
+        return out;
+    }
+
+    private double suits(Culture c, int capital) {
+        double[] around = land.surroundings(land.sites().get(capital));
+        double score = 0;
+        for (Terrain t : Terrain.values()) {
+            score += around[t.ordinal()] * c.preferredTerrain().getOrDefault(t, 0.0);
+        }
+        return score;
+    }
+
+    private Culture[] cultures(int[] capitals, Culture[] settled) {
+        Culture[] out = settled.clone();
         TreeMap<DynastyId, Integer> used = new TreeMap<>();
-        for (int round = 0; round < kingdoms; round++) {
+        for (Culture c : settled) {
+            if (c != null) {
+                used.put(c.id(), 1);
+            }
+        }
+        for (int round = used.size(); round < kingdoms; round++) {
             int bestK = -1;
             Culture best = null;
             double bestScore = Double.NEGATIVE_INFINITY;

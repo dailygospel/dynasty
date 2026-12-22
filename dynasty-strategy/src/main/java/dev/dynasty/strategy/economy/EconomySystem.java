@@ -563,11 +563,7 @@ public final class EconomySystem {
         for (Good g : goods) {
             int i = g.index();
             t.demand[i] = Math.round(t.demand[i] + (t.want[i] - t.demand[i]) / 12);
-            // Every good has some buyer somewhere, so nothing is ever worthless or priceless by accident.
-            double demand = Math.max(t.demand[i], 1.0 + t.people * 0.0005 * 100 / g.basePrice() * Market.UNIT);
-            double scarcity = demand * g.coverDays() / Math.max(1, t.stock[i]);
-            double factor = Math.clamp(StrictMath.pow(scarcity, ELASTICITY), MIN_PRICE, MAX_PRICE);
-            t.price[i] = Math.max(1, Math.round(g.basePrice() * factor));
+            t.price[i] = Prices.of(g, t.people, t.demand[i], t.stock[i]);
         }
         Settlement s = t.was;
         Clan owner = state.clans().get(s.owner());
