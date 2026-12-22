@@ -1,5 +1,6 @@
 package dev.dynasty.mod.gametest;
 
+import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.client.campaign.NewCampaignScreen;
 import dev.dynasty.mod.client.screen.DynastyTitleScreen;
 import dev.dynasty.mod.client.ui.OakButton;
@@ -17,6 +18,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -76,7 +78,10 @@ public final class CampaignTour implements FabricClientGameTest {
             m.gui.hud.toggle();
             m.disconnectFromWorld(Component.empty());
         });
-        context.waitFor(m -> m.getSingleplayerServer() == null, 400);
+        context.waitFor(m -> m.getSingleplayerServer() == null && CampaignManager.simulation().isEmpty(), 400);
+        context.waitTicks(2);
+        // The harness insists on ending at vanilla's title screen, which the game itself always replaces.
+        context.setScreen(() -> new TitleScreen() { });
     }
 
     /** The settlement of a type nearest to the middle of the continent. */

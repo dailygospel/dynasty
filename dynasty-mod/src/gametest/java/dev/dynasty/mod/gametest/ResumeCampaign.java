@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.GameType;
 
@@ -48,7 +49,10 @@ public final class ResumeCampaign implements FabricClientGameTest {
             throw new AssertionError("Left " + left + "\nbut found " + found);
         }
         context.runOnClient(m -> m.disconnectFromWorld(Component.empty()));
-        context.waitFor(m -> m.getSingleplayerServer() == null, 400);
+        context.waitFor(m -> m.getSingleplayerServer() == null && CampaignManager.simulation().isEmpty(), 400);
+        context.waitTicks(2);
+        // The harness insists on ending at vanilla's title screen, which the game itself always replaces.
+        context.setScreen(() -> new TitleScreen() { });
     }
 
     private static OakButton resume(Minecraft client, String label) {
