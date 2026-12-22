@@ -1,6 +1,10 @@
 {
  "greetings": [
   [
+   "work:ready",
+   "paid"
+  ],
+  [
    "",
    "hello"
   ]
@@ -27,6 +31,10 @@
     {
      "say": "Gossip.",
      "to": "gossip"
+    },
+    {
+     "say": "Is there work in {here}?",
+     "to": "work"
     },
     {
      "say": "Nothing, thank you.",
@@ -79,6 +87,34 @@
     {
      "say": "I'll say hello.",
      "to": "end"
+    }
+   ]
+  },
+  "work": {
+   "say": "There's always work. The guild pins its notices behind the bar, because that's where people look.",
+   "do": [
+    "board"
+   ],
+   "answers": [
+    {
+     "say": "I'll have a look.",
+     "to": "end"
+    }
+   ]
+  },
+  "paid": {
+   "say": "You're the one! They left this with me. I've counted it twice and taken nothing, which I'd like you to remember.",
+   "do": [
+    "collect"
+   ],
+   "answers": [
+    {
+     "say": "I'll remember.",
+     "to": "end"
+    },
+    {
+     "say": "And a bed, while I'm here.",
+     "to": "hello"
     }
    ]
   }

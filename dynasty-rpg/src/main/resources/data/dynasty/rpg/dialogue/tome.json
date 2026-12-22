@@ -1,0 +1,41 @@
+{
+ "greetings": [
+  [
+   "",
+   "look"
+  ]
+ ],
+ "nodes": {
+  "look": {
+   "say": "A book lies open on the lectern, its pages swollen and its ink still sharp. The hand is quick and precise. 'On the Making of Cold: that it is not a thing, but the taking away of one.'",
+   "answers": [
+    {
+     "say": "[Read on]",
+     "do": [
+      "teach frost_lance",
+      "practise evocation 8",
+      "set read_tome",
+      "cue tome_read"
+     ],
+     "to": "read"
+    },
+    {
+     "say": "[Leave it closed]",
+     "to": "end"
+    }
+   ]
+  },
+  "read": {
+   "say": "You read until your breath shows. When you look up the last page has crumbled, and the lectern is rimed with frost where your hands lay.",
+   "answers": [
+    {
+     "say": "[Step away]",
+     "do": [
+      "vanish"
+     ],
+     "to": "end"
+    }
+   ]
+  }
+ }
+}

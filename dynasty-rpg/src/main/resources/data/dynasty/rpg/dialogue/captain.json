@@ -1,6 +1,10 @@
 {
  "greetings": [
   [
+   "work:ready",
+   "paid"
+  ],
+  [
    "",
    "hello"
   ]
@@ -12,6 +16,10 @@
     {
      "say": "I'm hiring.",
      "to": "hire"
+    },
+    {
+     "say": "Is there work for a free blade?",
+     "to": "work"
     },
     {
      "say": "What makes a good soldier?",
@@ -45,6 +53,34 @@
     {
      "say": "Thank you.",
      "to": "end"
+    }
+   ]
+  },
+  "work": {
+   "say": "His lordship pays by the head and I keep the list. Bring me results, not stories.",
+   "do": [
+    "board"
+   ],
+   "answers": [
+    {
+     "say": "Show me the list.",
+     "to": "end"
+    }
+   ]
+  },
+  "paid": {
+   "say": "So it's true. I'd put money on you being dead by now. Here's yours, and there goes mine.",
+   "do": [
+    "collect"
+   ],
+   "answers": [
+    {
+     "say": "Better luck next time.",
+     "to": "end"
+    },
+    {
+     "say": "I'm hiring, too.",
+     "to": "hire"
     }
    ]
   }

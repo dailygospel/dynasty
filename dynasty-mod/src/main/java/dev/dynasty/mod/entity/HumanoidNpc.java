@@ -4,16 +4,23 @@ import com.geckolib.animatable.GeoEntity;
 import com.geckolib.animatable.instance.AnimatableInstanceCache;
 import com.geckolib.animatable.manager.AnimatableManager;
 import com.geckolib.util.GeckoLibUtil;
+import dev.dynasty.combat.Role.Side;
 import dev.dynasty.combat.Role;
 import dev.dynasty.combat.WeaponClass;
-import dev.dynasty.mod.band.Bands;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.DynastyItems;
-import java.util.Set;
+import dev.dynasty.mod.saga.Heroes;
+import dev.dynasty.mod.saga.Talks;
+import dev.dynasty.terrain.people.Stop.Rest;
+import java.util.List;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -23,12 +30,15 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -37,28 +47,31 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * A person nobody plays. Holds real weapons, fights by the same rules as the player and is animated by the same clips.
- * Outlaws attack travellers and townsfolk on sight; everybody else only defends themselves.
+ * Outlaws and the drowned attack on sight; everybody else only defends themselves and their neighbours.
  */
 public final class HumanoidNpc extends PathfinderMob implements GeoEntity {
-    /** Faces and clothes a role comes in. */
-    public static final int LOOKS = 3;
-
-    private static final Set<String> OUTLAWS = Set.of("cutthroat", "brute", "archer");
     private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<String> PASTIME = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Integer> REST = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> OPEN = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> SHIELDED = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.BOOLEAN);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final Role role;
-    private int band = -1;
+    private Purpose purpose = Purpose.NONE;
+    private Goal task;
+    private Player partner;
 
     HumanoidNpc(EntityType<HumanoidNpc> type, Level level, Role role) {
         super(type, level);
         this.role = role;
         moveControl = new Footwork(this);
+        getNavigation().setCanOpenDoors(true);
         // Goals are registered by the super constructor, before the role is known.
         if (!level.isClientSide()) {
             targets();
             dress();
-            entityData.set(LOOK, random.nextInt(LOOKS));
+            entityData.set(LOOK, random.nextInt(role.looks()));
         }
     }
 
@@ -66,18 +79,19 @@ public final class HumanoidNpc extends PathfinderMob implements GeoEntity {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, role.health() / Combat.POINTS)
                 .add(Attributes.MOVEMENT_SPEED, role.speed())
-                .add(Attributes.KNOCKBACK_RESISTANCE, role.size() > 1.04 ? 0.35 : 0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, role.size() > 1.2 ? 0.9 : role.size() > 1.04 ? 0.35 : 0)
+                .add(Attributes.STEP_HEIGHT, 1.05)
                 .add(Attributes.FOLLOW_RANGE, role.weapon().type() == WeaponClass.BOW ? 28 : 22);
     }
 
     private void dress() {
         if (role.weapon().type() != WeaponClass.UNARMED) {
             setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(DynastyItems.get(role.weapon().id())));
-            setDropChance(EquipmentSlot.MAINHAND, 0.12F);
+            setDropChance(EquipmentSlot.MAINHAND, isOutlaw() ? 0.12F : 0);
         }
         role.shield().ifPresent(s -> {
             setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(DynastyItems.get(s)));
-            setDropChance(EquipmentSlot.OFFHAND, 0.1F);
+            setDropChance(EquipmentSlot.OFFHAND, isOutlaw() ? 0.1F : 0);
         });
     }
 
@@ -86,32 +100,99 @@ public final class HumanoidNpc extends PathfinderMob implements GeoEntity {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new FightGoal(this));
-        goalSelector.addGoal(4, new MoveTowardsRestrictionGoal(this, 0.8));
-        goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.55));
-        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 9));
-        goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+        goalSelector.addGoal(1, new TalkGoal(this));
+        goalSelector.addGoal(2, new FightGoal(this));
+        goalSelector.addGoal(3, new OpenDoorGoal(this, true));
+        goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 0.8) {
+            @Override
+            public boolean canUse() {
+                return task == null && super.canUse();
+            }
+        });
+        goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.55) {
+            @Override
+            public boolean canUse() {
+                return task == null && !isPosing() && super.canUse();
+            }
+        });
+        goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 7) {
+            @Override
+            public boolean canUse() {
+                return !isPosing() && super.canUse();
+            }
+        });
+        goalSelector.addGoal(8, new RandomLookAroundGoal(this) {
+            @Override
+            public boolean canUse() {
+                return !isPosing() && super.canUse();
+            }
+        });
     }
 
     private void targets() {
         targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
-        if (isOutlaw()) {
+        if (role.side() != Side.CROWN) {
             targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
             targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, HumanoidNpc.class, 20, true, false, (t, l) -> isEnemy(t)));
+        } else if (role.weapon().type() != WeaponClass.UNARMED) {
+            targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, HumanoidNpc.class, 20, true, false, (t, l) -> isEnemy(t)));
+            targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Mob.class, 20, true, false, (t, l) -> t instanceof Enemy));
         }
+    }
+
+    /**
+     * Gives them a reason to be here, and what to do about it.
+     *
+     * @param why the reason
+     * @param business what they do unless they fight or talk; null to leave them to themselves
+     */
+    public void give(Purpose why, Goal business) {
+        purpose = why;
+        setPersistenceRequired();
+        goalSelector.removeAllGoals(g -> g == task);
+        task = business;
+        if (business != null) {
+            goalSelector.addGoal(4, business);
+        }
+    }
+
+    /**
+     * @param priority lower comes first
+     * @param goal another way to pick an enemy
+     */
+    public void targets(int priority, Goal goal) {
+        targetSelector.addGoal(priority, goal);
+    }
+
+    /** @return why they are here */
+    public Purpose purpose() {
+        return purpose;
     }
 
     /** @return whether it lives by robbing others */
     public boolean isOutlaw() {
-        return OUTLAWS.contains(role.id());
+        return role.side() == Side.OUTLAW;
     }
 
     /**
      * @param other somebody
-     * @return whether a blow may land on them: comrades are safe from each other's blades
+     * @return whether they are out to hurt each other
      */
     public boolean isEnemy(LivingEntity other) {
-        return !(other instanceof HumanoidNpc npc) || npc.isOutlaw() != isOutlaw();
+        if (other instanceof HumanoidNpc npc) {
+            return npc.role.side() != role.side() && !purpose.truce(this, other) && !npc.purpose.truce(npc, this);
+        }
+        return other instanceof Player ? role.side() != Side.CROWN && !purpose.truce(this, other) : other instanceof Enemy || other == getLastHurtByMob();
+    }
+
+    /**
+     * Whether a player's blow may land. Neighbours and comrades are safe from a careless swing; an outlaw who keeps a truce
+     * is not, and will remember it.
+     *
+     * @return whether it may
+     */
+    public boolean mayBeStruck() {
+        return role.side() != Side.CROWN && !isPermanentlyInvulnerable();
     }
 
     @Override
@@ -123,6 +204,43 @@ public final class HumanoidNpc extends PathfinderMob implements GeoEntity {
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         Combat.of(this).tick();
+        purpose.tick(this);
+        if (getTarget() != null && !isEnemy(getTarget())) {
+            setTarget(null);
+        }
+    }
+
+    // ---- company and conversation
+
+    /** @param player whom it talks to; null when the talk is over */
+    public void converse(Player player) {
+        partner = player;
+    }
+
+    /** @return whom it talks to; null if nobody */
+    public Player partner() {
+        return partner;
+    }
+
+    /** @param open whether there is something to talk about, so that players are offered it */
+    public void setOpen(boolean open) {
+        entityData.set(OPEN, open);
+    }
+
+    /** @return whether there is something to talk about */
+    public boolean isOpen() {
+        return entityData.get(OPEN);
+    }
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (hand == InteractionHand.MAIN_HAND && isOpen() && isAlive() && !isAggressive()) {
+            if (player instanceof ServerPlayer p) {
+                Talks.begin(p, this);
+            }
+            return InteractionResult.SUCCESS;
+        }
+        return super.mobInteract(player, hand);
     }
 
     // ---- body
@@ -134,25 +252,95 @@ public final class HumanoidNpc extends PathfinderMob implements GeoEntity {
 
     /** @return which of its faces it wears */
     public int look() {
-        return entityData.get(LOOK);
+        return Math.floorMod(entityData.get(LOOK), role.looks());
     }
 
     /** @param look which face to wear */
     public void setLook(int look) {
-        entityData.set(LOOK, Math.floorMod(look, LOOKS));
+        entityData.set(LOOK, Math.floorMod(look, role.looks()));
     }
 
-    /** @param index the band it belongs to; its death is counted there */
-    public void join(int index) {
-        band = index;
-        setPersistenceRequired();
+    /**
+     * Dresses somebody as a man or a woman, if their trade has clothes for both: women's looks are the odd ones.
+     *
+     * @param woman whether it is a woman
+     * @param look any number
+     */
+    public void setLook(boolean woman, int look) {
+        boolean both = List.of("commoner", "merchant", "innkeeper").contains(role.id());
+        setLook(both ? 2 * Math.floorMod(look, role.looks() / 2) + (woman ? 1 : 0) : look);
+    }
+
+    /** @param name what they are called */
+    public void setName(String name) {
+        setCustomName(name.isEmpty() ? null : Component.literal(name));
+    }
+
+    /**
+     * Holds a pose, or lets go of it.
+     *
+     * @param clip animation of what they do; empty to simply stand
+     * @param rest whether they sit or lie
+     */
+    public void pose(String clip, Rest rest) {
+        entityData.set(PASTIME, clip);
+        entityData.set(REST, rest.ordinal());
+        boolean held = rest != Rest.STAND;
+        noPhysics = held;
+        setNoGravity(held);
+    }
+
+    /** @return animation of what they are busy with; empty if nothing */
+    public String pastime() {
+        return entityData.get(PASTIME);
+    }
+
+    /** @return whether they sit or lie */
+    public Rest rest() {
+        return Rest.values()[entityData.get(REST)];
+    }
+
+    private boolean isPosing() {
+        return !pastime().isEmpty() || rest() != Rest.STAND;
+    }
+
+    /** @param on whether nothing can hurt them for now, which is seen as a shimmering ward */
+    public void setShielded(boolean on) {
+        entityData.set(SHIELDED, on);
+    }
+
+    /** @return whether a ward protects them */
+    public boolean isShielded() {
+        return entityData.get(SHIELDED);
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        LivingEntity by = source.getEntity() instanceof LivingEntity l ? l : null;
+        if (by != null && (!isEnemy(by) || role.side() == Side.CROWN && by instanceof Player)) {
+            purpose.provoked(this, by);
+        }
+        if (isShielded() || isPermanentlyInvulnerable()) {
+            return false;
+        }
+        if (damage >= getHealth() && purpose.spared(this, by)) {
+            return false;
+        }
+        return super.hurtServer(level, source, damage);
+    }
+
+    @Override
+    public boolean isPushable() {
+        return rest() == Rest.STAND && role.size() < 1.2 && super.isPushable();
     }
 
     @Override
     public void die(DamageSource source) {
         super.die(source);
-        if (band >= 0 && level() instanceof ServerLevel level) {
-            Bands.fallen(level, band);
+        if (level() instanceof ServerLevel) {
+            LivingEntity by = source.getEntity() instanceof LivingEntity l ? l : null;
+            Heroes.slain(this, by);
+            purpose.fallen(this, by);
         }
     }
 
@@ -165,28 +353,35 @@ public final class HumanoidNpc extends PathfinderMob implements GeoEntity {
     }
 
     @Override
+    public boolean shouldBeSaved() {
+        return purpose == Purpose.NONE && super.shouldBeSaved();
+    }
+
+    @Override
     public boolean removeWhenFarAway(double distance) {
-        return isOutlaw();
+        return purpose == Purpose.NONE && role.side() != Side.CROWN;
     }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
         data.define(LOOK, 0);
+        data.define(PASTIME, "");
+        data.define(REST, 0);
+        data.define(OPEN, false);
+        data.define(SHIELDED, false);
     }
 
     @Override
     protected void addAdditionalSaveData(ValueOutput out) {
         super.addAdditionalSaveData(out);
         out.putInt("look", look());
-        out.putInt("band", band);
     }
 
     @Override
     protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
         setLook(in.getIntOr("look", 0));
-        band = in.getIntOr("band", -1);
     }
 
     // ---- GeckoLib draws the model; the poses come from the client's own animator, shared with the player

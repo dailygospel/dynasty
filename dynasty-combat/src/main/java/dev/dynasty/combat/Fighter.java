@@ -141,6 +141,15 @@ public final class Fighter {
     }
 
     /**
+     * Gives back some breath.
+     *
+     * @param amount points of stamina
+     */
+    public void refresh(double amount) {
+        stamina = Math.min(STAMINA, stamina + amount);
+    }
+
+    /**
      * Wishes to cast a spell. Whether there is mana for it is the caller's concern.
      *
      * @param spell which

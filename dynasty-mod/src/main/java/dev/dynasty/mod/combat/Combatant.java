@@ -18,6 +18,10 @@ import dev.dynasty.mod.combat.net.CombatFx;
 import dev.dynasty.mod.combat.net.FighterState;
 import dev.dynasty.mod.entity.DynastyArrow;
 import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.magic.Magic;
+import dev.dynasty.mod.saga.Hero;
+import dev.dynasty.mod.saga.Heroes;
+import dev.dynasty.mod.vault.VaultDirector;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -65,6 +69,9 @@ public final class Combatant {
     /** Lets a tick pass: moves the fight on, strikes whoever the blade meets, tells everybody who watches. */
     public void tick() {
         fighter.equip(loadout());
+        if (body instanceof ServerPlayer p && Heroes.of(p) instanceof Hero hero && hero.isMade()) {
+            fighter.prowess(hero.prowess(fighter.loadout().weapon().type()));
+        }
         fighter.tick();
         ServerLevel level = (ServerLevel) body.level();
         for (FightEvent e : fighter.drainEvents()) {
@@ -120,7 +127,9 @@ public final class Combatant {
         switch (e) {
             case FightEvent.Began(Act act) -> {
                 rang = false;
-                if (act == Act.DODGE) {
+                if (act == Act.CAST) {
+                    sound(level, DynastySounds.gather(fighter.casting().id()), 0.8F, pitch);
+                } else if (act == Act.DODGE) {
                     sound(level, DynastySounds.DODGE, 0.7F, pitch);
                 } else if (act == Act.DRAW) {
                     sound(level, DynastySounds.BOW_DRAW, 0.7F, pitch);
@@ -139,6 +148,7 @@ public final class Combatant {
                 }
             }
             case FightEvent.Loosed l -> loose(level, l);
+            case FightEvent.Cast c -> Magic.release(level, body, c.casting().id());
             case FightEvent.Exhausted x -> sound(level, DynastySounds.EXHAUSTED, 0.7F, pitch);
         }
     }
@@ -182,10 +192,14 @@ public final class Combatant {
     private void cut(ServerLevel level) {
         List<Swing.Blade> path = new ArrayList<>();
         Swing.path(fighter, stand(), path::add);
+        if (body instanceof Player) {
+            Vector3d tip = path.getLast().tip();
+            VaultDirector.struck(level, new Vec3(tip.x, tip.y, tip.z), 0.9);
+        }
         double reach = fighter.loadout().weapon().reach() + 2.5;
         double girth = fighter.loadout().weapon().girth();
         AABB around = body.getBoundingBox().inflate(reach);
-        for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, around, this::mayStrike)) {
+        for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, around, v -> Combat.mayStrike(body, v))) {
             AABB b = victim.getBoundingBox();
             Box box = new Box(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ);
             Vector3d hit = null;
@@ -220,16 +234,6 @@ public final class Combatant {
     private Vec3 wall(ServerLevel level, Vec3 from, Vec3 to) {
         HitResult r = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, body));
         return r.getType() == HitResult.Type.BLOCK ? r.getLocation() : null;
-    }
-
-    private boolean mayStrike(LivingEntity victim) {
-        if (victim == body || !victim.isAlive() || victim.isSpectator() || victim.isPassengerOfSameVehicle(body)) {
-            return false;
-        }
-        if (body instanceof Player a && victim instanceof Player b) {
-            return a.canHarmPlayer(b);
-        }
-        return !(body instanceof HumanoidNpc npc) || npc.isEnemy(victim);
     }
 
     private void meet(LivingEntity victim, Vec3 at) {

@@ -51,8 +51,9 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
                          Map<String, CompanionProfile> companions, Map<String, Quest> quests, Map<String, Dialogue> dialogues,
                          Map<String, List<Ware>> shops, Map<String, Integer> goods) {
     private static final String ROOT = "/data/dynasty/rpg/";
-    private static final List<String> TALKS = List.of("captain", "corvane", "guard", "innkeeper", "isolde", "lord", "maud", "merchant",
-            "odo", "prelate", "priest", "reeve", "rook", "shard", "smith", "soldier", "vane", "villager");
+    private static final List<String> TALKS = List.of("captain", "corvane", "guard", "innkeeper", "isolde", "journal", "lord", "maud", "merchant",
+            "odo", "prelate", "priest", "reeve", "rook", "seal", "shard", "smith", "soldier", "tome", "vane",
+            "villager");
 
     /**
      * Reads what ships with DYNASTY.

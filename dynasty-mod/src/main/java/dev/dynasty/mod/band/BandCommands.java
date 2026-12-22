@@ -1,42 +1,37 @@
 package dev.dynasty.mod.band;
 
-import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.combat.DynastyItems;
+import dev.dynasty.mod.entity.Purpose;
+import dev.dynasty.mod.people.Footing;
+import dev.dynasty.mod.saga.Hero;
+import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.worldgen.LiveLand;
+import dev.dynasty.rpg.character.Skill;
+import dev.dynasty.rpg.story.Deed;
 import dev.dynasty.strategy.worldgen.PointOfInterest;
 import java.util.Comparator;
-import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
-import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import java.util.Locale;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
-import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.commands.CommandPermissionLevels;
-import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
-/** What a wanderer starts with, and commands for trying out fights: {@code /dynasty kit}, {@code band}, {@code hideout}. */
+/** Commands for trying things out: {@code /dynasty kit}, {@code band}, {@code hideout}, {@code vault}, {@code tell} and {@code learn}. */
 public final class BandCommands {
-    private static final AttachmentType<Boolean> EQUIPPED = AttachmentRegistry.create(DynastyMod.id("equipped"),
-            b -> b.persistent(com.mojang.serialization.Codec.BOOL).copyOnDeath());
-
     private BandCommands() {
     }
 
-    /** Registers commands and the starting kit. */
+    /** Registers the commands. */
     public static void register() {
-        ServerPlayerEvents.JOIN.register(player -> {
-            if (CampaignManager.simulation().isPresent() && !player.hasAttached(EQUIPPED)) {
-                player.setAttached(EQUIPPED, true);
-                kit(player);
-            }
-        });
         CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("dynasty")
                 .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("kit").executes(c -> {
@@ -45,15 +40,35 @@ public final class BandCommands {
                 }))
                 .then(Commands.literal("band").then(Commands.argument("size", IntegerArgument.integer(1, 20)).executes(c ->
                         band(c.getSource(), IntegerArgument.getInteger(c, "size")))))
-                .then(Commands.literal("hideout").executes(c -> hideout(c.getSource())))));
+                .then(Commands.literal("hideout").executes(c -> hideout(c.getSource())))
+                .then(Commands.literal("vault").executes(c -> {
+                    var step = LiveLand.model().vault().spot("step");
+                    c.getSource().getPlayerOrException().teleportTo(step.x() + 0.5, step.y(), step.z() + 0.5);
+                    return 1;
+                }))
+                .then(Commands.literal("tell").then(Commands.argument("deed", StringArgument.greedyString()).executes(c -> {
+                    Hero hero = Heroes.of(c.getSource().getPlayerOrException());
+                    if (hero == null || !hero.isMade()) {
+                        c.getSource().sendFailure(Component.translatable("dynasty.command.no_campaign"));
+                        return 0;
+                    }
+                    hero.perform(Deed.parse(StringArgument.getString(c, "deed")));
+                    return 1;
+                })))
+                .then(Commands.literal("learn").then(Commands.argument("skill", StringArgument.word())
+                        .then(Commands.argument("uses", IntegerArgument.integer(1, 5000)).executes(c -> {
+                            Hero hero = Heroes.of(c.getSource().getPlayerOrException());
+                            hero.practise(Skill.valueOf(StringArgument.getString(c, "skill").toUpperCase(Locale.ROOT)), IntegerArgument.getInteger(c, "uses"));
+                            return 1;
+                        }))))));
     }
 
     private static int band(CommandSourceStack source, int size) {
         ServerLevel level = source.getLevel();
         var at = source.getPosition();
         double yaw = Math.toRadians(source.getRotation().y);
-        BlockPos middle = Bands.ground(level, (int) (at.x - Math.sin(yaw) * 14), (int) (at.z + Math.cos(yaw) * 14));
-        int n = Bands.spawn(level, middle, size, 5, -1).size();
+        BlockPos middle = Footing.ground(level, (int) (at.x - Math.sin(yaw) * 14), (int) (at.z + Math.cos(yaw) * 14));
+        int n = Bands.spawn(level, middle, size, 5, Purpose.NONE).size();
         source.sendSuccess(() -> Component.translatable("dynasty.command.band", n), true);
         return n;
     }

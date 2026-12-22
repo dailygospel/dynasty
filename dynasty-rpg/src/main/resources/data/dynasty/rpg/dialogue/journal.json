@@ -1,0 +1,55 @@
+{
+ "greetings": [
+  [
+   "",
+   "one"
+  ]
+ ],
+ "nodes": {
+  "one": {
+   "say": "The first pages are candles bought and graves dug, in a careful, upright hand. Then: 'New moon. Woke at the thirteenth stroke. We have no bell. Counted again to be sure of the thirteen.'",
+   "answers": [
+    {
+     "say": "[Turn the page]",
+     "to": "two"
+    },
+    {
+     "say": "[Close it]",
+     "to": "end"
+    }
+   ]
+  },
+  "two": {
+   "say": "'Six nights now. It is not under the chapel, it is under the hill, and it comes up through the chapel because the floor is hollow. Took up a flagstone by the altar. Found half of a bronze wheel with an eagle on it. Its eyes are shut. Put it back. Did not sleep.'",
+   "answers": [
+    {
+     "say": "[Turn the page]",
+     "to": "three"
+    }
+   ]
+  },
+  "three": {
+   "say": "'Followed the hum out past the fields. There is a door in the hillside, and the eagle is on that too. Somebody is ringing down there and he is so tired. I can hear it in how he lets the rope go. I am taking a lantern. Maud will be angry.'",
+   "answers": [
+    {
+     "say": "[Lift the flagstone and take the half seal]",
+     "do": [
+      "give dynasty:seal_half 1",
+      "event take:journal",
+      "vanish"
+     ],
+     "to": "taken"
+    }
+   ]
+  },
+  "taken": {
+   "say": "The bronze is as cold as well water, and heavier than it should be. The last page of the journal is blank but for one line. 'It is not a warning. He is calling the hours.'",
+   "answers": [
+    {
+     "say": "[Take the journal to Maud]",
+     "to": "end"
+    }
+   ]
+  }
+ }
+}

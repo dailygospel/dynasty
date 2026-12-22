@@ -1,0 +1,158 @@
+package dev.dynasty.mod.stage;
+
+import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.mod.campaign.CampaignManager;
+import dev.dynasty.mod.combat.DynastyItems;
+import dev.dynasty.mod.entity.DynastyEntities;
+import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.entity.Keepsake;
+import dev.dynasty.mod.entity.Purpose;
+import dev.dynasty.mod.people.Footing;
+import dev.dynasty.mod.people.RoutineGoal;
+import dev.dynasty.mod.saga.Hero;
+import dev.dynasty.mod.saga.Heroes;
+import dev.dynasty.terrain.Spot;
+import dev.dynasty.terrain.people.Stop.Rest;
+import dev.dynasty.terrain.people.Stop;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+
+/** People and things that are only there while a story needs them. */
+public final class Cast {
+    private static final int CHECK = 20;
+    private static final double COME = 64;
+    private static final double GO = 110;
+
+    /**
+     * One part in a story.
+     *
+     * @param name for finding it again
+     * @param due whether the story needs it just now
+     * @param where the place it belongs to
+     * @param enter puts it there
+     */
+    private record Part(String name, Predicate<Campaign> due, Function<Campaign, Vec3> where, Function<Campaign, Entity> enter) {
+    }
+
+    private static final Map<String, Entity> HERE = new HashMap<>();
+    private static final List<Part> PARTS = List.of(
+            new Part("journal", c -> any(h -> h.value("quest:bell") == 1), c -> Marks.where(c, "chapel"),
+                    c -> thing(c, Marks.where(c, "chapel"), "journal", "journal")),
+            new Part("seal", c -> c.marks().contains("rook_dead") && any(h -> h.value("quest:bell") == 4), c -> Marks.where(c, "rook"), c -> {
+                Vec3 at = Marks.where(c, "rook");
+                BlockPos g = Footing.ground(c.level(), (int) Math.floor(at.x) + 2, (int) Math.floor(at.z));
+                return thing(c, Vec3.atBottomCenterOf(g), "seal_half", "seal");
+            }),
+            new Part("isolde", c -> !any(h -> h.value("companion:isolde") > 0), Cast::corner, c -> person(c, "isolde", "Isolde Marrek", "isolde",
+                    seat(c), "sit", Rest.SIT)),
+            new Part("odo", c -> any(h -> h.value("flag:found_odo") > 0 && (h.value("quest:bell") == 8 || h.value("done:bell") > 0)),
+                    c -> Marks.where(c, "chapel"), c -> person(c, "odo", "Odo", "odo",
+                    Marks.spot(c.plan(c.homeland().home()), "chapel", "seat").orElseThrow(), "sit", Rest.SIT)));
+
+    private Cast() {
+    }
+
+    /** Hooks into the server. */
+    public static void register() {
+        ServerTickEvents.END_SERVER_TICK.register(Cast::tick);
+        ServerLifecycleEvents.SERVER_STOPPED.register(s -> HERE.clear());
+    }
+
+    /**
+     * @param test a question
+     * @return whether the answer is yes for anybody who plays
+     */
+    static boolean any(Predicate<Hero> test) {
+        for (Hero h : Heroes.all()) {
+            if (h.isMade() && test.test(h)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void tick(MinecraftServer server) {
+        Campaign c = CampaignManager.campaign();
+        if (c == null || server.getTickCount() % CHECK != 0) {
+            return;
+        }
+        ServerLevel level = c.level();
+        for (Part p : PARTS) {
+            Entity e = HERE.get(p.name);
+            if (e != null && e.isRemoved()) {
+                HERE.remove(p.name);
+                e = null;
+            }
+            boolean due = p.due.test(c);
+            if (e == null && due) {
+                Vec3 at = p.where.apply(c);
+                if (Footing.near(level, at, COME) && level.isPositionEntityTicking(BlockPos.containing(at))) {
+                    HERE.put(p.name, p.enter.apply(c));
+                }
+            } else if (e != null && !(e instanceof HumanoidNpc npc && npc.partner() != null)
+                    && (!due && (e instanceof Keepsake || Footing.unseen(level, e.position())) || !Footing.near(level, e.position(), GO))) {
+                e.discard();
+                HERE.remove(p.name);
+            }
+        }
+    }
+
+    private static Spot seat(Campaign c) {
+        return Marks.spot(c.plan(c.homeland().town()), "town/inn", "seat").orElseThrow();
+    }
+
+    private static Vec3 corner(Campaign c) {
+        return Marks.point(seat(c));
+    }
+
+    static Keepsake thing(Campaign c, Vec3 at, String item, String topic) {
+        return Keepsake.lay(c.level(), at, null, new ItemStack(DynastyItems.get(item)), topic);
+    }
+
+    private static HumanoidNpc person(Campaign c, String role, String name, String dialogue, Spot at, String clip, Rest rest) {
+        Stop stop = new Stop(at, Optional.empty(), clip, rest);
+        HumanoidNpc npc = stand(c, role, name, Footing.on(c.level(), at), at.yaw());
+        npc.pose(clip, rest);
+        npc.setOpen(true);
+        npc.setPermanentlyInvulnerable(true);
+        npc.give(new Purpose() {
+            @Override
+            public String talk(HumanoidNpc who, ServerPlayer player) {
+                return dialogue;
+            }
+        }, new RoutineGoal(npc, () -> stop));
+        c.level().addFreshEntity(npc);
+        return npc;
+    }
+
+    /**
+     * @param c campaign
+     * @param role who they are
+     * @param name what they are called; may be empty
+     * @param at where
+     * @param yaw which way they look
+     * @return the person, not yet in the world
+     */
+    public static HumanoidNpc stand(Campaign c, String role, String name, Vec3 at, float yaw) {
+        HumanoidNpc npc = DynastyEntities.person(role).create(c.level(), EntitySpawnReason.EVENT);
+        npc.setName(name);
+        npc.snapTo(at.x, at.y, at.z, yaw, 0);
+        npc.setYBodyRot(yaw);
+        npc.setYHeadRot(yaw);
+        return npc;
+    }
+}

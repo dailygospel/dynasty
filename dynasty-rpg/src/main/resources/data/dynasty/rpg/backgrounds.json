@@ -15,7 +15,7 @@
     "title": "Huntsman",
     "text": "The lord's deer fed your village through the hungry winter. The lord's foresters are still looking for whoever shot them.",
     "attributes": {"finesse": 3, "endurance": 1}, "skills": {"archery": 20, "one_handed": 12}, "spells": [],
-    "items": ["dynasty:hunting_bow", "minecraft:arrow*48", "dynasty:falchion", "minecraft:cooked_mutton*6"], "purse": 700
+    "items": ["dynasty:hunting_bow", "dynasty:hunting_arrow*48", "dynasty:falchion", "minecraft:cooked_mutton*6"], "purse": 700
   },
   "foundling": {
     "title": "Temple Foundling",

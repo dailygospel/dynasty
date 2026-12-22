@@ -1,12 +1,17 @@
 package dev.dynasty.mod.combat;
 
 import dev.dynasty.mod.DynastyMod;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvent;
 
 /** Sounds of a fight. Made by {@code tools/gen_sounds.py}. */
 public final class DynastySounds {
+    private static final Map<String, SoundEvent> SPELLS = new HashMap<>();
+
     /** A light blade through the air. */
     public static final SoundEvent SWING = sound("combat.swing");
     /** A heavy one. */
@@ -38,11 +43,102 @@ public final class DynastySounds {
     /** An arrow in wood or earth. */
     public static final SoundEvent ARROW_HIT = sound("combat.arrow_hit");
 
+    /** A spell that finds no mana. */
+    public static final SoundEvent FIZZLE = sound("magic.fizzle");
+    /** The bell under the ground. */
+    public static final SoundEvent TOLL = sound("vault.toll");
+    /** The same bell, very far away. */
+    public static final SoundEvent TOLL_FAR = sound("vault.toll_far");
+    /** A ring of force running along the ground. */
+    public static final SoundEvent WAVE = sound("vault.wave");
+    /** Lights waking up, one after the other. */
+    public static final SoundEvent WAKE = sound("vault.wake");
+    /** A great seal turning and opening. */
+    public static final SoundEvent SEAL = sound("vault.seal");
+    /** Bars falling into place. */
+    public static final SoundEvent GATE_SHUT = sound("vault.gate_shut");
+    /** Bars drawn up. */
+    public static final SoundEvent GATE_OPEN = sound("vault.gate_open");
+    /** A rune about to strike. */
+    public static final SoundEvent RUNE = sound("vault.rune");
+    /** A rune striking. */
+    public static final SoundEvent RUNE_BURST = sound("vault.rune_burst");
+    /** A ward taking a blow. */
+    public static final SoundEvent WARD = sound("vault.ward");
+    /** A ward bursting. */
+    public static final SoundEvent WARD_BREAK = sound("vault.ward_break");
+    /** The drowned rising. */
+    public static final SoundEvent RISE = sound("vault.rise");
+    /** The drowned, breathing. */
+    public static final SoundEvent DROWNED = sound("vault.drowned");
+    /** The drowned, falling apart. */
+    public static final SoundEvent DROWNED_DEATH = sound("vault.drowned_death");
+    /** The crown shard, humming. */
+    public static final SoundEvent SHARD = sound("vault.shard");
+    /** Stone and tile breaking under a great weight. */
+    public static final SoundEvent SLAM = sound("vault.slam");
+    /** A strongbox opening. */
+    public static final SoundEvent STRONGBOX = sound("item.strongbox");
+    /** Coin changing hands. */
+    public static final SoundEvent COIN = sound("item.coin");
+    /** Drinking a tonic. */
+    public static final SoundEvent DRINK = sound("item.drink");
+    /** Pages. */
+    public static final SoundEvent PAGE = sound("item.page");
+    /** A man's cry of pain. */
+    public static final SoundEvent HURT = sound("voice.hurt");
+    /** Somebody's last breath. */
+    public static final SoundEvent DEATH = sound("voice.death");
+    /** A battle cry. */
+    public static final SoundEvent CRY = sound("voice.cry");
+
     private DynastySounds() {
+    }
+
+    /**
+     * @param spell spell id
+     * @return the sound of it being gathered
+     */
+    public static SoundEvent gather(String spell) {
+        return SPELLS.computeIfAbsent("magic.gather." + kind(spell), DynastySounds::known);
+    }
+
+    /**
+     * @param spell spell id
+     * @return the sound of it leaving the hand
+     */
+    public static SoundEvent cast(String spell) {
+        return SPELLS.computeIfAbsent("magic.cast." + kind(spell), DynastySounds::known);
+    }
+
+    /**
+     * @param spell spell id
+     * @return the sound of it striking
+     */
+    public static SoundEvent impact(String spell) {
+        return SPELLS.computeIfAbsent("magic.impact." + kind(spell), DynastySounds::known);
+    }
+
+    private static String kind(String spell) {
+        return switch (spell) {
+            case "firebolt" -> "fire";
+            case "frost_lance" -> "frost";
+            case "mend" -> "light";
+            default -> "bell";
+        };
+    }
+
+    private static SoundEvent known(String name) {
+        return BuiltInRegistries.SOUND_EVENT.getValue(DynastyMod.id(name));
     }
 
     /** Forces class init. */
     public static void register() {
+        for (String kind : List.of("fire", "frost", "light", "bell")) {
+            sound("magic.gather." + kind);
+            sound("magic.cast." + kind);
+            sound("magic.impact." + kind);
+        }
     }
 
     private static SoundEvent sound(String name) {

@@ -1,0 +1,85 @@
+package dev.dynasty.mod.stage;
+
+import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.people.Footing;
+import dev.dynasty.mod.people.Townsfolk;
+import dev.dynasty.strategy.id.SettlementId;
+import dev.dynasty.strategy.worldgen.PointOfInterest;
+import dev.dynasty.strategy.worldgen.SettlementSite;
+import dev.dynasty.terrain.Anchor;
+import dev.dynasty.terrain.SitePlan;
+import dev.dynasty.terrain.Spot;
+import dev.dynasty.terrain.Vault;
+import dev.dynasty.terrain.people.Resident;
+import java.util.Optional;
+import net.minecraft.world.phys.Vec3;
+
+/** Knows where the places of the stories are. */
+public final class Marks {
+    private Marks() {
+    }
+
+    /**
+     * @param c campaign
+     * @param mark name of a place in a quest
+     * @return where it is just now; null if it has no place
+     */
+    public static Vec3 where(Campaign c, String mark) {
+        Vault v = c.land().vault();
+        return switch (mark) {
+            case "chapel" -> point(spot(c.plan(c.homeland().home()), "chapel", "relic").orElseThrow());
+            case "maud" -> person(c, c.homeland().home(), "reeve");
+            case "corvane" -> person(c, c.homeland().town(), "magister");
+            case "rook" -> hideout(c, c.homeland().camp());
+            case "vane" -> hideout(c, c.homeland().den());
+            case "vault" -> point(v.spot("step"));
+            case "odo" -> point(v.spot("odo"));
+            case "bell" -> point(v.spot("foe/bell/prelate"));
+            default -> null;
+        };
+    }
+
+    /**
+     * @param plan a settlement
+     * @param building part of a building's name
+     * @param kind what to look for in it
+     * @return the first such place
+     */
+    static Optional<Spot> spot(SitePlan plan, String building, String kind) {
+        for (SitePlan.Piece p : plan.pieces()) {
+            if (p.blueprint().id().contains(building)) {
+                for (Anchor a : p.blueprint().anchors()) {
+                    if (a.kind().equals(kind)) {
+                        return Optional.of(p.spot(a));
+                    }
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static Vec3 person(Campaign c, SettlementId home, String role) {
+        Optional<Resident> who = c.folk(c.plan(home)).stream().filter(r -> r.role().equals(role)).findFirst();
+        if (who.isPresent()) {
+            HumanoidNpc npc = Townsfolk.find(home, who.get().slot());
+            return npc != null ? npc.position() : point(who.get().at(c.day(), c.minute()).spot());
+        }
+        SettlementSite s = c.sim().map().site(home);
+        return new Vec3(s.x(), s.groundY(), s.z());
+    }
+
+    /**
+     * @param c campaign
+     * @param place position among the places of interest
+     * @return where it is
+     */
+    static Vec3 hideout(Campaign c, int place) {
+        PointOfInterest p = c.sim().map().pointsOfInterest().get(place);
+        return Vec3.atBottomCenterOf(Footing.guess(p.x(), p.z()));
+    }
+
+    static Vec3 point(Spot s) {
+        return new Vec3(s.x() + 0.5, s.y(), s.z() + 0.5);
+    }
+}

@@ -21,6 +21,15 @@ public final class DynastyItems {
     /** What the bow shoots. */
     public static final Item ARROW = item("hunting_arrow", Item::new, 64);
 
+    /** One half of the great seal. */
+    public static final Item SEAL_HALF = item("seal_half", Item::new, 2);
+    /** A splinter of the Crown of Ley. */
+    public static final Item CROWN_SHARD = item("crown_shard", Item::new, 1);
+    /** The sexton's journal; it is only ever seen lying there. */
+    public static final Item JOURNAL = item("journal", Item::new, 1);
+    /** A bitter draught that closes wounds and clears the head. */
+    public static final Item TONIC = item("tonic", TonicItem::new, 8);
+
     private DynastyItems() {
     }
 

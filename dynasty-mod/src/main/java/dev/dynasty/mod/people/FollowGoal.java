@@ -1,0 +1,98 @@
+package dev.dynasty.mod.people;
+
+import dev.dynasty.mod.entity.HumanoidNpc;
+import java.util.EnumSet;
+import java.util.function.BooleanSupplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.phys.Vec3;
+
+/** Walks with a leader, each in a place of their own behind them, and catches up when left behind. */
+final class FollowGoal extends Goal {
+    private static final double CATCH_UP = 34;
+    private static final double[][] PLACES = {{-1.6, -2.2}, {1.6, -2.2}, {-2.6, -3.8}, {2.6, -3.8}, {0, -4.2}, {0, -5.6}};
+
+    private final HumanoidNpc self;
+    private final ServerPlayer leader;
+    private final int place;
+    private final BooleanSupplier holds;
+    private int repath;
+
+    FollowGoal(HumanoidNpc self, ServerPlayer leader, int place, BooleanSupplier holds) {
+        this.self = self;
+        this.leader = leader;
+        this.place = place;
+        this.holds = holds;
+        setFlags(EnumSet.of(Flag.MOVE));
+    }
+
+    @Override
+    public boolean canUse() {
+        return leader.isAlive() && !holds.getAsBoolean() && away() > 3.2;
+    }
+
+    @Override
+    public boolean canContinueToUse() {
+        return leader.isAlive() && !holds.getAsBoolean() && away() > 1.1;
+    }
+
+    @Override
+    public void start() {
+        repath = 0;
+    }
+
+    @Override
+    public void stop() {
+        self.getNavigation().stop();
+    }
+
+    private Vec3 spot() {
+        double yaw = Math.toRadians(leader.yBodyRot);
+        double[] p = PLACES[place % PLACES.length];
+        return leader.position().add(-Math.sin(yaw) * p[1] + Math.cos(yaw) * p[0], 0, Math.cos(yaw) * p[1] + Math.sin(yaw) * p[0]);
+    }
+
+    private double away() {
+        return Math.min(self.position().distanceTo(spot()), Math.max(0, self.position().distanceTo(leader.position()) - 1.6));
+    }
+
+    @Override
+    public void tick() {
+        double d = self.position().distanceTo(leader.position());
+        if (d > CATCH_UP || self.getNavigation().isStuck() && d > 12) {
+            appear((ServerLevel) self.level(), self, leader);
+            return;
+        }
+        if (--repath <= 0) {
+            repath = 8;
+            Vec3 at = spot();
+            double pace = away() > 9 || leader.isSprinting() ? 1.42 : away() > 4 ? 1.1 : 0.85;
+            if (!self.getNavigation().moveTo(at.x, at.y, at.z, 1, pace) && !self.getNavigation().moveTo(leader, 2, pace) && d > 14) {
+                appear((ServerLevel) self.level(), self, leader);
+            }
+        }
+    }
+
+    /** Puts somebody on free ground behind the leader, out of their sight if there is such a place. */
+    static boolean appear(ServerLevel level, HumanoidNpc who, ServerPlayer leader) {
+        double yaw = Math.toRadians(leader.getYRot());
+        for (int i = 0; i < 40; i++) {
+            double a = yaw + Math.PI + (who.getRandom().nextDouble() - 0.5) * (1.2 + i * 0.12);
+            double r = 3 + who.getRandom().nextDouble() * 5;
+            BlockPos p = BlockPos.containing(leader.getX() - Math.sin(a) * r, leader.getY(), leader.getZ() + Math.cos(a) * r);
+            for (int dy = 2; dy >= -3; dy--) {
+                BlockPos q = p.above(dy);
+                if (level.getBlockState(q.below()).isFaceSturdy(level, q.below(), net.minecraft.core.Direction.UP)
+                        && level.noCollision(who, who.getDimensions(who.getPose()).makeBoundingBox(Vec3.atBottomCenterOf(q)))
+                        && level.getFluidState(q).isEmpty()) {
+                    who.snapTo(q.getX() + 0.5, q.getY(), q.getZ() + 0.5, leader.getYRot(), 0);
+                    who.getNavigation().stop();
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+}

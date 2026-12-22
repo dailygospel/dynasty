@@ -78,4 +78,20 @@ public final class Sagas {
             throw new IllegalArgumentException(e.getMessage(), e);
         }
     }
+
+    /**
+     * @param saga one player's saga
+     * @return it alone, to be sent to that player
+     */
+    public static JsonElement single(Saga saga) {
+        return GSON.toJsonTree(saga);
+    }
+
+    /**
+     * @param data what {@link #single} returned
+     * @return the saga
+     */
+    public static Saga single(JsonElement data) {
+        return GSON.fromJson(data, Saga.class);
+    }
 }
