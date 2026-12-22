@@ -1,17 +1,20 @@
 package dev.dynasty.mod.gametest;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.dynasty.core.id.DynastyId;
 import dev.dynasty.mod.band.Bands;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.client.campaign.NewCampaignScreen;
 import dev.dynasty.mod.client.combat.OwnFight;
 import dev.dynasty.mod.client.saga.Known;
+import dev.dynasty.mod.client.screen.Book;
 import dev.dynasty.mod.client.screen.CounterScreen;
 import dev.dynasty.mod.client.screen.CreationScreen;
 import dev.dynasty.mod.client.screen.DynastyTitleScreen;
 import dev.dynasty.mod.client.screen.TalkScreen;
 import dev.dynasty.mod.client.ui.Area;
+import dev.dynasty.mod.client.ui.OakButton;
 import dev.dynasty.mod.client.ui.TextField;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Keepsake;
@@ -21,7 +24,15 @@ import dev.dynasty.mod.people.Footing;
 import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.stage.Marks;
 import dev.dynasty.mod.vault.VaultDirector;
+import dev.dynasty.rpg.company.Company;
+import dev.dynasty.rpg.work.Contract;
+import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.terrain.Spot;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
@@ -30,6 +41,7 @@ import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -74,6 +86,7 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("home", this::home);
         chapter("company", this::company);
         chapter("banner", this::banner);
+        chapter("work", this::work);
         if (System.getProperty("dynasty.chapters", "").contains("reel")) {
             reel();
         }
@@ -172,8 +185,8 @@ public final class WandererTour implements FabricClientGameTest {
 
     private void book() {
         for (String page : List.of("character", "spells", "company", "journal", "map")) {
-            context.runOnClient(m -> m.gui.setScreen(new dev.dynasty.mod.client.screen.Book(
-                    dev.dynasty.mod.client.screen.Book.Page.valueOf(page.toUpperCase(java.util.Locale.ROOT)))));
+            context.runOnClient(m -> m.gui.setScreen(new Book(
+                    Book.Page.valueOf(page.toUpperCase(java.util.Locale.ROOT)))));
             context.waitTicks(page.equals("map") ? 60 : 8);
             shoot("book-" + page);
         }
@@ -445,6 +458,13 @@ public final class WandererTour implements FabricClientGameTest {
         say("Who opened the gate");
         say("Then let's go and see him");
         say("We'll find out");
+        // The book stops the game, but what is asked for in it has to happen at once all the same.
+        context.setScreen(() -> new Book(Book.Page.COMPANY));
+        for (Company.Order o : List.of(Company.Order.HOLD, Company.Order.FOLLOW)) {
+            Guide.press(context, "dynasty.order." + o.name().toLowerCase(java.util.Locale.ROOT));
+            context.waitFor(m -> Known.saga().company().order() == o && m.gui.screen() instanceof Book, 60);
+        }
+        close();
     }
 
     private void banner() {
@@ -482,8 +502,28 @@ public final class WandererTour implements FabricClientGameTest {
 
     // ---- the reel: staged scenes, a picture for every tick, to be put together as a video
 
+    /** The picture being taken, by which {@code tools/verify/reel.py} finds the place of a sound. */
+    private volatile String frame = "";
+
+    /** One picture a tick, and a list of every sound the game played meanwhile: where, how loud and how high. */
     private void reel() {
         context.getInput().resizeWindow(1280, 720);
+        context.runOnClient(m -> m.getSoundManager().addListener((sound, event, range, loaded) -> {
+            if (frame.isEmpty()) {
+                return;
+            }
+            Vec3 d = new Vec3(sound.getX(), sound.getY(), sound.getZ()).subtract(sound.isRelative() ? Vec3.ZERO : m.player.getEyePosition());
+            boolean everywhere = sound.isRelative() || sound.getAttenuation() == SoundInstance.Attenuation.NONE;
+            double gain = Math.min(1, sound.getVolume()) * (everywhere ? 1 : Math.max(0, 1 - d.length() / range));
+            double yaw = Math.toRadians(m.player.getYRot());
+            double right = everywhere ? 0 : (-d.x * Math.cos(yaw) - d.z * Math.sin(yaw)) / Math.max(1, d.length());
+            try {
+                Files.writeString(Path.of("screenshots/reel-sounds.txt"), "%s %s %.3f %.3f %.3f%n".formatted(frame, sound.getSound().getPath(), gain, right,
+                        Math.clamp(sound.getPitch(), 0.5F, 2F)), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }));
         deed("teach firebolt");
         deed("teach frost_lance");
         deed("teach mend");
@@ -512,12 +552,18 @@ public final class WandererTour implements FabricClientGameTest {
     private void scene(String only, String name, Runnable play) {
         if (only.isEmpty() || List.of(only.split(",")).contains(name)) {
             play.run();
+            frame = "";
         }
+    }
+
+    private void picture(String scene, int i) {
+        frame = scene + "-" + i;
+        context.takeScreenshot(TestScreenshotOptions.of("reel-" + scene + "-%04d".formatted(i)).withSize(1280, 720).disableCounterPrefix());
     }
 
     private void roll(String name, int ticks) {
         for (int i = 0; i < ticks; i++) {
-            context.takeScreenshot(TestScreenshotOptions.of("reel-" + name + "-%04d".formatted(i)).withSize(1280, 720).disableCounterPrefix());
+            picture(name, i);
             if (i % 4 == 0) {
                 heal();
             }
@@ -545,7 +591,7 @@ public final class WandererTour implements FabricClientGameTest {
                 m.player.setXRot(pitch);
             });
             if (i >= 0) {
-                context.takeScreenshot(TestScreenshotOptions.of("reel-fly%d-%04d".formatted((int) off, i)).withSize(1280, 720).disableCounterPrefix());
+                picture("fly" + (int) off, i);
             }
             context.waitTick();
         }
@@ -560,14 +606,15 @@ public final class WandererTour implements FabricClientGameTest {
         Guide.onServer(context, (server, player) -> {
             stand.set(glade(player));
             player.teleportTo(stand.get().x, stand.get().y, stand.get().z);
-            BlockPos at = Footing.ground(player.level(), player.getBlockX(), player.getBlockZ() - 9);
-            Bands.spawn(player.level(), at, 2, 2, Purpose.NONE).forEach(n -> n.setNoAi(true));
         });
         // Until the banners of the skipped chapters and the first hints have gone.
         for (int i = 0; i < 60; i++) {
             heal();
             context.waitTicks(10);
         }
+        // Targets that stand still, set out only now: a passing guard would not leave them alone for long.
+        Guide.onServer(context, (server, player) -> Bands.spawn(player.level(), BlockPos.containing(stand.get().add(0, 0, -9)), 2, 2, Purpose.NONE)
+                .forEach(n -> n.setNoAi(true)));
         for (int slot = 0; slot < 3; slot++) {
             Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(30), n -> n.isEnemy(player)).stream()
                     .findFirst().ifPresent(e -> turn(player, stand.get(), e)));
@@ -625,7 +672,7 @@ public final class WandererTour implements FabricClientGameTest {
                         m.player.setYRot(Mth.rotLerp(0.22F, m.player.getYRot(), (float) Math.toDegrees(Math.atan2(-to.x, to.z))));
                         m.player.setXRot(Mth.lerp(0.22F, m.player.getXRot(), (float) -Math.toDegrees(Math.atan2(to.y - 0.5, Math.hypot(to.x, to.z)))));
                     }));
-            context.takeScreenshot(TestScreenshotOptions.of("reel-" + who + "-%04d".formatted(i)).withSize(1280, 720).disableCounterPrefix());
+            picture(who, i);
             context.waitTick();
         }
     }
@@ -715,6 +762,78 @@ public final class WandererTour implements FabricClientGameTest {
 
     private static Campaign campaign() {
         return CampaignManager.campaign();
+    }
+
+    /** Carries goods and sees a traveller home: takes both notices off the board in town, buys what is asked for and gets paid. */
+    private void work() {
+        deed("coin 9000");
+        go(campaignMark("corvane"), 4);
+        context.waitTicks(40);
+        for (String kind : List.of("Bring", "safely")) {
+            talk(n -> n.role().id().equals("innkeeper"));
+            say("Is there work");
+            say("I'll have a look");
+            context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
+            context.waitTicks(6);
+            pick(kind);
+            Guide.press(context, "dynasty.counter.do.accept");
+            context.waitTicks(16);
+            close();
+        }
+        AtomicReference<Contract> goods = new AtomicReference<>();
+        AtomicReference<Contract> guest = new AtomicReference<>();
+        AtomicReference<String> name = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            List<Contract> taken = Heroes.of(player).saga().contracts();
+            goods.set(taken.stream().filter(c -> c.kind() == Contract.Kind.DELIVER).findFirst().orElseThrow());
+            guest.set(taken.stream().filter(c -> c.kind() == Contract.Kind.ESCORT).findFirst().orElseThrow());
+            name.set("dynasty.good." + DynastyId.parse(goods.get().good()).path());
+        });
+        context.waitFor(m -> name.get() != null, 100);
+        talk(n -> n.role().id().equals("merchant"));
+        say("Let's trade");
+        say("Let me see");
+        context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
+        context.waitTicks(6);
+        pick(context.computeOnClient(m -> Component.translatable(name.get()).getString()));
+        for (int i = 0; i < goods.get().units(); i++) {
+            context.runOnClient(m -> Guide.widgets(m.gui.screen(), OakButton.class).stream()
+                    .filter(b -> b.getMessage().getString().equals(Component.translatable("dynasty.counter.buy.count", 1).getString())).findFirst().orElseThrow().onPress(null));
+            context.waitTicks(8);
+        }
+        shoot("goods-bought");
+        close();
+        for (Contract c : List.of(goods.get(), guest.get())) {
+            deliver(c);
+        }
+    }
+
+    private void deliver(Contract c) {
+        Guide.onServer(context, (server, player) -> {
+            var site = CampaignManager.campaign().sim().map().site(new SettlementId(c.to()));
+            BlockPos at = Footing.ground(player.level(), site.x(), site.z());
+            player.teleportTo(server.overworld(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), 180, 5, true);
+        });
+        context.waitTicks(120);
+        shoot("arrived-" + c.kind().name().toLowerCase(java.util.Locale.ROOT));
+        talk(n -> List.of("innkeeper", "reeve", "captain").contains(n.role().id()));
+        context.waitTicks(40);
+        shoot("paid-" + c.kind().name().toLowerCase(java.util.Locale.ROOT));
+        close();
+        AtomicReference<Boolean> paid = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> paid.set(Heroes.of(player).saga().contracts().stream().noneMatch(o -> o.id().equals(c.id()))));
+        context.waitFor(m -> paid.get() != null, 100);
+        if (!paid.get()) {
+            throw new AssertionError(c.id() + " was not paid; ready: " + c.isReady());
+        }
+        System.out.printf("[tour] %s to settlement %d: paid %d pence%n", c.kind(), c.to(), c.pay());
+    }
+
+    /** Clicks the line of a counter that has these words in it. */
+    private void pick(String words) {
+        context.runOnClient(m -> Guide.widgets(m.gui.screen(), Area.class).stream().filter(a -> a.getMessage().getString().contains(words)).findFirst()
+                .orElseThrow(() -> new AssertionError("No line with " + words)).onPress(null));
+        context.waitTicks(4);
     }
 
     private Vec3 campaignMark(String mark) {

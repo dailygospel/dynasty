@@ -589,5 +589,30 @@
         "stream": true
       }
     ]
+  },
+  "life.hammer": {
+    "subtitle": "subtitles.dynasty.life.hammer",
+    "sounds": [
+      "dynasty:life/hammer_1",
+      "dynasty:life/hammer_2",
+      "dynasty:life/hammer_3",
+      "dynasty:life/hammer_4"
+    ]
+  },
+  "life.hoe": {
+    "subtitle": "subtitles.dynasty.life.hoe",
+    "sounds": [
+      "dynasty:life/hoe_1",
+      "dynasty:life/hoe_2",
+      "dynasty:life/hoe_3"
+    ]
+  },
+  "life.broom": {
+    "subtitle": "subtitles.dynasty.life.broom",
+    "sounds": [
+      "dynasty:life/broom_1",
+      "dynasty:life/broom_2",
+      "dynasty:life/broom_3"
+    ]
   }
 }

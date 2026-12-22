@@ -54,6 +54,7 @@ final class FightGoal extends Goal {
             brain = new Brain(fighter(), self.role().temper(), RandomGenerator.of("L64X128MixRandom"));
         }
         self.setAggressive(true);
+        self.cry();
         sight = 0;
     }
 

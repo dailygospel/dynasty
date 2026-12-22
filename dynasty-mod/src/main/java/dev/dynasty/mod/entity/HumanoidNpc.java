@@ -9,6 +9,7 @@ import dev.dynasty.combat.Role;
 import dev.dynasty.combat.WeaponClass;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.DynastyItems;
+import dev.dynasty.mod.combat.DynastySounds;
 import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.saga.Talks;
 import dev.dynasty.terrain.people.Stop.Rest;
@@ -19,6 +20,8 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -59,6 +62,8 @@ public final class HumanoidNpc extends PathfinderMob implements GeoEntity {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final Role role;
     private Purpose purpose = Purpose.NONE;
+    /** Tick until which nobody shouts again. */
+    private int hoarse;
     private Goal task;
     private Player partner;
 
@@ -331,6 +336,42 @@ public final class HumanoidNpc extends PathfinderMob implements GeoEntity {
             return false;
         }
         return super.hurtServer(level, source, damage);
+    }
+
+    // ---- voice
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        // Whoever burns does not cry out at every flicker, nor does everybody at every cut.
+        if (random.nextFloat() > (source.is(DamageTypeTags.IS_FIRE) && source.getEntity() == null ? 0.3F : 0.75F)) {
+            return null;
+        }
+        return role.side() == Side.DROWNED ? DynastySounds.DROWNED : DynastySounds.HURT;
+    }
+
+    /** The drowned have a sound of their own, which the vault plays as they fall apart. */
+    @Override
+    protected SoundEvent getDeathSound() {
+        return role.side() == Side.DROWNED ? null : DynastySounds.DEATH;
+    }
+
+    @Override
+    protected float getSoundVolume() {
+        return 0.8F;
+    }
+
+    /** Everybody has a voice, and keeps it. */
+    @Override
+    public float getVoicePitch() {
+        return (0.88F + Math.floorMod(getUUID().hashCode(), 25) / 100F) / (float) Math.max(1, role.size());
+    }
+
+    /** Shouts at the enemy, though not every time. */
+    void cry() {
+        if (role.side() != Side.DROWNED && tickCount > hoarse && random.nextFloat() < 0.5F) {
+            hoarse = tickCount + 400;
+            playSound(DynastySounds.CRY, 0.9F, getVoicePitch());
+        }
     }
 
     /** Extra blocks a giant keeps between itself and an enemy, so that its bulk does not swallow whoever it fights. */

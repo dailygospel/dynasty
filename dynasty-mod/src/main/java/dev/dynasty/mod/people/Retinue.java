@@ -1,6 +1,7 @@
 package dev.dynasty.mod.people;
 
 import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.mod.combat.DynastySounds;
 import dev.dynasty.mod.entity.DynastyEntities;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Purpose;
@@ -28,11 +29,19 @@ public final class Retinue {
     private static final int CHECK = 10;
     /** Ticks somebody who was knocked down needs to get up again. */
     private static final int DAZED = 360;
+    /** Checks without a fight before it counts as won. */
+    private static final int BREATH = 3;
+    private static final String CHEER = "cheer";
 
     private final Hero hero;
     private final Map<Integer, HumanoidNpc> here = new HashMap<>();
     private final Map<String, HumanoidNpc> guests = new HashMap<>();
     private final Map<Integer, Integer> down = new HashMap<>();
+    /** Whether an enemy fell since the last cheer. */
+    private boolean won;
+    /** Checks since anybody last fought, and checks the cheer still lasts. */
+    private int calm;
+    private int cheering;
 
     /** @param hero whose company */
     public Retinue(Hero hero) {
@@ -136,6 +145,23 @@ public final class Retinue {
         ServerPlayer p = hero.player();
         if (p.tickCount % CHECK == 0 && p.isAlive() && !p.isSpectator() && p.level() == hero.campaign().level()) {
             gather();
+            cheer();
+        }
+    }
+
+    /** Whoever is still standing when a fight is won lets the hills know. */
+    private void cheer() {
+        boolean fighting = here.values().stream().anyMatch(HumanoidNpc::isAggressive);
+        calm = fighting ? 0 : calm + 1;
+        if (cheering > 0 && (--cheering == 0 || fighting)) {
+            cheering = 0;
+            here.values().stream().filter(n -> n.pastime().equals(CHEER)).forEach(n -> n.pose("", Rest.STAND));
+        } else if (won && calm == BREATH) {
+            won = false;
+            cheering = 6;
+            List<HumanoidNpc> up = near(32).stream().filter(n -> !n.isPermanentlyInvulnerable() && n.partner() == null && n.pastime().isEmpty()).toList();
+            up.forEach(n -> n.pose(CHEER, Rest.STAND));
+            up.stream().limit(2).forEach(n -> n.playSound(DynastySounds.CRY, 0.8F, n.getVoicePitch()));
         }
     }
 
@@ -239,6 +265,7 @@ public final class Retinue {
 
     /** An enemy fell: everybody who was there has learnt something. */
     public void learn() {
+        won = true;
         for (Follower f : hero.saga().company().people()) {
             HumanoidNpc npc = here.get(f.id());
             if (npc != null && npc.distanceTo(hero.player()) < 32) {

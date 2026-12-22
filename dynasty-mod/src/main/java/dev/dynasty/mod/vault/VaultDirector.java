@@ -570,6 +570,10 @@ public final class VaultDirector {
                 for (int side : new int[] {-5, 5}) {
                     HumanoidNpc help = rise("drowned_sentinel", new Spot(post.x() + side, post.y(), post.z() + 3, 0), "");
                     help.give(new Purpose() {
+                        @Override
+                        public void fallen(HumanoidNpc who, LivingEntity by) {
+                            Magic.sound(level, who.position(), DynastySounds.DROWNED_DEATH, 1);
+                        }
                     }, null);
                     guests.stream().findFirst().ifPresent(help::setTarget);
                     here.put("help/" + side, help);

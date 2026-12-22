@@ -118,6 +118,13 @@ public final class DynastySounds {
     /** Speech without words. */
     public static final SoundEvent MURMUR = sound("voice.murmur");
 
+    /** A smith's hammer comes down. */
+    public static final SoundEvent HAMMER = sound("life.hammer");
+    /** A hoe bites. */
+    public static final SoundEvent HOE = sound("life.hoe");
+    /** A broom draws. */
+    public static final SoundEvent BROOM = sound("life.broom");
+
     private DynastySounds() {
     }
 

@@ -455,6 +455,20 @@ def anvil(r):
     return room(r, add((struck(r, 0.8, r.uniform(1050, 1150), RING), 0, 0.8), (decay(hiss(r, 0.05, 2000, 9000), 0.005), 0, 0.6)), 0.7, 0.4)
 
 
+def hammer(r):
+    f = r.uniform(980, 1120)
+    return room(r, add((struck(r, 1.1, f, RING), 0, 0.8), (struck(r, 0.3, f * 2.02, BLADE), 0, 0.3), (thud(r, 0.16, 210, 90, 0.03), 0, 0.7), (decay(hiss(r, 0.05, 2500, 10000), 0.006), 0, 0.7),
+                       (struck(r, 0.5, f * 1.01, RING), r.uniform(0.13, 0.17), 0.16)), 0.6, 0.22)
+
+
+def hoe(r):
+    return add((thud(r, 0.2, 120, 55, 0.04), 0, 0.9), (decay(hiss(r, 0.12, 300, 2600), 0.02), 0, 0.7), (crackle(r, 0.3, 70, 400, 3200), 0.05, 0.5))
+
+
+def broom(r):
+    return add((swell(hiss(r, 0.42, 1400, 6500), 0.35), 0, 0.8), (crackle(r, 0.4, 130, 2200, 7500), 0.02, 0.5))
+
+
 def drip(r):
     f = r.uniform(500, 1500)
     return room(r, np.sin(glide(f, f * 1.7, 0.05)) * np.exp(-t(0.05) / 0.014), 2.4, 0.7, high=6000)
@@ -468,6 +482,9 @@ AIR = {"day": ([(120, 700, 0.35, 4), (900, 3800, 0.13, 3)], [(bird, 2.2, 0.12)])
        "night": ([(90, 480, 0.4, 5), (600, 2200, 0.06, 4)], [(cricket, 0.7, 0.035), (owl, 17, 0.14)]),
        "town": ([(140, 900, 0.3, 4)], [(chatter, 0.9, 0.12), (anvil, 7, 0.07), (bird, 7, 0.05)]),
        "vault": ([(34, 130, 1.4, 6), (180, 620, 0.16, 4)], [(drip, 1.8, 0.2), (moan, 13, 0.2)])}
+
+
+LIFE = {"hammer": (hammer, 4, 0.7, "Hammer rings on an anvil"), "hoe": (hoe, 3, 0.55, "Hoe bites the earth"), "broom": (broom, 3, 0.4, "Broom sweeps")}
 
 
 def air():
@@ -485,7 +502,7 @@ def air():
 
 if __name__ == "__main__":
     wanted = sys.argv[1:]
-    for i, (group, sounds) in enumerate((("magic", MAGIC), ("vault", VAULT), ("item", ITEM), ("voice", VOICE), ("ui", UI))):
+    for i, (group, sounds) in enumerate((("magic", MAGIC), ("vault", VAULT), ("item", ITEM), ("voice", VOICE), ("ui", UI), ("life", LIFE))):
         if not wanted or group in wanted:
             publish(group, sounds, 50000 * (i + 1), 1.25)
     if not wanted or "air" in wanted:

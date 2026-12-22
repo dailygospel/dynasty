@@ -374,7 +374,7 @@ CLIPS = {
     "work_sweep": loop(dict(STAND, hips=(0, -0.6, 0), chest=(0, 8, 0), look=(0, 24, 0), hand_r=(-3, 19.5, 6), grip_r=(-14, -58, 0), on_haft=(1, 6, 0)), 1.7, [
         (0.55, dict(hips_turn=(16, 0, 0), chest=(14, 9, 0), hand_r=(0, 19, 6.4), grip_r=(24, -56, 0))),
         (1.1, dict(hips_turn=(-16, 0, 0), chest=(-14, 9, 0), hand_r=(-5.4, 19.2, 5.4), grip_r=(-40, -56, 0))),
-    ]),
+    ], {"strike": 0.6}),
     "work_counter": loop(dict(STAND, chest=(0, 8, 0), look=(0, 20, 0), hand_r=(-4, 16, 7.6), grip_r=(20, 0, 0), hand_l=(4, 16, 7.6), grip_l=(-20, 0, 0)), 3.8, [
         (0.8, dict(chest=(-12, 10, 0), hand_r=(-7, 16, 8), look=(-14, 22, 0))),
         (1.5, dict(hand_r=(-1.5, 18, 8.4), hand_l=(1.5, 18, 8.4), chest=(0, 6, 0), look=(0, 24, 0))),

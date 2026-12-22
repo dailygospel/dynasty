@@ -155,6 +155,9 @@ public final class Onlooker {
             busy = 0;
             serial++;
         }
+        if (!pastime.isEmpty()) {
+            Craft.work(body, pastime, busy);
+        }
         calm = act == Act.READY && !(body instanceof HumanoidNpc npc && npc.isAggressive()) ? calm + 1 : 0;
         waryBefore = wary;
         wary = Mth.approach(wary, calm < WARY ? 1 : 0, calm < WARY ? 0.34F : 0.08F);

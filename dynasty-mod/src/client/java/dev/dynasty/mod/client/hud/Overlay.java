@@ -113,6 +113,10 @@ public final class Overlay {
                 g.fill(x, y + 6, x + 1, y + 9, Notices.tint(0xFF8C7A5B, k));
             }
         }
+        // Only what lies straight ahead gets words, or two names would be written over each other.
+        Component words = null;
+        float ahead = 7;
+        int ink = 0;
         for (Topics.Mark m : Known.world().marks()) {
             double dx = m.x() + 0.5 - me.getX();
             double dz = m.z() + 0.5 - me.getZ();
@@ -131,12 +135,16 @@ public final class Overlay {
             int x = mid + Math.round(off / DEGREES * TAPE);
             int size = story ? 14 : 11;
             Skin.emblem(g, m.kind(), x - size / 2, y + 8 - size / 2, size, ARGB.color((int) (255 * k), 0xFFFFFF));
-            if (Math.abs(off) < 7) {
+            if (Math.abs(off) < ahead) {
+                ahead = Math.abs(off);
+                ink = Notices.tint(story ? Skin.GOLD : Skin.PARCHMENT, 1 - ahead / 8);
                 // The tracker already says what a story wants; the tape only adds how far it is.
                 Component name = story ? Component.empty() : m.label().show();
-                Component label = Lettering.SMALL.of(name.copy().append(Component.translatable("dynasty.hud.distance", (int) far)));
-                Skin.centred(g, label, mid, y + 17, Notices.tint(story ? Skin.GOLD : Skin.PARCHMENT, 1 - Math.abs(off) / 8), true);
+                words = Lettering.SMALL.of(name.copy().append(Component.translatable("dynasty.hud.distance", (int) far)));
             }
+        }
+        if (words != null) {
+            Skin.centred(g, words, mid, y + 17, ink, true);
         }
         g.fill(mid, y + 13, mid + 1, y + 16, Skin.GOLD);
     }
