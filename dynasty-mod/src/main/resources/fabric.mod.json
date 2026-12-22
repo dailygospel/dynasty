@@ -10,7 +10,7 @@
     "main": ["dev.dynasty.mod.DynastyMod"],
     "client": ["dev.dynasty.mod.client.DynastyClient"]
   },
-  "mixins": [{ "config": "dynasty.client.mixins.json", "environment": "client" }],
+  "mixins": ["dynasty.mixins.json", { "config": "dynasty.client.mixins.json", "environment": "client" }],
   "depends": {
     "fabricloader": ">=${loader}",
     "minecraft": "${minecraft}",

@@ -347,7 +347,7 @@ Spell definition (data):
 
 ### Sound
 
-`Score` chooses the music by place, hour, danger and boss, and fades between pieces; beds of air (day, night, town, vault) lie under it. Every sound is synthesised by `tools/art/soundscape.py` and `tools/art/music.py`; levels and origins are in `art-src/audio/SOURCES.md`.
+`Score` chooses the music by place, hour, danger and boss, and fades between pieces; beds of air (day, night, town, vault) lie under it. Every sound is built from real recordings by `tools/art/recordings.py`, and the music is played on sampled instruments by `tools/art/music.py`; origins are in `art-src/audio/SOURCES.md`. Men and women have voices of their own (`DynastySounds.Voice`).
 
 ---
 

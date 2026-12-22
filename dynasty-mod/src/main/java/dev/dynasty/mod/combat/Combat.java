@@ -12,6 +12,7 @@ import dev.dynasty.mod.combat.net.FighterState;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.saga.Heroes;
 import java.util.Map;
+import java.util.Set;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -39,6 +40,8 @@ public final class Combat {
     /** DYNASTY counts health in hundreds, Minecraft in twenties. */
     public static final double POINTS = 5;
 
+    /** Armour a blow rings on. */
+    private static final Set<String> STEEL = Set.of("mail", "plate");
     private static final CombatContent CONTENT = CombatContent.loadBundled();
     /** Lives as long as the entity is loaded; a fight is not worth saving. */
     private static final AttachmentType<Combatant> COMBATANT = AttachmentRegistry.create(DynastyMod.id("combatant"));
@@ -154,11 +157,12 @@ public final class Combat {
         };
         show(level, new CombatFx(kind, attacker == null ? -1 : attacker.getId(), victim.getId(), at, blow.heavy(), blow.missile()));
         float pitch = 0.92F + level.getRandom().nextFloat() * 0.16F;
+        boolean steel = fights(victim) && STEEL.contains(of(victim).fighter().loadout().armour().id());
         var sound = switch (kind) {
             case BLOCK -> shield ? DynastySounds.BLOCK_WOOD : DynastySounds.BLOCK_STEEL;
             case PERFECT -> DynastySounds.PERFECT;
             case BROKEN -> DynastySounds.GUARD_BREAK;
-            default -> blow.heavy() ? DynastySounds.HIT_HEAVY : DynastySounds.HIT;
+            default -> blow.heavy() ? DynastySounds.HIT_HEAVY : steel ? DynastySounds.HIT_MAIL : DynastySounds.HIT;
         };
         if (kind != CombatFx.Kind.SEAR) {
             level.playSound(null, at.x, at.y, at.z, sound, victim.getSoundSource(), 1, pitch);

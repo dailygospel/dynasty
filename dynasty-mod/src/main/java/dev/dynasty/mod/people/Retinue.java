@@ -161,7 +161,7 @@ public final class Retinue {
             cheering = 6;
             List<HumanoidNpc> up = near(32).stream().filter(n -> !n.isPermanentlyInvulnerable() && n.partner() == null && n.pastime().isEmpty()).toList();
             up.forEach(n -> n.pose(CHEER, Rest.STAND));
-            up.stream().limit(2).forEach(n -> n.playSound(DynastySounds.CRY, 0.8F, n.getVoicePitch()));
+            up.stream().limit(2).forEach(n -> n.playSound(DynastySounds.Voice.CRY.of(n), 0.8F, n.getVoicePitch()));
         }
     }
 

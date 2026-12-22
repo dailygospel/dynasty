@@ -6,6 +6,7 @@ import dev.dynasty.combat.WeaponClass;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.DynastyItems;
 import dev.dynasty.mod.combat.DynastySounds;
+import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.people.Retinue.Comrade;
 import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.saga.Talks;
@@ -59,6 +60,8 @@ public final class HumanoidNpc extends PathfinderMob {
     private static final EntityDataAccessor<Boolean> OPEN = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> SHIELDED = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.BOOLEAN);
 
+    /** Trades that men and women follow alike; every other look is a woman. */
+    private static final List<String> MIXED = List.of("commoner", "merchant", "innkeeper");
     private static final double EARSHOT = 4.5;
 
     private final Role role;
@@ -296,8 +299,16 @@ public final class HumanoidNpc extends PathfinderMob {
      * @param look any number
      */
     public void setLook(boolean woman, int look) {
-        boolean both = List.of("commoner", "merchant", "innkeeper").contains(role.id());
-        setLook(both ? 2 * Math.floorMod(look, role.looks() / 2) + (woman ? 1 : 0) : look);
+        setLook(MIXED.contains(role.id()) ? 2 * Math.floorMod(look, role.looks() / 2) + (woman ? 1 : 0) : look);
+    }
+
+    /** @return whether it looks, and sounds, like a woman */
+    public boolean isWoman() {
+        return switch (role.id()) {
+            case "isolde", "reeve" -> true;
+            case "archer" -> look() == 1;
+            default -> MIXED.contains(role.id()) && (look() & 1) == 1;
+        };
     }
 
     /** @param name what they are called */
@@ -366,13 +377,13 @@ public final class HumanoidNpc extends PathfinderMob {
         if (random.nextFloat() > (source.is(DamageTypeTags.IS_FIRE) && source.getEntity() == null ? 0.3F : 0.75F)) {
             return null;
         }
-        return role.side() == Side.DROWNED ? DynastySounds.DROWNED : DynastySounds.HURT;
+        return role.side() == Side.DROWNED ? DynastySounds.DROWNED : DynastySounds.Voice.HURT.of(this);
     }
 
     /** The drowned have a sound of their own, which the vault plays as they fall apart. */
     @Override
     protected SoundEvent getDeathSound() {
-        return role.side() == Side.DROWNED ? null : DynastySounds.DEATH;
+        return role.side() == Side.DROWNED ? null : DynastySounds.Voice.DEATH.of(this);
     }
 
     @Override
@@ -388,9 +399,16 @@ public final class HumanoidNpc extends PathfinderMob {
 
     /** Shouts at the enemy, though not every time. */
     void cry() {
-        if (role.side() != Side.DROWNED && tickCount > hoarse && random.nextFloat() < 0.5F) {
+        if (role.side() == Side.DROWNED || tickCount <= hoarse) {
+            return;
+        }
+        if (getMainHandItem().getItem() instanceof WeaponItem w && w.weapon().isBlade()) {
+            playSound(DynastySounds.DRAW, 0.7F, 1);
+        }
+        hoarse = tickCount + 100;
+        if (random.nextFloat() < 0.5F) {
             hoarse = tickCount + 400;
-            playSound(DynastySounds.CRY, 0.9F, getVoicePitch());
+            playSound(DynastySounds.Voice.CRY.of(this), 0.9F, getVoicePitch());
         }
     }
 

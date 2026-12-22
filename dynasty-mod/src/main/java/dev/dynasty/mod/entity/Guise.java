@@ -35,6 +35,15 @@ public final class Guise {
         return n < 0 ? "" : "wanderer_" + (2 * n + (look & 1));
     }
 
+    /**
+     * @param who anybody
+     * @return whether they wear the look of a woman
+     */
+    public static boolean isWoman(Entity who) {
+        String look = worn(who);
+        return !look.isEmpty() && (look.charAt(look.length() - 1) & 1) == 1;
+    }
+
     /** Dresses a player as the character they made. */
     public static void wear(ServerPlayer player, Sheet sheet) {
         wear(player, of(sheet.background(), sheet.look()));

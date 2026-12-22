@@ -530,5 +530,14 @@
   "dynasty.creation.unspent": "Spend your gifts first",
   "subtitles.dynasty.life.hammer": "Hammer rings on an anvil",
   "subtitles.dynasty.life.hoe": "Hoe bites the earth",
-  "subtitles.dynasty.life.broom": "Broom sweeps"
+  "subtitles.dynasty.life.broom": "Broom sweeps",
+  "subtitles.dynasty.combat.hit_mail": "Blow lands on armour",
+  "subtitles.dynasty.combat.fall": "Someone falls",
+  "subtitles.dynasty.combat.draw": "Blade is drawn",
+  "subtitles.dynasty.combat.sheathe": "Blade is put away",
+  "subtitles.dynasty.voice.effort": "Someone strains",
+  "subtitles.dynasty.voice.hurt_woman": "Someone is hurt",
+  "subtitles.dynasty.voice.death_woman": "Someone dies",
+  "subtitles.dynasty.voice.cry_woman": "Someone shouts",
+  "subtitles.dynasty.voice.effort_woman": "Someone strains"
 }

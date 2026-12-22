@@ -232,6 +232,7 @@ public final class Onlooker {
         wary = Mth.approach(wary, calm < WARY ? 1 : 0, calm < WARY ? 0.34F : 0.08F);
         if (body.isDeadOrDying()) {
             dying++;
+            Craft.fall(body, dying);
         } else {
             dust();
         }
@@ -359,7 +360,7 @@ public final class Onlooker {
         Pose out = new Pose();
         if (dying > 0) {
             serial = -2 - remoteSerial;
-            clips.get("death_" + (1 + body.getId() % 3)).sample((dying + partial) / Move.TICKS, out);
+            clips.get("death_" + (1 + Craft.death(body))).sample((dying + partial) / Move.TICKS, out);
             return outside.flow(out, clock(partial));
         }
         float v = Mth.lerp(partial, speedBefore, speed);

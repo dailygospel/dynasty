@@ -21,6 +21,8 @@ import net.minecraft.world.entity.Entity;
 /** A conversation: the words appear as they are spoken, the answers once they are said. */
 public final class TalkScreen extends Screen {
     private static final float LETTERS = 2.1F;
+    /** Letters between one sound of a voice and the next. */
+    private static final int BREATH = 70;
     private static final int ROW = 15;
 
     private Topics.Say say;
@@ -206,8 +208,9 @@ public final class TalkScreen extends Screen {
         if (!isSaid()) {
             float before = spoken;
             spoken += LETTERS * ticks;
-            if ((int) (before / 4) != (int) (spoken / 4) && say.who() >= 0) {
-                Chimes.murmur(say.who());
+            Entity who = partner(minecraft);
+            if (who != null && (before == 0 || (int) (before / BREATH) != (int) (spoken / BREATH))) {
+                Chimes.murmur(who);
             }
             if (isSaid()) {
                 offer();
