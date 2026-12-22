@@ -32,16 +32,20 @@ final class SiteStage {
         int castles = (int) Math.round(kingdoms * 1.8 * scale);
         int villages = (int) Math.round(kingdoms * 5.2 * scale);
 
-        double[] nearRiver = nearRiver(d);
+        double[] nearWater = nearWater(d);
         double[] prominence = prominence(d);
         double[] fertility = fertility(d);
-        boolean[] buildable = new boolean[g.count()];
         double[] base = new double[g.count()];
         for (int i = 0; i < g.count(); i++) {
-            buildable[i] = d.mainland[i] && d.coast[i] > 3 && !d.terrain[i].isWater() && nearRiver[i] > 2.5
-                    && !nearWater(d, i) && d.slope(i) < 8;
             base[i] = rng.nextDouble();
         }
+        boolean[] townGround = buildable(d, nearWater, SettlementType.TOWN);
+        for (int i = 0; i < townGround.length; i++) {
+            // Thousands of townsfolk cannot be fed among the peaks. Castles and mines can, so they still may stand there.
+            townGround[i] &= d.terrain[i] != Terrain.MOUNTAIN;
+        }
+        boolean[] castleGround = buildable(d, nearWater, SettlementType.CASTLE);
+        boolean[] villageGround = buildable(d, nearWater, SettlementType.VILLAGE);
         List<int[]> placed = new ArrayList<>();
         double land = 0;
         for (boolean b : d.mainland) {
@@ -49,21 +53,21 @@ final class SiteStage {
         }
         double[] score = new double[g.count()];
         for (int i = 0; i < score.length; i++) {
-            double water = Math.max(d.coast[i] < 9 ? 0.75 : 0, 1.1 * (1 - Noise.smooth(3, 10, nearRiver[i])));
-            score[i] = buildable[i] ? 1.5 * water + 1.6 * fertility[i] - 0.10 * d.slope(i) + 0.25 * base[i] : -1;
+            double water = Math.max(d.coast[i] < 14 ? 0.75 : 0, 1.1 * (1 - Noise.smooth(8, 16, nearWater[i])));
+            score[i] = townGround[i] ? 1.5 * water + 1.6 * fertility[i] - 0.10 * d.slope(i) + 0.25 * base[i] : -1;
         }
         double spacing = Math.sqrt(land / towns);
         place(d, placed, SettlementType.TOWN, towns, score, spacing * 0.92, 0);
 
         for (int i = 0; i < score.length; i++) {
-            score[i] = buildable[i] ? 0.055 * prominence[i] + (borders(d, i) ? 0.55 : 0) + 0.3 * base[i] + 1 : -1;
+            score[i] = castleGround[i] ? 0.055 * prominence[i] + (borders(d, i) ? 0.55 : 0) + 0.3 * base[i] + 1 : -1;
         }
         place(d, placed, SettlementType.CASTLE, castles, score, spacing * 0.62, spacing * 0.36);
 
         boolean[] settled = new boolean[d.regions.size()];
         placed.forEach(p -> settled[d.region[p[0]]] = true);
         for (int i = 0; i < score.length; i++) {
-            score[i] = buildable[i] ? 0.8 * fertility[i] + 0.4 * base[i] + (settled[d.region[i]] ? 0 : 1.2) : -1;
+            score[i] = villageGround[i] ? 0.8 * fertility[i] + 0.4 * base[i] + (settled[d.region[i]] ? 0 : 1.2) : -1;
         }
         int diggers = Math.round(villages * 0.3f);
         place(d, placed, SettlementType.VILLAGE, villages - diggers, score, 24, 20);
@@ -71,7 +75,7 @@ final class SiteStage {
         // The rest go where there is something worth digging up, however poor the soil.
         double[] mineral = mineral(d);
         for (int i = 0; i < score.length; i++) {
-            score[i] = buildable[i] ? mineral[i] + 0.15 * base[i] : -1;
+            score[i] = villageGround[i] ? mineral[i] + 0.15 * base[i] : -1;
         }
         place(d, placed, SettlementType.VILLAGE, diggers, score, 24, 17);
 
@@ -179,14 +183,14 @@ final class SiteStage {
         return Math.max(Draft.SEA + 2, Math.max(sum / count, d.height[cell] - 6));
     }
 
-    private static boolean nearWater(Draft d, int i) {
-        for (int k = 0; k < 8; k++) {
-            int j = d.grid.neighbour(i, k);
-            if (j < 0 || d.terrain[j].isWater()) {
-                return true;
-            }
+    /** Cells whose whole footprint, plus the widest river's half width, stays dry and is not too steep to level. */
+    private static boolean[] buildable(Draft d, double[] nearWater, SettlementType type) {
+        double clear = (type.radius() + 14.0) / MapGrid.CELL + 1;
+        boolean[] out = new boolean[d.grid.count()];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = d.mainland[i] && d.coast[i] > clear && nearWater[i] > clear && d.slope(i) < 8;
         }
-        return false;
+        return out;
     }
 
     private static boolean borders(Draft d, int i) {
@@ -203,12 +207,13 @@ final class SiteStage {
         return false;
     }
 
-    private static double[] nearRiver(Draft d) {
+    /** Distance in cells to the nearest river or lake, up to 18. */
+    private static double[] nearWater(Draft d) {
         double[] out = new double[d.grid.count()];
         Arrays.fill(out, 1e9);
         CellQueue q = new CellQueue();
         for (int i = 0; i < out.length; i++) {
-            if (d.river[i]) {
+            if (d.river[i] || d.terrain[i] == Terrain.LAKE) {
                 out[i] = 0;
                 q.add(0, i);
             }
@@ -216,7 +221,7 @@ final class SiteStage {
         while (!q.isEmpty()) {
             double c = q.minKey();
             int i = q.poll();
-            if (c > out[i] || c > 14) {
+            if (c > out[i] || c > 18) {
                 continue;
             }
             for (int k = 0; k < 8; k++) {

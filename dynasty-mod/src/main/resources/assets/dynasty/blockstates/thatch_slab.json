@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "dynasty:block/thatch_slab"
+    },
+    "type=top": {
+      "model": "dynasty:block/thatch_slab_top"
+    },
+    "type=double": {
+      "model": "dynasty:block/thatch"
+    }
+  }
+}

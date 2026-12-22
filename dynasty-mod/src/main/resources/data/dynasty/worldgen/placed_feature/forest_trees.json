@@ -1,0 +1,31 @@
+{
+  "feature": "dynasty:forest_trees",
+  "placement": [
+    {
+      "type": "minecraft:noise_based_count",
+      "noise_to_count_ratio": 7,
+      "noise_factor": 70.0,
+      "noise_offset": 1.35
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:surface_water_depth_filter",
+      "max_water_depth": 0
+    },
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "OCEAN_FLOOR"
+    },
+    {
+      "type": "dynasty:wild_land",
+      "margin": 3,
+      "verge": false,
+      "max_slope": 3
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

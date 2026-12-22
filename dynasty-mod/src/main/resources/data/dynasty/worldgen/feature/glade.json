@@ -1,0 +1,41 @@
+{
+  "type": "minecraft:simple_block",
+  "to_place": {
+    "type": "minecraft:weighted",
+    "entries": [
+      {
+        "data": {
+          "id": "minecraft:short_grass"
+        },
+        "weight": 8
+      },
+      {
+        "data": {
+          "id": "minecraft:fern"
+        },
+        "weight": 6
+      },
+      {
+        "data": {
+          "id": "minecraft:large_fern",
+          "properties": {
+            "half": "lower"
+          }
+        },
+        "weight": 2
+      },
+      {
+        "data": {
+          "id": "minecraft:azure_bluet"
+        },
+        "weight": 1
+      },
+      {
+        "data": {
+          "id": "minecraft:lily_of_the_valley"
+        },
+        "weight": 1
+      }
+    ]
+  }
+}

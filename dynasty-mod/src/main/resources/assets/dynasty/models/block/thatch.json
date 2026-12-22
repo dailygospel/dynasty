@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "dynasty:block/thatch_ends",
+    "side": "dynasty:block/thatch",
+    "top": "dynasty:block/thatch"
+  }
+}

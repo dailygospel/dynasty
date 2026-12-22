@@ -124,7 +124,7 @@ public final class History {
         int total = Houses.weight(state.settlements().values().stream().filter(s -> !s.ruined()).toList());
         double share = w / total;
         // Everyone fears a hegemon: its neighbours sell arms to its enemies and its vassals drag their feet.
-        double fear = share > 0.3 ? Math.max(0.45, 1 - 2.2 * (share - 0.3)) : 1;
+        double fear = share > 0.3 ? Math.max(0.35, 1 - 3 * (share - 0.3)) : 1;
         return w * fear * (0.7 + ruler(k).skills().martial() / 30.0);
     }
 
@@ -257,7 +257,8 @@ public final class History {
         for (Kingdom k : standing) {
             int w = Houses.weight(state.holdings(k.id()));
             boolean weak = ruler(k.id()).ageOn(state.day()) < Lord.ADULT;
-            if (w < 1.35 * average || rng.nextDouble() > (weak ? 0.25 : 0.07)) {
+            double overgrown = w / (1.35 * average);
+            if (overgrown < 1 || rng.nextDouble() > (weak ? 0.25 : 0.07) * overgrown) {
                 continue;
             }
             Clan leader = state.clansOf(k.id()).stream()

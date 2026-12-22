@@ -1,0 +1,120 @@
+{
+  "has_precipitation": true,
+  "temperature": 0.75,
+  "downfall": 0.6,
+  "effects": {
+    "water_color": "#3a6f8f",
+    "grass_color": "#8bb45a",
+    "foliage_color": "#6fa044"
+  },
+  "attributes": {
+    "minecraft:gameplay/natural_mob_spawns": {
+      "modifier": "overlay",
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {
+          "creature": [
+            {
+              "type": "minecraft:sheep",
+              "weight": 12,
+              "count": 4
+            },
+            {
+              "type": "minecraft:chicken",
+              "weight": 8,
+              "count": 4
+            },
+            {
+              "type": "minecraft:cow",
+              "weight": 8,
+              "count": 4
+            },
+            {
+              "type": "minecraft:pig",
+              "weight": 6,
+              "count": 3
+            },
+            {
+              "type": "minecraft:horse",
+              "weight": 4,
+              "count": 4
+            },
+            {
+              "type": "minecraft:rabbit",
+              "weight": 4,
+              "count": 3
+            }
+          ],
+          "ambient": [
+            {
+              "type": "minecraft:bat",
+              "weight": 10,
+              "count": 4
+            }
+          ]
+        }
+      }
+    },
+    "minecraft:visual/sky_color": "#7fb0f0"
+  },
+  "carvers": [
+    "minecraft:cave",
+    "minecraft:cave_extra_underground"
+  ],
+  "features": [
+    [],
+    [],
+    [
+      "dynasty:heartland_boulders"
+    ],
+    [],
+    [],
+    [],
+    [
+      "minecraft:ore_granite_lower",
+      "minecraft:ore_diorite_lower",
+      "minecraft:ore_andesite_lower",
+      "minecraft:ore_tuff",
+      "minecraft:ore_coal_upper",
+      "minecraft:ore_coal_lower",
+      "minecraft:ore_iron_upper",
+      "minecraft:ore_iron_middle",
+      "minecraft:ore_iron_small",
+      "minecraft:ore_gold",
+      "minecraft:ore_gold_lower",
+      "minecraft:ore_redstone",
+      "minecraft:ore_redstone_lower",
+      "minecraft:ore_diamond",
+      "minecraft:ore_diamond_medium",
+      "minecraft:ore_diamond_large",
+      "minecraft:ore_diamond_buried",
+      "minecraft:ore_lapis",
+      "minecraft:ore_lapis_buried",
+      "minecraft:ore_copper",
+      "dynasty:deep_dirt",
+      "dynasty:deep_gravel",
+      "minecraft:disk_sand",
+      "minecraft:disk_clay",
+      "minecraft:disk_gravel"
+    ],
+    [],
+    [
+      "minecraft:spring_water"
+    ],
+    [
+      "minecraft:glow_lichen",
+      "dynasty:heartland_trees",
+      "dynasty:heartland_lone_trees",
+      "dynasty:bushes",
+      "dynasty:meadow_flowers",
+      "dynasty:wildflowers",
+      "dynasty:tall_grass",
+      "dynasty:grass",
+      "dynasty:reeds",
+      "dynasty:fireflies"
+    ],
+    [
+      "minecraft:freeze_top_layer"
+    ]
+  ]
+}

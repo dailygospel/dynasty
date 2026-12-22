@@ -1,0 +1,13 @@
+{
+  "values": [
+    "#minecraft:dirt",
+    "minecraft:grass_block",
+    "minecraft:moss_block",
+    "minecraft:sand",
+    "minecraft:red_sand",
+    "minecraft:coarse_dirt",
+    "minecraft:gravel",
+    "#minecraft:base_stone_overworld",
+    "minecraft:soul_soil"
+  ]
+}

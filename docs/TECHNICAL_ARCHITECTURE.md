@@ -117,6 +117,7 @@ dynasty/
 ├─ dynasty-core/                # pure Java 25
 ├─ dynasty-persistence/         # pure Java 25 (+ DFU codecs as compileOnly api)
 ├─ dynasty-strategy/            # pure Java 25
+├─ dynasty-terrain/             # pure Java 25: continent map → block heights, roads, settlement plans
 ├─ dynasty-content/             # data definitions + loaders (pure Java) and datapack/resources
 ├─ dynasty-world/               # Fabric: worldgen, entities, physical AI (main source set)
 ├─ dynasty-bridge/              # Fabric: strategic ↔ physical sync
@@ -182,6 +183,14 @@ public sealed interface StrategicCommand permits
 - Runs at **1 strategic tick = 1 in-game hour**, advanced by the world clock (default: 1 Minecraft day ≈ 1 strategic day).
 - Systems run in a **fixed, documented order** each tick (see SYSTEMS.md §Tick Order).
 - **Commands** are the only mutation path; each is validated and logged (useful for debugging and replays).
+
+### 4.3a dynasty-terrain (Block-Level Land)
+
+Pure Java. `LandModel` turns the 16-block grid of `ContinentMap` into the surface of any chunk (`LandChunk`: ground, water, bridge decks, cover) and a `SitePlan` for every settlement. A chunk depends on nothing but its position, so worldgen threads can ask in any order. Being headless, it lets the road-walking test cover every road of five continents in seconds.
+
+The generator (`ContinentGenerator`) builds chunks straight from these heights. It does **not** go through vanilla noise and density functions, as first planned: a heightfield is exact to the block, which roads, bridges and building plots need, and it is faster. Vanilla still supplies carvers, features and lighting. `LiveLand` holds the model of the running campaign, because Minecraft creates generators from data long before a campaign is loaded.
+
+Until later milestones need them as modules of their own, world, bridge and client code live as packages in `dynasty-mod`.
 
 ### 4.3 dynasty-world (Physical World Simulation)
 

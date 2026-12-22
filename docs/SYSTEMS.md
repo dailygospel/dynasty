@@ -89,9 +89,11 @@ Each stage gets its own named RNG stream so adding a stage doesn't reshuffle ear
 
 ## 3. Physical Worldgen (P)
 
-- Custom `ChunkGenerator` subclass delegating to vanilla noise with DYNASTY density functions that sample `ContinentMap` (elevation bias, river carving, plateau flattening at settlement sites).
+- `ContinentGenerator` builds each chunk from the surface that `dynasty-terrain` works out (TECHNICAL_ARCHITECTURE.md §4.3a). Vanilla noise is not used. Vanilla carvers and features run on top.
+- Settlements are assembled from templates (`tools/structures/`) by a planner that lays out streets, plots and fields. Ruined settlements lose their roofs, floors and part of their walls.
+- `placement_modifier_type` `dynasty:wild_land` keeps trees and boulders off roads, fields and plots. Ore veins replace plain stone only, and no masonry uses plain stone, so ore never shows in a wall.
+- No vanilla structures. No vanilla monsters, patrols, traders or phantoms: DYNASTY brings its own dangers.
 - Custom `BiomeSource` mapping region climate → DYNASTY biomes.
-- Structure placement: `SettlementStructure` reads `SettlementSite` (culture, tier, state flags) and assembles from template pools; `RoadFeature` places road blocks along `RoadSegments` per chunk.
 - **Invariant**: worldgen reads only immutable map data → safe on worldgen worker threads.
 
 ---

@@ -12,7 +12,13 @@ public final class DynastyWorldgen {
 
     /** Called from the mod initializer, before registries freeze. */
     public static void register() {
-        Registry.register(BuiltInRegistries.DENSITY_FUNCTION_TYPE,
-                Identifier.fromNamespaceAndPath(DynastyMod.MOD_ID, "settlement_plateau"), SettlementPlateauFunction.CODEC);
+        Registry.register(BuiltInRegistries.CHUNK_GENERATOR, id("continent"), ContinentGenerator.CODEC);
+        Registry.register(BuiltInRegistries.BIOME_SOURCE, id("continent"), ContinentBiomeSource.CODEC);
+        Registry.register(BuiltInRegistries.PLACEMENT_MODIFIER_TYPE, id("wild_land"), WildLand.CODEC);
+        Registry.register(BuiltInRegistries.STRUCTURE_PROCESSOR, id("ruin"), RuinProcessor.CODEC);
+    }
+
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(DynastyMod.MOD_ID, path);
     }
 }

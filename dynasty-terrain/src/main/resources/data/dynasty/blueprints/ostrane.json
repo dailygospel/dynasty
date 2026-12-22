@@ -1,0 +1,292 @@
+{
+ "village/well": {
+  "function": "well",
+  "size": [
+   5,
+   6,
+   5
+  ],
+  "sink": 1,
+  "door": 2
+ },
+ "village/cottage_a": {
+  "function": "housing",
+  "size": [
+   9,
+   11,
+   8
+  ],
+  "sink": 1,
+  "door": 4
+ },
+ "village/cottage_b": {
+  "function": "housing",
+  "size": [
+   11,
+   11,
+   9
+  ],
+  "sink": 1,
+  "door": 4
+ },
+ "village/longhouse": {
+  "function": "housing",
+  "size": [
+   15,
+   12,
+   9
+  ],
+  "sink": 1,
+  "door": 7
+ },
+ "village/barn": {
+  "function": "farm",
+  "size": [
+   13,
+   9,
+   10
+  ],
+  "sink": 1,
+  "door": 6
+ },
+ "village/smithy": {
+  "function": "smithy",
+  "size": [
+   11,
+   11,
+   10
+  ],
+  "sink": 1,
+  "door": 3
+ },
+ "village/chapel": {
+  "function": "chapel",
+  "size": [
+   11,
+   21,
+   17
+  ],
+  "sink": 1,
+  "door": 5
+ },
+ "village/windmill": {
+  "function": "mill",
+  "size": [
+   11,
+   22,
+   11
+  ],
+  "sink": 1,
+  "door": 5
+ },
+ "village/stall_a": {
+  "function": "market",
+  "size": [
+   5,
+   5,
+   4
+  ],
+  "sink": 1,
+  "door": 2
+ },
+ "village/stall_b": {
+  "function": "market",
+  "size": [
+   5,
+   5,
+   4
+  ],
+  "sink": 1,
+  "door": 2
+ },
+ "castle/wall": {
+  "function": "wall",
+  "size": [
+   5,
+   10,
+   5
+  ],
+  "sink": 1,
+  "door": 2
+ },
+ "town/wall": {
+  "function": "wall",
+  "size": [
+   5,
+   10,
+   5
+  ],
+  "sink": 1,
+  "door": 2
+ },
+ "castle/corner_tower": {
+  "function": "tower",
+  "size": [
+   9,
+   26,
+   9
+  ],
+  "sink": 1,
+  "door": 4
+ },
+ "town/corner_tower": {
+  "function": "tower",
+  "size": [
+   9,
+   25,
+   9
+  ],
+  "sink": 1,
+  "door": 4
+ },
+ "town/mural_tower": {
+  "function": "tower",
+  "size": [
+   10,
+   16,
+   9
+  ],
+  "sink": 1,
+  "door": 5
+ },
+ "castle/gatehouse": {
+  "function": "gate",
+  "size": [
+   15,
+   22,
+   11
+  ],
+  "sink": 1,
+  "door": 7
+ },
+ "town/gatehouse": {
+  "function": "gate",
+  "size": [
+   15,
+   21,
+   11
+  ],
+  "sink": 1,
+  "door": 7
+ },
+ "castle/keep": {
+  "function": "keep",
+  "size": [
+   19,
+   30,
+   19
+  ],
+  "sink": 1,
+  "door": 9
+ },
+ "castle/great_hall": {
+  "function": "hall",
+  "size": [
+   21,
+   17,
+   11
+  ],
+  "sink": 1,
+  "door": 10
+ },
+ "castle/barracks": {
+  "function": "barracks",
+  "size": [
+   17,
+   13,
+   9
+  ],
+  "sink": 1,
+  "door": 8
+ },
+ "castle/stable": {
+  "function": "stable",
+  "size": [
+   13,
+   8,
+   8
+  ],
+  "sink": 1,
+  "door": 6
+ },
+ "castle/forge": {
+  "function": "smithy",
+  "size": [
+   9,
+   10,
+   7
+  ],
+  "sink": 1,
+  "door": 4
+ },
+ "town/house_a": {
+  "function": "housing",
+  "size": [
+   7,
+   16,
+   11
+  ],
+  "sink": 1,
+  "door": 3
+ },
+ "town/house_b": {
+  "function": "housing",
+  "size": [
+   9,
+   22,
+   11
+  ],
+  "sink": 1,
+  "door": 2
+ },
+ "town/house_c": {
+  "function": "housing",
+  "size": [
+   9,
+   18,
+   12
+  ],
+  "sink": 1,
+  "door": 4
+ },
+ "town/smithy": {
+  "function": "smithy",
+  "size": [
+   11,
+   17,
+   12
+  ],
+  "sink": 1,
+  "door": 3
+ },
+ "town/inn": {
+  "function": "inn",
+  "size": [
+   15,
+   20,
+   12
+  ],
+  "sink": 1,
+  "door": 7
+ },
+ "town/guild_hall": {
+  "function": "guild",
+  "size": [
+   17,
+   33,
+   13
+  ],
+  "sink": 1,
+  "door": 8
+ },
+ "town/church": {
+  "function": "church",
+  "size": [
+   13,
+   38,
+   22
+  ],
+  "sink": 1,
+  "door": 6
+ }
+}

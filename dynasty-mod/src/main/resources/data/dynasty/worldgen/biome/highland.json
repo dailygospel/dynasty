@@ -1,0 +1,106 @@
+{
+  "has_precipitation": true,
+  "temperature": 0.32,
+  "downfall": 0.7,
+  "effects": {
+    "water_color": "#3a6f8f",
+    "grass_color": "#8a9f5e",
+    "foliage_color": "#6f8c4c"
+  },
+  "attributes": {
+    "minecraft:gameplay/natural_mob_spawns": {
+      "modifier": "overlay",
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {
+          "creature": [
+            {
+              "type": "minecraft:sheep",
+              "weight": 14,
+              "count": 4
+            },
+            {
+              "type": "minecraft:goat",
+              "weight": 8,
+              "count": 3
+            },
+            {
+              "type": "minecraft:rabbit",
+              "weight": 6,
+              "count": 3
+            },
+            {
+              "type": "minecraft:wolf",
+              "weight": 3,
+              "count": 3
+            }
+          ],
+          "ambient": [
+            {
+              "type": "minecraft:bat",
+              "weight": 10,
+              "count": 4
+            }
+          ]
+        }
+      }
+    },
+    "minecraft:visual/sky_color": "#86abdf"
+  },
+  "carvers": [
+    "minecraft:cave",
+    "minecraft:cave_extra_underground"
+  ],
+  "features": [
+    [],
+    [],
+    [
+      "dynasty:highland_boulders"
+    ],
+    [],
+    [],
+    [],
+    [
+      "minecraft:ore_granite_lower",
+      "minecraft:ore_diorite_lower",
+      "minecraft:ore_andesite_lower",
+      "minecraft:ore_tuff",
+      "minecraft:ore_coal_upper",
+      "minecraft:ore_coal_lower",
+      "minecraft:ore_iron_upper",
+      "minecraft:ore_iron_middle",
+      "minecraft:ore_iron_small",
+      "minecraft:ore_gold",
+      "minecraft:ore_gold_lower",
+      "minecraft:ore_redstone",
+      "minecraft:ore_redstone_lower",
+      "minecraft:ore_diamond",
+      "minecraft:ore_diamond_medium",
+      "minecraft:ore_diamond_large",
+      "minecraft:ore_diamond_buried",
+      "minecraft:ore_lapis",
+      "minecraft:ore_lapis_buried",
+      "minecraft:ore_copper",
+      "dynasty:deep_dirt",
+      "dynasty:deep_gravel",
+      "minecraft:disk_sand",
+      "minecraft:disk_clay",
+      "minecraft:disk_gravel"
+    ],
+    [],
+    [
+      "minecraft:spring_water"
+    ],
+    [
+      "minecraft:glow_lichen",
+      "dynasty:highland_trees",
+      "dynasty:bushes",
+      "dynasty:berries",
+      "dynasty:wildflowers",
+      "dynasty:heath"
+    ],
+    [
+      "minecraft:freeze_top_layer"
+    ]
+  ]
+}

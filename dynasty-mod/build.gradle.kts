@@ -47,10 +47,10 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.launcher)
 
-    implementation(project(":dynasty-core"))
-    implementation(project(":dynasty-persistence"))
-    include(project(":dynasty-core"))
-    include(project(":dynasty-persistence"))
+    for (module in listOf("core", "persistence", "content", "strategy", "terrain")) {
+        implementation(project(":dynasty-$module"))
+        include(project(":dynasty-$module"))
+    }
 }
 
 tasks.processResources {
@@ -69,7 +69,7 @@ fabricApi {
         createSourceSet.set(true)
         modId.set("dynasty-gametest")
         enableGameTests.set(true)
-        enableClientGameTests.set(false)
+        enableClientGameTests.set(true)
         eula.set(true)
     }
 }

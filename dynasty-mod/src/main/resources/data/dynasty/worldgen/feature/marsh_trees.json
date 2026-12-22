@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:random_selector",
+  "default": {
+    "feature": "minecraft:swamp_oak",
+    "placement": [
+      {
+        "type": "minecraft:block_predicate_filter",
+        "predicate": {
+          "type": "minecraft:would_survive",
+          "state": "minecraft:oak_sapling"
+        }
+      }
+    ]
+  },
+  "features": [
+    {
+      "chance": 0.15,
+      "feature": {
+        "feature": "dynasty:dead_tree",
+        "placement": [
+          {
+            "type": "minecraft:block_predicate_filter",
+            "predicate": {
+              "type": "minecraft:would_survive",
+              "state": "minecraft:oak_sapling"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "chance": 0.05,
+      "feature": "minecraft:fallen_oak_tree"
+    }
+  ]
+}

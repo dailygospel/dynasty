@@ -5,7 +5,8 @@
   "name": "DYNASTY GameTests",
   "environment": "*",
   "entrypoints": {
-    "fabric-gametest": ["dev.dynasty.mod.gametest.SpikeGameTests"]
+    "fabric-gametest": ["dev.dynasty.mod.gametest.ContinentGameTests", "dev.dynasty.mod.gametest.SpikeGameTests"],
+    "fabric-client-gametest": ["dev.dynasty.mod.gametest.CampaignTour"]
   },
   "depends": { "dynasty": "*" }
 }
