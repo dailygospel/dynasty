@@ -73,3 +73,12 @@ fabricApi {
         eula.set(true)
     }
 }
+
+// The test server keeps its world between runs. Old chunks would hide changes to worldgen and make the speed test
+// measure the disk instead of the generator.
+val deleteGameTestWorld by tasks.registering(Delete::class) {
+    delete(layout.buildDirectory.dir("run/gameTest/world"))
+}
+tasks.named("runGameTest") {
+    dependsOn(deleteGameTestWorld)
+}

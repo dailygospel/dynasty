@@ -31,15 +31,17 @@ import net.minecraft.world.level.storage.LevelResource;
 public final class CampaignManager {
     /** Game ticks in one strategic hour. */
     private static final int TICKS_PER_HOUR = 1000;
-    private static Campaign current;
+    private static volatile Campaign current;
 
     /** What runs while a world is open. */
     private static final class Campaign {
+        final MinecraftServer server;
         final Simulation sim;
         final CampaignSaves saves;
         int elapsed;
 
-        Campaign(Simulation sim, CampaignSaves saves) {
+        Campaign(MinecraftServer server, Simulation sim, CampaignSaves saves) {
+            this.server = server;
             this.sim = sim;
             this.saves = saves;
         }
@@ -54,10 +56,7 @@ public final class CampaignManager {
         ServerLifecycleEvents.SERVER_STARTED.register(CampaignManager::quietVanilla);
         ServerLifecycleEvents.AFTER_SAVE.register((server, flush, force) -> save());
         ServerTickEvents.END_SERVER_TICK.register(CampaignManager::tick);
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
-            current = null;
-            LiveLand.clear();
-        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(CampaignManager::stop);
     }
 
     /** @return the running campaign's simulation; empty in worlds that are not campaigns */
@@ -85,7 +84,7 @@ public final class CampaignManager {
             Simulation sim = resumed ? saves.load(events) : Simulation.create(settings, content, events);
             // The physical world must keep the shape it was generated with, whatever the realms do later.
             LiveLand.bind(new LandModel(sim.map(), sim.state(), Blueprints.load("ostrane")));
-            current = new Campaign(sim, saves);
+            current = new Campaign(server, sim, saves);
             if (!resumed) {
                 saves.write(saves.snapshot(sim));
             }
@@ -106,6 +105,15 @@ public final class CampaignManager {
             rules.set(GameRules.SPAWN_PHANTOMS, false, server);
             rules.set(GameRules.SPAWN_WARDENS, false, server);
             rules.set(GameRules.RAIDS, false, server);
+        }
+    }
+
+    /** The old server may still be winding down when the next world opens, and must not take the new campaign with it. */
+    private static void stop(MinecraftServer server) {
+        Campaign c = current;
+        if (c != null && c.server == server) {
+            current = null;
+            LiveLand.clear();
         }
     }
 

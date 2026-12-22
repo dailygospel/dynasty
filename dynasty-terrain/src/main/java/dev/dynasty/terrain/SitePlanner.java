@@ -235,10 +235,10 @@ final class SitePlanner {
         walls("castle", CASTLE_WALL, 1 << side, false);
         // Laid out with the gate to the south, then turned with it.
         turned("castle/keep", -9, -23, 0, side);
-        turned("castle/great_hall", -23, -1, 3, side);
+        turned("castle/great_hall", -23, -8, 3, side);
         turned("castle/barracks", 14, -4, 1, side);
         turned("castle/stable", 10, 16, 2, side);
-        turned("castle/forge", -22, 15, 2, side);
+        turned("castle/forge", -22, 14, 3, side);
         turned("village/well", 4, 3, 0, side);
         for (int z = -CASTLE_WALL + 3; z <= CASTLE_WALL - 3; z++) {
             for (int x = -CASTLE_WALL + 3; x <= CASTLE_WALL - 3; x++) {

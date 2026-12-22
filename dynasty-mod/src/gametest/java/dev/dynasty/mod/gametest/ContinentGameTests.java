@@ -176,12 +176,15 @@ public final class ContinentGameTests {
         generate(vanilla, 60, 60);
         double[] ratios = new double[SPEED_ROUNDS];
         double[] mine = new double[SPEED_ROUNDS];
+        double[] theirs = new double[SPEED_ROUNDS];
         for (int i = 0; i < SPEED_ROUNDS; i++) {
             // Across the middle of the continent, where the land is.
             int cx = -40 + i * 16;
             mine[i] = generate(ours, cx, 10);
-            ratios[i] = mine[i] / generate(vanilla, cx, 10);
+            theirs[i] = generate(vanilla, cx, 10);
+            ratios[i] = mine[i] / theirs[i];
         }
+        DynastyMod.LOG.info("Milliseconds per chunk, ours {} and vanilla {}", Arrays.toString(mine), Arrays.toString(theirs));
         Arrays.sort(ratios);
         Arrays.sort(mine);
         double ratio = ratios[SPEED_ROUNDS / 2];

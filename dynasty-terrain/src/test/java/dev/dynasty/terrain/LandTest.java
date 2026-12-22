@@ -7,8 +7,10 @@ import dev.dynasty.content.Terrain;
 import dev.dynasty.strategy.worldgen.SettlementSite;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -17,6 +19,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /** Properties of the block-level land that hold on every seed. */
 class LandTest {
+    private static final Map<Long, LandChunk> CACHE = new HashMap<>();
+    private static LandModel cachedLand;
+
     /** M2 acceptance: the physical settlement stands within 8 blocks of its place on the strategic map. */
     @ParameterizedTest
     @ValueSource(longs = {1, 2, 3, 4, 5})
@@ -140,8 +145,13 @@ class LandTest {
         return chunk(land, x, z).cover(column(x, z));
     }
 
+    /** Remembers the last few hundred chunks, because the checks above ask block by block. */
     private static LandChunk chunk(LandModel land, int x, int z) {
-        return land.chunk(x >> 4, z >> 4);
+        if (land != cachedLand || CACHE.size() > 500) {
+            CACHE.clear();
+            cachedLand = land;
+        }
+        return CACHE.computeIfAbsent((long) (x >> 4) << 32 | (z >> 4) & 0xffffffffL, k -> land.chunk(x >> 4, z >> 4));
     }
 
     private static int column(int x, int z) {

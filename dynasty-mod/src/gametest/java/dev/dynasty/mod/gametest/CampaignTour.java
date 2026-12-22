@@ -72,7 +72,11 @@ public final class CampaignTour implements FabricClientGameTest {
             look(context, ex, home.y() + 2.5, ez, home.doorX(), home.y() + 3.5, home.doorZ());
             shoot(context, name + "-street");
         }
-        context.runOnClient(m -> m.gui.hud.toggle());
+        context.runOnClient(m -> {
+            m.gui.hud.toggle();
+            m.disconnectFromWorld(Component.empty());
+        });
+        context.waitFor(m -> m.getSingleplayerServer() == null, 400);
     }
 
     /** The settlement of a type nearest to the middle of the continent. */
