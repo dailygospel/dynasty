@@ -318,7 +318,7 @@ public final class Book extends Screen {
     }
 
     /** @return emblem of what a soldier or a companion fights with */
-    static String arm(String kind) {
+    public static String arm(String kind) {
         Troop troop = Campaign.rules().troops().get(kind);
         if (kind.equals("evander")) {
             return "restoration";
@@ -375,13 +375,18 @@ public final class Book extends Screen {
             Component role = f.isCompanion() ? Component.translatable("dynasty.role." + f.kind()) : Component.translatable("dynasty.troop." + f.kind());
             g.text(font, font.split(Lettering.SMALL.of(role), room).getFirst(), tx, y + (slim ? 10 : 14), Skin.FADED, false);
             int health = Known.world().company().getOrDefault(f.id(), Math.round((float) f.health() * 100));
-            int bar = y + h - (slim ? 3 : 6);
-            g.fill(tx, bar, tx + 60, bar + 2, 0x40A8752A);
-            g.fill(tx, bar, tx + Math.max(0, health) * 60 / 100, bar + 2, 0xFFA02A24);
+            // Where there is little room, health runs along the lower edge of the card and practice stands beside the name.
+            int bar = y + h - (slim ? 1 : 6);
+            int from = slim ? x + 1 : tx;
+            int full = slim ? cellWide() - 2 : 60;
+            g.fill(from, bar, from + full, bar + (slim ? 1 : 2), 0x40A8752A);
+            g.fill(from, bar, from + Math.max(0, health) * full / 100, bar + (slim ? 1 : 2), 0xFFA02A24);
             Troop t = troops.get(f.kind());
             if (t != null && t.experience() > 0) {
-                g.fill(tx + 64, bar, tx + 104, bar + 2, 0x40A8752A);
-                g.fill(tx + 64, bar, tx + 64 + Math.min(40, 40 * f.experience() / t.experience()), bar + 2, 0xFFA8752A);
+                int px = slim ? x + cellWide() - 69 - 20 * Company.ready(f, troops).size() : tx + 64;
+                int py = slim ? y + h / 2 - 1 : bar;
+                g.fill(px, py, px + 40, py + 2, 0x40A8752A);
+                g.fill(px, py, px + Math.min(40, 40 * f.experience() / t.experience()), py + 2, 0xFFA8752A);
             }
             if (f.isCompanion()) {
                 int approval = Known.saga().approval(f.kind());

@@ -25,6 +25,7 @@ import dev.dynasty.mod.entity.Keepsake;
 import dev.dynasty.mod.entity.Purpose;
 import dev.dynasty.mod.magic.Magic;
 import dev.dynasty.mod.people.Footing;
+import dev.dynasty.mod.people.Retinue;
 import dev.dynasty.mod.people.Townsfolk;
 import dev.dynasty.mod.saga.Hero;
 import dev.dynasty.mod.saga.Heroes;
@@ -105,6 +106,7 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("banner", this::banner);
         chapter("work", this::work);
         chapter("friends", this::friends);
+        chapter("parade", this::parade);
         chapter("service", this::service);
         chapter("oath", this::oath);
         if (System.getProperty("dynasty.chapters", "").contains("reel")) {
@@ -129,6 +131,7 @@ public final class WandererTour implements FabricClientGameTest {
                 case "home" -> List.of("finish bell", "set met_maud").forEach(this::deed);
                 case "company" -> List.of("join isolde", "start iron").forEach(this::deed);
                 case "banner" -> deed("finish iron");
+                case "friends" -> List.of("join brannoc", "join esmeray", "join evander").forEach(this::deed);
                 case "service" -> {
                     go(campaignMark("captain"), 3);
                     Guide.onServer(context, (server, player) -> {
@@ -569,7 +572,6 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(8);
         shoot("m5-book-company-late");
         over();
-        parade();
         for (String quest : List.of("names", "unpaid", "blank")) {
             require("done:" + quest, hero -> hero.value("done:" + quest) == 1);
         }
@@ -578,16 +580,35 @@ public final class WandererTour implements FabricClientGameTest {
     /** A full company of all six peoples in the busiest place there is: how it looks, and what it costs. */
     private void parade() {
         Guide.onServer(context, (server, player) -> {
-            Heroes.of(player).coin(1_000_000);
-            Campaign.rules().troops().values().stream().filter(t -> t.tier() == 2 || t.tier() == 3).limit(12).forEach(t -> Heroes.of(player).saga().company().join(t.id(), t.title(), 0));
+            Hero h = Heroes.of(player);
+            // Two of each people: whoever holds the line, and whoever stands behind it.
+            Campaign.rules().troops().values().stream().filter(t -> t.tier() == 2)
+                    .forEach(t -> h.saga().company().hire(t, t.title(), h.saga().company().people().size(), 0, h.sheet(), 12));
         });
         go(campaignMark("corvane"), 4);
         Guide.onServer(context, (server, player) -> {
             Vec3 to = glade(player);
             player.teleportTo(server.overworld(), to.x, to.y, to.z, Set.of(), 0, 8, true);
         });
-        context.waitTicks(200);
+        context.waitTicks(260);
         shoot("m5-company-town");
+        // They stand behind the player; from a little way ahead they can be seen.
+        Guide.onServer(context, (server, player) -> {
+            Heroes.of(player).saga().company().order(Company.Order.HOLD);
+            player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(120), n -> n.purpose() instanceof Retinue.Comrade).forEach(n ->
+                    System.out.printf("[tour] %s stands at %s from the player, %s%n", n.role().id(), n.position().subtract(player.position()), n.getNavigation().isDone() ? "still" : "walking"));
+            long below = player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(120), n -> n.purpose() instanceof Retinue.Comrade
+                    && n.distanceTo(player) < 12 && Math.abs(n.getY() - player.getY()) < 3).size();
+            if (below < 14) {
+                throw new AssertionError("Only " + below + " of sixteen found their way down to the player");
+            }
+            Vec3 mid = player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(14), n -> n.purpose() instanceof Retinue.Comrade).stream()
+                    .map(Entity::position).reduce(Vec3.ZERO, Vec3::add);
+            long n = player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(14), h -> h.purpose() instanceof Retinue.Comrade).size();
+            turn(player, player.position().add(0, 0, 3), mid.scale(1.0 / n).add(0, 1.2, 0));
+        });
+        context.waitTicks(30);
+        shoot("m5-company-ranks");
         Guide.onServer(context, (server, player) -> System.out.printf("[tour] town with a company: %.1f ms a tick, %d people about%n", server.getAverageTickTimeNanos() / 1e6,
                 player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(120)).size()));
         context.waitTicks(5);

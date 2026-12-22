@@ -16,6 +16,8 @@ final class FollowGoal extends Goal {
     private static final double ROOM = 1.5;
     private static final int SPREAD = 50;
     private static final int CONTENT = 30;
+    /** Thoughts, one every other tick, without coming any closer after which there is no way: the leader jumped off a wall, or a door fell shut. */
+    private static final int LOST = 50;
     private static final double[][] PLACES = {{-1.6, -2.2}, {1.6, -2.2}, {-2.6, -3.8}, {2.6, -3.8}, {0, -4.2}, {0, -5.6}, {-1.5, -5.4}, {1.5, -5.4},
             {-3.4, -5.6}, {3.4, -5.6}, {-0.9, -7}, {0.9, -7}, {-2.5, -7.2}, {2.5, -7.2}, {-4.2, -7.4}, {4.2, -7.4}};
 
@@ -24,9 +26,11 @@ final class FollowGoal extends Goal {
     private final int place;
     private final BooleanSupplier holds;
     private int repath;
-    /** Ticks left to find some room, and until it is worth looking for it again. */
+    /** Thoughts left to find some room, and until it is worth looking for it again. */
     private int spreading;
     private int content;
+    private double nearest;
+    private int astray;
 
     FollowGoal(HumanoidNpc self, ServerPlayer leader, int place, BooleanSupplier holds) {
         this.self = self;
@@ -65,6 +69,8 @@ final class FollowGoal extends Goal {
     @Override
     public void start() {
         repath = 0;
+        nearest = Double.MAX_VALUE;
+        astray = 0;
     }
 
     @Override
@@ -93,8 +99,14 @@ final class FollowGoal extends Goal {
     @Override
     public void tick() {
         double d = self.position().distanceTo(leader.position());
-        if (d > CATCH_UP || self.getNavigation().isStuck() && d > 12) {
+        if (d < nearest - 0.5) {
+            nearest = d;
+            astray = 0;
+        }
+        if (d > CATCH_UP || self.getNavigation().isStuck() && d > 12 || ++astray > LOST && spreading <= 0) {
             appear((ServerLevel) self.level(), self, leader);
+            nearest = Double.MAX_VALUE;
+            astray = 0;
             return;
         }
         if (--repath <= 0) {
