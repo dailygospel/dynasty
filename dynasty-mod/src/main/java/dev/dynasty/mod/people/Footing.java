@@ -17,7 +17,7 @@ public final class Footing {
     }
 
     /**
-     * The first free block above the ground, looking through treetops and roofs.
+     * The first free block above the ground, looking through treetops and roofs. Loads the place if need be.
      *
      * @param level level
      * @param x block x
@@ -25,6 +25,8 @@ public final class Footing {
      * @return the block to stand in
      */
     public static BlockPos ground(ServerLevel level, int x, int z) {
+        // An absent chunk would answer with the bottom of the world; whoever asks is about to stand there, so it is worth the wait.
+        level.getChunk(x >> 4, z >> 4);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
         while (p.getY() > level.getMinY() + 1) {
             BlockState below = level.getBlockState(p.below());

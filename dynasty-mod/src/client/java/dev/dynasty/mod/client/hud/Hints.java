@@ -94,11 +94,11 @@ final class Hints {
         }
         Component text = Lettering.BODY.key("dynasty.hint." + now.id,
                 now.keys.get().stream().map(c -> Component.literal("[").append(c).append("]").withColor(Skin.GOLD)).toArray());
-        int w = Math.min(300, Skin.width(text));
+        int w = Math.min(350, Skin.width(text));
         int x = (g.guiWidth() - w) / 2;
-        int y = g.guiHeight() - 84;
+        int y = g.guiHeight() / 4;
         Skin.sprite(g, "panel/banner", x - 50, y - 9, w + 100, 38, Notices.tint(0xFFFFFFFF, k));
-        var lines = Skin.lines(text, Lettering.BODY, 300);
+        var lines = Skin.lines(text, Lettering.BODY, 350);
         y += lines.size() > 1 ? -2 : 3;
         for (var line : lines) {
             g.text(CLIENT.font, line, (g.guiWidth() - CLIENT.font.width(line)) / 2, y, Notices.tint(Skin.PARCHMENT, k), true);

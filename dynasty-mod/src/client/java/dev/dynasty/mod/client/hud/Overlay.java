@@ -126,7 +126,9 @@ public final class Overlay {
             int size = story ? 14 : 11;
             Skin.emblem(g, m.kind(), x - size / 2, y + 8 - size / 2, size, ARGB.color((int) (255 * k), 0xFFFFFF));
             if (Math.abs(off) < 7) {
-                Component label = Lettering.SMALL.of(m.label().show().append(Component.translatable("dynasty.hud.distance", (int) far)));
+                // The tracker already says what a story wants; the tape only adds how far it is.
+                Component name = story ? Component.empty() : m.label().show();
+                Component label = Lettering.SMALL.of(name.copy().append(Component.translatable("dynasty.hud.distance", (int) far)));
                 Skin.centred(g, label, mid, y + 17, Notices.tint(story ? Skin.GOLD : Skin.PARCHMENT, 1 - Math.abs(off) / 8), true);
             }
         }

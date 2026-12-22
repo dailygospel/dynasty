@@ -17,6 +17,7 @@ import dev.dynasty.mod.net.Topics;
 import dev.dynasty.mod.net.Wish;
 import dev.dynasty.mod.people.Footing;
 import dev.dynasty.mod.people.Retinue.Comrade;
+import dev.dynasty.mod.worldgen.LiveLand;
 import dev.dynasty.rpg.character.Attribute;
 import dev.dynasty.rpg.character.Creation;
 import dev.dynasty.rpg.character.Perk;
@@ -74,6 +75,7 @@ public final class Heroes {
                 h.harden(false);
                 h.presence().reset();
                 if (!h.isMade()) {
+                    arrive(h);
                     Topics.tell(p, new Topics.Scene("creation"));
                 }
             }
@@ -118,6 +120,29 @@ public final class Heroes {
         return java.util.List.copyOf(HERE.values());
     }
 
+    /** The story opens on the road, with the village that is about to need somebody in sight. */
+    private static void arrive(Hero h) {
+        Campaign c = h.campaign();
+        SettlementSite home = c.plan(c.homeland().home()).info().site();
+        double best = Double.MAX_VALUE;
+        BlockPos at = null;
+        for (int i = 0; i < 360; i += 3) {
+            for (int far = 44; far <= 76; far += 4) {
+                int x = home.x() + (int) (Math.cos(Math.toRadians(i)) * far);
+                int z = home.z() + (int) (Math.sin(Math.toRadians(i)) * far);
+                boolean road = LiveLand.chunk(x >> 4, z >> 4).cover(LiveLand.column(x, z)).isRoad();
+                double cost = Math.abs(far - 58) + (road ? 0 : 1000);
+                if (cost < best) {
+                    best = cost;
+                    at = new BlockPos(x, 0, z);
+                }
+            }
+        }
+        BlockPos on = Footing.ground(c.level(), at.getX(), at.getZ());
+        float yaw = (float) Math.toDegrees(Math.atan2(-(home.x() - on.getX()), home.z() - on.getZ()));
+        h.player().teleportTo(c.level(), on.getX() + 0.5, on.getY(), on.getZ() + 0.5, java.util.Set.of(), yaw, 2, true);
+    }
+
     /** A beaten wanderer wakes up in the nearest village, poorer but alive. */
     private static void wake(Hero h) {
         h.harden(true);
@@ -147,7 +172,9 @@ public final class Heroes {
             try {
                 Creation c = Topics.GSON.fromJson(w.what(), Creation.class);
                 if (c != null) {
-                    h.begin(c);
+                    if (!h.begin(c) && !h.isMade()) {
+                        Topics.tell(h.player(), new Topics.Scene("creation"));
+                    }
                 }
             } catch (JsonParseException | NullPointerException e) {
                 h.notice("lost", Line.of("dynasty.notice.creation"), Line.NONE);

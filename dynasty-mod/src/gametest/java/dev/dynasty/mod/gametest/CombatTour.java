@@ -13,7 +13,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.server.MinecraftServer;
@@ -33,6 +32,10 @@ public final class CombatTour implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        if (!Guide.wants("combat")) {
+            Guide.finish(context);
+            return;
+        }
         context.getInput().resizeWindow(1920, 1080);
         context.runOnClient(m -> m.options.renderDistance().set(8));
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -50,8 +53,7 @@ public final class CombatTour implements FabricClientGameTest {
             fight(context, world);
         }
         context.waitTicks(2);
-        // The harness only accepts vanilla's own title screen at the end.
-        context.setScreen(() -> new TitleScreen() { });
+        Guide.finish(context);
     }
 
     /** Every face of every role, side by side. */

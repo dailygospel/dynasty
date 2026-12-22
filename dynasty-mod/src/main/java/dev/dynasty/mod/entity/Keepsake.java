@@ -79,6 +79,12 @@ public final class Keepsake extends Entity {
         return true;
     }
 
+    /** Small things among candles and cups are still easy to point at. */
+    @Override
+    public float getPickRadius() {
+        return 0.2F;
+    }
+
     @Override
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         if (player instanceof ServerPlayer p && hand == InteractionHand.MAIN_HAND) {

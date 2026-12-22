@@ -130,7 +130,7 @@ public final class Spectacle {
         boolean own = who == client.player && client.options.getCameraType().isFirstPerson();
         double k = (own ? 0.55 : 1) * (who instanceof HumanoidNpc n ? n.role().size() : 1);
         Vec3 at = hand(client, o);
-        Motes.light(Cell.GLOW, at).with(who).size(0.5 * k * (0.4 + done), 0.6 * k).tint(h.body(), h.ember()).strength(0.4 + 0.4 * done, 0.3).life(3);
+        Motes.light(Cell.GLOW, at).with(who).size((own ? 0.4 : 0.5) * k * (0.4 + done), 0.5 * k).tint(h.body(), h.ember()).strength((own ? 0.6 : 1) * (0.4 + 0.4 * done), 0.3).life(3);
         Motes.light(Cell.EMBER, at).with(who).size((0.05 + 0.1 * done) * k, 0.03 * k).tint(h.core(), h.body()).strength(0.95, 0.2).life(3);
         if (!own || r().nextInt(3) == 0) {
             Motes.light(Cell.STAR, at).with(who).size((0.1 + 0.3 * done) * k, 0).tint(h.core(), h.body()).roll(angle(), 0.2).strength(0.7, 0.4).life(5);
@@ -203,7 +203,7 @@ public final class Spectacle {
 
     private static void release(Minecraft client, Entity who, Hues h, Vec3 at) {
         boolean own = who == client.player && client.options.getCameraType().isFirstPerson();
-        double k = own ? 0.6 : 1;
+        double k = own ? 0.3 : 1;
         Vec3 look = who == null ? new Vec3(0, 1, 0) : who.getLookAngle();
         if (h != Hues.LIGHT) {
             Motes.light(Cell.GLOW, at).size(0.9 * k, 1.5 * k).tint(h.core(), h.ember()).strength(0.8, 0.05).life(7);

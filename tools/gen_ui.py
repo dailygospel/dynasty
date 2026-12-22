@@ -272,4 +272,5 @@ def main():
     frame()
 
 
-main()
+if __name__ == "__main__":
+    main()

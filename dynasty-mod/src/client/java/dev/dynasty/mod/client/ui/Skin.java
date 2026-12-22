@@ -28,16 +28,13 @@ public final class Skin {
     /** Good news on parchment. */
     public static final int MOSS = 0xFF3F6B2A;
 
-    private static final int BACK_TOP = 0xFF1B1410;
-    private static final int BACK_BOTTOM = 0xFF3A2A1C;
-
     private Skin() {
     }
 
     /** The backdrop behind menus. */
     public static void backdrop(GuiGraphicsExtractor g, int width, int height) {
-        g.fillGradient(0, 0, width, height, BACK_TOP, BACK_BOTTOM);
-        sprite(g, "panel/vignette", 0, 0, width, height);
+        Backdrop.draw(g, width, height);
+        g.fill(0, 0, width, height, 0x960E0808);
     }
 
     /** Dims the world behind a screen, more towards the edges. */

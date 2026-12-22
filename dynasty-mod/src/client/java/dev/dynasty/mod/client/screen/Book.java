@@ -119,7 +119,11 @@ public final class Book extends Screen {
         Skin.emblem(g, p.icon, x + 4, y + 2, 13);
         Component label = Lettering.CAPTION.of(a.getMessage());
         if (Skin.width(label) < a.getWidth() - 20) {
-            Skin.text(g, label, x + 20, y + 5, p == page ? Skin.INK : Skin.PARCHMENT);
+            if (p == page) {
+                Skin.ink(g, label, x + 20, y + 5, Skin.INK);
+            } else {
+                Skin.text(g, label, x + 20, y + 5, Skin.PARCHMENT);
+            }
         }
     }
 
@@ -196,7 +200,7 @@ public final class Book extends Screen {
             int y = top + 60 + i * 21;
             Skin.emblem(g, a.key(), x, y + 2, 16);
             Skin.ink(g, Lettering.BOLD.key("dynasty.attribute." + a.key()), x + 20, y + 5, Skin.INK);
-            Skin.right(g, Lettering.TITLE.plain(Integer.toString(s.get(a))), x + half - 24, y + 3, Skin.INK, false);
+            Skin.right(g, Lettering.TITLE.plain(Integer.toString(s.get(a))), x + half - 24, y + 6, Skin.INK, false);
             if (g.mouseX() >= x && g.mouseX() < x + half - 20 && g.mouseY() >= y && g.mouseY() < y + 20) {
                 g.setTooltipForNextFrame(Lettering.BODY.key("dynasty.attribute." + a.key() + ".text"), g.mouseX(), g.mouseY());
             }

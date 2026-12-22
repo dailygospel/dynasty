@@ -133,6 +133,7 @@ public final class CreationScreen extends Screen {
     private void check() {
         if (begin != null) {
             begin.active = choice().problem(Campaign.rules()).isEmpty();
+            begin.setTooltip(left() > 0 ? Tooltip.create(Component.translatable(KEY + "unspent")) : null);
         }
     }
 
@@ -185,7 +186,7 @@ public final class CreationScreen extends Screen {
             int ry = top + 48 + i * ROW;
             Skin.emblem(g, a.key(), x, ry + 2, 16);
             Skin.ink(g, Lettering.BOLD.key("dynasty.attribute." + a.key()), x + 19, ry + 5, Skin.INK);
-            Skin.centred(g, Lettering.TITLE.plain(Integer.toString(value(a))), x + column - 30, ry + 3, spent.getOrDefault(a, 0) > 0 ? Skin.WAX : Skin.INK, false);
+            Skin.centred(g, Lettering.TITLE.plain(Integer.toString(value(a))), x + column - 30, ry + 6, spent.getOrDefault(a, 0) > 0 ? Skin.WAX : Skin.INK, false);
         }
         Background b = pasts.get(past);
         int bx = left + 14 + column + 10;

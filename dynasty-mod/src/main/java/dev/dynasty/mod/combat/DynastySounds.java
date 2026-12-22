@@ -160,6 +160,12 @@ public final class DynastySounds {
 
     /** Forces class init. */
     public static void register() {
+        for (String air : List.of("day", "night", "town", "vault")) {
+            sound("air." + air);
+        }
+        for (String piece : List.of("title", "road", "fields", "hearth", "night", "vault", "battle", "prelate")) {
+            sound("music." + piece);
+        }
         for (String kind : List.of("fire", "frost", "light", "bell")) {
             sound("magic.gather." + kind);
             sound("magic.cast." + kind);

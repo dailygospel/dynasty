@@ -339,6 +339,10 @@ def strongbox():
 
 def box(x0, y0, z0, x1, y1, z1, texture, glowing=False, faces="up down north south east west", **own):
     e = {"from": [x0, y0, z0], "to": [x1, y1, z1], "faces": {f: {"texture": own.get(f, texture)} for f in faces.split()}}
+    if min(x0, y0, z0) < 0 or max(x1, y1, z1) > 16:
+        # Without this the game reads past the edge of the picture.
+        for f in e["faces"].values():
+            f["uv"] = [0, 0, min(16, max(1, round(max(x1 - x0, z1 - z0)))), min(16, max(1, round(y1 - y0)))]
     if glowing:
         e["light_emission"] = 15
         e["shade"] = False

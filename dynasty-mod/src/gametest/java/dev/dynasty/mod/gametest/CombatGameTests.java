@@ -13,6 +13,7 @@ import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.DynastyItems;
 import dev.dynasty.mod.entity.DynastyEntities;
 import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.entity.Purpose;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -265,7 +266,7 @@ public final class CombatGameTests {
     public void bandsSpawnAndHunt(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Vec3 at = place(level);
-        List<HumanoidNpc> band = Bands.spawn(level, BlockPos.containing(at), 5, 6, -1);
+        List<HumanoidNpc> band = Bands.spawn(level, BlockPos.containing(at), 5, 6, Purpose.NONE);
         helper.assertTrue(band.size() == 5, "only " + band.size() + " of 5 found room");
         helper.assertTrue(band.stream().map(n -> n.role().id()).sorted().toList()
                 .equals(List.of("archer", "brute", "cutthroat", "cutthroat", "cutthroat")), "wrong people: " + band);

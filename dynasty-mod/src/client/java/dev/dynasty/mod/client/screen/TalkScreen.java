@@ -16,6 +16,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.entity.Entity;
 
 /** A conversation: the words appear as they are spoken, the answers once they are said. */
 public final class TalkScreen extends Screen {
@@ -97,12 +98,12 @@ public final class TalkScreen extends Screen {
             g.fill(x, y, x + 2, y + ROW - 1, Skin.GOLD);
         }
         int colour = !a.open() ? 0xFF7C7064 : lit ? 0xFFFFF0C8 : Skin.PARCHMENT;
-        Skin.text(g, Lettering.SMALL.plain(number + "."), x + 7, y + 4, a.open() ? Skin.GOLD : colour);
+        Skin.text(g, Lettering.SMALL.plain(number + "."), x + 7, y + 3, a.open() ? Skin.GOLD : colour);
         Component needs = needs(a.needs());
         int end = x + 20;
         if (needs != null) {
             Component tag = Lettering.SMALL.of(needs);
-            Skin.text(g, tag, end, y + 4, a.open() ? 0xFF9CC58A : 0xFFC06A56);
+            Skin.text(g, tag, end, y + 3, a.open() ? 0xFF9CC58A : 0xFFC06A56);
             end += Skin.width(tag) + 5;
         }
         Component text = Lettering.BODY.of(a.text().show());
@@ -172,6 +173,11 @@ public final class TalkScreen extends Screen {
             Known.wish(Wish.Kind.ANSWER, "", -1);
         }
         super.onClose();
+    }
+
+    /** @return somebody to look at while talking; null if nobody is */
+    public static Entity partner(Minecraft client) {
+        return client.gui.screen() instanceof TalkScreen t && t.say.who() >= 0 && client.level != null ? client.level.getEntity(t.say.who()) : null;
     }
 
     @Override

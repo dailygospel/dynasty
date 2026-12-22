@@ -525,5 +525,69 @@
         "stream": true
       }
     ]
+  },
+  "music.title": {
+    "sounds": [
+      {
+        "name": "dynasty:music/title",
+        "stream": true
+      }
+    ]
+  },
+  "music.road": {
+    "sounds": [
+      {
+        "name": "dynasty:music/road",
+        "stream": true
+      }
+    ]
+  },
+  "music.fields": {
+    "sounds": [
+      {
+        "name": "dynasty:music/fields",
+        "stream": true
+      }
+    ]
+  },
+  "music.hearth": {
+    "sounds": [
+      {
+        "name": "dynasty:music/hearth",
+        "stream": true
+      }
+    ]
+  },
+  "music.night": {
+    "sounds": [
+      {
+        "name": "dynasty:music/night",
+        "stream": true
+      }
+    ]
+  },
+  "music.vault": {
+    "sounds": [
+      {
+        "name": "dynasty:music/vault",
+        "stream": true
+      }
+    ]
+  },
+  "music.battle": {
+    "sounds": [
+      {
+        "name": "dynasty:music/battle",
+        "stream": true
+      }
+    ]
+  },
+  "music.prelate": {
+    "sounds": [
+      {
+        "name": "dynasty:music/prelate",
+        "stream": true
+      }
+    ]
   }
 }
