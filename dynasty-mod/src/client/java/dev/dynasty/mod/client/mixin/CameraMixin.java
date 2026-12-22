@@ -24,8 +24,10 @@ abstract class CameraMixin {
     @Inject(method = "alignWithEntity", at = @At("TAIL"))
     private void dynasty$jolt(float partial, CallbackInfo ci) {
         float pitch = Feel.pitch(partial);
-        if (Math.abs(pitch) > 0.01F) {
-            setRotation(yRot + Feel.yaw(partial), xRot + pitch);
+        float yaw = Feel.yaw(partial);
+        if (Math.abs(pitch) + Math.abs(yaw) > 0.01F) {
+            setRotation(yRot + yaw, xRot + pitch);
+            ((Camera) (Object) this).rotation().rotateZ((float) Math.toRadians(-Feel.roll(partial)));
         }
         float share = Gaze.share();
         if (share > 0) {

@@ -227,8 +227,28 @@ def magic():
     return sheet
 
 
+def cut():
+    """What a blade leaves in the air. Left is long ago, right is now; the tip runs along the top."""
+    w, h = 256, 128
+    u, v = np.meshgrid((np.arange(w) + 0.5) / w, (np.arange(h) + 0.5) / h)
+    rng = np.random.default_rng(12)
+    lines = np.zeros(h)
+    for _ in range(34):  # wind, drawn out along the way
+        lines += rng.uniform(0.15, 1) * np.exp(-((np.arange(h) / h - rng.uniform(0, 1) ** 1.4) / rng.uniform(0.004, 0.022)) ** 2)
+    torn = np.clip(noise(256, 4, 3)[:h, :] * 1.6 - 0.25, 0, 1)
+    edge = np.exp(-((v - 0.045) / 0.02) ** 2)
+    body = (1 - v) ** 1.7
+    last = np.clip((u - 0.86) / 0.14, 0, 1) ** 2 * (0.35 + 0.65 * body)
+    a = u ** 1.3 * (edge * 1.0 + body * (0.16 + 0.62 * np.clip(lines, 0, 1)[:, None] * (0.35 + 0.65 * torn))) + last * 0.5
+    im = grey(a)
+    im.save(OUT / "textures/fx/cut.png")
+    (OUT / "textures/fx/cut.png.mcmeta").write_text(json.dumps({"texture": {"blur": True, "clamp": True}}) + "\n")
+    return im
+
+
 if __name__ == "__main__":
     magic()
+    cut()
     save("spark", [spark(i) for i in range(4)])
     save("splinter", [splinter(i) for i in range(3)])
     save("blood", [blood(i) for i in range(4)])

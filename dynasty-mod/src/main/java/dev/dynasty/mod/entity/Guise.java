@@ -37,9 +37,18 @@ public final class Guise {
 
     /** Dresses a player as the character they made. */
     public static void wear(ServerPlayer player, Sheet sheet) {
-        String now = of(sheet.background(), sheet.look());
-        if (!now.equals(worn(player))) {
-            player.setAttached(WORN, now);
+        wear(player, of(sheet.background(), sheet.look()));
+    }
+
+    /**
+     * Dresses a player.
+     *
+     * @param player who
+     * @param look name of a look; empty for their own skin
+     */
+    public static void wear(ServerPlayer player, String look) {
+        if (!look.equals(worn(player))) {
+            player.setAttached(WORN, look);
         }
     }
 

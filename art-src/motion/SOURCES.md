@@ -1,0 +1,11 @@
+# Motion sources
+
+Skeletons and clips that `tools/anim/motion.py` reads. The files are cut down to the bones and the clips that are used; nothing of the
+models or textures they came with is kept. `tools/anim/takes.py` retargets, times and changes them for DYNASTY's figures and weapons.
+
+| File | From | Author | Licence |
+|---|---|---|---|
+| `kaykit_*.glb` | KayKit Character Animations 1.1 | Kay Lousberg, kaylousberg.com | CC0 1.0 |
+| `quaternius.glb` | Universal Animation Library | Quaternius, quaternius.com | CC0 1.0 |
+
+Fetched on 2026-12-22 from the npm package `@v12-engine/assets`, which redistributes both under CC0.

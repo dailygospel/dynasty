@@ -102,7 +102,8 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
         state.facing = o.facing(partial);
         state.sunk = Math.clamp((person.deathTime + partial - person.lies() + SINKS) / SINKS, 0, 1);
         // A blow flushes whoever it hits for a moment; the fallen keep their own colours.
-        state.overlay = OverlayTexture.pack(OverlayTexture.u(0), OverlayTexture.v(person.hurtTime > 0 && person.isAlive()));
+        // A blow makes them flash for a moment; the rest is told by how they give way.
+        state.overlay = OverlayTexture.pack(OverlayTexture.u(person.hurtTime > 8 ? 0.28F : 0), OverlayTexture.v(false));
         state.pose = o.pose(partial);
 
         boolean dead = person.isDeadOrDying();

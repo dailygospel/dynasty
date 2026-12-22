@@ -47,16 +47,18 @@ public final class Glow {
     }
 
     /** Light: brightens what is behind it. */
-    public static final RenderType LIGHT = type("dynasty_light", true);
+    public static final RenderType LIGHT = type("dynasty_light", true, "magic");
     /** Smoke and mist: covers what is behind it. */
-    public static final RenderType MIST = type("dynasty_mist", false);
+    public static final RenderType MIST = type("dynasty_mist", false, "magic");
+    /** The air a blade has cut: light that is drawn out along its way. */
+    public static final RenderType CUT = type("dynasty_cut", true, "cut");
 
     private Glow() {
     }
 
-    private static RenderType type(String name, boolean light) {
+    private static RenderType type(String name, boolean light, String picture) {
         return RenderType.create(name, RenderSetup.builder(stage -> pipeline(new Key(light, stage)))
-                .withTexture("Sampler0", DynastyMod.id("textures/fx/magic.png")).sortOnUpload().createRenderSetup());
+                .withTexture("Sampler0", DynastyMod.id("textures/fx/" + picture + ".png")).sortOnUpload().createRenderSetup());
     }
 
     private static RenderPipeline pipeline(Key key) {

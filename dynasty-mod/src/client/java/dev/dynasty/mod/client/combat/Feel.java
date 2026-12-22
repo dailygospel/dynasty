@@ -1,30 +1,27 @@
 package dev.dynasty.mod.client.combat;
 
+import dev.dynasty.mod.client.fx.Clash;
 import dev.dynasty.mod.combat.Combat;
-import dev.dynasty.mod.combat.DynastyParticles;
-import dev.dynasty.mod.combat.ShieldItem;
 import dev.dynasty.mod.combat.net.CombatFx;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
-/** Makes a blow felt: sparks and splinters, a held breath, a jolt of the view. */
+/** Makes a blow felt: a held breath, a body that gives way, a kick of the view along the way the blade went. */
 public final class Feel {
-    private static float jolt;
-    private static float joltBefore;
-    private static float side = 1;
+    private static final Spring PITCH = new Spring(0.42F, 0.42F);
+    private static final Spring YAW = new Spring(0.42F, 0.42F);
+    private static final Spring ROLL = new Spring(0.34F, 0.36F);
 
     private Feel() {
     }
 
     static void tick() {
-        joltBefore = jolt;
-        jolt *= 0.55F;
+        PITCH.tick();
+        YAW.tick();
+        ROLL.tick();
     }
 
     /**
@@ -32,15 +29,23 @@ public final class Feel {
      * @return degrees the view is knocked down (negative: up)
      */
     public static float pitch(float partial) {
-        return Mth.lerp(partial, joltBefore, jolt) * scale();
+        return PITCH.at(partial) * scale();
     }
 
     /**
      * @param partial share of the tick that has passed
-     * @return degrees the view is knocked sideways
+     * @return degrees the view is knocked to the right
      */
     public static float yaw(float partial) {
-        return Mth.lerp(partial, joltBefore, jolt) * 0.45F * side * scale();
+        return YAW.at(partial) * scale();
+    }
+
+    /**
+     * @param partial share of the tick that has passed
+     * @return degrees the view is tilted
+     */
+    public static float roll(float partial) {
+        return ROLL.at(partial) * scale();
     }
 
     /** Goes by the game's own setting for being shaken, for those whom it makes ill. */
@@ -48,9 +53,11 @@ public final class Feel {
         return Minecraft.getInstance().options.damageTiltStrength().get().floatValue();
     }
 
-    private static void jolt(float degrees, RandomSource random) {
-        jolt = degrees;
-        side = random.nextBoolean() ? 1 : -1;
+    /** Kicks the view: to the right and down, in degrees. */
+    private static void kick(double right, double down) {
+        YAW.push((float) right);
+        PITCH.push((float) down);
+        ROLL.push((float) (right * 0.9));
     }
 
     /**
@@ -59,8 +66,10 @@ public final class Feel {
      * @param degrees how hard; what is hardly felt is left out
      */
     public static void shake(float degrees) {
-        if (degrees > 0.15F && degrees > Math.abs(jolt)) {
-            jolt(Math.min(degrees, 6), RandomSource.create());
+        if (degrees > 0.15F) {
+            float d = Math.min(degrees, 6);
+            float side = RandomSource.create().nextBoolean() ? 1 : -1;
+            kick(d * 0.5F * side, d);
         }
     }
 
@@ -69,7 +78,6 @@ public final class Feel {
         if (level == null || client.player == null) {
             return;
         }
-        RandomSource r = level.getRandom();
         Entity attacker = level.getEntity(fx.attacker());
         Entity victim = level.getEntity(fx.victim());
         boolean mine = attacker == client.player && !fx.missile();
@@ -78,81 +86,50 @@ public final class Feel {
             OwnFight.met(fx.kind());
         }
         Vec3 away = attacker != null ? fx.at().subtract(attacker.getEyePosition()).normalize() : new Vec3(0, 0.2, 0);
-        switch (fx.kind()) {
-            case FLESH -> {
-                burst(level, DynastyParticles.BLOOD, fx.at(), away.scale(0.16), 0.11, fx.heavy() ? 16 : 9);
-                jolt(mine ? fx.heavy() ? 1.6F : 0.8F : me ? fx.heavy() ? 4 : 2.2F : 0, mine || me, r);
-            }
-            case BLOCK -> {
-                Vec3 at = guard(victim, fx.at());
-                boolean wood = victim instanceof LivingEntity l && l.getOffhandItem().getItem() instanceof ShieldItem;
-                burst(level, wood ? DynastyParticles.SPLINTER : DynastyParticles.SPARK, at, away.scale(-0.1), 0.13, fx.heavy() ? 14 : 8);
-                if (wood) {
-                    burst(level, DynastyParticles.SPARK, at, away.scale(-0.1), 0.15, 3);
-                }
-                jolt(fx.heavy() ? 2.4F : 1.2F, mine || me, r);
-            }
-            case PERFECT -> {
-                Vec3 at = guard(victim, fx.at());
-                burst(level, DynastyParticles.SPARK, at, away.scale(-0.08), 0.3, 26);
-                level.addParticle(DynastyParticles.GLINT, at.x, at.y, at.z, 0, 0, 0);
-                jolt(mine ? -3.5F : 1, mine || me, r);
-            }
-            case BROKEN -> {
-                Vec3 at = guard(victim, fx.at());
-                burst(level, DynastyParticles.SPLINTER, at, away.scale(0.1), 0.2, 20);
-                burst(level, DynastyParticles.SPARK, at, away.scale(0.1), 0.2, 8);
-                jolt(me ? 5 : 1.6F, mine || me, r);
-            }
-            case WALL -> {
-                burst(level, DynastyParticles.SPARK, fx.at(), away.scale(-0.12), 0.12, 7);
-                jolt(0.8F, mine, r);
-            }
-            case SEAR -> jolt(me ? 3 : 0.8F, mine || me, r);
-            case WARNING -> {
-                if (attacker != client.player) {
-                    level.addParticle(DynastyParticles.GLINT, fx.at().x, fx.at().y + 0.45, fx.at().z, 0, 0, 0);
-                }
-            }
+        Onlooker striker = attacker == null || fx.missile() ? null : Onlookers.of(attacker);
+        Vec3 way = striker == null ? away : striker.cut(away);
+        Clash.show(level, fx, victim, away, way);
+        double hard = switch (fx.kind()) {
+            case FLESH -> fx.heavy() ? 3.4 : 1.7;
+            case BLOCK -> fx.heavy() ? 3 : 1.8;
+            case PERFECT -> 4;
+            case BROKEN -> 4.5;
+            case SEAR -> 2;
+            case WALL -> 1.2;
+            case WARNING -> 0;
+        };
+        if (mine) {
+            // The eye follows the blade; where that is stopped, it bounces.
+            boolean stopped = fx.kind() != CombatFx.Kind.FLESH;
+            Vec3 look = client.player.getLookAngle();
+            Vec3 right = new Vec3(-look.z, 0, look.x).normalize();
+            double back = stopped ? -0.7 : 1;
+            kick(way.dot(right) * hard * back, (0.35 - way.y) * hard * (stopped ? -0.6 : 0.8));
+        } else if (me) {
+            Vec3 right = new Vec3(0, 1, 0).cross(client.player.getLookAngle()).normalize().scale(-1);
+            kick(away.add(way).dot(right) * hard * 0.9, -hard * 0.9);
         }
         float hold = switch (fx.kind()) {
-            case FLESH -> fx.heavy() ? 1.8F : 1.2F;
-            case BLOCK -> 1.2F;
-            case PERFECT, BROKEN -> 2.2F;
+            case FLESH -> fx.heavy() ? 2.6F : 1.4F;
+            case BLOCK -> 1.4F;
+            case PERFECT, BROKEN -> 3;
             default -> 0;
         };
         if (hold > 0 && !fx.missile()) {
             still(attacker, hold);
             still(victim, hold);
         }
-    }
-
-    private static void jolt(float degrees, boolean felt, RandomSource random) {
-        if (felt) {
-            jolt(degrees, random);
+        if (victim != null && Combat.fights(victim) && Onlookers.of(victim) instanceof Onlooker o) {
+            o.struck(away.add(way.scale(0.6)), (float) hard * (fx.missile() ? 0.7F : 1), fx.kind() == CombatFx.Kind.BLOCK || fx.kind() == CombatFx.Kind.PERFECT);
+        }
+        if (striker != null && (fx.kind() == CombatFx.Kind.BLOCK || fx.kind() == CombatFx.Kind.PERFECT || fx.kind() == CombatFx.Kind.WALL)) {
+            striker.struck(way.scale(-1), (float) hard * 0.6F, true);
         }
     }
 
     private static void still(Entity who, float ticks) {
         if (who != null && Combat.fights(who) && Onlookers.of(who) instanceof Onlooker o) {
             o.impact(ticks, o.clock(0));
-        }
-    }
-
-    /** Where shield or blade is: a little ahead of the one who holds it. */
-    private static Vec3 guard(Entity victim, Vec3 at) {
-        if (victim == null) {
-            return at;
-        }
-        Vec3 look = Vec3.directionFromRotation(0, victim.getYHeadRot());
-        return victim.position().add(look.scale(0.55)).add(0, Math.clamp(at.y - victim.getY(), 0.9, 1.5), 0);
-    }
-
-    private static void burst(ClientLevel level, SimpleParticleType kind, Vec3 at, Vec3 drift, double spread, int count) {
-        RandomSource r = level.getRandom();
-        for (int i = 0; i < count; i++) {
-            level.addParticle(kind, at.x, at.y, at.z, drift.x + r.nextGaussian() * spread, drift.y + r.nextGaussian() * spread * 0.8 + 0.05,
-                    drift.z + r.nextGaussian() * spread);
         }
     }
 }

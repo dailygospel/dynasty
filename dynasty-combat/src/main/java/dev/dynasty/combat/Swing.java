@@ -15,7 +15,7 @@ public final class Swing {
     /** Everyone is drawn at this scale, like Minecraft's player. */
     public static final double SCALE = 0.9375;
     /** Steps per tick. */
-    public static final int STEPS = 5;
+    public static final int STEPS = 8;
 
     private static final double BLOCKS = SCALE / 16;
     /** Distance between the points followed along the blade. */
