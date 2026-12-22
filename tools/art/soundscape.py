@@ -384,8 +384,37 @@ def begin(r):
                        (thud(r, 1.0, 80, 36, 0.35), 0, 1)), 3, 0.45)
 
 
+def oath(r):
+    """Kneeling: a great bell, low horns that open into a major chord, and a hall full of people holding their breath."""
+    choir = swell(voice(r, 5.4, [146.8, 146.8, 146.8], "uoa", 0.16, 0.006), 0.45)
+    fifth = swell(voice(r, 5.0, [220, 220, 220], "uoa", 0.16, 0.006), 0.45)
+    return room(r, add((bell(r, 73.4, 5.5), 0, 0.8), (thud(r, 1.2, 76, 34, 0.4), 0, 1), (horn(r, 73.4, 3.4), 0.1, 0.6), (horn(r, 110, 3.4), 0.7, 0.5), (horn(r, 146.8, 4.2), 1.3, 0.6),
+                       (horn(r, 185, 4), 1.9, 0.5), (horn(r, 220, 3.8), 2.0, 0.45), (choir, 0.5, 0.5), (fifth, 1.4, 0.36), (struck(r, 1.6, 1240, RING), 1.32, 0.16),
+                       (chime(r, [587, 740, 880, 1175], 0.7, 0.13), 2.0, 0.16)), 3.4, 0.5)
+
+
+def won(r):
+    """A nod: two warm notes up and a cup set down."""
+    return room(r, add((horn(r, 220, 0.5), 0, 0.5), (horn(r, 277.2, 0.9), 0.16, 0.55), (chime(r, [880, 1109], 0.3, 0.1), 0.17, 0.22), (thud(r, 0.14, 210, 110, 0.03), 0, 0.5)), 1.0, 0.25)
+
+
+def unmoved(r):
+    """Fingers on a table, and a note that goes nowhere."""
+    taps = [(thud(r, 0.12, 230, 130, 0.022), 0.085 * i, 0.55 + 0.12 * i) for i in range(4)]
+    return room(r, add(*taps, (horn(r, 196, 0.7), 0.3, 0.32), (horn(r, 185, 0.8), 0.3, 0.26)), 0.8, 0.22)
+
+
+def warm(r):
+    return room(r, add((chime(r, [659, 831, 988], 0.34, 0.07, 0.25), 0, 0.5), (swell(voice(r, 0.6, [246.9, 277.2], "ma", 0.2, 0.01), 0.4), 0, 0.3)), 0.9, 0.25)
+
+
+def cold(r):
+    return room(r, add((chime(r, [622, 523], 0.26, 0.12, 0.2), 0, 0.42), (thud(r, 0.3, 110, 60, 0.09), 0.02, 0.6)), 0.9, 0.25)
+
+
 UI = {"click": (click, 3, 0.45, ""), "tick": (tick, 3, 0.3, ""), "wheel": (wheel, 2, 0.4, ""), "refuse": (refuse, 2, 0.5, ""), "begin": (begin, 1, 0.8, ""), "quest": (quest, 1, 0.65, ""), "done": (done, 1, 0.7, ""),
-      "level": (level, 1, 0.7, ""), "place": (place, 1, 0.6, ""), "spell": (spell, 1, 0.65, ""), "lost": (lost, 1, 0.6, ""), "note": (note, 3, 0.4, "")}
+      "level": (level, 1, 0.7, ""), "place": (place, 1, 0.6, ""), "spell": (spell, 1, 0.65, ""), "lost": (lost, 1, 0.6, ""), "note": (note, 3, 0.4, ""),
+      "oath": (oath, 1, 0.8, "An oath is sworn"), "won": (won, 2, 0.55, ""), "unmoved": (unmoved, 2, 0.5, ""), "warm": (warm, 2, 0.45, ""), "cold": (cold, 2, 0.45, "")}
 
 
 # ---- the air of places: stereo beds that loop

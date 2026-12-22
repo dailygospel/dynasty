@@ -39,7 +39,9 @@ public record SpellFx(Kind kind, String spell, int entity, Vec3 at, float size) 
         /** The crown shard is taken or broken. */
         SHARD,
         /** Somebody rises out of black water. */
-        RISE
+        RISE,
+        /** An oath is sworn. */
+        OATH
     }
 
     /** Payload type. */

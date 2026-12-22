@@ -6,6 +6,7 @@ import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.DynastySounds;
 import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.people.Retinue;
 import dev.dynasty.mod.saga.Hero;
 import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.rpg.character.Boon;
@@ -81,6 +82,11 @@ public final class Magic {
         });
         if (spell.heal() > 0) {
             double points = spell.heal() * power;
+            if (caster instanceof HumanoidNpc npc && npc.purpose() instanceof Retinue.Comrade c) {
+                // A healer in the company looks after whoever needs it most.
+                c.hero().company().worst(12).ifPresent(w -> mend(level, w, points, id));
+                return;
+            }
             mend(level, caster, points, id);
             if (hero != null) {
                 hero.practise(Skill.RESTORATION, 0.6 + Math.min(1.4, hero.wounds() / 40));

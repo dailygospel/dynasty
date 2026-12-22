@@ -5,6 +5,7 @@ import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Purpose;
 import dev.dynasty.mod.stage.Cast;
+import dev.dynasty.rpg.company.Troop;
 import dev.dynasty.strategy.id.LordId;
 import dev.dynasty.strategy.sim.StrategicCommand;
 import dev.dynasty.strategy.travel.Party;
@@ -63,6 +64,11 @@ public final class Travellers {
         @Override
         public String talk(HumanoidNpc who, ServerPlayer player) {
             return lord ? "lord" : "guard";
+        }
+
+        @Override
+        public LordId lord() {
+            return lord ? leader : null;
         }
 
         @Override
@@ -155,10 +161,11 @@ public final class Travellers {
     private static List<HumanoidNpc> ride(Campaign c, Party p, double[] at) {
         List<HumanoidNpc> out = new ArrayList<>();
         float yaw = (float) Math.toDegrees(Math.atan2(-at[2], at[3]));
+        List<Troop> men = Campaign.rules().troops(c.sim().state().lords().get(p.leader()).culture().toString());
         for (int i = 0; i <= Math.min(ESCORT, p.soldiers()); i++) {
             Vec3 to = spot(at, i, 0);
             BlockPos g = Footing.ground(c.level(), (int) Math.floor(to.x), (int) Math.floor(to.z));
-            String role = i == 0 ? "lord" : i < 3 ? "footman" : "levy";
+            String role = i == 0 ? "lord" : men.get(i < 3 ? 1 : i < 5 ? 0 : 3).role();
             HumanoidNpc npc = Cast.stand(c, role, i == 0 ? c.sim().state().lords().get(p.leader()).name() : "", Vec3.atBottomCenterOf(g), yaw);
             npc.setOpen(true);
             npc.give(new Rider(c, p.leader(), i == 0), new MarchGoal(npc, c, p.leader(), i));

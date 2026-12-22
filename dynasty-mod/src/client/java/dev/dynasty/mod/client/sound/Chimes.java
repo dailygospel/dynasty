@@ -64,6 +64,11 @@ public final class Chimes {
             case "spell" -> play(DynastySounds.UI_SPELL, 1, 0.8F);
             case "lost" -> play(DynastySounds.UI_LOST, 1, 0.7F);
             case "coin" -> play(DynastySounds.COIN, 0.95F + (float) Math.random() * 0.1F, 0.5F);
+            case "won" -> play(DynastySounds.UI_WON, 1, 0.8F);
+            case "unmoved" -> play(DynastySounds.UI_UNMOVED, 1, 0.8F);
+            case "approve", "favour" -> play(DynastySounds.UI_WARM, 1, 0.6F);
+            case "disapprove", "slight", "honour_lost" -> play(DynastySounds.UI_COLD, 1, 0.6F);
+            case "crown" -> play(DynastySounds.UI_PLACE, 1.12F, 0.7F);
             default -> play(DynastySounds.UI_NOTE, 1, 0.5F);
         }
     }

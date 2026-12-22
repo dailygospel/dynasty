@@ -409,10 +409,11 @@ def export(name, m):
 
 
 def main():
+    from soldiers import ROLES as SOLDIERS
     from townsfolk import ROLES as TOWNSFOLK, commoner as more
     looks = [(role, look, lambda make=make, look=look: make(look)) for role, make in ROLES.items() for look in range(3)]
     looks += [("commoner", look, lambda look=look: more(look)) for look in range(3, 6)]
-    looks += [(role, look, lambda make=make, look=look: make(look)) for role, (make, count) in TOWNSFOLK.items() for look in range(count)]
+    looks += [(role, look, lambda make=make, look=look: make(look)) for role, (make, count) in {**TOWNSFOLK, **SOLDIERS}.items() for look in range(count)]
     only = set(sys.argv[2:])
     shots = []
     for role, look, make in looks:

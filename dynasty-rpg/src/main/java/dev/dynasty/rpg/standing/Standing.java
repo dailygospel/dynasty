@@ -161,6 +161,16 @@ public final class Standing {
     }
 
     /**
+     * The crown one served is gone, or one's land has passed to another. Nobody's word was broken.
+     *
+     * @param kingdom crown served from now on; -1 for none
+     */
+    public void pass(int kingdom) {
+        crown = kingdom;
+        merit = 0;
+    }
+
+    /**
      * Something was done for the crown one serves.
      *
      * @param worth how much it matters; also the influence it brings

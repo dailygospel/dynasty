@@ -170,6 +170,21 @@ def wreath():
     return p
 
 
+RUSTY = ((40, 26, 16), (110, 78, 48), (168, 130, 88))
+
+
+def heart():
+    return smooth(P().oval(10.4, 11.6, 6.6).oval(21.6, 11.6, 6.6).poly((4.4, 14), (27.6, 14), (16, 29)), 4)
+
+
+def crown_small():
+    p = crown()
+    small = p.im.resize((S // 2, S // 2), Image.BICUBIC)
+    out = P()
+    out.im.paste(small, (S // 4, S // 4 - 10))
+    return out
+
+
 EMBLEMS = {
     # ---- deeds and news
     "quest": lambda: stack((P().poly((16, 2), (24, 16), (16, 30), (8, 16)), GOLD), (P().poly((16, 8), (20.6, 16), (16, 24), (11.4, 16)), WAX)),
@@ -188,6 +203,20 @@ EMBLEMS = {
     "lost": lambda: stack((P().oval(16, 13, 9.4, 9).box(11.4, 19, 20.6, 27, 1.4), WHITE), (P().oval(12.2, 13.6, 2.7).oval(19.8, 13.6, 2.7).poly((16, 16.4), (17.6, 19.6), (14.4, 19.6)).box(13.4, 22.6, 14.4, 27).box(17.4, 22.6, 18.4, 27), ((18, 12, 12), (34, 24, 22), (50, 36, 32)))),
     "hint": lambda: stack((P().oval(16, 16, 12.4), LEY), (P().oval(16, 9.4, 2).box(14.3, 13, 17.7, 23.4, 1.4), WHITE)),
     "order": lambda: stack((P().box(8, 3, 10.4, 30, 1), WOOD), (smooth(P().poly((10, 5), (27, 6), (22.4, 11.6), (27, 18), (10, 18)), 3), WAX)),
+    # ---- standing
+    "crown": lambda: stack((crown(-1), GOLD), (P().oval(16, 20, 2.2).oval(9.4, 20.4, 1.5).oval(22.6, 20.4, 1.5), CLOTH)),
+    "realm": lambda: stack((shield(), WAX), (crown_small(), GOLD)),
+    "influence": lambda: stack((P().poly((12.6, 18), (19.4, 18), (21, 26), (11, 26)), WAX), (smooth(P().oval(16, 26, 11, 4), 3), WAX), (P().box(13.4, 9, 18.6, 19, 1.2).oval(16, 6.6, 4.4), GOLD)),
+    "honour": lambda: stack((P().poly((10, 18), (6, 30), (11.4, 27.6), (14, 31), (16, 20)).poly((22, 18), (26, 30), (20.6, 27.6), (18, 31), (16, 20)), CLOTH), (P().poly(*star(16, 12.6, 12, 9.4, 10)), GOLD), (P().oval(16, 12.6, 6), LIGHT)),
+    "honour_lost": lambda: stack((P().poly((10, 18), (6, 30), (11.4, 27.6), (14, 31), (16, 20)).poly((22, 18), (26, 30), (20.6, 27.6), (18, 31), (16, 20)), ASH), (P().poly(*star(16, 12.6, 12, 9.4, 10)), RUSTY),
+                                 (P().line(1.7, (17, 1), (13.4, 8), (18.4, 12), (14, 18), (16.4, 25)), ((8, 6, 6), (22, 16, 14), (40, 30, 26)))),
+    "favour": lambda: stack((person(P(), 12.6, 23, 1.6), GOLD), (P().poly((25, 3), (31, 10.6), (27.4, 10.6), (27.4, 19), (22.6, 19), (22.6, 10.6), (19, 10.6)), LEAF)),
+    "slight": lambda: stack((person(P(), 12.6, 23, 1.6), ASH), (P().poly((25, 19), (31, 11.4), (27.4, 11.4), (27.4, 3), (22.6, 3), (22.6, 11.4), (19, 11.4)), WAX)),
+    "approve": lambda: stack((heart(), WAX), (P().box(14.6, 10, 17.4, 21, 0.8).box(10.6, 14, 21.4, 16.8, 0.8), LIGHT)),
+    "disapprove": lambda: stack((heart(), ASH), (P().box(10.6, 14, 21.4, 16.8, 0.8), WAX)),
+    "won": lambda: stack((smooth(P().oval(16, 13.6, 13, 9.4).poly((8, 18), (17, 21), (6, 29))), BREAD), (P().line(2.8, (10.6, 14), (14.6, 18), (21.6, 9.6)), LEAF)),
+    "unmoved": lambda: stack((smooth(P().oval(16, 13.6, 13, 9.4).poly((8, 18), (17, 21), (6, 29))), ASH), (P().line(2.6, (11.6, 9.4), (20.4, 18)).line(2.6, (20.4, 9.4), (11.6, 18)), WAX)),
+    "tax": lambda: stack((P().box(4, 13, 28, 27, 1.4), WOOD), (smooth(P().oval(16, 13, 12, 7).box(4, 13, 28, 15), 2), WOOD), (P().box(8, 7, 10, 27).box(22, 7, 24, 27).box(14, 13, 18, 19, 0.8), GOLD)),
     # ---- places
     "village": lambda: stack((P().box(8, 15, 24, 27), BREAD), (P().poly((4.6, 17), (16, 5), (27.4, 17)), WOOD), (P().box(13.6, 19, 18.4, 27, 0.5), WOOD)),
     "town": lambda: stack((P().box(4, 16, 14, 27).box(18, 14, 28, 27), BREAD), (P().poly((2.6, 17.6), (9, 9), (15.4, 17.6)).poly((16.6, 15.6), (23, 7), (29.4, 15.6)), WAX), (tower(P(), 12.4, 12, 7.2, 15), GOLD)),

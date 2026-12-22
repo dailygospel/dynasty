@@ -12,7 +12,8 @@ import net.minecraft.world.phys.Vec3;
 /** Walks with a leader, each in a place of their own behind them, and catches up when left behind. */
 final class FollowGoal extends Goal {
     private static final double CATCH_UP = 34;
-    private static final double[][] PLACES = {{-1.6, -2.2}, {1.6, -2.2}, {-2.6, -3.8}, {2.6, -3.8}, {0, -4.2}, {0, -5.6}};
+    private static final double[][] PLACES = {{-1.6, -2.2}, {1.6, -2.2}, {-2.6, -3.8}, {2.6, -3.8}, {0, -4.2}, {0, -5.6}, {-1.5, -5.4}, {1.5, -5.4},
+            {-3.4, -5.6}, {3.4, -5.6}, {-0.9, -7}, {0.9, -7}, {-2.5, -7.2}, {2.5, -7.2}, {-4.2, -7.4}, {4.2, -7.4}};
 
     private final HumanoidNpc self;
     private final ServerPlayer leader;

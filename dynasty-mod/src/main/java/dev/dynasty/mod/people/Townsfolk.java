@@ -6,6 +6,7 @@ import dev.dynasty.mod.entity.DynastyEntities;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Purpose;
 import dev.dynasty.mod.net.Line;
+import dev.dynasty.strategy.id.LordId;
 import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.realm.Lord;
 import dev.dynasty.strategy.realm.Settlement;
@@ -79,6 +80,11 @@ public final class Townsfolk {
         @Override
         public String talk(HumanoidNpc npc, ServerPlayer player) {
             return dialogue;
+        }
+
+        @Override
+        public LordId lord() {
+            return who.role().equals("lord") ? holder(CampaignManager.campaign(), plan).id() : null;
         }
 
         @Override

@@ -224,7 +224,7 @@ public final class Heroes {
                 }
             }
             case DISMISS -> h.saga().company().leave(w.count());
-            case PROMOTE -> Counters.promote(h, w.count());
+            case PROMOTE -> Counters.promote(h, w.count(), w.what());
             case BUY -> Counters.buy(h, w.what(), w.count());
             case SELL -> Counters.sell(h, w.what(), w.count());
             case SHOP -> Counters.ware(h, w.what());

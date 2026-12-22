@@ -22,6 +22,8 @@ public final class Contract {
     private final long pay;
     private final int renown;
     private final long due;
+    /** Missing in saves from before lords had errands. */
+    private final Integer patron;
     private int left;
     private boolean ready;
 
@@ -38,6 +40,23 @@ public final class Contract {
      * @param due last day
      */
     public Contract(String id, Kind kind, int from, int to, String good, int units, String who, long pay, int renown, long due) {
+        this(id, kind, from, to, good, units, who, pay, renown, due, -1);
+    }
+
+    /**
+     * @param id where, when and which, unique within a campaign
+     * @param kind kind of work
+     * @param from settlement it is about
+     * @param to settlement to reach, or for {@link Kind#CLEAR} the position of the hideout among the points of interest
+     * @param good good to deliver; empty otherwise
+     * @param units units to deliver, or outlaws to beat
+     * @param who whom to escort; empty otherwise
+     * @param pay pence
+     * @param renown renown
+     * @param due last day
+     * @param patron house whose head asked for it and pays for it; -1 for work from a board
+     */
+    Contract(String id, Kind kind, int from, int to, String good, int units, String who, long pay, int renown, long due, int patron) {
         this.id = id;
         this.kind = kind;
         this.from = from;
@@ -48,6 +67,7 @@ public final class Contract {
         this.pay = pay;
         this.renown = renown;
         this.due = due;
+        this.patron = patron;
         this.left = kind == Kind.DELIVER ? 0 : units;
     }
 
@@ -131,7 +151,12 @@ public final class Contract {
         ready = true;
     }
 
-    /** @return settlement where the work is paid */
+    /** @return house whose head asked for it and pays for it, wherever they are; -1 for work from a board */
+    public int patron() {
+        return patron == null ? -1 : patron;
+    }
+
+    /** @return settlement where the work is paid, if it came from a board */
     public int payer() {
         return kind == Kind.CLEAR ? from : to;
     }

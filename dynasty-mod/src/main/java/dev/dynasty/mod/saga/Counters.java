@@ -13,7 +13,10 @@ import dev.dynasty.rpg.work.Board;
 import dev.dynasty.rpg.work.Contract;
 import dev.dynasty.rpg.work.Ware;
 import dev.dynasty.strategy.economy.Counter;
+import dev.dynasty.strategy.id.ClanId;
 import dev.dynasty.strategy.id.SettlementId;
+import dev.dynasty.strategy.realm.Clan;
+import dev.dynasty.strategy.realm.Lord;
 import dev.dynasty.strategy.realm.Settlement;
 import dev.dynasty.strategy.sim.StrategicCommand;
 import dev.dynasty.strategy.worldgen.PointOfInterest;
@@ -117,13 +120,10 @@ final class Counters {
                 }
             }
             case "hire" -> {
-                boolean room = hero.saga().company().soldiers() < dev.dynasty.rpg.company.Company.MOST;
-                for (Troop t : Campaign.rules().troops().values()) {
-                    // There is always a farmer's son with a spear; a trained man has to be spared from the walls.
-                    boolean spare = t.id().equals(Campaign.rules().troops().keySet().iterator().next()) || s.garrison() >= SPARE;
-                    rows.add(new Topics.Row(t.id(), Line.of("dynasty.troop." + t.id()), !room ? Line.of("dynasty.shop.company_full") : !spare
-                            ? Line.of("dynasty.shop.none_spare", s.name()) : Line.of("dynasty.shop.wage", Gossip.money(t.wage())), 1,
-                            charmed(hero, t.bounty()), 0, 100, room && spare));
+                for (Troop t : Campaign.rules().troops(s.culture().toString())) {
+                    String no = refusal(hero, s, t);
+                    rows.add(new Topics.Row(t.id(), Line.of("dynasty.troop." + t.id()), !no.isEmpty() ? Line.of("dynasty.shop." + no, s.name(), hero.saga().rank().soldiers())
+                            : Line.of("dynasty.shop.wage", Gossip.money(t.wage())), 1, charmed(hero, t.bounty()), 0, 100, no.isEmpty()));
                 }
             }
             default -> {
@@ -135,6 +135,23 @@ final class Counters {
         }
         Topics.tell(hero.player(), new Topics.Counter(d.kind.equals("shop") ? "shop/" + d.shop : d.kind, Line.of("dynasty.counter." + d.kind
                 + (d.shop.isEmpty() ? "" : "." + d.shop), s.name()), rows));
+    }
+
+    /**
+     * There is always a farmer's child with a spear. Trained soldiers have to be spared from the walls, and the best of them
+     * follow nobody who does not serve their crown.
+     *
+     * @return why a soldier cannot be had here; empty if they can
+     */
+    private static String refusal(Hero hero, Settlement s, Troop t) {
+        if (hero.saga().company().soldiers() >= hero.saga().rank().soldiers()) {
+            return "company_full";
+        }
+        if (t.tier() > 1 && s.garrison() < SPARE) {
+            return "none_spare";
+        }
+        int crown = hero.campaign().sim().state().kingdomOf(s).value();
+        return t.tier() > 2 && hero.saga().standing().crown() != crown ? "not_ours" : "";
     }
 
     // ---- deals
@@ -218,22 +235,25 @@ final class Counters {
         }
         Campaign c = hero.campaign();
         Settlement s = c.settlement(hero.desk().town);
-        if (s.garrison() < SPARE && !t.id().equals(Campaign.rules().troops().keySet().iterator().next())) {
+        if (!refusal(hero, s, t).isEmpty() || Campaign.rules().troops(s.culture().toString()).stream().noneMatch(x -> x.id().equals(what))) {
             return;
         }
         var random = hero.player().getRandom();
-        List<String> names = c.sim().content().culture(s.culture()).names().male();
+        int look = random.nextInt(8);
+        // Every other look is a woman's.
+        var pool = c.sim().content().culture(s.culture()).names();
+        List<String> names = look % 2 == 1 ? pool.female() : pool.male();
         long price = charmed(hero, t.bounty());
-        hero.saga().company().hire(t, names.get(random.nextInt(names.size())), random.nextInt(8), price, hero.sheet()).ifPresent(f -> {
+        hero.saga().company().hire(t, names.get(random.nextInt(names.size())), look, price, hero.sheet(), hero.saga().rank().soldiers()).ifPresent(f -> {
             c.sim().apply(new StrategicCommand.Spend(hero.desk().town, price));
             hero.notice("company", Line.of("dynasty.notice.hired", f.name()), Line.of("dynasty.troop." + t.id()));
             ring(hero);
         });
     }
 
-    static void promote(Hero hero, int id) {
+    static void promote(Hero hero, int id, String to) {
         hero.saga().company().find(id).ifPresent(f -> {
-            if (hero.saga().company().promote(f, Campaign.rules().troops(), hero.sheet())) {
+            if (hero.saga().company().promote(f, to, Campaign.rules().troops(), hero.sheet())) {
                 hero.notice("company", Line.of("dynasty.notice.promoted", f.name()), Line.of("dynasty.troop." + f.kind()));
             }
         });
@@ -257,24 +277,37 @@ final class Counters {
     }
 
     static void abandon(Hero hero, String id) {
-        hero.saga().contracts().stream().filter(w -> w.id().equals(id)).findFirst().ifPresent(hero.saga()::close);
+        hero.saga().contracts().stream().filter(w -> w.id().equals(id)).findFirst().ifPresent(w -> {
+            hero.saga().close(w);
+            Court.dropped(hero, w);
+        });
     }
 
     static Line title(Hero hero, Contract w) {
         return switch (w.kind()) {
             case CLEAR -> Line.of("dynasty.work.clear", hideout(hero, w).name());
-            case DELIVER -> Line.of("dynasty.work.deliver", w.units(), "@dynasty.good." + DynastyId.parse(w.good()).path(), hero.name(new SettlementId(w.to())));
+            case DELIVER -> w.patron() >= 0 ? Line.of("dynasty.work.fetch", w.units(), "@dynasty.good." + DynastyId.parse(w.good()).path(), patron(hero, w).name())
+                    : Line.of("dynasty.work.deliver", w.units(), "@dynasty.good." + DynastyId.parse(w.good()).path(), hero.name(new SettlementId(w.to())));
             case ESCORT -> Line.of("dynasty.work.escort", w.who(), hero.name(new SettlementId(w.to())));
         };
     }
 
     static Line text(Hero hero, Contract w) {
         long days = Math.max(0, w.due() - hero.campaign().sim().state().day());
+        if (w.patron() >= 0 && w.kind() == Contract.Kind.DELIVER) {
+            return Line.of("dynasty.work.fetch.text", patron(hero, w).name(), hero.name(new SettlementId(w.to())), days, Gossip.money(w.pay()));
+        }
         return switch (w.kind()) {
             case CLEAR -> w.isReady() ? pay(hero, w) : Line.of("dynasty.work.clear.text", w.left(), hero.name(new SettlementId(w.from())), days, Gossip.money(w.pay()));
             case DELIVER -> Line.of("dynasty.work.deliver.text", paymaster(hero, w).name(), hero.name(new SettlementId(w.to())), days, Gossip.money(w.pay()));
             case ESCORT -> w.isReady() ? pay(hero, w) : Line.of("dynasty.work.escort.text", w.who(), hero.name(new SettlementId(w.to())), days, Gossip.money(w.pay()));
         };
+    }
+
+    /** @return the lord who asked for it */
+    static Lord patron(Hero hero, Contract w) {
+        var state = hero.campaign().sim().state();
+        return state.lords().get(state.clans().get(new ClanId(w.patron())).head());
     }
 
     static Townsfolk.Paymaster paymaster(Hero hero, Contract w) {
@@ -283,6 +316,9 @@ final class Counters {
 
     /** Where the pay waits, and with whom. */
     private static Line pay(Hero hero, Contract w) {
+        if (w.patron() >= 0) {
+            return Line.of("dynasty.work.pay_lord", patron(hero, w).name(), Gossip.money(w.pay()));
+        }
         Townsfolk.Paymaster p = paymaster(hero, w);
         return Line.of("dynasty.work.pay", p.name(), "@dynasty.role." + p.role(), hero.name(new SettlementId(w.payer())), Gossip.money(w.pay()));
     }
@@ -291,18 +327,22 @@ final class Counters {
         return hero.campaign().sim().map().pointsOfInterest().get(w.to());
     }
 
-    /** Work whose pay waits here. Goods have arrived when they are in the pack of somebody who has. */
-    static List<Contract> due(Hero hero) {
+    /**
+     * Work whose pay waits here. Goods have arrived when they are in the pack of somebody who has.
+     *
+     * @param hero who did it
+     * @param patron house whose head one speaks to; null to ask for work from the board of the place one is in
+     */
+    static List<Contract> due(Hero hero, Clan patron) {
         SitePlan here = hero.here();
-        if (here == null) {
-            return List.of();
-        }
-        return hero.saga().contracts().stream().filter(w -> w.payer() == here.info().site().id().value()).filter(w -> w.isReady()
-                || w.kind() == Contract.Kind.DELIVER && hero.saga().pack().getOrDefault(DynastyId.parse(w.good()).path(), 0) >= w.units()).toList();
+        return hero.saga().contracts().stream().filter(w -> patron != null ? w.patron() == patron.id().value()
+                        : w.patron() < 0 && here != null && w.payer() == here.info().site().id().value())
+                .filter(w -> w.isReady() || w.kind() == Contract.Kind.DELIVER && hero.saga().pack().getOrDefault(DynastyId.parse(w.good()).path(), 0) >= w.units())
+                .toList();
     }
 
-    static void collect(Hero hero) {
-        for (Contract w : due(hero)) {
+    static void collect(Hero hero, Clan patron) {
+        for (Contract w : due(hero, patron)) {
             if (w.kind() == Contract.Kind.DELIVER) {
                 hero.saga().load(DynastyId.parse(w.good()).path(), -w.units());
             }
@@ -310,18 +350,21 @@ final class Counters {
             // A village that is broke pays all the same: people dig up what they buried.
             hero.campaign().sim().apply(new StrategicCommand.Reward(new SettlementId(w.payer()), w.pay()));
             hero.coin(w.pay());
-            hero.sheet().renown(w.renown());
-            hero.notice("done", title(hero, w), Line.of("dynasty.notice.renown", w.renown()));
+            hero.notice("done", title(hero, w), Line.NONE);
+            hero.renown(w.renown());
+            Court.paid(hero, w);
         }
     }
 
     /** Looks after deadlines and arrivals. */
     static void daily(Hero hero) {
         long today = hero.campaign().sim().state().day();
+        Court.look(hero);
         for (Contract w : List.copyOf(hero.saga().contracts())) {
             if (!w.isReady() && w.due() < today) {
                 hero.saga().close(w);
                 hero.notice("lost", Line.of("dynasty.notice.work_late"), title(hero, w));
+                Court.dropped(hero, w);
             }
         }
         SitePlan here = hero.here();
@@ -334,6 +377,7 @@ final class Counters {
             }
         }
         if (hero.isMade() && hero.saga().payday(today)) {
+            Court.daily(hero);
             var troops = Campaign.rules().troops();
             long wages = hero.saga().company().wages(troops);
             List<Follower> gone = hero.saga().company().payday(troops, hero.sheet());

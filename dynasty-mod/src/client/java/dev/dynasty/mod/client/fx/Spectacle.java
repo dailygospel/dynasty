@@ -201,6 +201,7 @@ public final class Spectacle {
                 Feel.shake(fx.size() * 2);
             }
             case RISE -> rise(at, fx.size());
+            case OATH -> oath(who, at);
         }
     }
 
@@ -318,6 +319,37 @@ public final class Spectacle {
         for (int i = Motes.share(12 * k); i > 0; i--) {
             Motes.mist(Cell.CLOUD, around(at, 0.3 * k)).fly(ball(0.04)).drag(0.93).lift(-0.0008).size(0.3 * k, 1.1 * k).ease(2).roll(angle(), 0.02)
                     .tint(0xEAF7FF, 0xC9E6FA).strength(0.34, 0.08).life(26 + r().nextInt(20));
+        }
+    }
+
+    /** Warm light gathers round somebody who kneels, stands up as a column and comes down again as gold dust. */
+    private static void oath(Entity who, Vec3 at) {
+        Hues h = Hues.LIGHT;
+        boolean own = who == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson();
+        Vec3 floor = at.add(0, 0.05, 0);
+        Motes.light(Cell.GLOW, floor).with(who).flat().size(1.2, 4.4).ease(2).tint(h.body(), h.ember()).strength(0.6, 0.1).life(110);
+        for (int i = 0; i < 3; i++) {
+            Motes.light(Cell.RING, floor).with(who).flat().after(18 + i * 22).size(0.4, 5.5 + i).ease(2.2).tint(h.core(), h.ember()).strength(0.55, 0.02).life(46);
+        }
+        Motes.light(Cell.SURGE, floor).with(who).flat().after(24).size(0.3, 3.4).ease(2.4).roll(angle(), 0).tint(h.core(), h.ember()).strength(0.6, 0.04).life(30);
+        if (!own) {
+            for (int i = 0; i < 6; i++) {
+                Motes.light(Cell.GLOW, at.add(0, 0.5 + i * 0.75, 0)).with(who).after(20 + i * 3).size(0.9, 1.7).tint(h.core(), h.ember()).strength(0.34, 0.05).life(64);
+            }
+        }
+        // Drawn in from all sides first, then up.
+        for (int i = Motes.share(90); i > 0; i--) {
+            double a = angle();
+            double d = 2.6 + 2.6 * r().nextDouble();
+            Vec3 p = at.add(Math.cos(a) * d, 0.1 + 1.4 * r().nextDouble(), Math.sin(a) * d);
+            Motes.light(i % 4 == 0 ? Cell.STAR : Cell.MOTE, p).fly(-Math.cos(a) * d * 0.045 - Math.sin(a) * 0.04, 0.02, -Math.sin(a) * d * 0.045 + Math.cos(a) * 0.04).drag(0.96)
+                    .after(r().nextInt(26)).size(i % 4 == 0 ? 0.13 : 0.07, 0.02).roll(angle(), 0.05).tint(h.core(), h.body()).strength(0.95, 0.1).life(26 + r().nextInt(18));
+        }
+        for (int i = Motes.share(120); i > 0; i--) {
+            double a = angle();
+            double d = (own ? 0.9 : 0.35) + 1.1 * r().nextDouble();
+            Motes.light(i % 5 == 0 ? Cell.STAR : Cell.MOTE, at.add(Math.cos(a) * d, 0.1, Math.sin(a) * d)).fly(-Math.sin(a) * 0.03, 0.09 + 0.12 * r().nextDouble(), Math.cos(a) * 0.03)
+                    .drag(0.965).lift(-0.0012).after(26 + r().nextInt(50)).size(i % 5 == 0 ? 0.14 : 0.08, 0.015).roll(angle(), 0.05).tint(h.core(), h.ember()).strength(1, 0.05).life(44 + r().nextInt(40));
         }
     }
 

@@ -115,6 +115,16 @@ public final class DynastySounds {
     public static final SoundEvent UI_LOST = sound("ui.lost");
     /** A small piece of news. */
     public static final SoundEvent UI_NOTE = sound("ui.note");
+    /** An oath is sworn. */
+    public static final SoundEvent OATH = sound("ui.oath");
+    /** Somebody was convinced. */
+    public static final SoundEvent UI_WON = sound("ui.won");
+    /** Somebody was not. */
+    public static final SoundEvent UI_UNMOVED = sound("ui.unmoved");
+    /** A friend thinks better of one. */
+    public static final SoundEvent UI_WARM = sound("ui.warm");
+    /** A friend thinks worse of one. */
+    public static final SoundEvent UI_COLD = sound("ui.cold");
     /** Speech without words. */
     public static final SoundEvent MURMUR = sound("voice.murmur");
 

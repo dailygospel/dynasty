@@ -20,6 +20,7 @@ import java.util.Optional;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
+import org.jspecify.annotations.Nullable;
 
 /** The latest news from the server. Nothing here is ever changed by the client itself; it can only make a {@link Wish}. */
 public final class Known {
@@ -28,6 +29,7 @@ public final class Known {
     private static Saga saga = new Saga();
     private static Topics.World world = NOWHERE;
     private static Topics.Realm realm = new Topics.Realm(List.of(), Map.of());
+    private static Topics.@Nullable Court court;
     private static float mana;
     private static float mostMana = 1;
     private static boolean unmade;
@@ -49,6 +51,7 @@ public final class Known {
         saga = new Saga();
         world = NOWHERE;
         realm = new Topics.Realm(List.of(), Map.of());
+        court = null;
         mana = 0;
         unmade = false;
         Notices.clear();
@@ -61,6 +64,7 @@ public final class Known {
                 case "self" -> saga = Sagas.single(read(n, Topics.Self.class).saga());
                 case "world" -> world = read(n, Topics.World.class);
                 case "realm" -> realm = read(n, Topics.Realm.class);
+                case "court" -> court = read(n, Topics.Court.class);
                 case "notice" -> Notices.add(read(n, Topics.Notice.class));
                 case "say" -> TalkScreen.show(client, read(n, Topics.Say.class));
                 case "hush" -> TalkScreen.end(client);
@@ -123,6 +127,11 @@ public final class Known {
     /** @return who travels and who rules */
     public static Topics.Realm realm() {
         return realm;
+    }
+
+    /** @return the player's place in the realm; null before anything is known */
+    public static Topics.@Nullable Court court() {
+        return court;
     }
 
     /** @return mana left */

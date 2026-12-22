@@ -14,6 +14,9 @@ public final class Curtain {
     private static float hold;
     private static String words = "";
     private static float saved = -1;
+    /** Ticks since an oath was sworn; -1 if that is over. */
+    private static float oath = -1;
+    private static final float OATH = 130;
 
     private Curtain() {
     }
@@ -24,6 +27,7 @@ public final class Curtain {
         want = 0;
         words = "";
         saved = -1;
+        oath = -1;
     }
 
     /** @return whether nothing of the world can be seen */
@@ -47,6 +51,7 @@ public final class Curtain {
                 Chimes.begin();
             }
             case "saved" -> saved = 0;
+            case "oath" -> oath = 0;
             default -> {
             }
         }
@@ -84,6 +89,16 @@ public final class Curtain {
                     Skin.centred(g, Lettering.ITALIC.key("dynasty.curtain." + words), mid, y, Notices.tint(Skin.PARCHMENT, say), false);
                 }
             }
+        }
+        if (oath >= 0) {
+            // Candle light from below, and dusk at the edges.
+            oath += ticks;
+            float k = Math.min(Notices.smooth(oath / 24), Notices.smooth((OATH - oath) / 50));
+            int w = g.guiWidth();
+            int h = g.guiHeight();
+            g.fillGradient(0, h / 2, w, h, 0x00F0B860, ARGB.color((int) (92 * k), 0xF0B860));
+            g.fillGradient(0, 0, w, h / 3, ARGB.color((int) (150 * k), 0x1A0E06), 0x001A0E06);
+            oath = oath > OATH ? -1 : oath;
         }
         if (saved >= 0) {
             saved += ticks;

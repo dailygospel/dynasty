@@ -48,7 +48,7 @@ final class Gossip {
         names.put("here", g.here.info().name());
         names.put("owner", Townsfolk.holder(g.c, g.here).name());
         Map<String, Supplier<Line>> sayings = Map.of("mood", g::mood, "dear", g::dear, "gossip", g::gossip, "danger", g::danger, "realm", g::realm,
-                "chat", g::chat);
+                "chat", g::chat, "tax", g::tax);
         sayings.forEach((k, v) -> {
             if (text.contains("{" + k + "}")) {
                 names.put(k, said.computeIfAbsent(k, x -> v.get().nested()));
@@ -137,6 +137,10 @@ final class Gossip {
             all.add(Line.of("dynasty.gossip.chronicle", past.get(i).describe(c.sim().content())));
         }
         return all.get(hero.player().getRandom().nextInt(all.size()));
+    }
+
+    private Line tax() {
+        return Line.of("dynasty.fief.tax." + town.tax().name().toLowerCase(java.util.Locale.ROOT));
     }
 
     private Line chat() {
