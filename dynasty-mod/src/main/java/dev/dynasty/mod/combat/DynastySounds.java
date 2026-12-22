@@ -91,6 +91,32 @@ public final class DynastySounds {
     public static final SoundEvent DEATH = sound("voice.death");
     /** A battle cry. */
     public static final SoundEvent CRY = sound("voice.cry");
+    /** Something was chosen. */
+    public static final SoundEvent UI_CLICK = sound("ui.click");
+    /** Something is pointed at. */
+    public static final SoundEvent UI_TICK = sound("ui.tick");
+    /** The wheel of spells opens. */
+    public static final SoundEvent UI_WHEEL = sound("ui.wheel");
+    /** It cannot be done. */
+    public static final SoundEvent UI_REFUSE = sound("ui.refuse");
+    /** A campaign begins. */
+    public static final SoundEvent UI_BEGIN = sound("ui.begin");
+    /** A story begins or goes on. */
+    public static final SoundEvent UI_QUEST = sound("ui.quest");
+    /** Something was brought to an end. */
+    public static final SoundEvent UI_DONE = sound("ui.done");
+    /** The player has grown. */
+    public static final SoundEvent UI_LEVEL = sound("ui.level");
+    /** A place is reached. */
+    public static final SoundEvent UI_PLACE = sound("ui.place");
+    /** A spell was learnt. */
+    public static final SoundEvent UI_SPELL = sound("ui.spell");
+    /** Something was lost. */
+    public static final SoundEvent UI_LOST = sound("ui.lost");
+    /** A small piece of news. */
+    public static final SoundEvent UI_NOTE = sound("ui.note");
+    /** Speech without words. */
+    public static final SoundEvent MURMUR = sound("voice.murmur");
 
     private DynastySounds() {
     }

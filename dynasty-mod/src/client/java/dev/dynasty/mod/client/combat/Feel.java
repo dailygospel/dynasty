@@ -2,8 +2,8 @@ package dev.dynasty.mod.client.combat;
 
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.DynastyParticles;
-import dev.dynasty.mod.combat.net.CombatFx;
 import dev.dynasty.mod.combat.ShieldItem;
+import dev.dynasty.mod.combat.net.CombatFx;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -53,6 +53,17 @@ public final class Feel {
         side = random.nextBoolean() ? 1 : -1;
     }
 
+    /**
+     * Shakes the view.
+     *
+     * @param degrees how hard; what is hardly felt is left out
+     */
+    public static void shake(float degrees) {
+        if (degrees > 0.15F && degrees > Math.abs(jolt)) {
+            jolt(Math.min(degrees, 6), RandomSource.create());
+        }
+    }
+
     static void show(Minecraft client, CombatFx fx) {
         ClientLevel level = client.level;
         if (level == null || client.player == null) {
@@ -97,6 +108,7 @@ public final class Feel {
                 burst(level, DynastyParticles.SPARK, fx.at(), away.scale(-0.12), 0.12, 7);
                 jolt(0.8F, mine, r);
             }
+            case SEAR -> jolt(me ? 3 : 0.8F, mine || me, r);
             case WARNING -> {
                 if (attacker != client.player) {
                     level.addParticle(DynastyParticles.GLINT, fx.at().x, fx.at().y + 0.45, fx.at().z, 0, 0, 0);

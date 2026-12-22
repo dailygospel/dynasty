@@ -35,14 +35,27 @@ public final class Topics {
      * @param marks what the compass points at
      * @param names what the names in texts stand for
      * @param company health of the company, 0 to 100, by follower number; below 0 while knocked down
+     * @param works work taken on
      */
-    public record World(long day, int minute, Line place, String zone, List<Mark> marks, Map<String, String> names, Map<Integer, Integer> company) {
+    public record World(long day, int minute, Line place, String zone, List<Mark> marks, Map<String, String> names, Map<Integer, Integer> company,
+                        List<Work> works) {
+    }
+
+    /**
+     * Work taken on from a board.
+     *
+     * @param id contract
+     * @param title what is to be done
+     * @param text until when and for how much
+     * @param ready whether only the pay is still to be fetched
+     */
+    public record Work(String id, Line title, Line text, boolean ready) {
     }
 
     /**
      * A place on compass and map.
      *
-     * @param kind what is there: quest, side, village, town, castle, contract
+     * @param kind what is there: quest, side, work, village, town, castle
      * @param label what it is called
      * @param x block x
      * @param y block y

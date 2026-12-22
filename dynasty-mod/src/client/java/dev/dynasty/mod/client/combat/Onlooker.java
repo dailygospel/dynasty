@@ -1,6 +1,7 @@
 package dev.dynasty.mod.client.combat;
 
 import dev.dynasty.combat.Act;
+import dev.dynasty.combat.Casting;
 import dev.dynasty.combat.CombatContent;
 import dev.dynasty.combat.Fighter;
 import dev.dynasty.combat.Move;
@@ -13,6 +14,7 @@ import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.combat.net.FighterState;
 import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.terrain.people.Stop.Rest;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -91,6 +93,8 @@ public final class Onlooker {
     private float stop;
     private Vec3 at;
     private int dying;
+    private String pastime = "";
+    private int busy;
 
     Onlooker(LivingEntity body) {
         this.body = body;
@@ -144,6 +148,13 @@ public final class Onlooker {
         if (!predicted && !holding) {
             tick++;
         }
+        String now = body instanceof HumanoidNpc npc && !npc.isAggressive() && act == Act.READY ? npc.pastime() : "";
+        busy++;
+        if (!now.equals(pastime)) {
+            pastime = now;
+            busy = 0;
+            serial++;
+        }
         calm = act == Act.READY && !(body instanceof HumanoidNpc npc && npc.isAggressive()) ? calm + 1 : 0;
         waryBefore = wary;
         wary = Mth.approach(wary, calm < WARY ? 1 : 0, calm < WARY ? 0.34F : 0.08F);
@@ -190,6 +201,21 @@ public final class Onlooker {
     /** @return the attack under way; null if there is none */
     public Move move() {
         return act == Act.STRIKE ? MOVES.get(clip.name()) : null;
+    }
+
+    /** @return animation under way */
+    public Clip clip() {
+        return clip;
+    }
+
+    /** @return share of a spell's wind-up that has passed; above 1 once the spell has left the hand, below 0 if there is none */
+    public double untilRelease() {
+        return act == Act.CAST ? tick / (double) Casting.of("", clip, 1).release() : -1;
+    }
+
+    /** @return whether the left hand has to be free of a shield */
+    public boolean isLeftHandBusy() {
+        return act == Act.CAST || !pastime.isEmpty();
     }
 
     /** @return stamina, 0 to 100 */
@@ -265,7 +291,13 @@ public final class Onlooker {
         float v = Mth.lerp(partial, speedBefore, speed);
         float moving = Math.clamp((v - 0.01F) / 0.06F, 0, 1);
         Pose legs = carry(clips, partial, gait(clips, partial, v, moving));
-        if (act == Act.READY) {
+        Clip work = pastime.isEmpty() ? null : clips.get(pastime);
+        if (work != null) {
+            work.sample((busy + partial) / Move.TICKS + body.getId() % 7 * 0.31, out);
+            if (((HumanoidNpc) body).rest() == Rest.STAND) {
+                out.blendLegs(legs, moving);
+            }
+        } else if (act == Act.READY) {
             float w = Mth.lerp(partial, waryBefore, wary) * (1 - 0.9F * running(v));
             out.set(legs);
             if (w > 0) {
@@ -277,6 +309,7 @@ public final class Onlooker {
             switch (act) {
                 case STRIKE, DRAW, LOOSE -> out.aim(pitch).blendLegs(legs, moving * 0.7F);
                 case GUARD -> out.aim(pitch * 0.6F).blendLegs(legs, moving);
+                case CAST -> out.aim(pitch * 0.8F).blendLegs(legs, moving);
                 default -> {
                 }
             }

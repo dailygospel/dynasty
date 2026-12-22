@@ -109,7 +109,8 @@ final class Presence {
             }
             Counters.daily(hero);
         }
-        Topics.World now = new Topics.World(c.day(), c.minute(), name, z, marks(at), hero.names(), hero.company().health());
+        Topics.World now = new Topics.World(c.day(), c.minute(), name, z, marks(at), hero.names(), hero.company().health(),
+                hero.saga().contracts().stream().map(w -> new Topics.Work(w.id(), Counters.title(hero, w), Counters.text(hero, w), w.isReady())).toList());
         if (!now.equals(told)) {
             told = now;
             Topics.tell(hero.player(), now);

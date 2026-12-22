@@ -178,7 +178,11 @@ public final class Hero implements Facts {
         return sheet().prowess(Campaign.rules(), skill(weapon));
     }
 
-    static Skill skill(WeaponClass weapon) {
+    /**
+     * @param weapon kind of weapon
+     * @return the skill it takes
+     */
+    public static Skill skill(WeaponClass weapon) {
         return switch (weapon) {
             case TWO_HANDED -> Skill.TWO_HANDED;
             case BOW -> Skill.ARCHERY;

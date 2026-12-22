@@ -71,7 +71,8 @@ public final class Magic {
         double power = hero == null ? caster instanceof HumanoidNpc npc && npc.role().size() > 1.2 ? 0.8 : 0.55 : spell.power(hero.sheet());
         Vec3 look = caster.getLookAngle();
         Vec3 side = look.cross(new Vec3(0, 1, 0)).normalize();
-        Vec3 hand = caster.getEyePosition().add(look.scale(0.7)).add(side.scale(0.22)).subtract(0, 0.22, 0);
+        // The left hand casts; the right one holds the weapon.
+        Vec3 hand = caster.getEyePosition().add(look.scale(0.7)).subtract(side.scale(0.22)).subtract(0, 0.22, 0);
         show(level, new SpellFx(SpellFx.Kind.RELEASE, id, caster.getId(), hand, 1));
         sound(level, hand, DynastySounds.cast(id), 1);
         spell.bolt().ifPresent(b -> {

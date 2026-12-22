@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the particles of a fight: sparks, splinters, blood and the glint on a blade.
+"""Draws the particles of a fight (sparks, splinters, blood, the glint on a blade) and the sheet all magic is made of.
 
     python3 tools/art/effects.py
 """
@@ -8,7 +8,8 @@ import math
 import random
 from pathlib import Path
 
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
 
 OUT = Path(__file__).resolve().parents[2] / "dynasty-mod/src/main/resources/assets/dynasty"
 
@@ -74,7 +75,160 @@ def glint():
     return im
 
 
+# ---- magic: one sheet of greys, coloured and lit in the game. Cells of 64 pixels; two circles of 256 below them.
+
+CELL = 64
+
+
+def field(n=CELL):
+    a = (np.arange(n) + 0.5) / n * 2 - 1
+    x, y = np.meshgrid(a, a)
+    return x, y, np.hypot(x, y)
+
+
+def noise(n, seed, octaves=4):
+    """Soft cloudy noise, 0 to 1."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros((n, n))
+    for o in range(octaves):
+        c = 3 * 2 ** o
+        im = Image.fromarray((rng.random((c, c)) * 255).astype(np.uint8)).resize((n, n), Image.BICUBIC)
+        out += np.asarray(im, float) / 255 / 2 ** o
+    return (out - out.min()) / (out.max() - out.min())
+
+
+def grey(light, alpha=None):
+    """Light alone is white and lives in the alpha channel; smoke has greys of its own."""
+    if alpha is None:
+        light, alpha = np.ones_like(light), light
+    v = (np.clip(light, 0, 1) * 255).astype(np.uint8)
+    return Image.fromarray(np.dstack([v, v, v, (np.clip(alpha, 0, 1) * 255).astype(np.uint8)]), "RGBA")
+
+
+def drawn(points, blur=1.2, n=CELL):
+    im = Image.new("L", (n * 4, n * 4))
+    ImageDraw.Draw(im).polygon([(x * n * 4, y * n * 4) for x, y in points], fill=255)
+    return np.asarray(im.filter(ImageFilter.GaussianBlur(blur * 4)).resize((n, n), Image.LANCZOS), float) / 255
+
+
+def tongue(seed):
+    """A lick of flame, pointing up."""
+    x, y, _ = field()
+    n = noise(CELL, seed) - 0.5
+    t = (1 - y) / 2
+    wide = 0.62 * np.sqrt(np.clip(t, 0, 1)) * (1 - t) ** 0.8 * 1.9
+    body = np.clip((wide - np.abs(x + n * 0.5 * t)) / 0.22, 0, 1)
+    return grey(body * (0.55 + 0.45 * (1 - t)) * np.clip((1 - np.abs(y)) * 6, 0, 1))
+
+
+def puff(seed):
+    _, _, r = field()
+    n = noise(CELL, seed)
+    a = np.clip((0.95 - r - (1 - n) * 0.45) * 2.2, 0, 1)
+    return grey(0.55 + 0.45 * n, a)
+
+
+def flake():
+    im = Image.new("L", (256, 256))
+    d = ImageDraw.Draw(im)
+    for k in range(6):
+        a = math.radians(60 * k)
+        c, s = math.cos(a), math.sin(a)
+        d.line([128, 128, 128 + 104 * c, 128 + 104 * s], fill=255, width=12)
+        for u in (52, 80):
+            for b in (-1, 1):
+                e = a + b * math.radians(52)
+                d.line([128 + u * c, 128 + u * s, 128 + u * c + 28 * math.cos(e), 128 + u * s + 28 * math.sin(e)], fill=230, width=8)
+    core = np.asarray(im.filter(ImageFilter.GaussianBlur(3)).resize((64, 64), Image.LANCZOS), float) / 255
+    halo = np.asarray(im.filter(ImageFilter.GaussianBlur(20)).resize((64, 64), Image.LANCZOS), float) / 255
+    return grey(core + halo * 0.7)
+
+
+def cells():
+    x, y, r = field()
+    yield grey(np.clip(1 - r, 0, 1) ** 2.4)  # 0 glow
+    ray = np.exp(-np.abs(x) * 26) * np.clip(1 - np.abs(y), 0, 1) ** 1.6 + np.exp(-np.abs(y) * 26) * np.clip(1 - np.abs(x), 0, 1) ** 1.6
+    yield grey(ray + np.clip(1 - r * 1.5, 0, 1) ** 3)  # 1 star
+    yield grey(np.exp(-((r - 0.8) / 0.07) ** 2) + np.exp(-((r - 0.74) / 0.2) ** 2) * 0.35 * (r < 0.95))  # 2 ring
+    yield grey(np.clip(1.15 - r * 2.2, 0, 1) + np.clip(1 - r, 0, 1) ** 3 * 0.8)  # 3 ember
+    shard = drawn([(0.5, 0.03), (0.63, 0.42), (0.55, 0.97), (0.42, 0.6), (0.38, 0.3)], 0.5)
+    yield grey(shard * (0.62 + 0.38 * (x < 0.02)) + np.asarray(Image.fromarray((shard * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(5)), float) / 255 * 0.5)  # 4 shard
+    yield puff(5)  # 5, 6 smoke
+    yield puff(23)
+    yield grey(np.exp(-(y * 7) ** 2) * np.clip((x + 1) / 2, 0, 1) ** 1.4 * np.clip((1 - x) * 5, 0, 1))  # 7 streak, head to the right
+    yield tongue(1)  # 8, 9, 10 flame
+    yield tongue(7)
+    yield tongue(12)
+    yield flake()  # 11
+    yield grey(np.clip((0.52 - np.hypot(x, y - 0.25)) * 8, 0, 1) + np.clip((0.42 * (y + 0.95) - np.abs(x)) * 5, 0, 1) * (y < 0.25) * (y > -0.95))  # 12 drop
+    n = noise(CELL, 40)
+    yield grey(np.exp(-((y + 0.42 * np.sin(x * 3.2 + 0.6)) * 5) ** 2) * np.clip(1 - np.abs(x), 0, 1) * (0.5 + 0.8 * n))  # 13 wisp
+    yield grey(np.clip(1.1 - r * 3.4, 0, 1))  # 14 mote
+    fork = Image.new("L", (256, 256))
+    d = ImageDraw.Draw(fork)
+    rng = random.Random(5)
+    px, py = 128, 4
+    while py < 250:
+        qx, qy = max(40, min(216, px + rng.randint(-34, 34))), py + rng.randint(18, 34)
+        d.line([px, py, qx, qy], fill=255, width=9)
+        if rng.random() < 0.4:
+            d.line([qx, qy, qx + rng.choice((-1, 1)) * rng.randint(24, 50), qy + rng.randint(10, 34)], fill=170, width=5)
+        px, py = qx, qy
+    core = np.asarray(fork.filter(ImageFilter.GaussianBlur(3)).resize((64, 64)), float) / 255
+    yield grey(core * 1.3 + np.asarray(fork.filter(ImageFilter.GaussianBlur(14)).resize((64, 64)), float) / 255 * 0.8)  # 15 arc
+
+
+def circle():
+    """A circle of imperial signs."""
+    n = 1024
+    im = Image.new("L", (n, n))
+    d = ImageDraw.Draw(im)
+    c = n / 2
+    for r, w in ((500, 10), (470, 4), (352, 6), (300, 3)):
+        d.ellipse([c - r, c - r, c + r, c + r], outline=255, width=w)
+    rng = random.Random(77)
+    for k in range(20):
+        a = math.radians(18 * k)
+        u = (math.cos(a), math.sin(a))
+        v = (-u[1], u[0])
+        at = lambda p, q: (c + (411 + p) * u[0] + q * v[0], c + (411 + p) * u[1] + q * v[1])
+        d.line([at(-34, 0), at(34, 0)], fill=255, width=9)
+        for _ in range(3):
+            p, q = rng.choice((-30, -12, 8, 28)), rng.choice((-26, 26))
+            d.line([at(p, 0), at(p + rng.choice((-16, 0, 16)), q)], fill=255, width=8)
+    for k in range(2):
+        pts = [(c + 296 * math.cos(math.radians(90 * i + 45 * k)), c + 296 * math.sin(math.radians(90 * i + 45 * k))) for i in range(4)]
+        d.line(pts + pts[:1], fill=210, width=5)
+    core = np.asarray(im.resize((256, 256), Image.LANCZOS), float) / 255
+    halo = np.asarray(im.filter(ImageFilter.GaussianBlur(26)).resize((256, 256), Image.LANCZOS), float) / 255
+    return grey(core + halo * 0.9)
+
+
+def surge():
+    """A ring of force seen from above: hard at the rim, ragged behind it."""
+    x, y, r = field(256)
+    n = noise(256, 9, 5)
+    a = np.arctan2(y, x)
+    ragged = np.interp((a / math.tau * 256) % 256, np.arange(256), noise(256, 3)[60])
+    tail = np.clip((r - 0.45 - ragged * 0.25) / 0.45, 0, 1) ** 2 * (r < 0.93) * (0.4 + 0.6 * n)
+    return grey(np.exp(-((r - 0.92) / 0.025) ** 2) + tail * 0.8)
+
+
+def magic():
+    sheet = Image.new("RGBA", (512, 512))
+    for i, im in enumerate(cells()):
+        sheet.paste(im, (i % 8 * CELL, i // 8 * CELL))
+    sheet.paste(circle(), (0, 256))
+    sheet.paste(surge(), (256, 256))
+    folder = OUT / "textures/fx"
+    folder.mkdir(parents=True, exist_ok=True)
+    sheet.save(folder / "magic.png")
+    (folder / "magic.png.mcmeta").write_text(json.dumps({"texture": {"blur": True}}) + "\n")
+    return sheet
+
+
 if __name__ == "__main__":
+    magic()
     save("spark", [spark(i) for i in range(4)])
     save("splinter", [splinter(i) for i in range(3)])
     save("blood", [blood(i) for i in range(4)])

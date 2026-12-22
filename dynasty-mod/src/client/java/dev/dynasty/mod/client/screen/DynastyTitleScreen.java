@@ -9,7 +9,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
-import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.storage.LevelStorageException;
 import net.minecraft.world.level.storage.LevelStorageSource;
@@ -35,7 +34,7 @@ public final class DynastyTitleScreen extends Screen {
         OakButton resume = button(y, "continue", this::resume);
         resume.active = latest != null;
         button(y + STEP, "new_campaign", () -> minecraft.gui.setScreen(new NewCampaignScreen(this)));
-        button(y + 2 * STEP, "load_campaign", () -> minecraft.gui.setScreen(new SelectWorldScreen(this)));
+        button(y + 2 * STEP, "load_campaign", () -> minecraft.gui.setScreen(new LoadScreen(this)));
         button(y + 3 * STEP, "settings", () -> minecraft.gui.setScreen(new OptionsScreen(this, minecraft.options)));
         button(y + 4 * STEP, "quit", minecraft::stop);
         if (latest != null) {

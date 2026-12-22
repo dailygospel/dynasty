@@ -76,6 +76,18 @@ public final class Swing {
         return new Blade(place(hand, weapon.haft(), stand), place(hand, weapon.reach(), stand));
     }
 
+    /**
+     * Finds a hand.
+     *
+     * @param pose pose of the body
+     * @param fist which hand
+     * @param stand where the body is
+     * @return the palm in the world
+     */
+    public static Vector3d hand(Pose pose, Bone fist, Stand stand) {
+        return place(pose.transform(fist, new Matrix4f()), 0.08, stand);
+    }
+
     private static Vector3d place(Matrix4f hand, double along, Stand s) {
         // A weapon points straight out of the fist: ahead, when the arm hangs down.
         Vector3f p = hand.transformPosition(new Vector3f(0, 0, (float) (along / BLOCKS)));

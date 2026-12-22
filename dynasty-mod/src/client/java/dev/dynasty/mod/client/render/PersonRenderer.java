@@ -6,6 +6,7 @@ import com.geckolib.renderer.GeoEntityRenderer;
 import com.geckolib.renderer.base.BoneSnapshots;
 import com.geckolib.renderer.base.GeoRenderState;
 import com.geckolib.renderer.base.RenderPassInfo;
+import com.geckolib.renderer.layer.builtin.AutoGlowingGeoLayer;
 import dev.dynasty.combat.WeaponClass;
 import dev.dynasty.combat.anim.Bone;
 import dev.dynasty.combat.anim.Pose;
@@ -13,6 +14,7 @@ import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.client.combat.Onlooker;
 import dev.dynasty.mod.client.combat.Onlookers;
 import dev.dynasty.mod.entity.HumanoidNpc;
+import java.util.Set;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
@@ -21,6 +23,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -38,6 +41,9 @@ public final class PersonRenderer extends GeoEntityRenderer<HumanoidNpc, LivingE
     /** Bones that close an elbow or a knee: name, and the bone they turn halfway with. */
     private static final Object[][] RINGS = {{"elbow_r", Bone.FOREARM_R}, {"elbow_l", Bone.FOREARM_L}, {"knee_r", Bone.SHIN_R},
             {"knee_l", Bone.SHIN_L}, {"waist", Bone.CHEST}};
+
+    /** Those whose textures have a part that shines in the dark, {@code <role>_<look>_glowmask.png}. */
+    private static final Set<String> GLOWING = Set.of("drowned_acolyte", "drowned_sentinel", "prelate", "warden");
 
     private static final class Model extends GeoModel<HumanoidNpc> {
         @Override
@@ -66,6 +72,15 @@ public final class PersonRenderer extends GeoEntityRenderer<HumanoidNpc, LivingE
         super(context, new Model());
         this.role = role;
         shadowRadius = 0.45F;
+        if (GLOWING.contains(role)) {
+            withRenderLayer(new AutoGlowingGeoLayer<>(this));
+        }
+    }
+
+    /** Names are shown beside the crosshair, not above heads. */
+    @Override
+    public boolean shouldShowName(HumanoidNpc person, double distance) {
+        return false;
     }
 
     @Override
@@ -80,7 +95,8 @@ public final class PersonRenderer extends GeoEntityRenderer<HumanoidNpc, LivingE
         ItemStackRenderState main = new ItemStackRenderState();
         ItemStackRenderState off = new ItemStackRenderState();
         itemModelResolver.updateForLiving(main, person.getMainHandItem(), ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, person);
-        itemModelResolver.updateForLiving(off, person.getOffhandItem(), ItemDisplayContext.THIRD_PERSON_LEFT_HAND, person);
+        // A hand that shapes a spell or does some work has put the shield aside.
+        itemModelResolver.updateForLiving(off, o.isLeftHandBusy() ? ItemStack.EMPTY : person.getOffhandItem(), ItemDisplayContext.THIRD_PERSON_LEFT_HAND, person);
         boolean bow = person.role().weapon().type() == WeaponClass.BOW;
         float yaw = Mth.wrapDegrees(Mth.rotLerp(partial, person.yHeadRotO, person.yHeadRot) - Mth.rotLerp(partial, person.yBodyRotO, person.yBodyRot));
         state.addGeckolibData(FIGURE, new Figure(role + "_" + person.look(), (float) person.role().size(), o.pose(partial),

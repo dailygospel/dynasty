@@ -1,0 +1,276 @@
+package dev.dynasty.mod.client.hud;
+
+import dev.dynasty.mod.DynastyMod;
+import dev.dynasty.mod.client.combat.Onlooker;
+import dev.dynasty.mod.client.combat.Onlookers;
+import dev.dynasty.mod.client.saga.Known;
+import dev.dynasty.mod.client.saga.Tales;
+import dev.dynasty.mod.client.screen.TalkScreen;
+import dev.dynasty.mod.client.ui.Lettering;
+import dev.dynasty.mod.client.ui.Skin;
+import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.entity.Keepsake;
+import dev.dynasty.mod.net.Topics;
+import dev.dynasty.rpg.company.Company;
+import dev.dynasty.rpg.company.Follower;
+import java.util.List;
+import java.util.Set;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.EntityHitResult;
+
+/** Compass, story, company, mana, great enemies and whoever stands before the player. */
+public final class Overlay {
+    /** Whose health is shown across the screen rather than above their head. */
+    public static final Set<String> GREAT = Set.of("warden", "prelate", "vane", "rook");
+
+    private static final int TAPE = 200;
+    private static final float DEGREES = 130;
+    private static final int LEFT = 8;
+
+    private static float mana = 1;
+    private static HumanoidNpc boss;
+    private static float bossShown;
+    private static float bossHealth;
+    private static float bossGhost;
+    private static float prompt;
+    private static Component promptName = Component.empty();
+    private static Component promptTitle = Component.empty();
+    private static String promptIcon = "talk";
+    private static boolean promptOpen;
+
+    private Overlay() {
+    }
+
+    /** Registers what is drawn, and takes away what DYNASTY has no use for. */
+    public static void register() {
+        Keys.register();
+        // Neither experience orbs nor levels exist here; mana takes their place above the hotbar.
+        HudElementRegistry.replaceElement(VanillaHudElements.INFO_BAR, old -> g -> mana(g));
+        HudElementRegistry.removeElement(VanillaHudElements.EXPERIENCE_LEVEL);
+        HudElementRegistry.removeElement(VanillaHudElements.ARMOR_BAR);
+        HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, DynastyMod.id("overlay"), g -> draw(g));
+        HudElementRegistry.addLast(DynastyMod.id("curtain"), g -> Curtain.draw(g, elapsed()));
+    }
+
+    private static float elapsed() {
+        return Minecraft.getInstance().isPaused() ? 0 : Math.min(3, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaTicks());
+    }
+
+    private static void draw(GuiGraphicsExtractor g) {
+        Minecraft client = Minecraft.getInstance();
+        LocalPlayer me = client.player;
+        if (me == null || Known.sheet().isEmpty() || Curtain.isShut()) {
+            return;
+        }
+        float ticks = elapsed();
+        boolean talking = client.gui.screen() instanceof TalkScreen;
+        if (!talking) {
+            compass(g, me);
+            int y = tale(g, me);
+            company(g, y);
+            great(g, me, ticks);
+            before(g, client, ticks);
+            Wheel.draw(g, ticks);
+        }
+        Notices.draw(g, ticks);
+        Hints.draw(g, ticks);
+    }
+
+    // ---- compass
+
+    private static void compass(GuiGraphicsExtractor g, LocalPlayer me) {
+        int mid = g.guiWidth() / 2;
+        int y = 5;
+        Skin.sprite(g, "hud/tape", mid - TAPE / 2 - 14, y, TAPE + 28, 15);
+        float yaw = me.getViewYRot(1) + 180;
+        String[] names = {"n", "ne", "e", "se", "s", "sw", "w", "nw"};
+        for (int i = 0; i < 24; i++) {
+            float off = Mth.wrapDegrees(i * 15 - yaw);
+            float k = edge(off);
+            if (k <= 0) {
+                continue;
+            }
+            int x = mid + Math.round(off / DEGREES * TAPE);
+            if (i % 3 == 0) {
+                boolean main = i % 6 == 0;
+                Component c = (main ? Lettering.CAPTION : Lettering.SMALL).key("dynasty.compass." + names[i / 3]);
+                Skin.centred(g, c, x, y + (main ? 3 : 4), Notices.tint(main ? Skin.PARCHMENT : Skin.DIM, k), true);
+            } else {
+                g.fill(x, y + 6, x + 1, y + 9, Notices.tint(0xFF8C7A5B, k));
+            }
+        }
+        for (Topics.Mark m : Known.world().marks()) {
+            double dx = m.x() + 0.5 - me.getX();
+            double dz = m.z() + 0.5 - me.getZ();
+            double far = Math.hypot(dx, dz);
+            boolean story = m.kind().equals("quest") || m.kind().equals("side") || m.kind().equals("work");
+            float off = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(dx, -dz)) - yaw);
+            float k = edge(off);
+            if (story && k <= 0) {
+                // What one is after never leaves the tape.
+                off = Math.signum(off) * DEGREES * 0.47F;
+                k = 0.75F;
+            }
+            if (k <= 0) {
+                continue;
+            }
+            int x = mid + Math.round(off / DEGREES * TAPE);
+            int size = story ? 14 : 11;
+            Skin.emblem(g, m.kind(), x - size / 2, y + 8 - size / 2, size, ARGB.color((int) (255 * k), 0xFFFFFF));
+            if (Math.abs(off) < 7) {
+                Component label = Lettering.SMALL.of(m.label().show().append(Component.translatable("dynasty.hud.distance", (int) far)));
+                Skin.centred(g, label, mid, y + 17, Notices.tint(story ? Skin.GOLD : Skin.PARCHMENT, 1 - Math.abs(off) / 8), true);
+            }
+        }
+        g.fill(mid, y + 13, mid + 1, y + 16, Skin.GOLD);
+    }
+
+    private static float edge(float off) {
+        return Math.clamp((DEGREES / 2 - Math.abs(off)) / 14, 0, 1);
+    }
+
+    // ---- story and company
+
+    private static int tale(GuiGraphicsExtractor g, LocalPlayer me) {
+        Tales.Tale t = Tales.followed();
+        int y = 10;
+        if (t == null) {
+            return y;
+        }
+        int w = Math.min(150, g.guiWidth() / 2 - TAPE / 2 - 30);
+        Skin.emblem(g, t.icon(), LEFT - 2, y - 2, 12);
+        Skin.text(g, Lettering.CAPTION.of(t.title()), LEFT + 13, y, Skin.GOLD);
+        y += 13;
+        for (Tales.Goal goal : t.goals()) {
+            if (goal.done()) {
+                continue;
+            }
+            g.fill(LEFT + 3, y + 4, LEFT + 5, y + 6, Skin.GOLD);
+            y = Skin.paragraph(g, goal.text(), Lettering.SMALL, LEFT + 10, y, w, Skin.PARCHMENT, true) + 2;
+        }
+        return y + 4;
+    }
+
+    private static void company(GuiGraphicsExtractor g, int y) {
+        Company company = Known.saga().company();
+        List<Follower> people = company.people();
+        if (people.isEmpty()) {
+            return;
+        }
+        for (Follower f : people) {
+            int health = Known.world().company().getOrDefault(f.id(), Math.round((float) f.health() * 100));
+            boolean down = health < 0;
+            Skin.text(g, Lettering.SMALL.plain(f.name()), LEFT, y, down ? 0xFFE8907A : f.isCompanion() ? Skin.GOLD : Skin.PARCHMENT);
+            g.fill(LEFT, y + 10, LEFT + 60, y + 13, 0xC0181211);
+            g.fill(LEFT + 1, y + 11, LEFT + 1 + Math.round(58 * Math.max(0, health) / 100F), y + 12, health < 30 ? 0xFFD85A4A : 0xFFB4302A);
+            y += 16;
+        }
+        int x = LEFT + Keys.cap(g, Keys.order(), LEFT, y) + 4;
+        Skin.text(g, Lettering.SMALL.key("dynasty.order." + company.order().name().toLowerCase(java.util.Locale.ROOT)), x, y + 2, Skin.DIM);
+    }
+
+    // ---- mana
+
+    private static void mana(GuiGraphicsExtractor g) {
+        if (Known.sheet().isEmpty() || Known.sheet().get().spells().isEmpty()) {
+            return;
+        }
+        mana = Mth.lerp(0.25F, mana, Known.manaShare());
+        int x = g.guiWidth() / 2 - 91;
+        int y = g.guiHeight() - 30;
+        Skin.sprite(g, "hud/trough", x, y, 182, 7);
+        int now = Math.round(178 * mana);
+        g.enableScissor(x + 2, y + 2, x + 2 + now, y + 5);
+        Skin.sprite(g, "hud/mana", x + 2, y + 1, 178, 5);
+        g.disableScissor();
+        if (now > 1 && now < 177) {
+            g.fill(x + 1 + now, y + 2, x + 2 + now, y + 5, 0xFFE4F4FF);
+        }
+        Skin.emblem(g, "mana", x + 86, y - 2, 10);
+    }
+
+    // ---- great enemies
+
+    private static void great(GuiGraphicsExtractor g, LocalPlayer me, float ticks) {
+        HumanoidNpc now = null;
+        for (Onlooker o : Onlookers.all()) {
+            if (o.body() instanceof HumanoidNpc n && GREAT.contains(n.role().id()) && n.isAggressive() && n.distanceTo(me) < 40 && !n.isRemoved()) {
+                now = n;
+            }
+        }
+        if (now != null && now != boss) {
+            boss = now;
+            bossHealth = 1;
+            bossGhost = 1;
+        }
+        bossShown = Math.clamp(bossShown + (now != null || boss != null && boss.isDeadOrDying() && bossGhost > 0.01F ? 0.06F : -0.05F) * ticks, 0, 1);
+        if (boss == null || bossShown <= 0) {
+            return;
+        }
+        float share = boss.getHealth() / boss.getMaxHealth();
+        bossHealth = Mth.lerp(Math.min(1, 0.5F * ticks), bossHealth, share);
+        bossGhost = Math.max(bossHealth, bossGhost - 0.008F * ticks);
+        float k = Notices.smooth(bossShown);
+        int w = 240;
+        int x = (g.guiWidth() - w) / 2;
+        int y = g.guiHeight() - 78;
+        Component name = boss.hasCustomName() ? boss.getCustomName() : boss.getType().getDescription();
+        Skin.centred(g, Lettering.TITLE.of(name), g.guiWidth() / 2, y - 14, Notices.tint(Skin.PARCHMENT, k), true);
+        g.fill(x - 2, y + 1, x + w + 2, y + 9, Notices.tint(0xE0120C0A, k));
+        g.fill(x, y + 3, x + Math.round(w * bossGhost), y + 7, Notices.tint(0xFFE9D9B8, k));
+        g.fill(x, y + 3, x + Math.round(w * bossHealth), y + 7, Notices.tint(boss.isShielded() ? 0xFF54A8F0 : 0xFFA82822, k));
+        g.fill(x, y + 3, x + Math.round(w * bossHealth), y + 4, Notices.tint(boss.isShielded() ? 0xFFB8E0FF : 0xFFE0604E, k));
+        g.outline(x - 2, y + 1, w + 4, 8, Notices.tint(0xFF8A6A34, k));
+    }
+
+    // ---- whoever stands before the player
+
+    private static void before(GuiGraphicsExtractor g, Minecraft client, float ticks) {
+        Entity e = client.hitResult instanceof EntityHitResult hit ? hit.getEntity() : null;
+        boolean seen = false;
+        if (e instanceof HumanoidNpc n && n.isAlive() && !n.isAggressive() && n.distanceTo(client.player) < 5) {
+            promptName = n.hasCustomName() ? n.getCustomName() : Component.translatable("dynasty.role." + n.role().id());
+            promptTitle = n.hasCustomName() ? Component.translatable("dynasty.role." + n.role().id()) : Component.empty();
+            promptOpen = n.isOpen();
+            promptIcon = "talk";
+            seen = true;
+        } else if (e instanceof Keepsake k) {
+            promptName = k.topic().isEmpty() ? k.item().getHoverName() : Component.translatable("dynasty.thing." + k.topic());
+            promptTitle = Component.empty();
+            promptOpen = true;
+            promptIcon = "look";
+            seen = true;
+        }
+        prompt = Math.clamp(prompt + (seen ? 0.25F : -0.2F) * Math.max(ticks, 0.01F), 0, 1);
+        if (prompt <= 0) {
+            return;
+        }
+        float k = Notices.smooth(prompt);
+        int x = g.guiWidth() / 2;
+        int y = g.guiHeight() / 2 + 18;
+        Component name = Lettering.BOLD.of(promptName);
+        Skin.centred(g, name, x, y, Notices.tint(Skin.PARCHMENT, k), true);
+        y += 11;
+        if (!promptTitle.getString().isEmpty()) {
+            Skin.centred(g, Lettering.SMALL.of(promptTitle), x, y, Notices.tint(Skin.DIM, k), true);
+            y += 11;
+        }
+        if (promptOpen && k > 0.6F) {
+            Component verb = Lettering.SMALL.key("dynasty.hud." + promptIcon);
+            Component key = client.options.keyUse.getTranslatedKeyMessage();
+            int w = Math.max(13, Skin.width(Lettering.SMALL.of(key)) + 8) + 4 + Skin.width(verb);
+            int left = x - w / 2;
+            left += Keys.cap(g, key, left, y + 1) + 4;
+            Skin.text(g, verb, left, y + 3, Skin.GOLD);
+        }
+    }
+
+}

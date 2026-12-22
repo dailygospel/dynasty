@@ -23,7 +23,6 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
 import net.minecraft.client.renderer.state.level.PlayerRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.item.Item;
 
@@ -97,7 +96,7 @@ public final class OwnHands {
         if (armed) {
             item(state.mainHandRenderState, stack, out, pose, bow ? Bone.HAND_L : Bone.HAND_R, light);
         }
-        if (!bow && (shield || !(me.getOffhandItem().getItem() instanceof ShieldItem)) && !me.getOffhandItem().isEmpty()
+        if (!bow && self.act() != Act.CAST && (shield || !(me.getOffhandItem().getItem() instanceof ShieldItem)) && !me.getOffhandItem().isEmpty()
                 && fighter.loadout().weapon().type() != WeaponClass.TWO_HANDED) {
             item(state.offHandRenderState, stack, out, pose, Bone.HAND_L, light);
         }

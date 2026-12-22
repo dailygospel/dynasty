@@ -17,6 +17,8 @@ public final class CombatRendering {
         DynastyEntities.people().forEach((role, type) ->
                 EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, type, context -> new PersonRenderer(context, role)));
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, DynastyEntities.ARROW, ArrowRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, DynastyEntities.BOLT, BoltRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, DynastyEntities.KEEPSAKE, KeepsakeRenderer::new);
         Registry.register(BuiltInClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE, DynastyMod.id("draw"), BowDraw.CODEC);
         LevelRenderEvents.COLLECT_SUBMITS.register(Trail::submit);
         Fleck.register();

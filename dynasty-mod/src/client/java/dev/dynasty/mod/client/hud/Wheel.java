@@ -1,0 +1,182 @@
+package dev.dynasty.mod.client.hud;
+
+import dev.dynasty.combat.Act;
+import dev.dynasty.combat.Fighter;
+import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.mod.client.combat.OwnFight;
+import dev.dynasty.mod.client.saga.Known;
+import dev.dynasty.mod.client.sound.Chimes;
+import dev.dynasty.mod.client.ui.Lettering;
+import dev.dynasty.mod.client.ui.Skin;
+import dev.dynasty.mod.magic.Magic;
+import dev.dynasty.rpg.character.Sheet;
+import dev.dynasty.rpg.magic.Spell;
+import java.util.List;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.ARGB;
+
+/** Four spells at hand. A tap casts the last one again; holding the key opens the wheel, and letting go casts what was pointed at. */
+public final class Wheel {
+    /** Ticks a key is held before the wheel opens. */
+    private static final int TAP = 4;
+    private static final int SIZE = 160;
+    private static final double DEAD = 14;
+
+    private static int held;
+    private static float open;
+    private static double x;
+    private static double y;
+    private static int ready;
+    private static int pointed = -1;
+    private static float refused;
+
+    private Wheel() {
+    }
+
+    /** @return whether the wheel is open, so that the mouse turns no head */
+    public static boolean isOpen() {
+        return held > TAP;
+    }
+
+    /** The mouse moves over the wheel instead of turning the head. */
+    public static void steer(double dx, double dy) {
+        double length = Math.hypot(x + dx, y + dy);
+        double k = length > 60 ? 60 / length : 1;
+        x = (x + dx) * k;
+        y = (y + dy) * k;
+        int before = pointed;
+        pointed = Math.hypot(x, y) < DEAD ? -1 : Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(x, -y)) / 90), Sheet.WHEEL);
+        if (pointed != before && pointed >= 0) {
+            Chimes.tick();
+        }
+    }
+
+    static void close() {
+        held = 0;
+        pointed = -1;
+    }
+
+    static void tick(Minecraft client, KeyMapping key) {
+        refused = Math.max(0, refused - 1);
+        Sheet sheet = Known.sheet().orElse(null);
+        if (sheet == null || client.player.isSpectator()) {
+            return;
+        }
+        while (key.consumeClick()) {
+            if (held == 0) {
+                held = 1;
+            }
+        }
+        if (held > 0 && key.isDown()) {
+            held++;
+            if (held == TAP + 1) {
+                x = 0;
+                y = 0;
+                pointed = -1;
+                Chimes.open();
+            }
+        } else if (held > 0) {
+            boolean chose = isOpen();
+            held = 0;
+            if (chose && pointed < 0) {
+                return;
+            }
+            if (chose) {
+                ready = pointed;
+            }
+            cast(sheet);
+        }
+    }
+
+    private static void cast(Sheet sheet) {
+        Spell spell = spell(sheet, ready);
+        if (spell == null) {
+            // The slot was emptied: take the first spell there is.
+            for (int i = 0; i < Sheet.WHEEL && spell == null; i++) {
+                spell = spell(sheet, i);
+                ready = spell == null ? ready : i;
+            }
+        }
+        if (spell == null || Known.mana() < spell.mana()) {
+            refused = 12;
+            Chimes.refuse();
+            return;
+        }
+        OwnFight.cast(ready, Magic.casting(spell.id()));
+    }
+
+    private static Spell spell(Sheet sheet, int slot) {
+        List<String> wheel = sheet.wheel();
+        return slot < 0 || slot >= wheel.size() ? null : Campaign.rules().spells().get(wheel.get(slot));
+    }
+
+    static void draw(GuiGraphicsExtractor g, float ticks) {
+        Sheet sheet = Known.sheet().orElse(null);
+        if (sheet == null) {
+            return;
+        }
+        hand(g, sheet);
+        open = isOpen() ? Math.min(1, open + ticks * 0.3F) : Math.max(0, open - ticks * 0.35F);
+        if (open <= 0) {
+            return;
+        }
+        float k = Notices.smooth(open);
+        int mx = g.guiWidth() / 2;
+        int my = g.guiHeight() / 2;
+        int fade = ARGB.color((int) (255 * k), 0xFFFFFF);
+        var pose = g.pose();
+        pose.pushMatrix();
+        pose.translate(mx, my);
+        pose.scale(0.8F + 0.2F * k);
+        Skin.sprite(g, "hud/wheel", -SIZE / 2, -SIZE / 2, SIZE, SIZE, fade);
+        if (pointed >= 0 && isOpen()) {
+            pose.pushMatrix();
+            pose.rotate((float) Math.toRadians(90 * pointed));
+            Skin.sprite(g, "hud/sector", -SIZE / 2, -SIZE / 2, SIZE, SIZE, fade);
+            pose.popMatrix();
+        }
+        for (int i = 0; i < Sheet.WHEEL; i++) {
+            Spell s = spell(sheet, i);
+            int cx = i == 1 ? 53 : i == 3 ? -53 : 0;
+            int cy = i == 0 ? -53 : i == 2 ? 53 : 0;
+            if (s == null) {
+                Skin.emblem(g, "spell", cx - 8, cy - 8, 16, ARGB.color((int) (50 * k), 0x908070));
+                continue;
+            }
+            boolean can = Known.mana() >= s.mana();
+            int size = i == pointed ? 34 : 28;
+            Skin.emblem(g, s.id(), cx - size / 2, cy - size / 2, size, can ? fade : ARGB.color((int) (200 * k), 0x6A6460));
+        }
+        Spell chosen = spell(sheet, pointed >= 0 ? pointed : ready);
+        if (chosen != null) {
+            Component name = Lettering.BOLD.key("dynasty.spell." + chosen.id());
+            Skin.centred(g, name, 0, -11, Notices.tint(Skin.GOLD, k), true);
+            Skin.centred(g, Lettering.SMALL.key("dynasty.hud.mana", (int) chosen.mana()), 0, 2,
+                    Notices.tint(Known.mana() >= chosen.mana() ? 0xFF9CCBF2 : 0xFFE8907A, k), true);
+        }
+        pose.popMatrix();
+    }
+
+    /** The spell that a tap would cast, beside the hotbar. */
+    private static void hand(GuiGraphicsExtractor g, Sheet sheet) {
+        Spell s = spell(sheet, ready);
+        if (s == null) {
+            s = sheet.spells().isEmpty() ? null : Campaign.rules().spells().get(sheet.wheel().stream().filter(w -> !w.isEmpty()).findFirst().orElse(""));
+        }
+        if (s == null) {
+            return;
+        }
+        int left = g.guiWidth() / 2 + 98;
+        int top = g.guiHeight() - 23;
+        Skin.board(g, left, top, 22, 22);
+        Fighter f = OwnFight.fighter();
+        boolean can = Known.mana() >= s.mana();
+        boolean busy = f != null && f.act() == Act.CAST;
+        int shake = refused > 0 ? (int) (Math.sin(refused * 2.4) * 2) : 0;
+        Skin.emblem(g, s.id(), left + 3 + shake, top + 3, 16, busy ? 0xFFFFE8B0 : can ? -1 : 0xFF6A6460);
+        Keys.cap(g, Keys.cast(), left + 14, top + 12);
+    }
+}
