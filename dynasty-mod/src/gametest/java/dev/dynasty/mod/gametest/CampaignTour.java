@@ -53,7 +53,7 @@ public final class CampaignTour implements FabricClientGameTest {
         context.takeScreenshot(TestScreenshotOptions.of("m2-new-campaign").disableCounterPrefix());
         Guide.press(context, "dynasty.new_campaign.begin");
         context.waitFor(m -> m.gui.screen() instanceof CreationScreen, LOAD_TICKS);
-        Guide.press(context, "dynasty.creation.begin");
+        Guide.create(context);
         context.waitFor(m -> m.gui.screen() == null, 200);
         Guide.onServer(context, (server, player) -> {
             player.setGameMode(GameType.SPECTATOR);

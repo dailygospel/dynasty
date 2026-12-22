@@ -77,6 +77,8 @@ public final class Heroes {
                 if (!h.isMade()) {
                     arrive(h);
                     Topics.tell(p, new Topics.Scene("creation"));
+                } else if (CampaignManager.tellRecovered()) {
+                    h.notice("hint", Line.of("dynasty.notice.recovered"), Line.of("dynasty.notice.recovered.text"));
                 }
             }
         });

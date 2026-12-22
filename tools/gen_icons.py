@@ -159,12 +159,24 @@ def leaf(x, y, r, a):
     return [(x + u * c - v * s, y + u * s + v * c) for u, v in p]
 
 
+def wreath():
+    p = P()
+    for side in (-1, 1):
+        for i in range(8):
+            a = math.radians(90 - side * (12 + i * 20))
+            x, y = 16 + 11 * math.cos(a), 16 + 11 * math.sin(a)
+            for lean in (-38, 38):
+                p.poly(*leaf(x, y, 5.4, math.degrees(a) - side * 90 + lean))
+    return p
+
+
 EMBLEMS = {
     # ---- deeds and news
     "quest": lambda: stack((P().poly((16, 2), (24, 16), (16, 30), (8, 16)), GOLD), (P().poly((16, 8), (20.6, 16), (16, 24), (11.4, 16)), WAX)),
     "side": lambda: stack((P().poly((16, 3), (23, 16), (16, 29), (9, 16)), STEEL), (P().poly((16, 9), (19.8, 16), (16, 23), (12.2, 16)), LEY)),
     "done": lambda: stack((P().oval(16, 16, 12.4), WAX), (P().line(3.4, (9.6, 16.4), (14.2, 21), (22.6, 11)), LIGHT)),
     "skill": lambda: stack((P().poly((16, 3), (27, 15), (20.4, 15), (20.4, 28), (11.6, 28), (11.6, 15), (5, 15)), GOLD)),
+    "triumph": lambda: stack((wreath(), GOLD), (P().poly((16, 7), (21, 16), (16, 25), (11, 16)), WAX)),
     "level": lambda: stack((P().poly(*star(16, 16, 14, 5.4, 5)), GOLD)),
     "perk": lambda: stack((P().poly(*star(16, 16, 14.4, 4, 4)), LEY), (P().poly(*star(16, 16, 8, 3.4, 4, 45)), LIGHT)),
     "coin": lambda: stack((P().oval(12, 20, 8.6), GOLD), (P().oval(20, 12.4, 8.8), GOLD),

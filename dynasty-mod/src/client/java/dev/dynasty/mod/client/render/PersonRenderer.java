@@ -14,9 +14,12 @@ import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.client.combat.Onlooker;
 import dev.dynasty.mod.client.combat.Onlookers;
 import dev.dynasty.mod.client.hud.Overlay;
+import dev.dynasty.mod.client.screen.TalkScreen;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import java.util.Set;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
@@ -24,8 +27,10 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -83,6 +88,22 @@ public final class PersonRenderer extends GeoEntityRenderer<HumanoidNpc, LivingE
     @Override
     public boolean shouldShowName(HumanoidNpc person, double distance) {
         return false;
+    }
+
+    /** Whoever stands between the eyes and the one who is speaking steps out of the picture. */
+    @Override
+    public boolean shouldRender(HumanoidNpc person, Frustum seen, double x, double y, double z, float partial) {
+        Entity partner = TalkScreen.partner(Minecraft.getInstance());
+        if (partner != null && partner != person) {
+            Vec3 eye = new Vec3(x, y, z);
+            Vec3 to = partner.getEyePosition().subtract(eye);
+            Vec3 at = person.getEyePosition().subtract(eye);
+            double along = at.dot(to.normalize());
+            if (at.length() < 1.3 || along > 0 && along < to.length() && at.subtract(to.normalize().scale(along)).length() < 0.8) {
+                return false;
+            }
+        }
+        return super.shouldRender(person, seen, x, y, z, partial);
     }
 
     /** The drowned carry a little of the light they shine with, or nobody would see what they are about to do. */

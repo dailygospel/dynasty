@@ -57,6 +57,12 @@ public final class Overlay {
         HudElementRegistry.removeElement(VanillaHudElements.EXPERIENCE_LEVEL);
         HudElementRegistry.removeElement(VanillaHudElements.ARMOR_BAR);
         HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, DynastyMod.id("overlay"), g -> draw(g));
+        // Nothing to aim at while somebody is speaking.
+        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, old -> g -> {
+            if (!(Minecraft.getInstance().gui.screen() instanceof TalkScreen)) {
+                old.extractRenderState(g);
+            }
+        });
         HudElementRegistry.addLast(DynastyMod.id("curtain"), g -> Curtain.draw(g, elapsed()));
     }
 
@@ -149,8 +155,11 @@ public final class Overlay {
         }
         int w = Math.min(150, g.guiWidth() / 2 - TAPE / 2 - 30);
         Skin.emblem(g, t.icon(), LEFT - 2, y - 2, 12);
-        Skin.text(g, Lettering.CAPTION.of(t.title()), LEFT + 13, y, Skin.GOLD);
-        y += 13;
+        for (var line : Skin.lines(t.title(), Lettering.CAPTION, w)) {
+            g.text(Minecraft.getInstance().font, line, LEFT + 13, y, Skin.GOLD, true);
+            y += 11;
+        }
+        y += 2;
         for (Tales.Goal goal : t.goals()) {
             if (goal.done()) {
                 continue;

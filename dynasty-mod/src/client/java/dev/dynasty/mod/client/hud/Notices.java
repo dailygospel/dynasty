@@ -16,7 +16,7 @@ import net.minecraft.util.ARGB;
 
 /** News at the right edge of the screen; the great ones, one at a time, across the top. */
 public final class Notices {
-    private static final Set<String> GREAT = Set.of("quest", "level", "place", "perk");
+    private static final Set<String> GREAT = Set.of("quest", "triumph", "level", "place", "perk");
     private static final int MOST = 5;
     private static final float STAY = 110;
     private static final float GREAT_STAY = 84;

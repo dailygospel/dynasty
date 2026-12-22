@@ -362,7 +362,7 @@ public final class Hero implements Facts {
                     var stage = QuestLog.stage(c.quest(), saga.quests().entries().get(quest));
                     notice("quest", title, Line.fill("dynasty.quest." + quest + "." + stage.id() + ".goal.0", stage.goals().get(0).text(), names()));
                 }
-                case FINISHED -> notice("done", title, Line.of("dynasty.notice.quest.done"));
+                case FINISHED -> notice("triumph", title, Line.of("dynasty.notice.quest.done"));
                 case FAILED -> notice("lost", title, Line.of("dynasty.notice.quest.failed"));
             }
             c.deeds().forEach(d -> Deeds.perform(this, d, null));

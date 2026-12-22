@@ -4,7 +4,7 @@
 
 Begin as a nameless wanderer. Fight, trade and adventure across a procedurally generated continent of rival kingdoms. Earn renown, swear fealty, win land, build settlements with your own hands or your people's, master magic, command armies — and found a dynasty.
 
-> **Project status: early development.** M0 to M3 are built: a simulated continent, the same continent to walk on, and fighting. You can start a campaign, travel between settlements and fight outlaws; there are no quests, trade or progression yet. See [docs/verification](docs/verification) for what has been checked and what has not. Nothing in this repository should be read as a working feature until a verification record says so.
+> **Project status: early development.** M0 to M4 are built: a simulated continent, the same continent to walk on, fighting, and a first playable story. You make a character, follow "The Bell Below" from a village to a vault under a hill, learn spells, trade, take contracts and lead a small company. See [docs/verification](docs/verification) for what has been checked and what has not. Nothing in this repository should be read as a working feature until a verification record says so.
 
 ## Target Platform (pinned, verified 2026-12-20)
 
@@ -29,7 +29,7 @@ Begin as a nameless wanderer. Fight, trade and adventure across a procedurally g
 
 ## Repository Layout
 
-Built so far: `core`, `persistence`, `content`, `strategy`, `terrain`, `combat`, `simharness`, `mod`. The rest is planned.
+Built so far: `core`, `persistence`, `content`, `strategy`, `terrain`, `combat`, `rpg`, `simharness`, `mod`. The rest is planned.
 
 ```
 dynasty-core/          pure Java: ids, events, clock, RNG
@@ -38,6 +38,7 @@ dynasty-strategy/      pure Java: continent, kingdoms, economy (later: diplomacy
 dynasty-content/       data definitions and loaders
 dynasty-terrain/       pure Java: block-level land, roads, settlement plans
 dynasty-combat/        pure Java: fighting rules, animations, combat brain
+dynasty-rpg/           pure Java: characters, spells, quests, dialogue, company, contracts
 dynasty-world/         Fabric: worldgen, entities, physical AI
 dynasty-bridge/        Fabric: strategic ↔ physical sync
 dynasty-gameplay/      Fabric: magic, quests, construction

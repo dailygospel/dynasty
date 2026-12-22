@@ -221,7 +221,7 @@ public final class Bands {
             if (here == null) {
                 here = new ArrayList<>();
                 BlockPos fire = fire(c, level, b.hideout(), p);
-                int count = Math.min(CROWD, led ? Math.max(GUARDS, b.strength()) : b.strength());
+                int count = led ? GUARDS : Math.min(CROWD, b.strength());
                 AWAKE.put(b.hideout(), here);
                 here.addAll(spawn(level, fire, count, 7, new Outlaw(c, b.hideout())));
             }

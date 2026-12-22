@@ -39,6 +39,7 @@ public final class CampaignManager {
     /** Minecraft's day begins at six in the morning. */
     private static final int DAWN = 6;
     private static volatile Campaign current;
+    private static boolean recovered;
 
     private CampaignManager() {
     }
@@ -85,6 +86,10 @@ public final class CampaignManager {
             // The physical world must keep the shape it was generated with, whatever the realms do later.
             LiveLand.bind(new LandModel(sim.map(), sim.state(), Blueprints.load("ostrane")));
             current = new Campaign(server, sim, saves, sagas);
+            recovered = resumed && !loaded.problems().isEmpty();
+            if (recovered) {
+                DynastyMod.LOG.warn("Recovered the campaign from the save before the last: {}", loaded.problems());
+            }
             if (!resumed) {
                 saves.write(snapshot(current));
             }
@@ -120,6 +125,13 @@ public final class CampaignManager {
             current = null;
             LiveLand.clear();
         }
+    }
+
+    /** @return whether the last save was damaged and the one before it had to be used; says so once */
+    public static boolean tellRecovered() {
+        boolean was = recovered;
+        recovered = false;
+        return was;
     }
 
     private static void save() {

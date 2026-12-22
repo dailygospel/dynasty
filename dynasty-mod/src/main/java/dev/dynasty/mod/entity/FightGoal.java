@@ -40,7 +40,7 @@ final class FightGoal extends Goal {
     @Override
     public boolean canUse() {
         LivingEntity t = self.getTarget();
-        return t != null && t.isAlive();
+        return t != null && t.isAlive() && !self.isPermanentlyInvulnerable() && !(t instanceof HumanoidNpc n && n.isPermanentlyInvulnerable());
     }
 
     @Override

@@ -12,7 +12,6 @@ import dev.dynasty.mod.client.screen.CreationScreen;
 import dev.dynasty.mod.client.screen.DynastyTitleScreen;
 import dev.dynasty.mod.client.screen.TalkScreen;
 import dev.dynasty.mod.client.ui.Area;
-import dev.dynasty.mod.client.ui.OakButton;
 import dev.dynasty.mod.client.ui.TextField;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Keepsake;
@@ -43,6 +42,8 @@ import net.minecraft.world.phys.Vec3;
  * with steel and spells, goes down into the vault and comes back. Takes the pictures for docs/verification/M4.md.
  */
 public final class WandererTour implements FabricClientGameTest {
+    /** Plays without taking pictures: for playing it over and over, {@code -Dtour.fast=true}. */
+    private static final boolean FAST = Boolean.getBoolean("tour.fast");
     private static final int LOAD_TICKS = 6000;
 
     private ClientGameTestContext context;
@@ -54,9 +55,9 @@ public final class WandererTour implements FabricClientGameTest {
             return;
         }
         context = c;
-        context.getInput().resizeWindow(1920, 1080);
+        context.getInput().resizeWindow(FAST ? 640 : 1920, FAST ? 360 : 1080);
         context.runOnClient(m -> {
-            m.options.renderDistance().set(10);
+            m.options.renderDistance().set(FAST ? 5 : 10);
             m.gui.setScreen(new DynastyTitleScreen());
         });
         context.waitTicks(20);
@@ -71,6 +72,7 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("bell", this::bell);
         chapter("home", this::home);
         chapter("company", this::company);
+        chapter("banner", this::banner);
         context.runOnClient(m -> m.disconnectFromWorld(Component.empty()));
         context.waitFor(m -> m.getSingleplayerServer() == null && CampaignManager.simulation().isEmpty(), 400);
         context.waitTicks(2);
@@ -87,6 +89,7 @@ public final class WandererTour implements FabricClientGameTest {
                 case "camp" -> List.of("give dynasty:seal_half 1", "event take:seal").forEach(this::deed);
                 case "vault" -> List.of("event open:vault", "event find:odo").forEach(this::deed);
                 case "bell" -> List.of("event slay:prelate", "give dynasty:crown_shard 1", "set shard_kept", "event choose:shard").forEach(this::deed);
+                case "company" -> List.of("join isolde", "start iron").forEach(this::deed);
                 default -> { }
             }
             return;
@@ -117,13 +120,7 @@ public final class WandererTour implements FabricClientGameTest {
         context.runOnClient(m -> Guide.widgets(m.gui.screen(), TextField.class).getFirst().setValue("Aldric"));
         context.waitTicks(10);
         shoot("creation");
-        // Six gifts: one more in each, by the plus buttons.
-        for (int i = 0; i < 6; i++) {
-            int n = i;
-            context.runOnClient(m -> Guide.widgets(m.gui.screen(), OakButton.class).stream().filter(b -> b.getMessage().getString().equals("+")).toList().get(n).onPress(null));
-            context.waitTick();
-        }
-        Guide.press(context, "dynasty.creation.begin");
+        Guide.create(context);
         context.waitFor(m -> m.gui.screen() == null, 200);
         context.waitTicks(30);
         shoot("begin");
@@ -227,7 +224,7 @@ public final class WandererTour implements FabricClientGameTest {
 
     /** Turns to the nearest enemy. */
     private void aim() {
-        Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(30), HumanoidNpc::isAggressive).stream()
+        Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(30), n -> n.isAggressive() && n.isEnemy(player)).stream()
                 .min(Comparator.comparingDouble(player::distanceToSqr)).ifPresent(e -> turn(player, player.position(), e)));
         context.waitTicks(2);
     }
@@ -244,7 +241,7 @@ public final class WandererTour implements FabricClientGameTest {
         for (int i = 0; i < 12; i++) {
             Guide.onServer(context, (server, player) -> {
                 player.setHealth(player.getMaxHealth());
-                for (HumanoidNpc n : player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(26), n -> n.isAggressive() && n.isAlive())) {
+                for (HumanoidNpc n : player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(26), n -> n.isAggressive() && n.isAlive() && n.isEnemy(player))) {
                     if (!n.isShielded()) {
                         n.hurtServer(player.level(), player.damageSources().playerAttack(player), 60);
                     }
@@ -287,6 +284,9 @@ public final class WandererTour implements FabricClientGameTest {
         });
         context.waitTicks(4);
         shoot("town");
+        context.waitTicks(100);
+        Guide.onServer(context, (server, player) -> System.out.printf("[tour] town: %.1f ms a tick, %d people about%n", server.getAverageTickTimeNanos() / 1e6,
+                player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(120)).size()));
         context.waitTicks(60);
         heal();
     }
@@ -441,6 +441,9 @@ public final class WandererTour implements FabricClientGameTest {
         say("Who opened the gate");
         say("Then let's go and see him");
         say("We'll find out");
+    }
+
+    private void banner() {
         go(campaignMark("vane"), 9);
         context.waitTicks(80);
         shoot("den");
@@ -453,6 +456,8 @@ public final class WandererTour implements FabricClientGameTest {
         film("vane-fight", 6, 14);
         clear();
         context.waitTicks(40);
+        Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(40)).forEach(n ->
+                System.out.printf("[tour] %s at %s, health %.0f, %s%n", n.role().id(), n.blockPosition().toShortString(), n.getHealth(), n.isAggressive() ? "fighting" : "calm")));
         talk(n -> n.role().id().equals("vane"));
         context.waitTicks(40);
         shoot("vane-beaten");
@@ -502,10 +507,17 @@ public final class WandererTour implements FabricClientGameTest {
 
     private void film(String name, int pictures, int every) {
         for (int i = 0; i < pictures; i++) {
-            context.waitTicks(every);
+            rest(every);
             shoot(name + "-" + i);
         }
-        heal();
+    }
+
+    /** Lets time pass without letting the player, who only stands there, be beaten. */
+    private void rest(int ticks) {
+        for (int t = 0; t < ticks; t += 4) {
+            context.waitTicks(Math.min(4, ticks - t));
+            heal();
+        }
     }
 
     /** Lets a great enemy show what they can do for a while, then wears them down. */
@@ -513,9 +525,8 @@ public final class WandererTour implements FabricClientGameTest {
         near(post, 7);
         for (int i = 0; i < 16; i++) {
             aim();
-            context.waitTicks(16);
+            rest(16);
             shoot(who + "-" + i);
-            heal();
         }
         for (int i = 0; i < 60; i++) {
             AtomicReference<Boolean> over = new AtomicReference<>();
@@ -638,6 +649,9 @@ public final class WandererTour implements FabricClientGameTest {
     }
 
     private void shoot(String name) {
+        if (FAST) {
+            return;
+        }
         context.takeScreenshot(TestScreenshotOptions.of("m4-" + name).withSize(1920, 1080).disableCounterPrefix());
     }
 }

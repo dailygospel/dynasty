@@ -58,7 +58,7 @@ public final class Chimes {
     public static void notice(String icon) {
         switch (icon) {
             case "quest" -> play(DynastySounds.UI_QUEST, 1, 0.8F);
-            case "done" -> play(DynastySounds.UI_DONE, 1, 0.8F);
+            case "done", "triumph" -> play(DynastySounds.UI_DONE, 1, 0.8F);
             case "level", "perk" -> play(DynastySounds.UI_LEVEL, 1, 0.8F);
             case "place" -> play(DynastySounds.UI_PLACE, 1, 0.7F);
             case "spell" -> play(DynastySounds.UI_SPELL, 1, 0.8F);

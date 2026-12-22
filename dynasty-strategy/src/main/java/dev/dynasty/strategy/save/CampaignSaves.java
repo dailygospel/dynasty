@@ -74,10 +74,12 @@ public final class CampaignSaves {
      *
      * @param simulation the world, ready to continue
      * @param extras state of the additional sections by id
+     * @param problems newer saves that were damaged and passed over
      */
-    public record Loaded(Simulation simulation, Map<String, Object> extras) {
-        /** Defensive copy. */
+    public record Loaded(Simulation simulation, Map<String, Object> extras, List<String> problems) {
+        /** Defensive copies. */
         public Loaded {
+            problems = List.copyOf(problems);
             extras = Map.copyOf(extras);
         }
     }
@@ -207,7 +209,7 @@ public final class CampaignSaves {
         c.get(travel).outlaws().forEach(s::put);
         Map<String, Object> more = new LinkedHashMap<>();
         extras.forEach(x -> more.put(x.sectionId(), c.sections().get(x.sectionId())));
-        return new Loaded(new Simulation(content, c.get(continent), s, tick, events), more);
+        return new Loaded(new Simulation(content, c.get(continent), s, tick, events), more, c.problems());
     }
 
     /** Maps one record type straight to JSON. */

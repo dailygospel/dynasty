@@ -36,6 +36,9 @@ final class Counters {
     record Desk(String kind, String shop, SettlementId town, Vec3 at) {
     }
 
+    /** Soldiers a castle must have before its captain lets a trained one go. */
+    private static final int SPARE = 8;
+
     private Counters() {
     }
 
@@ -107,7 +110,7 @@ final class Counters {
                     } else {
                         var spell = Campaign.rules().spells().get(w.spell());
                         rows.add(new Topics.Row("spell:" + w.spell(), Line.of("dynasty.shop.tome", "@dynasty.spell." + w.spell()),
-                                Line.fill("dynasty.spell." + w.spell() + ".text", spell.text(), Map.of()), 1, price, 0, 100,
+                                hero.sheet().spells().contains(w.spell()) ? Line.of("dynasty.shop.known") : Line.fill("dynasty.spell." + w.spell() + ".text", spell.text(), Map.of()), 1, price, 0, 100,
                                 !hero.sheet().spells().contains(w.spell())));
                     }
                 }
@@ -115,8 +118,11 @@ final class Counters {
             case "hire" -> {
                 boolean room = hero.saga().company().soldiers() < dev.dynasty.rpg.company.Company.MOST;
                 for (Troop t : Campaign.rules().troops().values()) {
-                    rows.add(new Topics.Row(t.id(), Line.of("dynasty.troop." + t.id()), Line.of("dynasty.shop.wage", Gossip.money(t.wage())), s.garrison() / 8,
-                            charmed(hero, t.bounty()), 0, 100, room && s.garrison() >= 8));
+                    // There is always a farmer's son with a spear; a trained man has to be spared from the walls.
+                    boolean spare = t.id().equals(Campaign.rules().troops().keySet().iterator().next()) || s.garrison() >= SPARE;
+                    rows.add(new Topics.Row(t.id(), Line.of("dynasty.troop." + t.id()), !room ? Line.of("dynasty.shop.company_full") : !spare
+                            ? Line.of("dynasty.shop.none_spare", s.name()) : Line.of("dynasty.shop.wage", Gossip.money(t.wage())), 1,
+                            charmed(hero, t.bounty()), 0, 100, room && spare));
                 }
             }
             default -> {
@@ -211,7 +217,7 @@ final class Counters {
         }
         Campaign c = hero.campaign();
         Settlement s = c.settlement(hero.desk().town);
-        if (s.garrison() < 8) {
+        if (s.garrison() < SPARE && !t.id().equals(Campaign.rules().troops().keySet().iterator().next())) {
             return;
         }
         var random = hero.player().getRandom();

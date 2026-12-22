@@ -119,6 +119,7 @@ dynasty/
 ├─ dynasty-strategy/            # pure Java 25
 ├─ dynasty-terrain/             # pure Java 25: continent map → block heights, roads, settlement plans
 ├─ dynasty-combat/              # pure Java 25: fighting rules, animation sampling, hit paths, combat brain
+├─ dynasty-rpg/                 # pure Java 25: character sheet, spells, quests, dialogue, company, contracts
 ├─ dynasty-content/             # data definitions + loaders (pure Java) and datapack/resources
 ├─ dynasty-world/               # Fabric: worldgen, entities, physical AI (main source set)
 ├─ dynasty-bridge/              # Fabric: strategic ↔ physical sync
@@ -188,6 +189,10 @@ public sealed interface StrategicCommand permits
 ### 4.3b dynasty-combat (Fighting Rules)
 
 `Fighter` is one side of a fight as a state machine that ticks 20 times a second. The server runs the real one, the client a predicted one for its own player, and tests run hundreds of them against each other. `Swing` finds the blade in the world from an animation, and `Brain` steers a fighter. Depends on Gson and on JOML (matrices and quaternions), both of which Minecraft ships, so neither adds anything to the jar. ArchUnit keeps Minecraft out.
+
+### 4.3c dynasty-rpg (The Player's Story)
+
+Pure Java: the character sheet (`character`), spells (`magic`), quests, conditions, effects and dialogue (`story`), the company (`company`), and contracts and shops (`work`). A `Saga` holds everything one player has done and is saved as an extra section of the campaign. Its data is in `data/dynasty/rpg/`; loading fails if a dialogue leads nowhere, or names a quest, spell or item that does not exist. `dynasty-mod` carries out what the rules decide (`saga`, `people`, `magic`, `vault`).
 
 ### 4.3a dynasty-terrain (Block-Level Land)
 

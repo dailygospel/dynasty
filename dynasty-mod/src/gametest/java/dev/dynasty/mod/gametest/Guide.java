@@ -74,4 +74,14 @@ final class Guide {
     static void command(MinecraftServer server, String command) {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), command);
     }
+
+    /** Finishes the character on the creation screen: one more point in each of the six gifts, by the plus buttons. */
+    static void create(ClientGameTestContext context) {
+        for (int i = 0; i < 6; i++) {
+            int n = i;
+            context.runOnClient(m -> widgets(m.gui.screen(), OakButton.class).stream().filter(b -> b.getMessage().getString().equals("+")).toList().get(n).onPress(null));
+            context.waitTick();
+        }
+        press(context, "dynasty.creation.begin");
+    }
 }

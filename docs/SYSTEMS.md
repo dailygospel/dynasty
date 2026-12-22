@@ -207,6 +207,8 @@ record CharacterSheet(Attributes attrs, Map<SkillId, SkillProgress> skills,
                       int unspentAttributePoints) {}
 ```
 
+**As built (M4)**: `Sheet` in `dynasty-rpg`. Six attributes, six backgrounds, skills that grow by use (One-Handed, Two-Handed, Archery, Shield, Evocation, Restoration) and perks that come by themselves when a skill is high enough. All numbers are in `data/dynasty/rpg/`.
+
 - `SkillUseEvent(skill, magnitude)` from combat/magic/trade/etc. → XP = magnitude × attributeScaling × diminishing(skillLevel).
 - Level threshold curve defined in data; tested for monotonicity and pacing (target level 30 at ~40 hours).
 - Same sheet type used for companions and lords (lords' sheets are coarse but compatible).
@@ -259,6 +261,8 @@ Spell definition (data):
 }
 ```
 
+**As built (M4)**: Firebolt, Frost Lance and Mend, in `rpg/spells.json`: school, mana, gesture, and a `bolt` or a `heal`. A cast is an act of the `Fighter` like a blow: it has a wind-up in which it can be broken, and leaves the left hand at the frame where the animation opens it. The server checks and pays; the client shows `SpellFx`. All light, frost and smoke is made of `Mote`s, drawn from one painted sheet (`tools/art/effects.py`), at most 400 for one spell.
+
 - `SpellShape` and `SpellEffect` are registries; new spells are mostly data.
 - Terrain-affecting effects (Earthshape) go through a `WorldEditGuard` that respects protected zones (settlement buildings, quest structures).
 - Strategic magic (rituals) are `StrategicCommand`s with costs and durations.
@@ -274,12 +278,18 @@ Spell definition (data):
 - **LOD**: units beyond 48 blocks from the player in battles run simplified AI (formation keeping, target selection every 20 ticks instead of every tick).
 - Formation system: group target slots computed per formation type; units path to slots.
 
+**Daily life (M4)**: `Folk` in `dynasty-terrain` gives every settlement its people, with a bed, a hearth and a place to work, decided by the seed. `Townsfolk` puts them into the world near the player and sends them where the hour says: work, market, inn, chapel, bed.
+
+**The vault (M4)**: `VaultDirector` runs the Vault of the Drowned Bell: the sealed door, lamps that wake as somebody passes, runes that burst in a rhythm, the drowned, the Warden Below and the Drowned Prelate. Both fights announce every blow: a wave along the floor can be jumped, and the Prelate cannot be hurt until the braziers around them are out. What is done stays done and is saved.
+
 ---
 
 ## 16–17. Companions, Dialogue (G/C)
 
 - Companion = Lord-like record with `CompanionData{approval, personalQuestState, likes, dislikes}`.
 - Approval changes from `ApprovalTrigger` rules matched against gameplay events.
+**As built (M4)**: one companion, Isolde Marrek, with a quest of her own, and up to four hired soldiers in two ranks. They follow, wait or attack on order, take wages every dawn and leave if they are not paid. A companion who falls is only down for a while; a soldier is dead. Dialogue is in `rpg/dialogue/*.json`: conditions (`needs`), effects (`do`), and greetings chosen by what has happened. All text goes through translation keys.
+
 - Dialogue graphs: nodes `{speaker, text_key, conditions[], effects[], options[]}`; all text via translation keys (localisation-ready).
 
 ---
@@ -300,6 +310,8 @@ Spell definition (data):
   "fail": [ { "type": "timeout_days", "days": 14 } ]
 }
 ```
+
+**As built (M4)**: `rpg/quests.json`. A stage has goals, a goal waits for an event such as `take:journal` or `slay:prelate` and says where the compass points. Contracts are not written but drawn each day from the simulation (`Board`): outlaws that trouble a settlement, a good it is short of, somebody who has to travel.
 
 - Quest engine subscribes to events; objectives are pluggable `ObjectiveType`s.
 - Quest state persisted per instance; quest definitions are versioned so in-progress quests survive content updates (stage ids are stable keys).
@@ -328,6 +340,14 @@ Spell definition (data):
 
 - Retained-mode widget tree: `Panel`, `Label`, `Button`, `List`, `Tabs`, `Tooltip`, `ProgressBar`, `Portrait`, `MapView`. Themeable 9-slice skins. Layout: simple flex rows/columns.
 - Campaign map: pre-rendered paper-style raster of the continent (generated once per campaign on the client from `ContinentMap` view, cached to disk) + vector overlays (borders, parties, markers) drawn each frame.
+
+---
+
+**As built (M4)**: everything is drawn by `Skin`: parchment, dark oak, iron and wax, in Cinzel and Alegreya. Minecraft's own menus, hotbar, inventory and loading screens are redrawn in the same materials (`tools/gen_vanilla_ui.py`).
+
+### Sound
+
+`Score` chooses the music by place, hour, danger and boss, and fades between pieces; beds of air (day, night, town, vault) lie under it. Every sound is synthesised by `tools/art/soundscape.py` and `tools/art/music.py`; levels and origins are in `art-src/audio/SOURCES.md`.
 
 ---
 

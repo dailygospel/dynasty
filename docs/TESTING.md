@@ -44,6 +44,7 @@ Test-only dependencies (JUnit, jqwik, ArchUnit, JMH) are not shipped.
 - Round-trip every `PersistentSection` (random generated states).
 - **Fixture saves**: every released schema version keeps a fixture save in `src/test/resources/saves/v<N>/`. CI loads every fixture through the migration chain.
 - **Crash simulation**: write save in a child process, kill at random points (100 iterations); assert that load always yields either the new or the previous consistent save.
+- **The whole game**: `python3 tools/verify/savekill.py 20` starts a real server with a campaign, lets it save without pause, kills the process and starts again on what is left. Takes about five minutes.
 - **Corruption**: flip bytes in each section; assert detection via checksum and correct recovery offer.
 
 ## 4. Gameplay GameTests (examples)
@@ -67,6 +68,8 @@ Minecraft needs an sRGB framebuffer, which Xvfb's GLX does not have but Mesa's E
 export SDL_VIDEO_FORCE_EGL=1 SDL_VIDEO_X11_FORCE_EGL=1 LIBGL_ALWAYS_SOFTWARE=1
 xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew :dynasty-mod:runClientGameTest
 ```
+
+`-Ddynasty.tour=wanderer` (or `campaign`, `combat`, `resume`) picks one tour, and `-Ddynasty.chapters=vault,bell` some chapters of the wanderer's: `village`, `book`, `magic`, `town`, `camp`, `vault`, `bell`, `home`, `company`, `banner`. Chapters that are left out are replaced by what they would have changed. Both go into `JAVA_TOOL_OPTIONS`.
 
 ## 5. In-Game Verification Procedure
 

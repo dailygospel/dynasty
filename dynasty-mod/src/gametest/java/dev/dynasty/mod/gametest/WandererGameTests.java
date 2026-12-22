@@ -1,0 +1,133 @@
+package dev.dynasty.mod.gametest;
+
+import dev.dynasty.mod.block.VaultSeal;
+import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.magic.Magic;
+import dev.dynasty.mod.worldgen.LiveLand;
+import dev.dynasty.terrain.Spot;
+import dev.dynasty.terrain.Vault;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/** What the first playable adds to the world: spells, and a vault that can be walked from its door to its bell. */
+public final class WandererGameTests {
+    private static final double FAR = 8;
+
+    /** Fire wounds and burns, frost wounds and slows, and neither goes through a wall. */
+    @GameTest(maxTicks = 100)
+    public void boltsWoundAndLeaveTheirMark(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        List<Runnable> checks = new ArrayList<>();
+        for (String spell : List.of("firebolt", "frost_lance")) {
+            for (boolean wall : new boolean[] {false, true}) {
+                Vec3 at = CombatGameTests.place(level);
+                Swordsman caster = new Swordsman(level, at, null, null, 1);
+                HumanoidNpc victim = CombatGameTests.dummy(level, at.add(0, 0, FAR));
+                float before = victim.getHealth();
+                for (int x = -2; wall && x <= 2; x++) {
+                    for (int y = 0; y < 5; y++) {
+                        level.setBlockAndUpdate(BlockPos.containing(at.x + x, at.y + y, at.z + FAR / 2), Blocks.STONE.defaultBlockState());
+                    }
+                }
+                boolean[] marked = new boolean[1];
+                helper.runAfterDelay(3, () -> Magic.release(level, caster.player, spell));
+                for (int t = 4; t < 40; t++) {
+                    helper.runAfterDelay(t, () -> marked[0] |= spell.equals("firebolt") ? victim.isOnFire() : victim.hasEffect(MobEffects.SLOWNESS));
+                }
+                checks.add(() -> {
+                    helper.assertTrue(victim.getHealth() < before != wall, spell + (wall ? " went through a wall" : " did not wound"));
+                    helper.assertTrue(marked[0] != wall, spell + (wall ? " worked through a wall" : " left no mark"));
+                    caster.leave();
+                    victim.discard();
+                });
+            }
+        }
+        helper.runAfterDelay(45, () -> {
+            checks.forEach(Runnable::run);
+            helper.succeed();
+        });
+    }
+
+    /** Mend closes wounds and puts out fire. */
+    @GameTest(maxTicks = 40)
+    public void mendHeals(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Swordsman hurt = new Swordsman(level, CombatGameTests.place(level), null, null, 1);
+        helper.runAfterDelay(3, () -> {
+            hurt.player.setHealth(hurt.player.getMaxHealth() / 4);
+            hurt.player.igniteForSeconds(5);
+            float before = hurt.player.getHealth();
+            Magic.release(level, hurt.player, "mend");
+            helper.assertTrue(hurt.player.getHealth() > before && !hurt.player.isOnFire(), "mend did nothing: " + before + " to " + hurt.player.getHealth());
+            hurt.leave();
+            helper.succeed();
+        });
+    }
+
+    /** M4 acceptance: the dungeon can be finished. On the blocks of the world, every place in it can be walked to. */
+    @GameTest(maxTicks = 3000)
+    public void theVaultCanBeWalkedToItsEnd(GameTestHelper helper) {
+        ServerLevel level = ContinentGameTests.level(helper, "continent");
+        Vault vault = LiveLand.model().vault();
+        Set<BlockPos> gates = new HashSet<>();
+        for (String g : List.of("gate/enter", "gate/shrine", "gate/bell", "seal")) {
+            vault.spots(g).forEach(s -> gates.add(pos(s)));
+        }
+        helper.assertTrue(level.getBlockState(pos(vault.spots("seal").getFirst())).getBlock() instanceof VaultSeal, "the vault has no sealed door");
+        Set<BlockPos> been = new HashSet<>();
+        ArrayDeque<BlockPos> open = new ArrayDeque<>(List.of(pos(vault.spot("step"))));
+        been.add(open.peek());
+        while (!open.isEmpty() && been.size() < 60_000) {
+            BlockPos p = open.poll();
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                for (int up = 1; up >= -3; up--) {
+                    BlockPos q = p.relative(d).above(up);
+                    if (!free(level, gates, q) || !free(level, gates, q.above()) || up > 0 && !free(level, gates, p.above(2))) {
+                        if (up <= 0) {
+                            break;
+                        }
+                        continue;
+                    }
+                    if (!free(level, gates, q.below()) || level.getBlockState(q.below()).getCollisionShape(level, q.below()).max(Direction.Axis.Y) > 0) {
+                        if (vault.holds(q.getX(), q.getY(), q.getZ()) || q.distSqr(pos(vault.spot("step"))) < 200) {
+                            if (been.add(q)) {
+                                open.add(q);
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        List<String> missing = new ArrayList<>();
+        for (String kind : List.of("odo", "tome", "shrine", "cache/treasury", "foe/ante/drowned_sentinel", "foe/hall/drowned_sentinel", "foe/hall/drowned_acolyte",
+                "foe/script/drowned_acolyte", "foe/cistern/drowned_acolyte", "foe/warden/warden", "foe/bell/prelate", "return")) {
+            for (Spot s : vault.spots(kind)) {
+                if (BlockPos.betweenClosedStream(pos(s).offset(-2, -2, -2), pos(s).offset(2, 2, 2)).noneMatch(been::contains)) {
+                    missing.add(kind + " at " + pos(s).toShortString());
+                }
+            }
+        }
+        helper.assertTrue(missing.isEmpty(), "nobody can walk to " + missing + "; reached " + been.size() + " places");
+        helper.succeed();
+    }
+
+    private static boolean free(ServerLevel level, Set<BlockPos> gates, BlockPos p) {
+        return gates.contains(p) || ContinentGameTests.passable(level, p);
+    }
+
+    private static BlockPos pos(Spot s) {
+        return new BlockPos(s.x(), s.y(), s.z());
+    }
+}

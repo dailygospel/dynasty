@@ -179,6 +179,10 @@ public final class HumanoidNpc extends PathfinderMob implements GeoEntity {
      * @return whether they are out to hurt each other
      */
     public boolean isEnemy(LivingEntity other) {
+        // Nobody fights on their knees, and nobody strikes somebody who does.
+        if (isPermanentlyInvulnerable() || other instanceof HumanoidNpc beaten && beaten.isPermanentlyInvulnerable()) {
+            return false;
+        }
         if (other instanceof HumanoidNpc npc) {
             return npc.role.side() != role.side() && !purpose.truce(this, other) && !npc.purpose.truce(npc, this);
         }

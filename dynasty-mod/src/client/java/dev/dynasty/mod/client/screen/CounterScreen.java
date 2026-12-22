@@ -20,6 +20,11 @@ import net.minecraft.network.chat.Component;
 
 /** A market stall, a shop, a recruiting table or a board of work: always a list on the left and the chosen thing on the right. */
 public final class CounterScreen extends Screen {
+    /** Nanoseconds within which the server has answered a deal. */
+    private static final long ANSWER = 1_500_000_000L;
+    private static long since;
+    private static boolean leftEarly;
+
     private static final int HEAD = 46;
     private static final int SIDE = 142;
 
@@ -38,13 +43,29 @@ public final class CounterScreen extends Screen {
 
     /** Opens a counter, or shows what has changed on it. */
     public static void show(Minecraft client, Topics.Counter counter) {
+        boolean late = leftEarly && System.nanoTime() - since < ANSWER;
+        leftEarly = false;
         if (client.gui.screen() instanceof CounterScreen s && s.counter.kind().equals(counter.kind())) {
             s.counter = counter;
             s.rebuildWidgets();
-        } else {
+        } else if (!late) {
             client.gui.setScreen(new CounterScreen(counter));
             Chimes.page();
         }
+    }
+
+    /** The answer to the last deal may still be on its way; it must not open the counter again. */
+    @Override
+    public void onClose() {
+        leftEarly = System.nanoTime() - since < ANSWER;
+        since = System.nanoTime();
+        Known.wish(Wish.Kind.DONE, "", 0);
+        super.onClose();
+    }
+
+    private static void ask(Wish.Kind kind, String what, int count) {
+        since = System.nanoTime();
+        Known.wish(kind, what, count);
     }
 
     private boolean isMarket() {
@@ -105,12 +126,12 @@ public final class CounterScreen extends Screen {
             case "board" -> Wish.Kind.ACCEPT;
             default -> Wish.Kind.SHOP;
         };
-        OakButton b = addRenderableWidget(new OakButton(x, y, w, Component.translatable("dynasty.counter.do." + verb()), () -> Known.wish(kind, r.id(), 1)));
+        OakButton b = addRenderableWidget(new OakButton(x, y, w, Component.translatable("dynasty.counter.do." + verb()), () -> ask(kind, r.id(), 1)));
         b.active = r.open() && sheet.purse() >= r.buy();
     }
 
     private void deal(int x, int y, int w, String verb, int count, Wish.Kind kind, String what, boolean can) {
-        OakButton b = addRenderableWidget(new OakButton(x, y, w, Component.translatable("dynasty.counter." + verb + ".count", count), () -> Known.wish(kind, what, count)));
+        OakButton b = addRenderableWidget(new OakButton(x, y, w, Component.translatable("dynasty.counter." + verb + ".count", count), () -> ask(kind, what, count)));
         b.active = can;
     }
 
@@ -234,11 +255,5 @@ public final class CounterScreen extends Screen {
     @Override
     public boolean isPauseScreen() {
         return false;
-    }
-
-    @Override
-    public void onClose() {
-        Known.wish(Wish.Kind.DONE, "", 0);
-        super.onClose();
     }
 }

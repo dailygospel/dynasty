@@ -441,7 +441,7 @@ public final class CombatGameTests {
     // ---- helpers
 
     /** A stretch of flat ground of its own, far from every other test. */
-    private static Vec3 place(ServerLevel level) {
+    static Vec3 place(ServerLevel level) {
         int n = PLACES.getAndIncrement();
         int cx = 200 + n % 16 * 10;
         int cz = 200 + n / 16 * 10;
@@ -464,7 +464,7 @@ public final class CombatGameTests {
         return n;
     }
 
-    private static HumanoidNpc dummy(ServerLevel level, Vec3 at) {
+    static HumanoidNpc dummy(ServerLevel level, Vec3 at) {
         HumanoidNpc n = person(level, "commoner", at);
         n.setNoAi(true);
         return n;
