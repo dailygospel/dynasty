@@ -1,5 +1,7 @@
 package dev.dynasty.terrain;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
@@ -7,11 +9,15 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.TreeMap;
 
 /** The structure templates a culture builds with. */
 public final class Blueprints {
+    private static final List<String> SIDES = List.of("south", "west", "north", "east");
+
     private final TreeMap<String, Blueprint> byName = new TreeMap<>();
     private final String culture;
 
@@ -38,12 +44,23 @@ public final class Blueprints {
                 JsonObject o = e.getValue().getAsJsonObject();
                 out.byName.put(e.getKey(), new Blueprint(culture + "/" + e.getKey(), o.get("function").getAsString(),
                         o.getAsJsonArray("size").get(0).getAsInt(), o.getAsJsonArray("size").get(1).getAsInt(),
-                        o.getAsJsonArray("size").get(2).getAsInt(), o.get("sink").getAsInt(), o.get("door").getAsInt()));
+                        o.getAsJsonArray("size").get(2).getAsInt(), o.get("sink").getAsInt(), o.get("door").getAsInt(),
+                        anchors(o.getAsJsonArray("anchors"))));
             });
             return out;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    private static List<Anchor> anchors(JsonArray list) {
+        List<Anchor> out = new ArrayList<>();
+        for (JsonElement e : list) {
+            JsonArray a = e.getAsJsonArray();
+            out.add(new Anchor(a.get(0).getAsString(), a.get(1).getAsInt(), a.get(2).getAsInt(), a.get(3).getAsInt(),
+                    SIDES.indexOf(a.get(4).getAsString()), a.get(5).getAsBoolean()));
+        }
+        return out;
     }
 
     /**

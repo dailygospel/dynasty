@@ -32,6 +32,8 @@ public final class LandModel {
     private final int[][] siteIndex;
     private final int siteHalf;
     private final Noise shore;
+    private final Homeland homeland;
+    private final Vault vault;
 
     /**
      * Prepares a continent. Takes a second or two.
@@ -60,6 +62,9 @@ public final class LandModel {
         siteHalf = map.settings().size() / 32 + 8;
         siteIndex = indexSites();
         roads = new RoadNetwork(map, frames, relief, water);
+        List<SettlementInfo> settlements = frames.stream().map(SiteFrame::info).toList();
+        homeland = Homeland.pick(map, settlements);
+        vault = Vault.find(settlements.get(homeland.home().value()), settlements, Blueprints.load("imperium"), this::wild);
         SitePlanner.Lie lie = new SitePlanner.Lie() {
             @Override
             public int ground(int x, int z) {
@@ -85,6 +90,19 @@ public final class LandModel {
         IntStream.range(0, out.length).parallel().forEach(i -> out[i] = SitePlanner.plan(frames.get(i), kit, roads, lie, streams));
         plans = List.of(out);
         bareCache.remove();
+    }
+
+    /** Surface plane of wild ground; negative where there is water or a road close by. */
+    private double wild(int x, int z) {
+        double h = relief.at(x, z);
+        int cx = Math.floorDiv(x, 16);
+        int cz = Math.floorDiv(z, 16);
+        boolean unfit = water.lakeAt(x, z) > 0.02 || relief.broadHeight(x, z) < SEA_LEVEL || water.index.near(cx, cz).length > 0
+                || relief.terrainAt(x, z) == Terrain.MARSH;
+        for (int r : roads.index.near(cx, cz)) {
+            unfit |= Math.hypot(roads.x[r] - x, roads.z[r] - z) < 24;
+        }
+        return unfit ? -h : h;
     }
 
     private static void pull(ContinentMap map, Road r, int site, int point, double[][] pull) {
@@ -139,6 +157,16 @@ public final class LandModel {
         return plans;
     }
 
+    /** @return where the wanderer's story begins */
+    public Homeland homeland() {
+        return homeland;
+    }
+
+    /** @return the vault near the home village */
+    public Vault vault() {
+        return vault;
+    }
+
     /**
      * Pieces that reach into a chunk.
      *
@@ -152,21 +180,31 @@ public final class LandModel {
         int z0 = chunkZ * 16;
         for (int s : sitesNear(chunkX, chunkZ)) {
             for (SitePlan.Piece p : plans.get(s).pieces()) {
-                if (p.x() <= x0 + 15 && p.maxX() >= x0 && p.z() <= z0 + 15 && p.maxZ() >= z0) {
-                    out.add(new Placed(plans.get(s).info(), p));
+                if (reaches(p, x0, z0)) {
+                    out.add(new Placed(p, plans.get(s).info().ruined(), true));
                 }
+            }
+        }
+        for (SitePlan.Piece p : vault.pieces()) {
+            if (reaches(p, x0, z0)) {
+                out.add(new Placed(p, false, false));
             }
         }
         return out;
     }
 
+    private static boolean reaches(SitePlan.Piece p, int x0, int z0) {
+        return p.x() <= x0 + 15 && p.maxX() >= x0 && p.z() <= z0 + 15 && p.maxZ() >= z0;
+    }
+
     /**
-     * A piece and the settlement it belongs to.
+     * A piece to be built.
      *
-     * @param settlement settlement
      * @param piece piece
+     * @param ruined whether time or war has been at it
+     * @param founded whether its plot is levelled first; what lies underground needs none
      */
-    public record Placed(SettlementInfo settlement, SitePlan.Piece piece) {
+    public record Placed(SitePlan.Piece piece, boolean ruined, boolean founded) {
     }
 
     /**
@@ -219,7 +257,7 @@ public final class LandModel {
         int z0 = chunkZ * 16 - 1;
         Arrays.fill(level, LandChunk.DRY);
         for (int i = 0; i < n; i++) {
-            column(x0 + i % EDGE, z0 + i / EDGE, i, rivers, ways, sites, ground, level, road, roadDist, river);
+            column(x0 + i % EDGE, z0 + i / EDGE, i, rivers, ways, sites, ground, level, road, roadDist, river, settled);
         }
         for (int i = 0; i < n; i++) {
             floorAt[i] = (int) Math.floor(ground[i] + (road[i] >= 0 ? 1e-9 : 0.5));
@@ -236,7 +274,7 @@ public final class LandModel {
     }
 
     private void column(int x, int z, int i, int[] rivers, int[] ways, int[] sites, double[] ground, int[] level, int[] road,
-                        double[] roadDist, boolean[] river) {
+                        double[] roadDist, boolean[] river, boolean settled) {
         double h = relief.at(x, z);
         double base = relief.broadHeight(x, z);
 
@@ -251,6 +289,13 @@ public final class LandModel {
             if (d < f.plateau() + fall) {
                 double w = 1 - Noise.smooth(f.plateau(), f.plateau() + fall, d);
                 h = Noise.lerp(w, h, f.groundY());
+            }
+        }
+
+        if (settled) {
+            double d = Math.hypot(x - vault.x(), z - vault.z());
+            if (d < Vault.PLATEAU + Vault.FALLOFF) {
+                h = Noise.lerp(1 - Noise.smooth(Vault.PLATEAU, Vault.PLATEAU + Vault.FALLOFF, d), h, vault.y());
             }
         }
 
@@ -412,6 +457,9 @@ public final class LandModel {
                         && built.ordinal() > cover.ordinal())) {
                     cover = built;
                 }
+            }
+            if (cover == Ground.WILD && Math.hypot(x - vault.x(), z - vault.z()) < Vault.PLATEAU - 2) {
+                cover = Ground.VERGE;
             }
         }
         out.cover[o] = (byte) cover.ordinal();

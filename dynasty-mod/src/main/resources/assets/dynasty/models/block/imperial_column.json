@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "dynasty:block/imperial_column_end",
+    "side": "dynasty:block/imperial_column"
+  }
+}

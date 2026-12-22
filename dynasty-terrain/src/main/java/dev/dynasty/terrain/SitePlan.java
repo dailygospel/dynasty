@@ -40,6 +40,15 @@ public record SitePlan(SettlementInfo info, List<Piece> pieces, int reach, byte[
         public int doorZ() {
             return z + blueprint.turnedZ(blueprint.door(), blueprint.depth(), turns);
         }
+
+        /**
+         * @param a one of the blueprint's anchors
+         * @return where it is in the world
+         */
+        public Spot spot(Anchor a) {
+            return new Spot(x + blueprint.turnedX(a.x(), a.z(), turns), y - blueprint.sink() + a.y(),
+                    z + blueprint.turnedZ(a.x(), a.z(), turns), a.side() + turns & 3);
+        }
     }
 
     /** Defensive copy; the cover grid is handed over, not copied. */
@@ -47,7 +56,12 @@ public record SitePlan(SettlementInfo info, List<Piece> pieces, int reach, byte[
         pieces = List.copyOf(pieces);
     }
 
-    Ground coverAt(int bx, int bz) {
+    /**
+     * @param bx block x
+     * @param bz block z
+     * @return what covers the ground there; {@link Ground#WILD} outside the plan
+     */
+    public Ground coverAt(int bx, int bz) {
         int dx = bx - info.site().x() + reach;
         int dz = bz - info.site().z() + reach;
         int w = 2 * reach + 1;

@@ -1,0 +1,184 @@
+{
+  "variants": {
+    "facing=south,part=0": {
+      "model": "dynasty:block/vault_seal_0"
+    },
+    "facing=west,part=0": {
+      "model": "dynasty:block/vault_seal_0",
+      "y": 90
+    },
+    "facing=north,part=0": {
+      "model": "dynasty:block/vault_seal_0",
+      "y": 180
+    },
+    "facing=east,part=0": {
+      "model": "dynasty:block/vault_seal_0",
+      "y": 270
+    },
+    "facing=south,part=1": {
+      "model": "dynasty:block/vault_seal_1"
+    },
+    "facing=west,part=1": {
+      "model": "dynasty:block/vault_seal_1",
+      "y": 90
+    },
+    "facing=north,part=1": {
+      "model": "dynasty:block/vault_seal_1",
+      "y": 180
+    },
+    "facing=east,part=1": {
+      "model": "dynasty:block/vault_seal_1",
+      "y": 270
+    },
+    "facing=south,part=2": {
+      "model": "dynasty:block/vault_seal_2"
+    },
+    "facing=west,part=2": {
+      "model": "dynasty:block/vault_seal_2",
+      "y": 90
+    },
+    "facing=north,part=2": {
+      "model": "dynasty:block/vault_seal_2",
+      "y": 180
+    },
+    "facing=east,part=2": {
+      "model": "dynasty:block/vault_seal_2",
+      "y": 270
+    },
+    "facing=south,part=3": {
+      "model": "dynasty:block/vault_seal_3"
+    },
+    "facing=west,part=3": {
+      "model": "dynasty:block/vault_seal_3",
+      "y": 90
+    },
+    "facing=north,part=3": {
+      "model": "dynasty:block/vault_seal_3",
+      "y": 180
+    },
+    "facing=east,part=3": {
+      "model": "dynasty:block/vault_seal_3",
+      "y": 270
+    },
+    "facing=south,part=4": {
+      "model": "dynasty:block/vault_seal_4"
+    },
+    "facing=west,part=4": {
+      "model": "dynasty:block/vault_seal_4",
+      "y": 90
+    },
+    "facing=north,part=4": {
+      "model": "dynasty:block/vault_seal_4",
+      "y": 180
+    },
+    "facing=east,part=4": {
+      "model": "dynasty:block/vault_seal_4",
+      "y": 270
+    },
+    "facing=south,part=5": {
+      "model": "dynasty:block/vault_seal_5"
+    },
+    "facing=west,part=5": {
+      "model": "dynasty:block/vault_seal_5",
+      "y": 90
+    },
+    "facing=north,part=5": {
+      "model": "dynasty:block/vault_seal_5",
+      "y": 180
+    },
+    "facing=east,part=5": {
+      "model": "dynasty:block/vault_seal_5",
+      "y": 270
+    },
+    "facing=south,part=6": {
+      "model": "dynasty:block/vault_seal_6"
+    },
+    "facing=west,part=6": {
+      "model": "dynasty:block/vault_seal_6",
+      "y": 90
+    },
+    "facing=north,part=6": {
+      "model": "dynasty:block/vault_seal_6",
+      "y": 180
+    },
+    "facing=east,part=6": {
+      "model": "dynasty:block/vault_seal_6",
+      "y": 270
+    },
+    "facing=south,part=7": {
+      "model": "dynasty:block/vault_seal_7"
+    },
+    "facing=west,part=7": {
+      "model": "dynasty:block/vault_seal_7",
+      "y": 90
+    },
+    "facing=north,part=7": {
+      "model": "dynasty:block/vault_seal_7",
+      "y": 180
+    },
+    "facing=east,part=7": {
+      "model": "dynasty:block/vault_seal_7",
+      "y": 270
+    },
+    "facing=south,part=8": {
+      "model": "dynasty:block/vault_seal_8"
+    },
+    "facing=west,part=8": {
+      "model": "dynasty:block/vault_seal_8",
+      "y": 90
+    },
+    "facing=north,part=8": {
+      "model": "dynasty:block/vault_seal_8",
+      "y": 180
+    },
+    "facing=east,part=8": {
+      "model": "dynasty:block/vault_seal_8",
+      "y": 270
+    },
+    "facing=south,part=9": {
+      "model": "dynasty:block/vault_seal_9"
+    },
+    "facing=west,part=9": {
+      "model": "dynasty:block/vault_seal_9",
+      "y": 90
+    },
+    "facing=north,part=9": {
+      "model": "dynasty:block/vault_seal_9",
+      "y": 180
+    },
+    "facing=east,part=9": {
+      "model": "dynasty:block/vault_seal_9",
+      "y": 270
+    },
+    "facing=south,part=10": {
+      "model": "dynasty:block/vault_seal_10"
+    },
+    "facing=west,part=10": {
+      "model": "dynasty:block/vault_seal_10",
+      "y": 90
+    },
+    "facing=north,part=10": {
+      "model": "dynasty:block/vault_seal_10",
+      "y": 180
+    },
+    "facing=east,part=10": {
+      "model": "dynasty:block/vault_seal_10",
+      "y": 270
+    },
+    "facing=south,part=11": {
+      "model": "dynasty:block/vault_seal_11"
+    },
+    "facing=west,part=11": {
+      "model": "dynasty:block/vault_seal_11",
+      "y": 90
+    },
+    "facing=north,part=11": {
+      "model": "dynasty:block/vault_seal_11",
+      "y": 180
+    },
+    "facing=east,part=11": {
+      "model": "dynasty:block/vault_seal_11",
+      "y": 270
+    }
+  }
+}

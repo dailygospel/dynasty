@@ -13,6 +13,7 @@ import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+from anchors import anchors  # noqa: E402
 from kit import AIR, RIGHT, SIDES, Build  # noqa: E402
 
 RESOURCES = Path("dynasty-terrain/src/main/resources/data/dynasty/blueprints")
@@ -194,6 +195,7 @@ def cottage_a(b):
     b.set(2, 1, 3, "smoker", facing="east", lit="true")
     b.set(2, 1, 4, "cauldron")
     b.bed(5, 1, 2, "east", "red")
+    b.bed(4, 1, 2, "west", "red")
     b.table(5, 1, 4)
     b.chair(6, 1, 4, "east")
     b.set(2, 1, 2, "barrel", facing="up")
@@ -239,6 +241,7 @@ def cottage_b(b):
     b.hearth(5, 1, 2, "south", "cobblestone")
     b.chimney(6, 1, 2, 9, fieldstone)
     b.bed(2, 1, 3, "north", "blue")
+    b.bed(3, 1, 3, "north", "blue")
     b.table(3, 1, 5)
     b.chair(2, 1, 5, "west")
     b.set(6, 1, 6, "barrel", facing="up")
@@ -1320,15 +1323,30 @@ def church(b):
     b.box(6, 0, 5, 6, 0, 19, "red_wool")
 
 
+# Places that mean something only a person can know.
+EXTRA = {
+    "village/chapel": [("altar", 5, 1, 3, "south"), ("relic", 5, 2, 2, "south")],
+    "village/stall_a": [("counter", 2, 1, 1, "south")],
+    "village/stall_b": [("counter", 2, 1, 1, "south")],
+    "town/church": [("altar", 6, 1, 5, "south"), ("relic", 6, 3, 2, "south")],
+    "town/inn": [("counter", 10, 1, 4, "west")],
+    "town/guild_hall": [("sage", 13, 6, 2, "south"), ("clerk", 8, 1, 6, "south")],
+    "castle/great_hall": [("throne", 3, 2, 5, "east")],
+    "castle/barracks": [("captain", 8, 1, 4, "south")],
+}
+
+
 def main():
     shutil.rmtree(TEMPLATES / "ostrane", ignore_errors=True)
     index = {}
     for name, (function, make, width, depth, door) in BUILDINGS.items():
         b = make()
         b.save(TEMPLATES / "ostrane" / f"{name}.nbt")
-        index[name] = {"function": function, "size": [width, b.height(), depth], "sink": 1, "door": door}
+        index[name] = {"function": function, "size": [width, b.height(), depth], "sink": 1, "door": door,
+                       "anchors": anchors(b, door, EXTRA.get(name, ()))}
     RESOURCES.mkdir(parents=True, exist_ok=True)
-    (RESOURCES / "ostrane.json").write_text(json.dumps(index, indent=1) + "\n")
+    lines = [json.dumps(n) + ": " + json.dumps(v, separators=(",", ": ")) for n, v in index.items()]
+    (RESOURCES / "ostrane.json").write_text("{\n " + ",\n ".join(lines) + "\n}\n")
 
 
 if __name__ == "__main__":

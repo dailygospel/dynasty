@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "dynasty:block/imperial_column"
+    },
+    "axis=x": {
+      "model": "dynasty:block/imperial_column",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "dynasty:block/imperial_column",
+      "x": 90
+    }
+  }
+}

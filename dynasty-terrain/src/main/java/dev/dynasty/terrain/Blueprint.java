@@ -1,5 +1,7 @@
 package dev.dynasty.terrain;
 
+import java.util.List;
+
 /**
  * What the planner knows about a structure template: enough to find it a plot. Unrotated, the front faces south (+z).
  *
@@ -10,8 +12,14 @@ package dev.dynasty.terrain;
  * @param depth size along z
  * @param sink layers that belong below the ground surface
  * @param door x of the front door
+ * @param anchors what people can do inside
  */
-public record Blueprint(String id, String function, int width, int height, int depth, int sink, int door) {
+public record Blueprint(String id, String function, int width, int height, int depth, int sink, int door, List<Anchor> anchors) {
+    /** Defensive copy. */
+    public Blueprint {
+        anchors = List.copyOf(anchors);
+    }
+
     /**
      * @param turns clockwise quarter turns
      * @return size along x once turned

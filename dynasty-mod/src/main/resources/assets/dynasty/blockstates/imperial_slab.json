@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "dynasty:block/imperial_slab"
+    },
+    "type=top": {
+      "model": "dynasty:block/imperial_slab_top"
+    },
+    "type=double": {
+      "model": "dynasty:block/imperial_bricks"
+    }
+  }
+}
