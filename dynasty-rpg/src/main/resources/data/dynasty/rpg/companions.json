@@ -1,3 +1,6 @@
 {
-  "isolde": {"name": "Isolde Marrek", "title": "Swordswoman", "role": "isolde", "text": "Last of the Grey Banner, a free company that was sold to its enemies. She drinks little, sleeps less and counts every exit."}
+  "isolde": {"name": "Isolde Marrek", "title": "Swordswoman", "role": "isolde", "quest": "iron", "likes": ["honesty", "courage", "mercy"], "dislikes": ["guile", "greed"], "text": "Last of the Grey Banner, a free company that was sold to its enemies. She drinks little, sleeps less and counts every exit."},
+  "brannoc": {"name": "Brannoc Derwen", "title": "Axeman of the Greenwood", "role": "brannoc", "quest": "unpaid", "likes": ["mercy", "charity", "freedom"], "dislikes": ["cruelty", "loyalty"], "text": "He came south with forty woodsmen to fight for silver, and is still waiting for it. He carves small animals and gives them away."},
+  "esmeray": {"name": "Esmeray Faradin", "title": "Mapmaker and archer", "role": "esmeray", "quest": "blank", "likes": ["learning", "guile", "freedom"], "dislikes": ["cruelty", "charity"], "text": "The Concord paid her to draw the world. She found a corner of it that nobody would sell her, and stayed to find out why."},
+  "evander": {"name": "Evander Valerian", "title": "Healer without a temple", "role": "evander", "quest": "names", "likes": ["charity", "honesty", "learning"], "dislikes": ["greed", "cruelty"], "text": "He left his order over a list of names. He mends whoever is hurt, on either side, and hits hard when he has to."}
 }

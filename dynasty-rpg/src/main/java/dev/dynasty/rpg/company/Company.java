@@ -8,8 +8,6 @@ import java.util.Optional;
 
 /** The people who walk with the player. Changed on the server only. */
 public final class Company {
-    /** Hired soldiers a wanderer can lead. */
-    public static final int MOST = 4;
     /** Days soldiers wait for their pay before they walk away. */
     public static final int PATIENCE = 3;
 
@@ -63,10 +61,11 @@ public final class Company {
      * @param look appearance number
      * @param price pence asked
      * @param sheet who pays
+     * @param most soldiers who will follow somebody of the player's rank
      * @return the recruit
      */
-    public Optional<Follower> hire(Troop troop, String name, int look, long price, Sheet sheet) {
-        if (soldiers() >= MOST || !sheet.pay(-price)) {
+    public Optional<Follower> hire(Troop troop, String name, int look, long price, Sheet sheet, int most) {
+        if (soldiers() >= most || !sheet.pay(-price)) {
             return Optional.empty();
         }
         Follower f = new Follower(next++, name, troop.id(), look, false);
@@ -94,28 +93,27 @@ public final class Company {
     /**
      * @param f follower
      * @param troops every kind there is
-     * @return the rank they are ready for, if any
+     * @return what they are ready to become; more than one if there is a choice, none if they have more to learn
      */
-    public static Optional<Troop> ready(Follower f, Map<String, Troop> troops) {
+    public static List<Troop> ready(Follower f, Map<String, Troop> troops) {
         Troop t = troops.get(f.kind());
-        return f.isCompanion() || t == null || t.next().isEmpty() || f.experience() < t.experience() ? Optional.empty()
-                : Optional.of(troops.get(t.next()));
+        return f.isCompanion() || t == null || f.experience() < t.experience() ? List.of() : t.next().stream().map(troops::get).toList();
     }
 
     /**
      * Promotes a soldier.
      *
      * @param f soldier
+     * @param to what they shall become
      * @param troops every kind there is
      * @param sheet who pays
      * @return whether it happened
      */
-    public boolean promote(Follower f, Map<String, Troop> troops, Sheet sheet) {
-        Optional<Troop> to = ready(f, troops);
-        if (to.isEmpty() || !sheet.pay(-troops.get(f.kind()).promotion())) {
+    public boolean promote(Follower f, String to, Map<String, Troop> troops, Sheet sheet) {
+        if (ready(f, troops).stream().noneMatch(t -> t.id().equals(to)) || !sheet.pay(-troops.get(f.kind()).promotion())) {
             return false;
         }
-        f.become(to.get().id());
+        f.become(to);
         return true;
     }
 

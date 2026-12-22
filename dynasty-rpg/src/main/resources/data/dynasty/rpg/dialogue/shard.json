@@ -1,10 +1,7 @@
 {
   "greetings": [["", "look"]],
   "nodes": {
-    "look": {"say": "A splinter of blue crystal, no longer than a finger, turning slowly where the bell's clapper used to hang. Close to it you can hear a crowd, very far away, shouting a name. It might be yours.",
-      "answers": [{"say": "[Take the shard]", "do": ["give dynasty:crown_shard 1", "set shard_kept", "event choose:shard", "cue shard_taken", "vanish"], "to": "taken"},
-                  {"say": "[Break it against the bell]", "do": ["set shard_broken", "renown 10", "event choose:shard", "cue shard_broken", "vanish"], "to": "broken"},
-                  {"say": "[Leave it for now]", "to": "end"}]},
+    "look": {"say": "A splinter of blue crystal, no longer than a finger, turning slowly where the bell's clapper used to hang. Close to it you can hear a crowd, very far away, shouting a name. It might be yours.", "answers": [{"say": "[Take the shard]", "do": ["give dynasty:crown_shard 1", "set shard_kept", "event choose:shard", "cue shard_taken", "vanish"], "to": "taken"}, {"say": "[Break it against the bell]", "do": ["set shard_broken", "renown 10", "event choose:shard", "cue shard_broken", "vanish", "mood freedom"], "to": "broken"}, {"say": "[Leave it for now]", "to": "end"}]},
     "taken": {"say": "It weighs nothing. The shouting stops, as if somebody had raised a hand for silence.", "answers": [{"say": "[Go]", "to": "end"}]},
     "broken": {"say": "It breaks like ice. For a moment every candle in the vault burns blue, and then there is only the sound of water, going down.", "answers": [{"say": "[Go]", "to": "end"}]}
   }

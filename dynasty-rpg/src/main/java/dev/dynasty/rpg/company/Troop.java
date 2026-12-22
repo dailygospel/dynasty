@@ -1,5 +1,7 @@
 package dev.dynasty.rpg.company;
 
+import java.util.List;
+
 /**
  * A kind of soldier for hire.
  *
@@ -9,9 +11,14 @@ package dev.dynasty.rpg.company;
  * @param tier rank, from 1
  * @param bounty pence to hire one
  * @param wage pence per day
- * @param next what they can become; empty at the top
+ * @param culture people they come from, by culture id
+ * @param next what they can become; empty at the top, and a choice if there are two
  * @param experience fights it takes to be ready for that, in points
  * @param promotion pence it costs
  */
-public record Troop(String id, String title, String role, int tier, long bounty, long wage, String next, int experience, long promotion) {
+public record Troop(String id, String title, String role, String culture, int tier, long bounty, long wage, List<String> next, int experience, long promotion) {
+    /** Defensive copy. */
+    public Troop {
+        next = List.copyOf(next);
+    }
 }

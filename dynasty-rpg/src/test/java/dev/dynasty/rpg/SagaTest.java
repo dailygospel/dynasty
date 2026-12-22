@@ -15,6 +15,7 @@ import dev.dynasty.rpg.character.Skill;
 import dev.dynasty.rpg.company.Company;
 import dev.dynasty.rpg.company.Follower;
 import dev.dynasty.rpg.company.Troop;
+import dev.dynasty.rpg.standing.Rank;
 import dev.dynasty.rpg.work.Board;
 import dev.dynasty.rpg.work.Contract;
 import dev.dynasty.strategy.save.CampaignSaves;
@@ -49,7 +50,7 @@ class SagaTest {
         s.flags().add("met_maud");
         s.load("cloth", 3);
         sheet.pay(5000);
-        s.company().hire(RULES.troops().get("ostrane_levy"), "Odo", 2, 450, sheet);
+        s.company().hire(RULES.troops().get("ostrane_levy"), "Odo", 2, 450, sheet, 4);
         s.accept(new Contract("clear/1/2", Contract.Kind.CLEAR, 1, 7, "", 4, "", 2000, 5, 9));
         s.mana(s.mana() - 20);
         return s;
@@ -112,17 +113,17 @@ class SagaTest {
         Sheet purse = s.sheet().orElseThrow();
         Troop levy = RULES.troops().get("ostrane_levy");
         purse.pay(-purse.purse());
-        assertTrue(s.company().hire(levy, "Hugh", 0, 450, purse).isEmpty(), "no coin, no soldier");
+        assertTrue(s.company().hire(levy, "Hugh", 0, 450, purse, Rank.WANDERER.soldiers()).isEmpty(), "no coin, no soldier");
         purse.pay(10_000);
         for (int i = 0; i < 6; i++) {
-            s.company().hire(levy, "Hugh", 0, 450, purse);
+            s.company().hire(levy, "Hugh", 0, 450, purse, Rank.WANDERER.soldiers());
         }
-        assertEquals(Company.MOST, s.company().soldiers());
+        assertEquals(Rank.WANDERER.soldiers(), s.company().soldiers());
         assertEquals(4 * levy.wage(), s.company().wages(RULES.troops()));
         Follower f = s.company().people().get(0);
-        assertFalse(s.company().promote(f, RULES.troops(), purse));
+        assertFalse(s.company().promote(f, "ostrane_footman", RULES.troops(), purse));
         f.learn(levy.experience());
-        assertTrue(s.company().promote(f, RULES.troops(), purse));
+        assertTrue(s.company().promote(f, "ostrane_footman", RULES.troops(), purse));
         assertEquals("ostrane_footman", f.kind());
         s.company().join("isolde", "Isolde Marrek", 0);
         purse.pay(-purse.purse());
@@ -187,5 +188,38 @@ class SagaTest {
         assertFalse(s.payday(5));
         assertFalse(s.payday(5));
         assertTrue(s.payday(6));
+    }
+
+    /** Everything M5 added is missing from older saves and must begin as if nothing had happened. */
+    @Test
+    void sagasFromBeforeThereWereOathsStillLoad() {
+        com.google.gson.JsonObject old = wrap(lived()).getAsJsonObject();
+        for (String later : List.of("standing", "approval", "tried")) {
+            assertTrue(old.getAsJsonObject("me").has(later), later);
+            old.getAsJsonObject("me").remove(later);
+        }
+        Saga s = Sagas.read(old).of("me");
+        assertEquals(0, s.standing().honour());
+        assertFalse(s.standing().isHired() || s.standing().isSworn());
+        assertEquals(10, s.approval("isolde"));
+        assertFalse(s.isSpent("lord/3/court/0", 4));
+        assertEquals(Rank.WANDERER, s.rank());
+    }
+
+    @Test
+    void everyCultureRaisesSoldiersOfThreeRanks() {
+        assertEquals(6, CONTENT.cultures().size());
+        for (var c : CONTENT.cultures()) {
+            List<Troop> tree = RULES.troops(c.id().toString());
+            assertEquals(5, tree.size(), c.name());
+            assertEquals(List.of(1, 2, 2, 3, 3), tree.stream().map(Troop::tier).toList());
+            assertEquals(2, tree.get(0).next().size(), "a recruit can take up shield or bow");
+            for (Troop t : tree) {
+                for (String n : t.next()) {
+                    Troop up = RULES.troops().get(n);
+                    assertTrue(up.wage() > t.wage() && up.bounty() > t.bounty() + t.promotion(), n + " is cheaper to buy than to raise");
+                }
+            }
+        }
     }
 }

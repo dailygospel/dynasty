@@ -471,6 +471,8 @@ public final class EconomySystem {
             crownPeople[state.clans().get(t.was.owner()).kingdom().value()] += t.people;
         }
         long[] clanBudget = budgets(clans);
+        // Whoever plays spends their own coin.
+        state.clans().values().stream().filter(Clan::player).forEach(c -> clanBudget[c.id().value()] = 0);
         long[] crownBudget = budgets(crowns);
         for (Town t : towns) {
             int crown = state.clans().get(t.was.owner()).kingdom().value();

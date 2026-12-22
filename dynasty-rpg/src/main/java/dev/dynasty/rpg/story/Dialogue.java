@@ -2,6 +2,7 @@ package dev.dynasty.rpg.story;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * A conversation as a graph of nodes. It opens at the first of its greetings whose conditions hold.
@@ -27,6 +28,9 @@ public record Dialogue(String id, List<Way> greetings, Map<String, Node> nodes) 
         for (Node n : nodes.values()) {
             for (Choice c : n.choices()) {
                 known(id + "/" + n.id(), nodes, c.to());
+                if (c.gamble().isPresent()) {
+                    known(id + "/" + n.id(), nodes, c.gamble().get().otherwise());
+                }
             }
             if (n.choices().stream().allMatch(c -> !c.when().isEmpty())) {
                 throw new IllegalArgumentException(id + "/" + n.id() + " can leave the player without an answer");
@@ -69,8 +73,9 @@ public record Dialogue(String id, List<Way> greetings, Map<String, Node> nodes) 
      * @param needs conditions under which it can be chosen; it is shown greyed out otherwise
      * @param deeds what happens
      * @param to next node, or {@link #END}
+     * @param gamble the odds, if it may fail
      */
-    public record Choice(String text, List<Check> when, List<Check> needs, List<Deed> deeds, String to) {
+    public record Choice(String text, List<Check> when, List<Check> needs, List<Deed> deeds, String to, Optional<Gamble> gamble) {
     }
 
     /**

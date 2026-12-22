@@ -1,0 +1,9 @@
+{
+  "greetings": [["", "one"]],
+  "nodes": {
+    "one": {"say": "A long sheet of imperial vellum, brown at the folds. Sixty-one names in a clerk's clear hand. Next to each: scribe, cook, bell-ringer, bell-ringer's daughter, aged six.", "answers": [{"say": "[Read them aloud]", "to": "two"}, {"say": "[Not yet]", "to": "end"}]},
+    "two": {"say": "It takes longer than you would think. Somewhere around the thirtieth name the birds outside stop. Nobody in the chapel moves. At the foot of the sheet stands one line more: 'Sealed by order of Prefect Marius Valerian.'", "answers": [{"say": "[Read that name too]", "do": ["set roll_whole", "event read:roll", "renown 2", "vanish"], "to": "whole"}, {"say": "[Stop at sixty-one]", "do": ["set roll_short", "event read:roll", "vanish"], "to": "short"}]},
+    "whole": {"say": "It is only a name, when you say it aloud. It sounds no worse than the others.", "answers": [{"say": "[Go]", "to": "end"}]},
+    "short": {"say": "You fold the vellum over the last line. The silence goes on a little longer than it should.", "answers": [{"say": "[Go]", "to": "end"}]}
+  }
+}

@@ -1,7 +1,13 @@
 package dev.dynasty.rpg.story;
 
+import dev.dynasty.rpg.character.Attribute;
+import dev.dynasty.rpg.character.Skill;
+import java.util.Arrays;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * A condition written as text: {@code flag:met}, {@code !flag:met}, {@code quest:bell = 2}, {@code coin >= 500}.
@@ -12,6 +18,10 @@ import java.util.regex.Pattern;
  * @param value what it is compared with
  */
 public record Check(String subject, boolean negated, String test, double value) {
+    /** Attributes and skills, by name. */
+    static final Set<String> TALENTS = Stream.concat(Arrays.stream(Attribute.values()).map(Attribute::key), Arrays.stream(Skill.values()).map(Skill::key))
+            .collect(Collectors.toUnmodifiableSet());
+    private static final Set<String> STANDING = Set.of("coin", "renown", "honour", "influence", "relation", "merit");
     private static final Pattern FORM = Pattern.compile("(!)?([a-z_]+(?::[a-z0-9_/]+)?)(?:\\s*(>=|<=|=|<|>)\\s*(-?\\d+))?");
 
     /**
@@ -45,8 +55,13 @@ public record Check(String subject, boolean negated, String test, double value) 
         return is != negated;
     }
 
-    /** @return the attribute or skill this asks for, to show the player; null if it is not about one */
+    /** @return the attribute or skill this asks for; null if it is not about one */
     public String talent() {
-        return test.equals(">=") && !negated && !subject.contains(":") && !subject.equals("coin") && !subject.equals("renown") ? subject : null;
+        return test.equals(">=") && !negated && TALENTS.contains(subject) ? subject : null;
+    }
+
+    /** @return whether the player should be told what it takes: a talent, coin, or some kind of standing */
+    public boolean isPrice() {
+        return test.equals(">=") && !negated && (TALENTS.contains(subject) || STANDING.contains(subject));
     }
 }

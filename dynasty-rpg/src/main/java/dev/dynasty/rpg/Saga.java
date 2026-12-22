@@ -2,6 +2,9 @@ package dev.dynasty.rpg;
 
 import dev.dynasty.rpg.character.Sheet;
 import dev.dynasty.rpg.company.Company;
+import dev.dynasty.rpg.company.CompanionProfile;
+import dev.dynasty.rpg.standing.Rank;
+import dev.dynasty.rpg.standing.Standing;
 import dev.dynasty.rpg.story.QuestLog;
 import dev.dynasty.rpg.work.Contract;
 import java.util.ArrayList;
@@ -16,6 +19,8 @@ import java.util.TreeSet;
 public final class Saga {
     /** Pack weight everybody can carry. */
     public static final int CARRY = 30;
+    /** Days until somebody who was not convinced will listen again. */
+    public static final int PATIENCE = 5;
     /** Contracts one can have at a time. */
     public static final int CONTRACTS = 3;
 
@@ -26,6 +31,9 @@ public final class Saga {
     private final Map<String, Integer> pack = new TreeMap<>();
     private final List<Contract> contracts = new ArrayList<>();
     private final Set<String> taken = new TreeSet<>();
+    private final Standing standing = new Standing();
+    private final Map<String, Integer> approval = new TreeMap<>();
+    private final Map<String, Long> tried = new TreeMap<>();
     private long paidDay = -1;
     private double mana = -1;
 
@@ -137,6 +145,53 @@ public final class Saga {
         }
         paidDay = day;
         return true;
+    }
+
+    /** @return how crowns and lords see the player */
+    public Standing standing() {
+        return standing;
+    }
+
+    /** @return what the world takes the player for */
+    public Rank rank() {
+        return Rank.of(sheet == null ? 0 : sheet.renown(), standing.isSworn());
+    }
+
+    /**
+     * @param companion companion id
+     * @return what they think of the player, -100 to 100; it lasts even if they part
+     */
+    public int approval(String companion) {
+        return approval.getOrDefault(companion, CompanionProfile.STRANGER);
+    }
+
+    /**
+     * @param companion companion id
+     * @param change what is won or lost
+     */
+    public void approve(String companion, int change) {
+        approval.put(companion, Math.clamp(approval(companion) + change, -Standing.MOST, Standing.MOST));
+    }
+
+    /**
+     * @param attempt name of an attempt to convince somebody
+     * @param today day
+     * @return whether it failed so recently that it is no use trying again
+     */
+    public boolean isSpent(String attempt, long today) {
+        Long day = tried.get(attempt);
+        return day != null && today - day < PATIENCE;
+    }
+
+    /**
+     * An attempt to convince somebody has failed.
+     *
+     * @param attempt its name
+     * @param today day
+     */
+    public void spend(String attempt, long today) {
+        tried.values().removeIf(d -> today - d >= PATIENCE);
+        tried.put(attempt, today);
     }
 
     /** @return mana left */

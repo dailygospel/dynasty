@@ -110,7 +110,7 @@ public final class Wayfaring {
 
     private static boolean leads(WorldState state, Clan clan, LordId lord) {
         Lord l = state.lords().get(lord);
-        return l.alive() && !clan.extinct() && clan.head().equals(lord) && l.ageOn(state.day()) >= Lord.ADULT
+        return l.alive() && !clan.extinct() && !clan.player() && clan.head().equals(lord) && l.ageOn(state.day()) >= Lord.ADULT
                 && !state.holdings(clan.id()).isEmpty();
     }
 

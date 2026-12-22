@@ -14,11 +14,14 @@ import dev.dynasty.rpg.character.Skill;
 import dev.dynasty.rpg.company.CompanionProfile;
 import dev.dynasty.rpg.company.Troop;
 import dev.dynasty.rpg.magic.Spell;
+import dev.dynasty.rpg.story.Audit;
 import dev.dynasty.rpg.story.Check;
 import dev.dynasty.rpg.story.Deed;
 import dev.dynasty.rpg.story.Dialogue;
+import dev.dynasty.rpg.story.Gamble;
 import dev.dynasty.rpg.story.Quest;
 import dev.dynasty.rpg.work.Ware;
+import dev.dynasty.strategy.economy.TaxPolicy;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -32,6 +35,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Backgrounds, perks, spells, soldiers, stories and conversations as read from {@code data/dynasty/rpg}. References between
@@ -51,8 +55,8 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
                          Map<String, CompanionProfile> companions, Map<String, Quest> quests, Map<String, Dialogue> dialogues,
                          Map<String, List<Ware>> shops, Map<String, Integer> goods) {
     private static final String ROOT = "/data/dynasty/rpg/";
-    private static final List<String> TALKS = List.of("captain", "corvane", "guard", "innkeeper", "isolde", "journal", "lord", "maud", "merchant",
-            "odo", "prelate", "priest", "reeve", "rook", "seal", "shard", "smith", "soldier", "tome", "vane",
+    private static final List<String> TALKS = List.of("brannoc", "cael", "captain", "corvane", "esmeray", "evander", "guard", "innkeeper", "isolde", "journal", "lord", "maud", "merchant",
+            "odo", "prelate", "priest", "reeve", "roll", "rook", "seal", "shard", "smith", "soldier", "tome", "vane",
             "villager");
 
     /**
@@ -87,15 +91,19 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
         });
         each("troops.json", (id, e) -> {
             JsonObject o = e.getAsJsonObject();
-            troops.put(id, new Troop(id, text(o, "title"), text(o, "role"), o.get("tier").getAsInt(), o.get("bounty").getAsLong(),
-                    o.get("wage").getAsLong(), text(o, "next"), o.get("experience").getAsInt(), o.get("promotion").getAsLong()));
+            troops.put(id, new Troop(id, text(o, "title"), text(o, "role"), "dynasty:" + text(o, "culture"), o.get("tier").getAsInt(), o.get("bounty").getAsLong(),
+                    o.get("wage").getAsLong(), strings(o, "next"), o.get("experience").getAsInt(), o.get("promotion").getAsLong()));
         });
-        troops.values().stream().filter(t -> !t.next().isEmpty()).forEach(t -> known(troops, t.next()));
+        troops.values().forEach(t -> t.next().forEach(n -> {
+            require(known(troops, n).culture().equals(t.culture()) && troops.get(n).tier() == t.tier() + 1, n + " does not follow " + t.id());
+            require(t.experience() > 0 && t.promotion() > 0, t.id() + " rises for nothing");
+        }));
+        each("quests.json", (id, e) -> quests.put(id, quest(id, e.getAsJsonObject())));
         each("companions.json", (id, e) -> {
             JsonObject o = e.getAsJsonObject();
-            companions.put(id, new CompanionProfile(id, text(o, "name"), text(o, "title"), text(o, "role"), text(o, "text")));
+            companions.put(id, new CompanionProfile(id, text(o, "name"), text(o, "title"), text(o, "role"), text(o, "text"),
+                    known(quests, text(o, "quest")).id(), leanings(o, "likes"), leanings(o, "dislikes")));
         });
-        each("quests.json", (id, e) -> quests.put(id, quest(id, e.getAsJsonObject())));
         each("shops.json", (id, e) -> {
             List<Ware> wares = new ArrayList<>();
             for (JsonElement w : e.getAsJsonArray()) {
@@ -153,7 +161,10 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
         for (Dialogue d : dialogues.values()) {
             for (Dialogue.Node n : d.nodes().values()) {
                 all.addAll(n.deeds());
-                n.choices().forEach(c -> all.addAll(c.deeds()));
+                n.choices().forEach(c -> {
+                    all.addAll(c.deeds());
+                    c.gamble().ifPresent(g -> all.addAll(g.cost()));
+                });
             }
         }
         for (Deed d : all) {
@@ -163,13 +174,33 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
                 case "teach" -> known(spells, d.args().get(0));
                 case "join", "leave" -> known(companions, d.args().get(0));
                 case "shop" -> known(shops, d.args().get(0));
+                case "approve" -> {
+                    known(companions, d.args().get(0));
+                    d.number(1);
+                }
+                case "mood" -> named(CompanionProfile.Leaning.class, d.args().get(0));
+                case "tax" -> named(TaxPolicy.class, d.args().get(0));
                 case "practise" -> named(Skill.class, d.args().get(0));
-                case "coin", "renown" -> d.number(0);
+                case "coin", "renown", "honour", "influence", "relation", "gift" -> d.number(0);
                 case "give", "take" -> d.number(1);
                 default -> {
                 }
             }
         }
+        List<String> problems = Audit.of(this).problems();
+        require(problems.isEmpty(), String.join("\n", problems));
+    }
+
+    /**
+     * @param culture culture id
+     * @return its soldiers, lowest rank first
+     */
+    public List<Troop> troops(String culture) {
+        return troops.values().stream().filter(t -> t.culture().equals(culture)).sorted(java.util.Comparator.comparingInt(Troop::tier)).toList();
+    }
+
+    private static Set<CompanionProfile.Leaning> leanings(JsonObject o, String key) {
+        return strings(o, key).stream().map(s -> named(CompanionProfile.Leaning.class, s)).collect(java.util.stream.Collectors.toSet());
     }
 
     private static Spell spell(String id, JsonObject o) {
@@ -210,14 +241,24 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
         for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("nodes").entrySet()) {
             JsonObject n = e.getValue().getAsJsonObject();
             List<Dialogue.Choice> choices = new ArrayList<>();
-            for (JsonElement a : n.getAsJsonArray("answers")) {
+            // Lines that lead to the same questions share them by name.
+            JsonElement given = n.get("answers");
+            for (int i = 0; i < 4 && given.isJsonPrimitive(); i++) {
+                given = o.getAsJsonObject("nodes").getAsJsonObject(given.getAsString()).get("answers");
+            }
+            for (JsonElement a : given.getAsJsonArray()) {
                 JsonObject c = a.getAsJsonObject();
-                choices.add(new Dialogue.Choice(text(c, "say"), checks(c, "when"), checks(c, "needs"), deeds(c, "do"), text(c, "to")));
+                choices.add(new Dialogue.Choice(text(c, "say"), checks(c, "when"), checks(c, "needs"), deeds(c, "do"), text(c, "to"),
+                        Optional.ofNullable(c.getAsJsonObject("try")).map(RpgContent::gamble)));
             }
             nodes.put(e.getKey(), new Dialogue.Node(e.getKey(), text(n, "say"), deeds(n, "do"), List.copyOf(choices),
                     n.has("gesture") ? text(n, "gesture") : ""));
         }
         return new Dialogue(id, greetings, nodes);
+    }
+
+    private static Gamble gamble(JsonObject o) {
+        return new Gamble(named(Gamble.Way.class, text(o, "way")), o.get("hard").getAsInt(), text(o, "else"), deeds(o, "do"));
     }
 
     private static List<Check> checks(JsonObject o, String key) {

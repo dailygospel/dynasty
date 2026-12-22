@@ -1,0 +1,16 @@
+{
+  "greetings": [["quest:unpaid = 2 & companion:brannoc", "seen"], ["quest:unpaid = 2", "found"], ["flag:cael_comes", "after"], ["", "hello"]],
+  "nodes": {
+    "hello": {"say": "Mind where you step, I've just done that bit.", "answers": [{"say": "Sorry.", "to": "end"}]},
+    "after": {"say": "He hit me, and then he didn't let go of me for a quarter of an hour. I'm to go home in spring. I'm to bring my own broom.", "answers": [{"say": "Safe road, Cael.", "to": "end"}]},
+    "seen": {"say": "Don't call him over. Please. Not yet. ...I saw the axe from the window. There's only one man who'd carry a tree about with him.", "answers": [{"say": "Forty men waited for you, Cael.", "to": "why"}]},
+    "found": {"say": "I don't know any Cael. I'm only the... You've got shavings on your sleeve. Oh. Oh no. He's here, isn't he?", "answers": [{"say": "Forty men waited for you, Cael.", "to": "why"}]},
+    "why": {"say": "I had it. All of it, on a mule, one day up the road. Then there were five men and a rope across the track. I went back and the captain laughed. I couldn't go home and say it. So I thought, tomorrow. And then it snowed.", "gesture": "talk", "answers": [{"say": "What do you want to do?", "to": "want"}, {"say": "Eleven of them died in that snow.", "to": "eleven"}]},
+    "eleven": {"say": "I know. I know their names. I say them when I sweep. It doesn't help, but it seems rude to stop.", "answers": [{"say": "What do you want to do?", "to": "want"}]},
+    "want": {"say": "I want you to tell him I'm dead. It'd be kinder. It's nearly true.", "answers": [{"say": "He carved your name on a stone. Come and tell him yourself.", "try": {"way": "honesty", "hard": 5, "else": "cannot"}, "do": ["set cael_comes", "event find:cael", "mood honesty"], "to": "comes"}, {"say": "Twenty crowns, for the widows. Then nobody has to be dead.", "needs": ["coin >= 2000"], "do": ["coin -2000", "set cael_paid", "event find:cael", "mood charity", "honour 4"], "to": "paid"}, {"say": "I'll tell him you're dead.", "do": ["set cael_hidden", "event find:cael"], "to": "hidden"}, {"say": "I need to think about it.", "to": "end"}]},
+    "cannot": {"say": "I can't. I've walked to that door every night for a week. My legs know the way and the rest of me won't come.", "answers": [{"say": "Then I'll speak to him for you.", "do": ["set cael_hidden", "event find:cael"], "to": "hidden"}, {"say": "I'll be back.", "to": "end"}]},
+    "comes": {"say": "A stone? He never carved me anything I liked. ...All right. All right. If I run, trip me.", "answers": [{"say": "I'll trip you.", "to": "end"}]},
+    "paid": {"say": "Why would you... you don't even know us. No, don't say anything, I'll only cry on the clean bit. I'll take it myself. Every penny. By daylight this time.", "answers": [{"say": "By daylight.", "to": "end"}]},
+    "hidden": {"say": "Thank you. I think. ...Is he well? He's thinner. He used to sing.", "answers": [{"say": "He carves.", "to": "end"}]}
+  }
+}

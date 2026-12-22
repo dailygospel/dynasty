@@ -1,0 +1,33 @@
+package dev.dynasty.strategy.realm;
+
+import dev.dynasty.strategy.id.KingdomId;
+import dev.dynasty.strategy.id.SettlementId;
+import dev.dynasty.strategy.worldgen.ContinentMap;
+import dev.dynasty.strategy.worldgen.SettlementSite;
+import dev.dynasty.strategy.worldgen.SettlementType;
+import java.util.Comparator;
+import java.util.Optional;
+
+/** Finds land a crown can give to somebody who has just sworn to it. */
+public final class Fiefs {
+    private Fiefs() {
+    }
+
+    /**
+     * @param state world
+     * @param map continent
+     * @param kingdom crown that gives
+     * @param wish village the new vassal has earned a claim to
+     * @param near place it should not be far from
+     * @return a village nobody loses their last land over: the one wished for if possible, else the nearest; empty if the
+     *     realm has none to spare
+     */
+    public static Optional<Settlement> village(StateView state, ContinentMap map, KingdomId kingdom, SettlementId wish, SettlementId near) {
+        SettlementSite here = map.site(near);
+        return state.holdings(kingdom).stream().filter(s -> s.type() == SettlementType.VILLAGE)
+                .filter(s -> !state.clans().get(s.owner()).player() && state.holdings(s.owner()).size() > 1)
+                .min(Comparator.comparing((Settlement s) -> !s.id().equals(wish))
+                        .thenComparingDouble(s -> StrictMath.hypot(map.site(s.id()).x() - here.x(), map.site(s.id()).z() - here.z()))
+                        .thenComparing(Settlement::id));
+    }
+}
