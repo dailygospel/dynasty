@@ -7,9 +7,6 @@ import net.minecraft.world.phys.Vec3;
 
 /** Turns the camera, not the player, to whoever is speaking, so that their face stands above the words. */
 public final class Gaze {
-    /** How far below the face the camera looks, in degrees. */
-    private static final float BELOW = 15;
-
     private static float lean;
     private static float yaw;
     private static float pitch;
@@ -23,11 +20,17 @@ public final class Gaze {
         if (who != null && client.player != null) {
             Vec3 d = who.getEyePosition().subtract(client.player.getEyePosition());
             float toYaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
-            float toPitch = Math.clamp((float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z))) + BELOW, -50, 60);
+            float toPitch = Math.clamp((float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z))) + below(client), -50, 60);
             yaw = lean <= 0 ? toYaw : yaw + Mth.wrapDegrees(toYaw - yaw) * 0.3F;
             pitch = lean <= 0 ? toPitch : pitch + (toPitch - pitch) * 0.3F;
         }
         lean = Math.clamp(lean + (who != null ? 0.09F : -0.14F), 0, 1);
+    }
+
+    /** How far below the face the camera has to look, in degrees, for it to stand in the middle of what the words leave free. */
+    private static float below(Minecraft client) {
+        double up = 1 - 2 * TalkScreen.clearing(client);
+        return (float) Math.toDegrees(Math.atan(up * Math.tan(Math.toRadians(client.options.fov().get()) / 2)));
     }
 
     /** @return share of the camera's direction that belongs to the conversation, 0 to 1 */

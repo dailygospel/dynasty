@@ -669,6 +669,7 @@
   "dynasty.thing.roll.title": "Imperial vellum",
   "dynasty.book.realm": "Realm",
   "dynasty.book.company.count": "%1$s of %2$s soldiers. Wages each day: %3$s",
+  "dynasty.book.trust": "Trust %s",
   "dynasty.book.approval": "What they think of you: %s",
   "dynasty.book.dismiss.tip": "Send %s home",
   "dynasty.realm.free": "You serve nobody",

@@ -160,13 +160,13 @@ final class Court {
         return loud.stream().filter(l.traits()::contains).findFirst().map(t -> t.name().toLowerCase(Locale.ROOT)).orElse("patient");
     }
 
-    /** A wanderer's house is called by their own last name. */
+    /** A wanderer's house is called by their own last name, and after the village they come from if they have only one. */
     private static String houseName(Hero hero) {
         if (!hero.isMade()) {
             return "";
         }
         String name = hero.sheet().name().strip();
-        return name.substring(name.lastIndexOf(' ') + 1);
+        return name.contains(" ") ? name.substring(name.lastIndexOf(' ') + 1) : hero.name(hero.campaign().homeland().home());
     }
 
     // ---- what is done
@@ -352,7 +352,7 @@ final class Court {
                     whereabouts(hero, l), "@dynasty.trait." + trait(l)));
         }
         lords.sort(Comparator.comparingInt(Topics.Acquaintance::opinion).reversed().thenComparing(Topics.Acquaintance::name));
-        return new Topics.Court(hero.saga().rank().key(), k == null ? "" : k.name(), k == null ? "" : lord(hero, k.ruler()).name(), own == null ? "" : own.name(),
+        return new Topics.Court(hero.saga().rank().key(), k == null ? "" : k.name(), k == null ? "" : lord(hero, k.ruler()).name() + " " + house(hero, k.ruler()).name(), own == null ? "" : own.name(),
                 s.served(hero.campaign().day()), Standing.retainer(hero.saga().company().soldiers()), own == null ? 0 : own.treasury(),
                 fiefs(hero).stream().map(f -> new Topics.Fief(f.name(), "dynasty.zone." + f.type().name().toLowerCase(Locale.ROOT),
                         f.tax().name().toLowerCase(Locale.ROOT), (int) Math.round(f.loyalty()), (int) Math.round(f.prosperity()))).toList(), lords);

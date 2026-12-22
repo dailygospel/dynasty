@@ -105,7 +105,8 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("banner", this::banner);
         chapter("work", this::work);
         chapter("friends", this::friends);
-        chapter("court", this::court);
+        chapter("service", this::service);
+        chapter("oath", this::oath);
         if (System.getProperty("dynasty.chapters", "").contains("reel")) {
             reel();
         }
@@ -128,6 +129,18 @@ public final class WandererTour implements FabricClientGameTest {
                 case "home" -> List.of("finish bell", "set met_maud").forEach(this::deed);
                 case "company" -> List.of("join isolde", "start iron").forEach(this::deed);
                 case "banner" -> deed("finish iron");
+                case "service" -> {
+                    go(campaignMark("captain"), 3);
+                    Guide.onServer(context, (server, player) -> {
+                        Campaign c = CampaignManager.campaign();
+                        var holder = c.sim().state().clans().get(c.settlement(c.homeland().castle()).owner());
+                        var standing = Heroes.of(player).saga().standing();
+                        standing.enlist(holder.kingdom().value(), c.day());
+                        standing.serve(25);
+                        standing.regard(holder.head().value(), 25);
+                    });
+                    context.waitTicks(5);
+                }
                 default -> { }
             }
             return;
@@ -612,8 +625,8 @@ public final class WandererTour implements FabricClientGameTest {
         meet("esmeray", "Give it to the guild", "more than they had");
     }
 
-    /** From a sword for hire to holding a village: hired, errands done, an oath sworn, and home to one's own land. */
-    private void court() {
+    /** A sword for hire earns a lord's trust: hired, and errands done until somebody would speak for them. */
+    private void service() {
         deed("coin 20000");
         go(campaignMark("captain"), 3);
         lord();
@@ -641,6 +654,10 @@ public final class WandererTour implements FabricClientGameTest {
             errand(i);
         }
         System.out.printf("[tour] served %d days, merit %d%n", standing(h -> (int) h.saga().standing().served(h.campaign().day())), standing(h -> (int) h.value("merit")));
+    }
+
+    /** Swears an oath, receives a village and goes home to it. */
+    private void oath() {
         go(campaignMark("captain"), 3);
         lord();
         say("I would swear fealty");
@@ -1217,7 +1234,23 @@ public final class WandererTour implements FabricClientGameTest {
             use();
             context.waitTicks(14);
             if (context.computeOnClient(m -> m.gui.screen() instanceof TalkScreen)) {
-                return;
+                // Somebody of the company may have stepped in between.
+                if (context.computeOnClient(m -> !(TalkScreen.partner(m) instanceof HumanoidNpc n) || who.test(n))) {
+                    return;
+                }
+                close();
+            }
+            if (i % 6 == 5) {
+                // Too narrow here for everybody who follows: out into the open, where they spread.
+                Guide.onServer(context, (server, player) -> {
+                    boolean own = player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(130), who).stream()
+                            .anyMatch(n -> Campaign.rules().companions().containsKey(n.role().id()) && Heroes.of(player).value("companion:" + n.role().id()) > 0);
+                    if (own) {
+                        Vec3 to = glade(player);
+                        player.teleportTo(to.x, to.y, to.z);
+                    }
+                });
+                context.waitTicks(60);
             }
             if (i == 30) {
                 AtomicReference<String> found = new AtomicReference<>();
@@ -1231,6 +1264,13 @@ public final class WandererTour implements FabricClientGameTest {
     }
 
     private <T extends Entity> void look(Class<T> type, Predicate<T> which) {
+        // Things and people come in when the place they belong to has woken.
+        for (int i = 0; standing(h -> h.player().level().getEntitiesOfClass(type, h.player().getBoundingBox().inflate(130), which).isEmpty() ? 0 : 1) == 0; i++) {
+            if (i == 20) {
+                throw new AssertionError("Nobody to look at");
+            }
+            context.waitTicks(10);
+        }
         Guide.onServer(context, (server, player) -> {
             T e = player.level().getEntitiesOfClass(type, player.getBoundingBox().inflate(130), which).stream()
                     .min(Comparator.comparingDouble(player::distanceToSqr)).orElseThrow(() -> new AssertionError("Nobody to look at near " + player.position()));

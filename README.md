@@ -4,7 +4,7 @@
 
 Begin as a nameless wanderer. Fight, trade and adventure across a procedurally generated continent of rival kingdoms. Earn renown, swear fealty, win land, build settlements with your own hands or your people's, master magic, command armies — and found a dynasty.
 
-> **Project status: early development.** M0 to M4 are built: a simulated continent, the same continent to walk on, fighting, and a first playable story. You make a character, follow "The Bell Below" from a village to a vault under a hill, learn spells, trade, take contracts and lead a small company. See [docs/verification](docs/verification) for what has been checked and what has not. Nothing in this repository should be read as a working feature until a verification record says so.
+> **Project status: early development.** M0 to M5 are built: a simulated continent, the same continent to walk on, fighting, a first playable story, and a place in the realm. You make a character, follow "The Bell Below" from a village to a vault under a hill, learn spells, trade, take contracts and lead a small company of soldiers and companions. You can serve a crown for silver, swear an oath to it and hold a village. See [docs/verification](docs/verification) for what has been checked and what has not. Nothing in this repository should be read as a working feature until a verification record says so.
 
 ## Target Platform (pinned, verified 2026-12-20)
 

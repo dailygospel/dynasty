@@ -112,6 +112,10 @@ record Lord(LordId id, String name, ClanId clan, CultureId culture, Traits trait
 
 **As built (M1)**: every notable event is a `ChronicleEntry{day, kind, args}`. The same record is saved as the campaign's history and posted on the event bus, so the chronicle and what other systems hear can't disagree. Text comes from translation keys (`lang/chronicle.en_us.json`).
 
+**As built (M5)**: a player who swears fealty founds a house (`Clan.player`). Nobody marries it off, rides out for it or spends its coin. `StrategicCommand` has `PaySword`, `SwearFealty`, `ChangeFealty`, `GrantFief` and `DrawIncome`; nothing else touches the world. `Fiefs` finds a village whose holder has more land besides, so nobody is made landless. A few small realms have none to give, and their lords say so before anybody kneels. A player's land leaves them about 1.5 pence a head each day at the usual tax and never more than half of what comes in; the estate spends the rest, as other houses do. The `player` mark is only written when it is set, so older saves and golden worlds read as before.
+
+What a player stands for is in `rpg/standing`: `Standing` (hired or sworn, honour, influence, merit, regard of each lord), `Rank` (how many soldiers follow) and `Opinion` (regard, the lord's traits, honour, renown and shared crown make one number from -100 to 100).
+
 ---
 
 ## 5. Settlements (abstract) (S)
@@ -288,7 +292,14 @@ Spell definition (data):
 
 - Companion = Lord-like record with `CompanionData{approval, personalQuestState, likes, dislikes}`.
 - Approval changes from `ApprovalTrigger` rules matched against gameplay events.
+
 **As built (M4)**: one companion, Isolde Marrek, with a quest of her own, and up to four hired soldiers in two ranks. They follow, wait or attack on order, take wages every dawn and leave if they are not paid. A companion who falls is only down for a while; a soldier is dead. Dialogue is in `rpg/dialogue/*.json`: conditions (`needs`), effects (`do`), and greetings chosen by what has happened. All text goes through translation keys.
+
+**As built (M5)**: four companions, each with a quest, likes and dislikes (`rpg/companions.json`): Isolde, Brannoc, Esmeray and Evander. An answer can carry a `mood` such as honesty or greed, and every companion who is there thinks better or worse of the player for it. One who is devoted fights with 15% more health; one who has had enough leaves. Thirty kinds of soldier, five for each of the six cultures (`rpg/troops.json`), rise in rank for coin once they have fought enough.
+
+An answer can also be a gamble (`Gamble`): flattery, reason, honesty or threat, with the chance shown, which depends on the player's gifts and the lord's traits. Whoever was not convinced will not hear the same attempt again for 5 days. Lords ask for errands of their own (`Errands`), drawn from what ails their land.
+
+`Audit` reads every conversation when the content is loaded and refuses it if a node cannot be reached or never ends, an answer leads nowhere, a condition can never be so, a deed is unknown, or more than seven answers can be open at once.
 
 - Dialogue graphs: nodes `{speaker, text_key, conditions[], effects[], options[]}`; all text via translation keys (localisation-ready).
 

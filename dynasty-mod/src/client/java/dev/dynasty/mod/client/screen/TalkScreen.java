@@ -38,6 +38,9 @@ public final class TalkScreen extends Screen {
     private int wide;
     private int tall;
 
+    /** Height of the black bars. */
+    private static final int BAR = 18;
+
     private TalkScreen(Topics.Say say) {
         super(say.name().show());
         this.say = say;
@@ -195,6 +198,11 @@ public final class TalkScreen extends Screen {
         super.onClose();
     }
 
+    /** @return how far down the screen the middle of the free space above the words is, 0 to 1 */
+    static float clearing(Minecraft client) {
+        return client.gui.screen() instanceof TalkScreen t && t.height > 0 ? (BAR + t.top) / 2F / t.height : 0.5F;
+    }
+
     /** @return somebody to look at while talking; null if nobody is */
     public static Entity partner(Minecraft client) {
         return client.gui.screen() instanceof TalkScreen t && t.say.who() >= 0 && client.level != null ? client.level.getEntity(t.say.who()) : null;
@@ -210,7 +218,7 @@ public final class TalkScreen extends Screen {
         float ticks = Math.min(3, minecraft.getDeltaTracker().getRealtimeDeltaTicks());
         bars = Math.min(1, bars + ticks * 0.12F);
         // Black bars close in on the two who talk.
-        int bar = Math.round(18 * bars * (2 - bars));
+        int bar = Math.round(BAR * bars * (2 - bars));
         g.fill(0, 0, width, bar, 0xFF000000);
         g.fill(0, height - bar, width, height, 0xFF000000);
         g.fillGradient(0, height / 2, width, height - bar, 0x00000000, 0xA0000000);

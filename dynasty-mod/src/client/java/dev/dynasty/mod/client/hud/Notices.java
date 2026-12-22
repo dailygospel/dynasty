@@ -1,5 +1,6 @@
 package dev.dynasty.mod.client.hud;
 
+import dev.dynasty.mod.client.screen.TalkScreen;
 import dev.dynasty.mod.client.sound.Chimes;
 import dev.dynasty.mod.client.sound.Score;
 import dev.dynasty.mod.client.ui.Lettering;
@@ -10,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
@@ -98,8 +100,8 @@ public final class Notices {
 
     private static void banner(GuiGraphicsExtractor g, float ticks) {
         Shown s = BANNERS.peek();
-        // Great news waits until the swords are down, unless it has begun already.
-        if (s == null || Curtain.isShut() || s.age == 0 && Score.isFighting()) {
+        // Great news waits until people have finished speaking and the swords are down, unless the fight came later.
+        if (s == null || Curtain.isShut() || Minecraft.getInstance().gui.screen() instanceof TalkScreen || s.age == 0 && Score.isFighting()) {
             return;
         }
         if (s.age == 0) {

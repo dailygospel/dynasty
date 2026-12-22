@@ -317,9 +317,13 @@ public final class Book extends Screen {
         }
     }
 
-    /** @return emblem of what a soldier fights with */
-    static String arm(String troop) {
-        var weapon = dev.dynasty.mod.combat.Combat.content().roles().get(Campaign.rules().troops().get(troop).role()).weapon().type();
+    /** @return emblem of what a soldier or a companion fights with */
+    static String arm(String kind) {
+        Troop troop = Campaign.rules().troops().get(kind);
+        if (kind.equals("evander")) {
+            return "restoration";
+        }
+        var weapon = dev.dynasty.mod.combat.Combat.content().roles().get(troop == null ? kind : troop.role()).weapon().type();
         return weapon == dev.dynasty.combat.WeaponClass.BOW ? "archery" : weapon == dev.dynasty.combat.WeaponClass.TWO_HANDED ? "two_handed" : "shield";
     }
 
@@ -364,7 +368,7 @@ public final class Book extends Screen {
             int y = cellY(i);
             Skin.well(g, x, y, cellWide(), h, f.isCompanion(), false);
             int size = Math.min(20, h - 4);
-            Skin.emblem(g, f.isCompanion() ? "company" : arm(f.kind()), x + 3, y + (h - size) / 2, size);
+            Skin.emblem(g, arm(f.kind()), x + 3, y + (h - size) / 2, size);
             int tx = x + size + 7;
             int room = cellWide() - size - 30 - 20 * Company.ready(f, troops).size();
             Skin.ink(g, Lettering.BOLD.plain(f.name()), tx, y + (slim ? 1 : 3), Skin.INK);
@@ -381,10 +385,10 @@ public final class Book extends Screen {
             }
             if (f.isCompanion()) {
                 int approval = Known.saga().approval(f.kind());
-                int hx = x + cellWide() - 47;
-                Skin.emblem(g, approval < 0 ? "disapprove" : "heart", hx, y + h / 2 - 5, 10);
-                Skin.ink(g, Lettering.SMALL.plain(Integer.toString(approval)), hx + 12, y + h / 2 - 3, approval < 0 ? Skin.WAX : Skin.INK);
-                if (g.mouseX() >= x && g.mouseX() < hx + 26 && g.mouseY() >= y && g.mouseY() < y + h) {
+                Component trust = Lettering.SMALL.key("dynasty.book.trust", approval);
+                int end = x + cellWide() - 25;
+                Skin.ink(g, trust, end - Skin.width(trust), y + h / 2 - 3, approval < 0 ? Skin.WAX : Skin.INK);
+                if (g.mouseX() >= x && g.mouseX() < end && g.mouseY() >= y && g.mouseY() < y + h) {
                     g.setTooltipForNextFrame(font, font.split(Component.empty().append(Lettering.BODY.key("dynasty.companion." + f.kind())).append("\n")
                             .append(Lettering.BODY.key("dynasty.book.approval", approval).copy().withColor(Skin.GOLD)), 200), g.mouseX(), g.mouseY());
                 }
