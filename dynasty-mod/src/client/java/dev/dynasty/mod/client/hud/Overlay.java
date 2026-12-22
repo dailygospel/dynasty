@@ -13,6 +13,7 @@ import dev.dynasty.mod.entity.Keepsake;
 import dev.dynasty.mod.net.Topics;
 import dev.dynasty.rpg.company.Company;
 import dev.dynasty.rpg.company.Follower;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -97,22 +98,7 @@ public final class Overlay {
         int y = 5;
         Skin.sprite(g, "hud/tape", mid - TAPE / 2 - 14, y, TAPE + 28, 15);
         float yaw = me.getViewYRot(1) + 180;
-        String[] names = {"n", "ne", "e", "se", "s", "sw", "w", "nw"};
-        for (int i = 0; i < 24; i++) {
-            float off = Mth.wrapDegrees(i * 15 - yaw);
-            float k = edge(off);
-            if (k <= 0) {
-                continue;
-            }
-            int x = mid + Math.round(off / DEGREES * TAPE);
-            if (i % 3 == 0) {
-                boolean main = i % 6 == 0;
-                Component c = (main ? Lettering.CAPTION : Lettering.SMALL).key("dynasty.compass." + names[i / 3]);
-                Skin.centred(g, c, x, y + (main ? 3 : 4), Notices.tint(main ? Skin.PARCHMENT : Skin.DIM, k), true);
-            } else {
-                g.fill(x, y + 6, x + 1, y + 9, Notices.tint(0xFF8C7A5B, k));
-            }
-        }
+        List<Pin> pins = new ArrayList<>();
         // Only what lies straight ahead gets words, or two names would be written over each other.
         Component words = null;
         float ahead = 7;
@@ -132,9 +118,7 @@ public final class Overlay {
             if (k <= 0) {
                 continue;
             }
-            int x = mid + Math.round(off / DEGREES * TAPE);
-            int size = story ? 14 : 11;
-            Skin.emblem(g, m.kind(), x - size / 2, y + 8 - size / 2, size, ARGB.color((int) (255 * k), 0xFFFFFF));
+            pins.add(new Pin(m.kind(), mid + Math.round(off / DEGREES * TAPE), story ? 14 : 11, k));
             if (Math.abs(off) < ahead) {
                 ahead = Math.abs(off);
                 ink = Notices.tint(story ? Skin.GOLD : Skin.PARCHMENT, 1 - ahead / 8);
@@ -143,10 +127,38 @@ public final class Overlay {
                 words = Lettering.SMALL.of(name.copy().append(Component.translatable("dynasty.hud.distance", (int) far)));
             }
         }
+        String[] names = {"n", "ne", "e", "se", "s", "sw", "w", "nw"};
+        for (int i = 0; i < 24; i++) {
+            float off = Mth.wrapDegrees(i * 15 - yaw);
+            int x = mid + Math.round(off / DEGREES * TAPE);
+            boolean letters = i % 3 == 0;
+            boolean main = i % 6 == 0;
+            // A letter makes room for a mark, or neither could be read.
+            float k = edge(off);
+            for (Pin p : pins) {
+                k = Math.min(k, Math.clamp((Math.abs(p.x - x) - p.size / 2F - (letters ? main ? 1 : 4 : -2)) / 5, 0, 1));
+            }
+            if (k <= 0.02) {
+                continue;
+            }
+            if (letters) {
+                Component c = (main ? Lettering.CAPTION : Lettering.SMALL).key("dynasty.compass." + names[i / 3]);
+                Skin.centred(g, c, x, y + (main ? 3 : 4), Notices.tint(main ? Skin.PARCHMENT : Skin.DIM, k), true);
+            } else {
+                g.fill(x, y + 6, x + 1, y + 9, Notices.tint(0xFF8C7A5B, k));
+            }
+        }
+        for (Pin p : pins) {
+            Skin.emblem(g, p.kind, p.x - p.size / 2, y + 8 - p.size / 2, p.size, ARGB.color((int) (255 * p.shown), 0xFFFFFF));
+        }
         if (words != null) {
             Skin.centred(g, words, mid, y + 17, ink, true);
         }
         g.fill(mid, y + 13, mid + 1, y + 16, Skin.GOLD);
+    }
+
+    /** A mark on the tape. */
+    private record Pin(String kind, int x, int size, float shown) {
     }
 
     private static float edge(float off) {

@@ -47,8 +47,8 @@ class Person:
 
 # ---- the body
 
-def face(skin, eyes, brow, seed, beard=None, scar=False, old=False, tired=True):
-    """Eyes two texels wide with a lid above, a shadow under brow and cheek, a mouth."""
+def face(skin, eyes, brow, seed, beard=None, scar=False, old=False, tired=True, woman=False):
+    """Eyes two texels wide with a lid above, a shadow under brow and cheek, a mouth; a woman's face is lit where a man's is hollow."""
     base = P.flesh(skin, seed)
 
     def at(x, y):
@@ -63,6 +63,16 @@ def face(skin, eyes, brow, seed, beard=None, scar=False, old=False, tired=True):
         (row((-1, 0), 25), skin[0] * 0.92), (row((-2, 1), 25), skin[1]),
         (row((-4, 3), 26), skin[1]), (row((-4, 3), 25), skin[1]),
     ]
+    if woman:
+        rose = np.array([186, 92, 80.0])
+        smooth = P.over(base, *((row(range(-4, 4), y), skin[3]) for y in (24, 25, 26, 27)))
+        return P.over(smooth,
+                      (row((-3, 2), 28), white), (row((-2, 1), 28), eyes),
+                      (row((-3, -2, 1, 2), 29), brow[1] * 0.6 + skin[2] * 0.4 if old else brow[1]),
+                      (row((-3, 2), 26), skin[3] * 0.8 + rose * 0.2), (row((-1, 0), 25), skin[2] * 0.45 + rose * 0.55),
+                      (row((-4, 3), 24), skin[2]), (row((-1, 0), 24), skin[3] * 0.96),
+                      *([(row((-4, 3), 28), skin[2]), (row((-2, 1), 30), skin[2]), (row((-3, 2), 27), skin[2])] if old else []),
+                      *([(at(1, y), np.array([214, 140, 122.0])) for y in (26, 27, 29, 30)] if scar else []))
     if tired:
         decals.append((row((-3, -2, 1, 2), 27), skin[1] * 1.02))
     if scar:
@@ -314,7 +324,7 @@ def commoner(look):
         m.both("leg", (-4, 5, 2), (4, 7, 1), apron, 0.12).add("torso", (-3, 13, 2), (6, 4, 1), apron, -0.05).add("chest", (-3, 17, 2), (6, 4, 1), apron, -0.05)
         belt(m, P.HIDE, P.BRASS, 13, 0.3, False)
         boots(m, P.HIDE, 3, seed=3)
-        head(m, face(skin, np.array([84, 112, 92.0]), hue, 21, tired=False), skin, 21, ears=False, nose=1)
+        head(m, face(skin, np.array([84, 112, 92.0]), hue, 21, tired=False, woman=True), skin, 21, ears=False, nose=1)
         coif = P.cloth(P.LINEN, 0.25, 0.1, False, 34, 0.74)
         m.add("head", (-4, 31, -4), (8, 1, 7), coif, 0.5).add("head", (-4, 25, -4), (8, 6, 4), coif, 0.46).add("head", (-4, 25, 0), (1, 6, 2), coif, 0.4).add("head", (3, 25, 0), (1, 6, 2), coif, 0.4)
         m.add("head", (-3, 30, 3), (6, 2, 1), P.hair(hue, 5, 0.6), 0.2).add("chest", (-5, 22, -3), (10, 2, 6), P.cloth(P.MADDER, 0.35, seed=35, light=0.5), 0.05)

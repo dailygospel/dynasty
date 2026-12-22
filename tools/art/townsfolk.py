@@ -133,7 +133,7 @@ def commoner(look):
         # Laced bodice, bare head with a scarf tied over it.
         bodice = P.over(P.cloth(P.SOOT, 0.25, seed=62, light=0.5), (lambda p, s, x: (s == "north") & (np.abs(p[..., 0]) < 1) & (np.floor(p[..., 1]) % 2 == 0), P.LINEN[4]))
         m.add("torso", (-4, 13, -2), (8, 5, 4), bodice, 0.24)
-        head(m, face(skin, BROWN_EYES, hue, 43, tired=False), skin, 43, nose=1)
+        head(m, face(skin, BROWN_EYES, hue, 43, tired=False, woman=True), skin, 43, nose=1)
         long_hair(m, hue, 44, braid=True)
         scarf = P.over(P.cloth(P.OCHRE, 0.3, 0.1, seed=63, light=0.6), (lambda p, s, x: P.grain(p, 5) > 0.86, P.LINEN[4]))
         m.add("head", (-4, 31, -4), (8, 1, 7), scarf, 0.52).add("head", (-4, 28, -4), (8, 4, 2), scarf, 0.5)
@@ -172,7 +172,7 @@ def merchant(look):
         beard(m, hue, 76, 1)
     else:
         hue = AUBURN
-        head(m, face(skin, GREEN_EYES, hue, 77, tired=False), skin, 77, nose=1)
+        head(m, face(skin, GREEN_EYES, hue, 77, tired=False, woman=True), skin, 77, nose=1)
         long_hair(m, hue, 78)
     beret = P.cloth([WINE, P.MADDER][look], 0.3, 0.05, False, 79, 0.65)
     m.add("head", (-5, 32, -5), (10, 2, 10), beret, 0.1).add("head", (-4, 31, -4), (8, 1, 8), P.flat(GOLD[2]), 0.45)
@@ -233,9 +233,9 @@ def reeve(look):
     ring = P.metal(P.BRASS, 113, 0.7)
     for i, x in enumerate((-4, -3, -2)):
         m.add("hips", (x, 7 + i % 2, 2), (1, 4 - i % 2, 1), ring, -0.18)
-    m.add("chest", (-5, 21, -3), (10, 3, 6), P.fur(P.WOLF, 114, 0.6), 0.2)
+    m.add("chest", (-5, 21, -3), (10, 3, 6), P.cloth(P.LINEN, 0.3, seed=114, light=0.68), 0.2)
     boots(m, P.DARKHIDE, 3, seed=11)
-    head(m, face(skin, GREEN_EYES, P.GREY_HAIR, 115, old=True), skin, 115, nose=1)
+    head(m, face(skin, GREEN_EYES, P.GREY_HAIR, 115, old=True, woman=True), skin, 115, nose=1)
     hair(m, P.GREY_HAIR, 116, back=8, sides=6)
     m.add("head", (-2, 28, -7), (4, 4, 3), P.hair(P.GREY_HAIR, 117), 0.1)
     kerchief = P.cloth(P.MADDER, 0.3, 0.08, False, 118, 0.62)
@@ -264,7 +264,7 @@ def innkeeper(look):
         robe(m, shirt, 0.5, 2, 0.05)
         m.both("leg", (-4, 5, 2), (4, 7, 1), apron, 0.6)
         hue = BLACK_HAIR
-        head(m, face(skin, BROWN_EYES, hue, 127, tired=False), skin, 127, nose=1)
+        head(m, face(skin, BROWN_EYES, hue, 127, tired=False, woman=True), skin, 127, nose=1)
         hair(m, hue, 128, back=7)
         m.add("head", (-2, 31, -7), (4, 4, 3), P.hair(hue, 129), 0.2).add("head", (-4, 30, -4), (8, 1, 8), P.cloth(P.LINEN, 0.2, 0.1, False, 3, 0.7), 0.42)
     belt(m, P.HIDE, P.BRASS, 12, 0.66, False)
@@ -430,7 +430,7 @@ def isolde(look):
     belt(m, P.HIDE, P.IRON, 12, 0.52, True)
     bracers(m, P.HIDE, 208, 0.3)
     boots(m, P.DARKHIDE, 5, P.leather(P.HIDE, 209, 0.5), 19)
-    head(m, face(skin, GREY_EYES, AUBURN, 210, scar=True, tired=False), skin, 210, nose=1)
+    head(m, face(skin, GREY_EYES, AUBURN, 210, scar=True, tired=False, woman=True), skin, 210, nose=1)
     long_hair(m, AUBURN, 211, braid=True)
     return m
 

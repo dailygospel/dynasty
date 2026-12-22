@@ -93,15 +93,18 @@ def handle(name, metal):
 
 def parchment():
     rng = random.Random(5)
-    n = 96
-    coarse = [[rng.uniform(-1, 1) for _ in range(9)] for _ in range(9)]
+    # Large enough that hardly a screen shows it twice; where it does repeat, the clouds meet themselves again.
+    n = 300
+    cells, wide = 16, (n - 28) / 16
+    coarse = [[rng.uniform(-1, 1) for _ in range(cells)] for _ in range(cells)]
     im = Image.new("RGBA", (n, n))
     for y in range(n):
         for x in range(n):
-            gx, gy = x / 12, y / 12
-            i, j = int(gx), int(gy)
-            fx, fy = gx - i, gy - j
-            v = (coarse[j][i] * (1 - fx) + coarse[j][i + 1] * fx) * (1 - fy) + (coarse[j + 1][i] * (1 - fx) + coarse[j + 1][i + 1] * fx) * fy
+            gx, gy = (x - 14) / wide, (y - 14) / wide
+            i, j = math.floor(gx), math.floor(gy)
+            fx, fy = (t * t * (3 - 2 * t) for t in (gx - i, gy - j))
+            a, b, c, d = (coarse[v % cells][u % cells] for v in (j, j + 1) for u in (i, i + 1))
+            v = (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
             edge = min(x, y, n - 1 - x, n - 1 - y)
             k = 1 + 0.03 * v + rng.uniform(-0.012, 0.012) - 0.22 * max(0, (12 - edge) / 12) ** 2
             im.putpixel((x, y), shade((226, 208, 170), k) + (255,))
