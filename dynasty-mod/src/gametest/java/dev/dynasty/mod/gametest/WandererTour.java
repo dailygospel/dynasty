@@ -1311,7 +1311,11 @@ public final class WandererTour implements FabricClientGameTest {
         // Things and people come in when the place they belong to has woken.
         for (int i = 0; standing(h -> h.player().level().getEntitiesOfClass(type, h.player().getBoundingBox().inflate(130), which).isEmpty() ? 0 : 1) == 0; i++) {
             if (i == 20) {
-                throw new AssertionError("Nobody to look at");
+                AtomicReference<String> state = new AtomicReference<>();
+                Guide.onServer(context, (server, player) -> state.set("health " + player.getHealth() + ", hurt last by " + player.getLastDamageSource()
+                        + ", in a wall: " + player.isInWall() + ", at " + player.position()));
+                context.waitFor(m -> state.get() != null, 100);
+                throw new AssertionError("Nobody to look at; " + state.get());
             }
             context.waitTicks(10);
         }
@@ -1355,7 +1359,9 @@ public final class WandererTour implements FabricClientGameTest {
 
     private static void face(ServerPlayer player, Entity e) {
         Vec3 from = e.position().add(e.getLookAngle().multiply(1, 0, 1).normalize().scale(2));
-        turn(player, from, e);
+        // Nobody walks into a wall to be polite.
+        boolean free = player.level().noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(from).deflate(0.05));
+        turn(player, free ? from : player.position(), e);
     }
 
     private static void turn(ServerPlayer player, Vec3 from, Entity e) {
