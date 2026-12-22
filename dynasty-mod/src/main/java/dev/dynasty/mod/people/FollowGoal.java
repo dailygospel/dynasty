@@ -18,6 +18,9 @@ final class FollowGoal extends Goal {
     private static final int CONTENT = 30;
     /** Thoughts, one every other tick, without coming any closer after which there is no way: the leader jumped off a wall, or a door fell shut. */
     private static final int LOST = 50;
+    /** Thoughts on another floor than the leader after which the stairs have taken too long, however close they lead. */
+    private static final int UPSTAIRS = 75;
+    private static final double FLOOR = 3;
     private static final double[][] PLACES = {{-1.6, -2.2}, {1.6, -2.2}, {-2.6, -3.8}, {2.6, -3.8}, {0, -4.2}, {0, -5.6}, {-1.5, -5.4}, {1.5, -5.4},
             {-3.4, -5.6}, {3.4, -5.6}, {-0.9, -7}, {0.9, -7}, {-2.5, -7.2}, {2.5, -7.2}, {-4.2, -7.4}, {4.2, -7.4}};
 
@@ -31,6 +34,7 @@ final class FollowGoal extends Goal {
     private int content;
     private double nearest;
     private int astray;
+    private int upstairs;
 
     FollowGoal(HumanoidNpc self, ServerPlayer leader, int place, BooleanSupplier holds) {
         this.self = self;
@@ -103,10 +107,12 @@ final class FollowGoal extends Goal {
             nearest = d;
             astray = 0;
         }
-        if (d > CATCH_UP || self.getNavigation().isStuck() && d > 12 || ++astray > LOST && spreading <= 0) {
+        upstairs = Math.abs(self.getY() - leader.getY()) < FLOOR ? 0 : upstairs + 1;
+        if (d > CATCH_UP || upstairs > UPSTAIRS || self.getNavigation().isStuck() && d > 12 || ++astray > LOST && spreading <= 0) {
             appear((ServerLevel) self.level(), self, leader);
             nearest = Double.MAX_VALUE;
             astray = 0;
+            upstairs = 0;
             return;
         }
         if (--repath <= 0) {
