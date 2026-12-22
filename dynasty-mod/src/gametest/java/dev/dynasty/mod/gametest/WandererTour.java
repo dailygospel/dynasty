@@ -502,7 +502,7 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(40);
         look(HumanoidNpc.class, n -> n.role().id().equals("isolde"));
         shoot("company");
-        use();
+        talk(n -> n.role().id().equals("isolde"));
         say("Who opened the gate");
         say("Then let's go and see him");
         say("We'll find out");
@@ -820,21 +820,31 @@ public final class WandererTour implements FabricClientGameTest {
         throw new AssertionError("The outlaws of " + w.id() + " are not to be found");
     }
 
-    /** Speaks to the lord of the castle; one who is on the road is waited for. */
+    /** Speaks to the lord of the castle, not to one who rides by; if they are on the road themselves, they are waited for. */
     private void lord() {
         for (int i = 0; i < 20; i++) {
-            AtomicReference<Boolean> here = new AtomicReference<>();
-            Guide.onServer(context, (server, player) -> here.set(!player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(130),
-                    n -> n.role().id().equals("lord")).isEmpty()));
-            context.waitFor(m -> here.get() != null, 100);
-            if (here.get()) {
-                talk(n -> n.role().id().equals("lord"));
+            AtomicReference<String> home = new AtomicReference<>();
+            Guide.onServer(context, (server, player) -> {
+                Campaign c = CampaignManager.campaign();
+                var holder = c.sim().state().lords().get(c.sim().state().clans().get(c.settlement(c.homeland().castle()).owner()).head());
+                var party = c.sim().state().parties().get(holder.id());
+                boolean here = (party == null || !party.marching()) && !player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(130),
+                        n -> isLord(n, holder.name())).isEmpty();
+                home.set(here ? holder.name() : "");
+            });
+            context.waitFor(m -> home.get() != null, 100);
+            if (!home.get().isEmpty()) {
+                talk(n -> isLord(n, home.get()));
                 return;
             }
             night();
             context.waitTicks(60);
         }
         throw new AssertionError("The lord never comes home");
+    }
+
+    private static boolean isLord(HumanoidNpc n, String name) {
+        return n.role().id().equals("lord") && n.getCustomName() != null && n.getCustomName().getString().equals(name);
     }
 
     /** Sleeps until morning, and then some, so that the day's business is done. */
