@@ -65,7 +65,7 @@ Acceptance criteria
 Automated tests: GameTests for structure placement and road continuity; worldgen determinism test.
 In-game verification: new campaign, fly over continent, compare with harness map, visit 3 settlements.
 Performance: chunk generation ≤ vanilla × 1.5 time per chunk; 60 FPS while flying at 12 chunks.
-Status: built; all criteria met except the frame rate, which needs a run on the reference PC. See [verification/M2.md](verification/M2.md).
+Status: built, all acceptance criteria met; see [verification/M2.md](verification/M2.md).
 
 ---
 
