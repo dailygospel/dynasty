@@ -14,7 +14,7 @@ Principle: **No unverified claims.** A feature is "done" only when it has automa
 | Property-based | jqwik (test-only dependency) | Economy invariants, worldgen invariants, persistence round-trips | Every commit (bounded tries), nightly (extended) |
 | Architecture | ArchUnit (test-only) | Layer rules: no `net.minecraft` in pure modules; client code not referenced from server code; gameplay systems don't import each other's internals | Every commit |
 | Content validation | `./gradlew validateContent` | All JSON content parses, cross-references resolve, translation keys exist | Every commit |
-| Simulation | `dynasty-simharness` | Multi-seed, multi-decade strategic runs; balance metrics; invariant checks | Nightly (50 seeds × 100 years) |
+| Simulation | `dynasty-simharness` (`soakTest`) | 50 seeds × 100 years: invariants, speed targets, and balance ranges, including the worst-off town | Every PR (about 90 s) |
 | GameTest (server) | Fabric GameTest API, headless | Entity behaviour, combat hit registration, structure placement, construction validation, quest triggers | Every PR |
 | Client game tests | Fabric client game test API | Screens open, title screen replacement, HUD renders without exceptions, screenshot comparisons for key screens | Every PR (where CI supports a virtual display) / nightly |
 | Save robustness | Custom harness | Kill-during-save, corrupted section, old-version fixtures, migration chain | Every PR |
@@ -30,6 +30,14 @@ Test-only dependencies (JUnit, jqwik, ArchUnit, JMH) are not shipped.
 - Same `CampaignSettings` ⇒ identical serialized `ContinentMap` (hash compared).
 - `advance(n)` then save/load then `advance(m)` ≡ `advance(n+m)` (state hash compared).
 - Named RNG streams: adding a new stream does not change existing outputs (regression test).
+
+`DeterminismTest` compares worlds with `dynasty-strategy/src/test/resources/golden-worlds.txt`. When a change to the simulation is intended, update the file and review the diff:
+
+```bash
+./gradlew :dynasty-strategy:test --tests '*DeterminismTest' -Dgolden.update=true
+```
+
+`-Dfixture.create=true` writes the fixture save of a **new** schema version. Never regenerate a fixture for a version that players may have saves in.
 
 ## 3. Persistence Tests
 

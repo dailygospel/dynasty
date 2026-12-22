@@ -1,0 +1,135 @@
+{
+  "timber": {
+    "base_price": 90,
+    "cover_days": 40,
+    "per_capita": 0.05,
+    "spoilage": 0.0003,
+    "season_yield": [
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "stone": {
+    "base_price": 110,
+    "cover_days": 40,
+    "per_capita": 0.02,
+    "spoilage": 0,
+    "season_yield": [
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "clay": {
+    "base_price": 60,
+    "cover_days": 40,
+    "per_capita": 0.004,
+    "spoilage": 0.0003,
+    "season_yield": [
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "iron_ore": {
+    "base_price": 180,
+    "cover_days": 40,
+    "per_capita": 0,
+    "spoilage": 0.0003,
+    "season_yield": [
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "silver_ore": {
+    "base_price": 900,
+    "cover_days": 40,
+    "per_capita": 0,
+    "spoilage": 0.0003,
+    "season_yield": [
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "wool": {
+    "base_price": 200,
+    "cover_days": 50,
+    "per_capita": 0,
+    "spoilage": 0.0003,
+    "season_yield": [
+      2.2,
+      1.0,
+      0.5,
+      0.3
+    ]
+  },
+  "flax": {
+    "base_price": 150,
+    "cover_days": 50,
+    "per_capita": 0,
+    "spoilage": 0.0003,
+    "season_yield": [
+      0.2,
+      1.4,
+      2.2,
+      0.2
+    ]
+  },
+  "hides": {
+    "base_price": 180,
+    "cover_days": 40,
+    "per_capita": 0,
+    "spoilage": 0.0003,
+    "season_yield": [
+      0.8,
+      0.9,
+      1.5,
+      0.8
+    ]
+  },
+  "herbs": {
+    "base_price": 260,
+    "cover_days": 40,
+    "per_capita": 0.001,
+    "spoilage": 0.004,
+    "season_yield": [
+      1.2,
+      1.6,
+      1.0,
+      0.2
+    ]
+  },
+  "horses": {
+    "base_price": 6000,
+    "cover_days": 40,
+    "per_capita": 0,
+    "spoilage": 0.0005,
+    "season_yield": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "per_soldier": 0.0006
+  },
+  "ley_crystal": {
+    "base_price": 3200,
+    "cover_days": 40,
+    "per_capita": 0,
+    "spoilage": 0.0003,
+    "season_yield": [
+      1,
+      1,
+      1,
+      1
+    ]
+  }
+}

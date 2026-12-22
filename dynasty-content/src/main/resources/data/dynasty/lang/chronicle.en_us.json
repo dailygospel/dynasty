@@ -1,0 +1,18 @@
+{
+  "kingdom_founded": "House {2} founds the {0}, and {1} takes its throne.",
+  "kingdom_seceded": "House {1} breaks with the {2} and proclaims the {0}.",
+  "kingdom_destroyed": "The end of the {0}: its last stronghold falls to the {1}.",
+  "war_declared": "War breaks out: the {0} against the {1}.",
+  "peace_made": "Peace between the {0} and the {1} ends a {2}-year war.",
+  "holding_taken": "{0}, held by the {1}, falls to the {2}.",
+  "settlement_ruined": "{0} is razed and abandoned.",
+  "ruler_succeeded": "{0} ascends the throne of the {1}.",
+  "ruler_died": "{0}, ruler of the {1}, dies aged {2}.",
+  "throne_passed": "The old line has ended; House {0} takes the throne of the {1}.",
+  "clan_extinct": "House {0} of the {1} dies out.",
+  "clan_raised": "House {0} is raised to the nobility of the {1}.",
+  "royal_marriage": "{0} of the {1} weds {2} of the {3}.",
+  "plague": "Plague strikes {0} and spreads along the roads.",
+  "famine": "Famine grips {0}.",
+  "heir_born": "{0} is born to the ruling house of the {1}."
+}

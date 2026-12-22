@@ -39,6 +39,8 @@ Performance: empty world ≥ 120 FPS, MSPT ≤ 10 ms.
 
 ## M1 — Strategic World Core (headless)
 
+Status: built, all acceptance criteria measured and met; see [verification/M1.md](verification/M1.md). Live wars and diplomacy are M8. Before then wars happen only in the generated history.
+
 Deliverables: Continent generator (all stages, simplified history), kingdoms/clans/lords, settlements abstract model, economy v1 (production/consumption/prices, no caravans), campaign clock, persistence of all strategic sections, `dynasty-simharness` CLI producing a PNG map + stats.
 Dependencies: M0.
 Acceptance criteria

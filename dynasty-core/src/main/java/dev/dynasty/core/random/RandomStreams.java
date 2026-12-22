@@ -39,6 +39,18 @@ public final class RandomStreams {
     }
 
     /**
+     * Returns a fresh generator for one step of a repeating process, e.g. one day of the economy. Systems that draw
+     * from {@code (name, step)} carry no generator state, so nothing random needs to be saved.
+     *
+     * @param name stable stream name
+     * @param step step number, may be negative
+     * @return a new generator
+     */
+    public SplittableRandom stream(String name, long step) {
+        return new SplittableRandom(mix64(streamSeed(name) + mix64(step + 0x9e3779b97f4a7c15L)));
+    }
+
+    /**
      * The 64-bit seed for a named stream.
      *
      * @param name stream name

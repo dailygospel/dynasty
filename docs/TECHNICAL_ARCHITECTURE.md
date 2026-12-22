@@ -141,7 +141,7 @@ Responsibilities: identifiers, game time, event bus, RNG streams, result types, 
 
 ```java
 public record DynastyId(String namespace, String path) {}          // stable content ids
-public record EntityRef<T>(UUID id, Class<T> kind) {}               // typed refs to strategic entities
+// strategic entities use small typed int ids: KingdomId, ClanId, LordId, SettlementId, RegionId
 
 public interface GameClock {
     long tick();                     // strategic ticks since campaign start
@@ -156,6 +156,7 @@ public interface EventBus {
 
 public interface RandomStreams {      // deterministic, named sub-streams from campaign seed
     SplittableRandom stream(String name);
+    SplittableRandom stream(String name, long step);   // per day or year, so no RNG state is saved
 }
 ```
 
@@ -165,10 +166,11 @@ Owns: regions, settlements (abstract state), kingdoms, clans, lords, parties, ar
 
 ```java
 public interface StrategicWorld {
-    StrategicState state();                          // read-only view
+    ContinentMap map();                              // immutable, safe on any thread
+    StateView state();                               // read-only view
+    GameClock clock();
     void advance(long ticks);                        // runs systems in fixed order
     CommandResult apply(StrategicCommand cmd);       // all mutation goes through commands
-    QueryService query();                            // spatial/graph queries
 }
 
 public sealed interface StrategicCommand permits
@@ -176,6 +178,7 @@ public sealed interface StrategicCommand permits
     SetPolicyCommand, RecruitTroopsCommand, ResolveBattleCommand, /* ... */ {}
 ```
 
+- Built in M1: `SetTaxPolicy` and `TransferHolding`. The other commands arrive with their systems.
 - Runs at **1 strategic tick = 1 in-game hour**, advanced by the world clock (default: 1 Minecraft day ≈ 1 strategic day).
 - Systems run in a **fixed, documented order** each tick (see SYSTEMS.md §Tick Order).
 - **Commands** are the only mutation path; each is validated and logged (useful for debugging and replays).
@@ -296,7 +299,7 @@ Minecraft hooks (Fabric API events and DYNASTY mixins) are adapted into Gameplay
 
 ### 6.3 Data Model Style
 
-Strategic state uses **immutable records + persistent maps keyed by id** where practical, enabling cheap snapshots. Cross-references are by `EntityRef` (UUID), never object pointers, so sections serialise independently.
+Strategic state uses **immutable records + persistent maps keyed by id** where practical, enabling cheap snapshots. Cross-references are by typed id, never object pointers, so sections serialise independently.
 
 ---
 
