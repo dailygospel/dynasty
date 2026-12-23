@@ -99,7 +99,15 @@ final class Deeds {
                     talk.gone().run();
                 }
             });
-            case "cue" -> later(talk, () -> Cues.play(hero, d.args().get(0), talk == null ? null : talk.who()));
+            case "cue" -> {
+                if (d.args().get(0).equals("oath")) {
+                    // The conversation falls silent for this one, and the company cheers once it is over.
+                    Cues.play(hero, "oath", talk == null ? null : talk.who());
+                    later(talk, () -> hero.company().hail());
+                } else {
+                    later(talk, () -> Cues.play(hero, d.args().get(0), talk == null ? null : talk.who()));
+                }
+            }
             default -> throw new IllegalArgumentException("Nobody knows how to '" + d.verb() + "'");
         }
     }

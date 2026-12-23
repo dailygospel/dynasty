@@ -572,8 +572,50 @@ def begin(r, i):
     return hall(mix((great_bell(0.65, 6), 0.7), (horn(0.21, 5.4, 0.84), 0.5, 0.6), (swell(choir(5, 0.89), 0.5), 0.5, 0.4), (cut(218524, 0.14, 2.7, 0.8), 0.45, 2.4), (rumble(1, 4), 0.25)), 3, 0.35)
 
 
+def bowl(pitch, seconds=0.9, life=0.3):
+    """A singing bowl struck with a soft mallet, tuned to a pitch in hertz."""
+    by = pitch / 275.9
+    return edge(fade(tune(cut(421829, 0.02, seconds * by, 0.2, tight=False), by), life), 0.002, seconds * 0.4)
+
+
+E4, G4, B4, C5, E5, G5, B5 = 329.6, 415.3, 493.9, 554.4, 659.3, 830.6, 987.8  # of E major, which the choir and the harp are in
+
+
+def oath(r, i):
+    """The bell, a blade laid on a shoulder, and a hall that answers in E major."""
+    return hall(mix((great_bell(0.763, 5.5), 0.55), (great_bell(0.3815, 7), 0.4), (drum(0.7), 0.8), (tune(off(RING, 1), 0.8), 0.13, 1.1), (horn(0.21, 5.6, 1.042), 0.5, 0.7), (horn(0.21, 4.6, 1.561), 0.4, 1.7),
+                    (swell(choir(5.2), 0.45), 0.75, 1.5), (drum(0.9), 0.6, 2.6), (tune(cut(218354, 0.16, 3.2, 0.8), 0.9766), 0.55, 2.6), (glitter(4.9, 2.4), 0.13, 2.9), (rumble(1, 5), 0.2)), 3.4, 0.4)
+
+
+def won(r, i):
+    """Two notes up, and a cup set down on the table: agreed."""
+    low, high = [(B4, E5), (G4, B4)][i % 2]
+    cup = mix((tune(cut(220200, 0, 0.14), 0.8), 0.6), (band(tune(cut(449955, 0, 0.3), 1.3), 60, 1200), 0.6))
+    return hall(mix((bowl(low), 0.6), (bowl(high, 1.3, 0.45), 0.8, 0.15), (bowl(high / 2, 1.3, 0.4), 0.35, 0.15), (cup, 0.55, 0.13)), 1.1, 0.22)
+
+
+def unmoved(r, i):
+    """Fingers drum on the table, and a note goes nowhere."""
+    taps = [(0, 0.11, 0.21, 0.33), (0, 0.10, 0.22)][i % 2]
+    tap = lambda k: mix((tune(cut(321083, 0, 0.08), 0.8 + 0.05 * k), 0.5), (band(tune(cut(449955, 0, 0.25), 1.9 - 0.08 * k), 190, 3000), 0.5))
+    return hall(mix(*[(tap(k), 0.55 + 0.12 * k, at) for k, at in enumerate(taps)], (band(bowl(C5 / 2, 0.7, 0.13), 0, 1200), 0.4, taps[-1])), 0.7, 0.16)
+
+
+def warm(r, i):
+    """Somebody thinks better of you."""
+    notes = [(E5, G5, B5), (B4, E5, G5)][i % 2]
+    return hall(mix(*[(bowl(n, 1.1, 0.38), 0.6 - 0.08 * k, 0.1 * k) for k, n in enumerate(notes)], (bowl(notes[0] / 2, 1.3, 0.5), 0.35), (glitter([4.9, 0.2][i % 2], 0.8, 1.2), 0.1, 0.15)), 1.4, 0.28)
+
+
+def cold(r, i):
+    """Somebody thinks worse of you."""
+    high, low = [(E5, C5), (C5, G4)][i % 2]
+    return hall(mix((band(bowl(high, 0.7, 0.2), 0, 2500), 0.5), (band(bowl(low, 1.1, 0.3), 0, 1800), 0.6, 0.16), (band(bowl(low / 2, 1.1, 0.3), 0, 900), 0.45, 0.16), (thump(1, 0.8), 0.6, 0.16)), 1.2, 0.24, high=3000)
+
+
 UI = {"click": (click, 3, 0.45, ""), "tick": (tick, 3, 0.25, ""), "wheel": (wheel, 2, 0.4, ""), "refuse": (refuse, 2, 0.45, ""), "begin": (begin, 1, 0.82, ""), "quest": (quest, 1, 0.65, ""), "done": (done, 1, 0.68, ""),
-      "level": (level_up, 1, 0.68, ""), "place": (place, 1, 0.6, ""), "spell": (spell, 1, 0.65, ""), "lost": (lost, 1, 0.62, ""), "note": (note, 3, 0.4, "")}
+      "level": (level_up, 1, 0.68, ""), "place": (place, 1, 0.6, ""), "spell": (spell, 1, 0.65, ""), "lost": (lost, 1, 0.62, ""), "note": (note, 3, 0.4, ""),
+      "oath": (oath, 1, 0.8, "An oath is sworn"), "won": (won, 2, 0.55, ""), "unmoved": (unmoved, 2, 0.5, ""), "warm": (warm, 2, 0.45, ""), "cold": (cold, 2, 0.45, "")}
 
 
 # ---- a day's work

@@ -2,8 +2,10 @@ package dev.dynasty.mod.client.mixin;
 
 import dev.dynasty.mod.client.combat.Feel;
 import dev.dynasty.mod.client.screen.Gaze;
+import dev.dynasty.mod.client.screen.Vow;
 import net.minecraft.client.Camera;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,7 +21,13 @@ abstract class CameraMixin {
     private float yRot;
 
     @Shadow
+    private Vec3 position;
+
+    @Shadow
     protected abstract void setRotation(float yRot, float xRot);
+
+    @Shadow
+    protected abstract void setPosition(Vec3 position);
 
     @Inject(method = "alignWithEntity", at = @At("TAIL"))
     private void dynasty$jolt(float partial, CallbackInfo ci) {
@@ -32,6 +40,10 @@ abstract class CameraMixin {
         float share = Gaze.share();
         if (share > 0) {
             setRotation(yRot + Mth.wrapDegrees(Gaze.yaw() - yRot) * share, xRot + (Gaze.pitch() - xRot) * share);
+        }
+        double sunk = Vow.sunk(partial);
+        if (sunk > 0) {
+            setPosition(position.add(0, -sunk, 0));
         }
     }
 }

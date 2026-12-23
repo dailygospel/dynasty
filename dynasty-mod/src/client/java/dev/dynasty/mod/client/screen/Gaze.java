@@ -18,7 +18,7 @@ public final class Gaze {
     public static void tick(Minecraft client) {
         Entity who = TalkScreen.partner(client);
         if (who != null && client.player != null) {
-            Vec3 d = who.getEyePosition().subtract(client.player.getEyePosition());
+            Vec3 d = who.getEyePosition().subtract(client.player.getEyePosition().add(0, -Vow.sunk(1), 0));
             float toYaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
             float toPitch = Math.clamp((float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z))) + below(client), -50, 60);
             yaw = lean <= 0 ? toYaw : yaw + Mth.wrapDegrees(toYaw - yaw) * 0.3F;

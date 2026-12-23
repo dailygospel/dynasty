@@ -10,6 +10,7 @@ import dev.dynasty.mod.client.screen.DefeatScreen;
 import dev.dynasty.mod.client.screen.DynastyTitleScreen;
 import dev.dynasty.mod.client.screen.Gaze;
 import dev.dynasty.mod.client.screen.PauseMenu;
+import dev.dynasty.mod.client.screen.Vow;
 import dev.dynasty.mod.client.sound.Score;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -28,6 +29,7 @@ public final class DynastyClient implements ClientModInitializer {
         Overlay.register();
         Score.register();
         Atlas.register();
+        ClientTickEvents.END_CLIENT_TICK.register(Vow::tick);
         ClientTickEvents.END_CLIENT_TICK.register(Gaze::tick);
 
         // Spike D: replace the vanilla main menu whenever it would be shown (startup, after leaving a world).

@@ -42,7 +42,6 @@ public final class Cues {
                 Magic.show(hero.campaign().level(), new SpellFx(SpellFx.Kind.OATH, cue, p.getId(), p.position(), 1));
                 Magic.sound(hero.campaign().level(), p.position(), DynastySounds.OATH, 1.2F);
                 Topics.tell(p, new Topics.Scene("oath"));
-                hero.company().hail();
             }
             case "tome_read" -> VaultDirector.read(hero.campaign());
             default -> throw new IllegalArgumentException("Nobody knows the cue '" + cue + "'");
