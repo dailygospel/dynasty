@@ -635,6 +635,168 @@ def broom(r, i):
 LIFE = {"hammer": (hammer, 5, 0.7, "Hammer rings on an anvil"), "hoe": (hoe, 3, 0.55, "Hoe bites the earth"), "broom": (broom, 4, 0.4, "Broom sweeps")}
 
 
+# ---- horses
+
+EARTH = [(581833, 2.51, 0.2), (581833, 2.90, 0.2), (581833, 3.55, 0.2), (581833, 5.54, 0.2), (581833, 6.82, 0.2), (581833, 8.20, 0.2)]
+CLOP = [(437103, 17.08, 0.24), (437103, 18.01, 0.26), (437103, 19.58, 0.24), (437103, 20.84, 0.24), (437103, 21.13, 0.24), (437103, 22.04, 0.24)]
+COBBLES = [(479769, 4.51, 0.12), (479769, 5.21, 0.14), (479769, 5.54, 0.14), (479769, 7.19, 0.14), (479769, 12.08, 0.1), (479769, 9.47, 0.14)]
+GRAVEL = [(527430, 4.92, 0.12), (527430, 7.31, 0.12), (527430, 9.58, 0.12), (527430, 4.77, 0.12), (527430, 7.58, 0.12), (159498, 3.28, 0.13)]
+
+
+def hoof(i, by=1.0):
+    """One hoof on earth: the thud of it, and what it throws up."""
+    return mix((band(tune(off(EARTH, i), 0.72 * by), 60, 1400), 0.8), (band(off(GRAVEL, i), 700, 6000), 0.2, 0.006), (thump(i, 1.25 * by), 0.5))
+
+
+def horse_walk(r, i):
+    return mix((hoof(i, r.uniform(0.95, 1.1)), 0.9), (band(cut(*pick([(159498, 6.70, 0.2), (159498, 5.08, 0.16), (159498, 2.40, 0.2)], i)), 900, 7000), 0.14, 0.03))
+
+
+def horse_stone(r, i):
+    return hall(mix((tune(off(CLOP, i), r.uniform(0.92, 1.02)), 0.9), (off(COBBLES, i), 0.35), (thump(1, 1.3), 0.25)), 0.35, 0.1)
+
+
+def horse_gallop(r, i):
+    """Two beats of the four; the stride brings the rest."""
+    lag = r.uniform(0.085, 0.115)
+    return mix((hoof(i, 0.92), 0.8), (hoof(i + 2, 0.84), 1, lag), (off(COBBLES, i), 0.22), (off(COBBLES, i + 1), 0.28, lag), (band(off(GRAVEL, i + 3), 1200), 0.2, lag + 0.03))
+
+
+def saddle(r, i):
+    at = [1.0, 1.95, 2.95][i % 3]
+    # A bird sings in this recording, above everything the leather has to say.
+    return mix((band(cut(481831, at, 0.75, 0.2, tight=False), 160, 2400, 6), 0.9), (cut(*pick([(371190, 0.05, 0.2), (732161, 12.19, 0.5), (399588, 0.48, 0.5)], i)), 0.25, 0.1), (thump(1, 1.1), 0.3, 0.32))
+
+
+def whistle(r, i):
+    """Two fingers and a lot of breath: up, and then long and down."""
+    call = tune(cut(617012, 0.02, 0.34, 0.06), [0.9, 0.95][i % 2])
+    return hall(mix((edge(call[:int(0.16 * RATE)][::-1], 0.01, 0.03), 0.6), (shift(call, 1.12, 1.9, keep=False), 0.85, 0.21)), 1.5, 0.22, high=5200)
+
+
+def horse_snort(r, i):
+    x = pick([(531429, 0.18, 0.62), (538697, 4.93, 0.6), (538697, 7.74, 0.62), (437111, 6.17, 0.52), (479705, 20.22, 0.76)], i)
+    return band(cut(*x, 0.15), 110, 8000)
+
+
+def horse_idle(r, i):
+    x = pick([(656661, 1.6, 1.75), (656661, 4.38, 0.55), (538697, 8.80, 1.0), (437110, 10.76, 1.66)], i)
+    return band(cut(*x, 0.25), 120, 7000)
+
+
+def neigh(x, by, end=0.3):
+    return band(tune(cut(*x, end), by), 260, 6500)
+
+
+def horse_hurt(r, i):
+    x, by = pick([((521246, 0.42, 1.05), 0.94), ((479673, 4.29, 0.62), 0.92), ((437109, 7.00, 0.8), 0.9), ((437109, 5.90, 0.6), 0.88)], i)
+    return hall(neigh(x, by), 0.7, 0.1)
+
+
+def horse_death(r, i):
+    x, by = pick([((479673, 16.04, 0.78), 0.72), ((437109, 7.00, 0.8), 0.7), ((521246, 0.42, 1.05), 0.74)], i)
+    down = mix((off(pick([[(417994, 0.25, 0.75)], [(504626, 0.12, 0.9)]], i), 0), 1), (thump(0, 0.7), 0.9), (hoof(i, 0.8), 0.4, 0.2))
+    return hall(mix((neigh(x, by, 0.6), 0.75), (tune(down, 0.8), 0.85, 0.75)), 0.7, 0.1)
+
+
+HORSE = {"walk": (horse_walk, 6, 0.42, "Hooves tread"), "stone": (horse_stone, 6, 0.5, "Hooves clop on stone"), "gallop": (horse_gallop, 6, 0.62, "Horse gallops"),
+         "saddle": (saddle, 3, 0.5, "Saddle creaks"), "whistle": (whistle, 2, 0.6, "Someone whistles for a horse"), "snort": (horse_snort, 5, 0.42, "Horse snorts"),
+         "idle": (horse_idle, 4, 0.38, "Horse breathes"), "hurt": (horse_hurt, 4, 0.62, "Horse screams"), "death": (horse_death, 3, 0.75, "Horse goes down")}
+
+
+# ---- war
+
+def field(x, wet=0.3):
+    """The open country answers late and dull: a wood, a hillside, and the hill behind it."""
+    return mix((x, 1), (band(x, 120, 1500), wet, 0.31), (band(x, 120, 1000), wet * 0.6, 0.68), (band(x, 100, 650), wet * 0.4, 1.12))
+
+
+def horn(at, seconds, by, by_mouth=856540):
+    """A breath into a horn of cattle, as long as the player had it. Its rasp grows with the pressure, as brass and horn do."""
+    x = tune(cut(by_mouth, at, seconds * by, 0.1, tight=False), by)
+    k = np.linspace(0, 1, len(x))
+    return edge(squash(x, 2.4) * np.minimum(1, 0.55 + k * 3), 0.03, 0.12)
+
+
+def horn_charge(r, i):
+    """Low and short, then a fifth above it, held until everybody runs."""
+    by = [1, 0.944][i % 2]
+    low, top = 0.5 * by, 0.954 * by
+    return field(mix((horn(1.6, 0.62, low, 704440), 0.8), (horn(5.35, 0.5, top), 0.45, 0.06), (horn(1.5, 2.5, low, 704440), 0.9, 0.8), (horn(0.55, 2.0, top), 0.75, 0.84), (horn(2.2, 1.9, 2 * low, 704440), 0.35, 1.0)), 0.34)
+
+
+def horn_reserve(r, i):
+    """Twice, and a third time higher: there are more of us."""
+    by = [1, 0.944][i % 2]
+    return field(mix((horn(5.35, 0.32, 0.954 * by), 0.8), (horn(10.0, 0.32, 0.954 * by), 0.8, 0.44), (horn(2.0, 1.4, by, 704440), 0.75, 0.88), (horn(1.5, 1.4, 0.5 * by, 704440), 0.55, 0.88)), 0.34)
+
+
+def horn_retreat(r, i):
+    """Falls, and has not the breath to rise again."""
+    by = [1, 0.944][i % 2]
+    x = horn(2.0, 1.0, 0.75 * by, 704440)
+    y = horn(3.0, 2.3, 0.595 * by, 704440)
+    n = len(y)
+    droop = np.cumsum(1 - 0.09 * np.clip((np.arange(n) / n - 0.65) / 0.35, 0, 1) ** 2)
+    y = np.interp(droop, np.arange(n), y)
+    return field(mix((x, 0.8), (y, 0.9, 1.02), (horn(0.55, 2.0, 0.567 * by), 0.35, 1.05)), 0.42)
+
+
+def horn_short(r, i):
+    return field(mix((horn(2.0, 0.2, 0.75, 704440), 0.7), (horn(3.0 + i, 1.0, 1.0, 704440), 0.85, 0.24), (horn(5.4, 0.9, 0.954), 0.3, 0.26)), 0.24)
+
+
+def lance(r, i):
+    """Ash wood bursts on somebody who had other plans."""
+    wood = pick([(443293, 0, 0.7), (66780, 0.01, 0.5), (434146, 0, 0.4)], i)
+    chips = pick([(66772, 0.04, 0.8), (66780, 0.1, 0.5), (443293, 0.12, 0.6)], i)
+    return field(mix((squash(cut(*wood), 2), 1), (band(cut(*chips), 1200), 0.4, 0.05), (squash(off(PUNCH, i), 2.4), 0.8), (off(PLATE, i), 0.4), (off(SLICE, i), 0.35), (thump(0, 0.7), 1.1)), 0.12)
+
+
+def trample(r, i):
+    body = pick([(417994, 0.25, 0.7), (504626, 0.12, 0.9), (187136, 0.36, 0.45)], i)
+    return mix((cut(*body), 0.9), (hoof(i, 0.8), 0.8, 0.02), (hoof(i + 1, 0.8), 0.7, 0.13), (squash(off(PUNCH, i + 1), 2.4), 0.6), (off(PLATE, i), 0.25, 0.06), (off(BONE, i), 0.25, 0.1), (thump(0, 0.75), 0.9))
+
+
+def crowd(number, at, seconds, by=1.0):
+    return shift(cut(number, at, seconds, 0.5, tight=False), by, keep=False) if by != 1 else cut(number, at, seconds, 0.5, tight=False)
+
+
+def roar(r, i):
+    """A whole line opens its mouth and runs."""
+    at = [1.0, 3.4, 5.6][i % 3]
+    return field(mix((swell(crowd(764267, at, 3.0), 0.25, 0.7), 0.9), (swell(crowd(764267, 9.4 - at, 3.0, 0.87), 0.3, 0.7), 0.6, 0.05), (swell(crowd(563011, 0.6 + 2.5 * i, 2.8, 0.94), 0.3, 0.8), 0.35, 0.1),
+                     *[(says(MEN["cry"])(r, i + k), 0.28, 0.15 + 0.35 * k) for k in range(4)]), 0.2)
+
+
+def victory(r, i):
+    """Everybody who is still there, at once."""
+    return field(mix((swell(crowd(480793, 6 + 5 * i, 5.5), 0.3, 0.6), 0.75), (swell(crowd(675103, 0.3 + 4 * i, 5.0), 0.25, 0.6), 0.7, 0.2), (swell(crowd(480793, 14 + 3 * i, 5.0, 0.9), 0.35, 0.6), 0.5, 0.5), (horn(2.0, 1.2, 1.0, 704440), 0.16, 0.9),
+                     (horn(1.5, 1.6, 0.5, 704440), 0.2, 2.2), *[(off(SHIELD, k), 0.25, 0.6 + 0.42 * k + r.uniform(0, 0.03)) for k in range(9)]), 0.2)
+
+
+def volley(r, i):
+    """Twenty strings, not quite together."""
+    air = [(tune(cut(394180, 0.03, 0.5, 0.2), r.uniform(0.85, 1.2)), r.uniform(0.15, 0.4), t) for t in np.sort(r.uniform(0.02, 0.42, 14))]
+    strings = [(tune(cut(384918, 0.07, 0.2), r.uniform(0.85, 1.15)), r.uniform(0.2, 0.5), t) for t in np.sort(r.uniform(0, 0.34, 12))]
+    return field(mix(*air, *strings, (swell(band(tune(cut(475135, 0.09, 0.42), 0.6), 500, 7000), 0.4), 0.4, 0.2)), 0.12)
+
+
+def din(r, i):
+    """A battle, heard from the next hill."""
+    steel = [(off(CLASH if r.random() < 0.6 else RING, int(r.integers(12))), r.uniform(0.1, 0.4), t) for t in np.sort(r.uniform(0.2, 5.6, 26))]
+    wood = [(off(SHIELD, int(r.integers(12))), r.uniform(0.15, 0.5), t) for t in np.sort(r.uniform(0.2, 5.6, 16))]
+    men = [(says(MEN[["cry", "effort", "hurt"][int(r.integers(3))]])(r, int(r.integers(20))), r.uniform(0.15, 0.4), t) for t in np.sort(r.uniform(0.2, 5.0, 12))]
+    x = mix((swell(crowd(563011, 1 + 4 * i, 6.2, 0.95), 0.5, 0.4), 0.45), *steel, *wood, *men)
+    return field(band(x, 130, 2400), 0.4)
+
+
+WAR = {"horn_charge": (horn_charge, 2, 0.9, "Horns call to the charge"), "horn_reserve": (horn_reserve, 2, 0.85, "Horns call up the reserve"), "horn_retreat": (horn_retreat, 2, 0.85, "Horn calls the retreat"),
+       "horn_short": (horn_short, 2, 0.8, "Horn sounds"), "lance": (lance, 4, 0.95, "Lance shatters"), "trample": (trample, 4, 0.88, "Someone is ridden down"), "roar": (roar, 3, 0.8, "Soldiers roar"),
+       "victory": (victory, 2, 0.8, "Soldiers cheer"), "volley": (volley, 3, 0.7, "Arrows fly"), "din": (din, 3, 0.6, "Battle rages far off")}
+
+
+
 # ---- the air of places: stereo beds that loop
 
 def bed(number, at, seconds, low=60, high=16000):
@@ -749,7 +911,7 @@ def enter(index, lang):
     path.write_text(json.dumps(json.loads(path.read_text()) | lang, indent=2, ensure_ascii=False) + "\n")
 
 
-GROUPS = {"combat": COMBAT, "magic": MAGIC, "vault": VAULT, "item": ITEM, "voice": VOICE, "ui": UI, "life": LIFE}
+GROUPS = {"combat": COMBAT, "magic": MAGIC, "vault": VAULT, "item": ITEM, "voice": VOICE, "ui": UI, "life": LIFE, "horse": HORSE, "war": WAR}
 
 
 def main(wanted):

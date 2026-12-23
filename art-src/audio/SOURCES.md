@@ -2,14 +2,14 @@
 
 | Files | Made by | Source | Licence |
 |---|---|---|---|
-| `sounds/{combat,magic,vault,item,voice,ui,life,air}/*.ogg` | DYNASTY project, with Claude Code, 2026 | Cut, tuned, layered and set into rooms by `tools/art/recordings.py` from the recordings below | DYNASTY's own; the recordings are CC0 |
+| `sounds/{combat,magic,vault,item,voice,ui,life,horse,war,air}/*.ogg` | DYNASTY project, with Claude Code, 2026 | Cut, tuned, layered and set into rooms by `tools/art/recordings.py` from the recordings below | DYNASTY's own; the recordings are CC0 |
 | `sounds/music/*.ogg` | DYNASTY project, with Claude Code, 2026 | Composed for DYNASTY in `tools/art/music.py` and played on the sampled instruments of MuseScore General 0.2.1 (S. Christian Collins, Frank Wen, Michael Cowgill and others) through FluidSynth; the bell is one of the recordings below | DYNASTY's own; the library is MIT |
 
 The instrument library is not kept here: Debian and Ubuntu ship it as `musescore-general-soundfont`. `SOUNDFONT` names another place for it.
 
 ## Recordings
 
-All from [Freesound](https://freesound.org), each published by its author under Creative Commons 0 1.0 as read on the sound's own page on 2026-12-22.
+All from [Freesound](https://freesound.org), each published by its author under Creative Commons 0 1.0 as read on the sound's own page on 2026-12-22 and 2026-12-23.
 `recordings/<number>.ogg` is Freesound's high-quality preview of the sound; the longest are cut short.
 
 | Sound | Title | Author |
@@ -28,6 +28,7 @@ All from [Freesound](https://freesound.org), each published by its author under 
 | [124544](https://freesound.org/s/124544/) | underwater explosion.wav | cubix |
 | [147913](https://freesound.org/s/147913/) | Large bell ringing | flarn2006 |
 | [155934](https://freesound.org/s/155934/) | Rocks Crumbling from room or cave | ALLANZ10D |
+| [159498](https://freesound.org/s/159498/) | sfx-horse-steps-1.wav | davilca |
 | [159725](https://freesound.org/s/159725/) | Fire Magic Spell Sound Effect | qubodup |
 | [170779](https://freesound.org/s/170779/) | OneHmm-question.wav | esperar |
 | [170781](https://freesound.org/s/170781/) | Hmm Ahh.wav | esperar |
@@ -91,6 +92,10 @@ All from [Freesound](https://freesound.org), each published by its author under 
 | [432057](https://freesound.org/s/432057/) | Male Death Scream 1.mp3 | areischen |
 | [434146](https://freesound.org/s/434146/) | Table Smash | NeoSpica |
 | [436792](https://freesound.org/s/436792/) | Large Splash | roboroo |
+| [437103](https://freesound.org/s/437103/) | G38-10-Horse Walks on Pavement.wav | craigsmith |
+| [437109](https://freesound.org/s/437109/) | G38-18-Agitated Horse Whinnies.wav | craigsmith |
+| [437110](https://freesound.org/s/437110/) | G38-15-Perfect Horse Whinny.wav | craigsmith |
+| [437111](https://freesound.org/s/437111/) | G38-16-Four Horse Snorts.wav | craigsmith |
 | [439515](https://freesound.org/s/439515/) | Female Battle Cries v1 wav.wav | Volonda |
 | [442288](https://freesound.org/s/442288/) | male pain sound effects.wav | rockittt |
 | [442773](https://freesound.org/s/442773/) | Big Water Splash | qubodup |
@@ -107,6 +112,12 @@ All from [Freesound](https://freesound.org), each published by its author under 
 | [473601](https://freesound.org/s/473601/) | war_horn.wav | CZghost |
 | [474651](https://freesound.org/s/474651/) | Voice_Male_Attack_Mono.wav | Nox_Sound |
 | [475135](https://freesound.org/s/475135/) | FX - Swoosh - Low Pitch | bolkmar |
+| [475483](https://freesound.org/s/475483/) | Horse(snort)_3.wav | o_ciz |
+| [479673](https://freesound.org/s/479673/) | R13-01-Scared Horse.wav | craigsmith |
+| [479705](https://freesound.org/s/479705/) | R13-33-Horse Breath and Snort.wav | craigsmith |
+| [479769](https://freesound.org/s/479769/) | R14-38-Horse Gallops on Cobblestone.wav | craigsmith |
+| [480793](https://freesound.org/s/480793/) | R08-07-Men Cheering at Event.wav | craigsmith |
+| [481831](https://freesound.org/s/481831/) | R12-63-Sitting Down on Horse Saddle.wav | craigsmith |
 | [490556](https://freesound.org/s/490556/) | Bow Drawn | Paveroux |
 | [495118](https://freesound.org/s/495118/) | Wet Splat 1.mp3 | nebulasnails |
 | [500023](https://freesound.org/s/500023/) | Broom 1.mp3 | Hope-Sounds |
@@ -119,15 +130,19 @@ All from [Freesound](https://freesound.org), each published by its author under 
 | [505669](https://freesound.org/s/505669/) | Metallic / mechanical sound (Clings and Clangs) | Breviceps |
 | [507466](https://freesound.org/s/507466/) | Clean fast Swoosh.aiff | Danjocross |
 | [508110](https://freesound.org/s/508110/) | Detail Fire Crackles | ahriik |
+| [521246](https://freesound.org/s/521246/) | Horse | poodaddy69 |
 | [521830](https://freesound.org/s/521830/) | Middle Ages War Cry.wav | joelcarrsound |
 | [521831](https://freesound.org/s/521831/) | Middle Ages War Cry 3.wav | joelcarrsound |
 | [521832](https://freesound.org/s/521832/) | Middle Ages War Cry 2.wav | joelcarrsound |
 | [521972](https://freesound.org/s/521972/) | Blacksmith Hammer | Kastenfrosch |
 | [522701](https://freesound.org/s/522701/) | Weapon, Sword, Metal sword, Swing, fast, impact | julianmateo_ |
 | [522705](https://freesound.org/s/522705/) | Fireball, Woosh, Pass, fast | julianmateo_ |
+| [527430](https://freesound.org/s/527430/) | 6 horses gallop.wav | bruno.auzet |
 | [529244](https://freesound.org/s/529244/) | FX - Earthquake | bolkmar |
+| [531429](https://freesound.org/s/531429/) | horse snort breathe eat recording | Garuda1982 |
 | [534702](https://freesound.org/s/534702/) | Lighting a Fire | plasterbrain |
 | [536068](https://freesound.org/s/536068/) | Bow Release Hit | EminYILDIRIM |
+| [538697](https://freesound.org/s/538697/) | horse snort.wav | bruno.auzet |
 | [546676](https://freesound.org/s/546676/) | Crowd talking / murmur | trezz77 |
 | [547209](https://freesound.org/s/547209/) | Voice_AdultMale_PainGrunts_09.wav | MrFossy |
 | [553080](https://freesound.org/s/553080/) | Ambiance_Atmosphere_Cave_Loop_Stereo.ogg | Nox_Sound |
@@ -135,24 +150,31 @@ All from [Freesound](https://freesound.org), each published by its author under 
 | [555307](https://freesound.org/s/555307/) | Foley_Cloth_Movement_Jacket_96khz.wav | Nox_Sound |
 | [559558](https://freesound.org/s/559558/) | Zombie Groan | ChuckChuckGoof |
 | [562292](https://freesound.org/s/562292/) | Heal - Rpg | colorsCrimsonTears |
+| [563011](https://freesound.org/s/563011/) | People screaming in agony when charging into battle | florianreichelt |
 | [565700](https://freesound.org/s/565700/) | Coin Bag Jangling Shake.wav | ralph.whitehead |
 | [574752](https://freesound.org/s/574752/) | Bone Breaks (celery snaps) | ericnorcross81 |
 | [578072](https://freesound.org/s/578072/) | medieval_village_atmosphere.wav | ramonmineiro |
 | [578490](https://freesound.org/s/578490/) | Heavy stone door opens | PostProdDog |
 | [581594](https://freesound.org/s/581594/) | Sword draw unsheathe | SamsterBirdies |
+| [581833](https://freesound.org/s/581833/) | SFX - Horse - Walk.wav | MrFizzywig |
 | [588277](https://freesound.org/s/588277/) | Sword hitting a shield | marchelonia |
 | [616492](https://freesound.org/s/616492/) | clank.wav | Empiremonkey |
 | [616493](https://freesound.org/s/616493/) | block3.wav | Empiremonkey |
+| [617012](https://freesound.org/s/617012/) | Short Loud Whistle.wav | kirmm |
 | [631895](https://freesound.org/s/631895/) | Gore sounds | Duasun |
+| [656661](https://freesound.org/s/656661/) | horse | dontwanttobehere |
+| [675103](https://freesound.org/s/675103/) | S12-03 Small group men cheering; encouraging.wav | craigsmith |
 | [677888](https://freesound.org/s/677888/) | Man Gasping | ranman22 |
 | [685253](https://freesound.org/s/685253/) | Freeze sound effect FX | antonsoederberg |
 | [687010](https://freesound.org/s/687010/) | Fire Ignite.wav | Jo000 |
 | [703247](https://freesound.org/s/703247/) | Rubble Debris Crash | xkeril |
+| [704440](https://freesound.org/s/704440/) | Viking Horn in D.wav | roemergruft |
 | [719558](https://freesound.org/s/719558/) | Forest At Night Ambience | fribergmusic2024 |
 | [723913](https://freesound.org/s/723913/) | Forest birds - ambient seamless loop | Magnesus |
 | [732161](https://freesound.org/s/732161/) | Clothing Movement | LewisEmmott5 |
 | [738784](https://freesound.org/s/738784/) | Heavy Stone Scraping, Being Dragged | CheatinSloth |
 | [760636](https://freesound.org/s/760636/) | Metal_Sword_Parry_Impact_Hit_4 | chungkury |
+| [764267](https://freesound.org/s/764267/) | CRWDBatl_Crowd Yells Charge, Continues_ShaneVincent_GSC24_SpacedOmni-MK012.wav | ShangusBurger |
 | [770035](https://freesound.org/s/770035/) | Sword - Unsheathe | Vrymaa |
 | [770124](https://freesound.org/s/770124/) | Big Character Grunts | IENBA |
 | [771164](https://freesound.org/s/771164/) | Treasure Chest Open | steprock |
@@ -162,3 +184,4 @@ All from [Freesound](https://freesound.org), each published by its author under 
 | [833925](https://freesound.org/s/833925/) | DOORSton_Stone Door Opening, Secret Passage Entry | harrisonlace |
 | [838968](https://freesound.org/s/838968/) | Popping Off A Cork From A Bottle | Randi_McRando |
 | [843249](https://freesound.org/s/843249/) | Explosion 3 (Burning Car rec by Ñado) | qubodup |
+| [856540](https://freesound.org/s/856540/) | medieval viking horn | Artiom_Constantinov |

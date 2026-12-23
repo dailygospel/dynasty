@@ -231,9 +231,10 @@ def ribbons():
     soft("panel/banner", 256, 48, lambda x, y: (14, 9, 7, 215 * (1 - step(0.25, 1, abs(x))) * (1 - step(0.55, 1, abs(y)))))
     soft("hud/tape", 256, 16, lambda x, y: (16, 11, 8, 205 * (1 - step(0.6, 1, abs(x))) * (1 - 0.35 * abs(y))))
 
-    def wheel(x, y):
-        r, a = math.hypot(x, y), math.degrees(math.atan2(y, x))
-        gap = min(abs((a - 45 + 45) % 90 - 45), 45)
+    def wheel(x, y, parts=4):
+        r, a = math.hypot(x, y), math.degrees(math.atan2(y, x)) + 90
+        # Degrees to the nearest spoke; the spokes lie between the parts.
+        gap = abs(a % (360 / parts) - 180 / parts)
         inside = step(0.36, 0.38, r) * (1 - step(0.965, 0.985, r))
         rim = max(1 - abs(r - 0.955) / 0.02, 1 - abs(r - 0.39) / 0.015, 0)
         spoke = max(0, 1 - gap * r / 1.3) * inside
@@ -242,13 +243,15 @@ def ribbons():
         return tuple(b * (1 - k) + c * k for b, c in zip(base, (176, 134, 66))) + (228 * inside,)
 
     soft("hud/wheel", 320, 320, wheel)
+    soft("hud/orders", 320, 320, lambda x, y: wheel(x, y, 10))
 
-    def sector(x, y):
+    def sector(x, y, half=45):
         r, a = math.hypot(x, y), abs(math.degrees(math.atan2(x, -y)))
-        k = step(0.38, 0.42, r) * (1 - step(0.92, 0.95, r)) * (1 - step(43, 44.4, a))
+        k = step(0.38, 0.42, r) * (1 - step(0.92, 0.95, r)) * (1 - step(half - 2, half - 0.6, a))
         return (226, 178, 86, k * (60 + 120 * r))
 
     soft("hud/sector", 320, 320, sector)
+    soft("hud/order", 320, 320, lambda x, y: sector(x, y, 18))
     soft("hud/mana", 176, 5, lambda x, y: (70 + 90 * (y < -0.3) - 24 * (y > 0.5), 140 + 70 * (y < -0.3) - 40 * (y > 0.5), 226 - 40 * (y > 0.5), 255))
     im = Image.new("RGBA", (182, 7), (18, 14, 12, 235))
     ring(im, 0, IRON[0] + (255,), IRON[0] + (255,))

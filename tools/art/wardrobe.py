@@ -17,6 +17,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
+import heraldry as H  # noqa: E402
 import people as P  # noqa: E402
 import soldiers  # noqa: E402
 import stuff as S  # noqa: E402
@@ -1556,6 +1557,33 @@ def bake(name):
     return out
 
 
+def worn_by():
+    """Pieces that belong to the soldiers of one people, and to which."""
+    out = {}
+    for role, both in ROLES.items():
+        people = role.split("_")[0] if role.split("_")[0] in H.YOUNGER else {"levy": "ostrane", "footman": "ostrane"}.get(role)
+        for pool in both.values() if people else ():
+            out.update({f"outfit/{n}": people for n in pool["outfits"]} | {f"hat/{n}": people for n in pool["hats"] if n})
+    return out
+
+
+def store_younger(name):
+    """The same piece in the colours of a younger house; nothing if it shows none."""
+    with H.redyed(worn_by()[name]):
+        fresh = bake(name)
+    for (_, _, pic, dyes), far in zip(fresh, ("", "_far")):
+        path = OUT / f"textures/entity/wardrobe/{name}{far}.png"
+        with Image.open(path) as im:
+            old = np.asarray(im)
+        new = np.hstack([pic, dyes])
+        if new.shape != old.shape:
+            raise ValueError(f"{name} has another shape in other colours")
+        if not far and np.array_equal(new, old):
+            return f"{name}: the same in all houses"
+        Image.fromarray(new).save(path.with_name(f"{path.stem.removesuffix('_far')}_cadet{far}.png"), optimize=True)
+    return f"{name}: another picture"
+
+
 def store(name):
     meshes = bake(name)
     for (m, at, pic, dyes), far in zip(meshes, ("", "_far")):
@@ -1590,7 +1618,8 @@ def table():
         kind = name.split("/")[0]
         plain_name = name.rsplit("_", 1)[0] if kind == "extra" else name
         pieces[name] = {k: v for k, v in dict(size=p["size"] if kind == "outfit" else None, covers=p["covers"], dyes=p["dyes"], places=[k for k, v in PLACES.items() if plain_name in v]).items() if v}
-    return dict(ramps={k: ["%02x%02x%02x" % tuple(int(round(c)) for c in step) for step in v] for k, v in RAMPS.items()}, dyes=DYES, dark=["umber", "brown", "ebony"], pieces=pieces, roles=ROLES, wanderer=WANDERER)
+    return dict(ramps={k: ["%02x%02x%02x" % tuple(int(round(c)) for c in step) for step in v] for k, v in RAMPS.items()}, dyes=DYES, dark=["umber", "brown", "ebony"], pieces=pieces,
+                cadet=[n for n in worn_by() if (OUT / f"textures/entity/wardrobe/{n}_cadet.png").exists()], roles=ROLES, wanderer=WANDERER)
 
 
 # ---- to look at
@@ -1682,7 +1711,10 @@ def main():
         return
     if "--table" not in args:
         with ProcessPoolExecutor(4) as pool:
-            for line in pool.map(store, [n for n in PIECES if not names or any(n.startswith(x) for x in names)]):
+            wanted = [n for n in PIECES if not names or any(n.startswith(x) for x in names)]
+            for line in pool.map(store, wanted):
+                print(line)
+            for line in pool.map(store_younger, [n for n in wanted if n in worn_by()]):
                 print(line)
     (OUT / "people/wardrobe.json").write_text(json.dumps(table(), separators=(",", ":")) + "\n")
 
