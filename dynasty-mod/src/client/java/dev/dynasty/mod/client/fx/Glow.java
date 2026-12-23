@@ -51,6 +51,11 @@ public final class Glow {
     /** Smoke and mist: covers what is behind it. */
     public static final RenderType MIST = type("dynasty_mist", false);
 
+    /** Where the sheet is plain white, the middle of {@link Cell#STAR}: for shapes that need no picture. */
+    public static final float PLAIN_U = 0.1875F;
+    /** See {@link #PLAIN_U}. */
+    public static final float PLAIN_V = 0.0625F;
+
     private Glow() {
     }
 
@@ -60,7 +65,7 @@ public final class Glow {
     }
 
     private static RenderPipeline pipeline(Key key) {
-        return RenderPipelines.dynamicPipeline(key, "dynasty_magic", k -> {
+        return ShaderPacks.known(key.light, RenderPipelines.dynamicPipeline(key, "dynasty_magic", k -> {
             RenderPipeline.Builder b = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
                     .withVertexShader(DynastyMod.id("core/magic"))
                     .withFragmentShader(DynastyMod.id("core/magic"))
@@ -79,7 +84,7 @@ public final class Glow {
                             oit.withShaderDefine("OIT_ADDITIVE");
                         }
                     }, null, k.light ? "light" : "mist");
-        });
+        }));
     }
 
     /** Quads waiting to be drawn together. */

@@ -88,7 +88,7 @@ public final class CampaignTour implements FabricClientGameTest {
         Guide.look(context, den.x() - 40, 120, den.z(), den.x(), 90, den.z());
         int ground = context.computeOnClient(m -> m.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, den.x() + 1, den.z() + 1));
         Guide.look(context, den.x() - 5.5, ground + 4, den.z() - 6, den.x() + 0.5, ground, den.z() + 0.5);
-        context.takeScreenshot(TestScreenshotOptions.of("m3-camp").withSize(1920, 1080).disableCounterPrefix());
+        context.takeScreenshot(TestScreenshotOptions.of("m3-camp").withSize(Guide.WIDTH, Guide.HEIGHT).disableCounterPrefix());
         long band = context.computeOnClient(m -> (long) m.level.getEntitiesOfClass(HumanoidNpc.class, m.player.getBoundingBox().inflate(40)).size());
         if (band < 3) {
             throw new AssertionError("Only " + band + " outlaws at " + den);
@@ -110,6 +110,6 @@ public final class CampaignTour implements FabricClientGameTest {
     }
 
     private static void shoot(ClientGameTestContext context, String name) {
-        context.takeScreenshot(TestScreenshotOptions.of("m2-" + name).withSize(1920, 1080).disableCounterPrefix());
+        context.takeScreenshot(TestScreenshotOptions.of("m2-" + name).withSize(Guide.WIDTH, Guide.HEIGHT).disableCounterPrefix());
     }
 }

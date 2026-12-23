@@ -22,7 +22,7 @@ Last updated: 2026-12-20
 | Mappings | **None needed.** 26.x jars are unobfuscated; Fabric uses Mojang's official names. Yarn is no longer officially supported. | Verified | Fabric 26.1 post |
 | GeckoLib (Fabric) | `com.geckolib:geckolib-fabric-26.4:5.6` from GeckoLib's Maven (dl.cloudsmith.io) | Verified (builds; entity spawns in GameTest; rendering pending in-game check) | M0 spike A |
 | Player Animation Library | No 26.4 build (newest targets 26.1–26.3). **Not used**: DYNASTY has its own player animator (spike B) | Verified absent | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/player-animation-library/files/all), [Modrinth](https://modrinth.com/mod/player-animation-library) |
-| Sodium / Iris | Builds confirmed through 26.2; **26.4 not confirmed** | Unverified for 26.4 | Modrinth version pages |
+| Sodium / Iris | Sodium 0.9.4 and Iris 1.12.5+26.4.1 | Verified on OpenGL (tours with Velumbra Shaders 1.0.0, 2026-12-23); **Vulkan not checked** | [Iris](https://modrinth.com/mod/iris/version/1.12.5+26.4.1-fabric), [verification/shaders.md](verification/shaders.md) |
 
 > Versions marked "Verified" were resolved from the official repositories and built in M0 (see docs/spikes/M0-spikes.md).
 
@@ -30,6 +30,7 @@ Last updated: 2026-12-20
 
 1. **Unobfuscated Minecraft (since 26.1).** No remapping step; stack traces are readable; mixins target real names. This substantially lowers the cost of deep engine integration, which DYNASTY needs. The build uses `implementation`/`compileOnly`, and `jar` instead of `remapJar`.
 2. **Rendering backend transition.** 26.2 added an experimental Vulkan backend; per a 26.4 modding guide, Vulkan is now the default. OpenGL is planned for removal. **Rule: DYNASTY never makes raw OpenGL (or Vulkan) calls.** All custom rendering goes through Blaze3D's abstractions (render pipelines, `RenderType`/`ChunkSectionLayer`) and Fabric rendering APIs. This is the single most important rendering constraint.
+   **Shader packs:** Iris draws vanilla render types with the pack and leaves out every pipeline it does not know. A new custom `RenderPipeline` must go through `ShaderPacks.known(...)`, and must not rely on its own fragment shader for anything the player has to see. `RenderTypes.lightning()` is drawn opaque by deferred packs; use `Glow.LIGHT` for see-through light.
 3. **Renderer and screen registration** has moved to `BuiltInClientRegistries`; Fabric removed its own renderer registries. HUD drawing uses `HudElementRegistry` (the old `HudRenderCallback` is gone).
 4. **More of the game is data-driven** (villager trades, worldgen density functions, data components). DYNASTY should use datapacks and data components for content wherever the vanilla format fits, and its own JSON/codec formats elsewhere.
 5. **Single-player still runs an integrated server.** Client and server are separate logical sides in one JVM. All gameplay logic is server-side; the client renders and sends input. Honouring this split keeps the code correct and keeps a multiplayer door open.
@@ -54,11 +55,11 @@ Principle: **every dependency must justify itself**, be actively maintained for 
 | Player body animation (combat swings, casting) | **DYNASTY's own player-pose animator** (decided in M0 spike B: no Player Animation Library build exists for 26.4) using the same Blockbench animation JSON format | Avoids depending on a library that lags Minecraft releases; we only need a bounded set of poses. |
 | Config | Own small codec-based config | Avoids a dependency for a trivial need. |
 | UI | Own widget toolkit on top of vanilla `Screen` + `GuiGraphicsExtractor` | UI is a core differentiator; no current UI library is a safe long-term bet on 26.x. |
-| Performance (Sodium, etc.) | **Not a dependency.** Test compatibility as optional add-ons later. | Keeps the dependency set small and avoids rendering coupling. |
+| Performance (Sodium, etc.) and shader packs | **Shipped in the modpack, not a dependency of the mod.** `tools/pack/mods.json` lists the mods; DYNASTY compiles against the Iris API and runs without it | Proven mods save work, and the game still starts without them. |
 | Testing | JUnit 5 + Fabric's GameTest integration + Fabric client game tests | See TESTING.md. |
 | Serialization | Mojang DataFixerUpper `Codec`s (already on classpath) for MC-facing data; same codecs for campaign data | No new dependency; schema-checked; well-suited to versioned saves. |
 
-No other runtime dependencies are approved.
+No other runtime dependencies are approved. Mods from Modrinth or CurseForge are welcome where they save work, support the pinned Minecraft version and have a licence that allows the use.
 
 ---
 
@@ -334,7 +335,7 @@ Strategic state uses **immutable records + persistent maps keyed by id** where p
 
 DYNASTY is delivered as a **curated game instance**, not a mod to drop into an existing install:
 
-- A launcher-ready instance (Modrinth `.mrpack`-style profile, built by CI) containing: pinned Minecraft version, Fabric Loader, Fabric API, GeckoLib, DYNASTY, the DYNASTY resource pack and datapack, default options (keybinds, video settings), and the custom title screen.
+- A launcher-ready instance (Modrinth `.mrpack`, built by `tools/pack/build_pack.py`) containing: pinned Minecraft version, Fabric Loader, Fabric API, GeckoLib, DYNASTY, the DYNASTY resource pack and datapack, default options (keybinds, video settings), and the custom title screen.
 - Vanilla main menu, world creation and singleplayer list are replaced by DYNASTY's own campaign menus.
 - Vanilla content that conflicts with DYNASTY (villages, villager trading, vanilla structures, End/Nether progression) is disabled or replaced via datapack and registry overrides.
 

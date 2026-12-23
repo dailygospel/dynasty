@@ -9,6 +9,7 @@ import dev.dynasty.combat.anim.Clip;
 import dev.dynasty.combat.anim.Pose;
 import dev.dynasty.mod.client.combat.Onlooker;
 import dev.dynasty.mod.client.combat.Onlookers;
+import dev.dynasty.mod.client.fx.Glow;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.entity.HumanoidNpc;
@@ -17,7 +18,6 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -107,7 +107,7 @@ public final class Trail {
             glow.add(fresh * fresh * strength * (move.heavy() ? 1.5F : 1));
         }
         int tint = move.heavy() ? 0xFFE2B0 : 0xE6EEFF;
-        out.submitCustomGeometry(stack, RenderTypes.lightning(), (pose, buffer) -> {
+        out.submitCustomGeometry(stack, Glow.LIGHT, (pose, buffer) -> {
             for (int i = 0; i < STEPS; i++) {
                 Edge a = edges.get(i);
                 Edge b = edges.get(i + 1);
@@ -127,6 +127,6 @@ public final class Trail {
     }
 
     private static void vertex(VertexConsumer buffer, PoseStack.Pose pose, Vector3f p, int rgb, float alpha) {
-        buffer.addVertex(pose, p.x, p.y, p.z).setColor(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, Math.clamp((int) (alpha * 255), 0, 255));
+        buffer.addVertex(pose, p.x, p.y, p.z).setUv(Glow.PLAIN_U, Glow.PLAIN_V).setColor(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, Math.clamp((int) (alpha * 255), 0, 255));
     }
 }

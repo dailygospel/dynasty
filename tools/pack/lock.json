@@ -1,0 +1,185 @@
+{
+  "minecraft": "26.4.1",
+  "files": [
+    {
+      "slug": "fabric-api",
+      "version": "0.170.1+26.4.1",
+      "license": "Apache-2.0",
+      "file": "fabric-api-0.170.1+26.4.1.jar",
+      "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/PBs6hru1/fabric-api-0.170.1%2B26.4.1.jar",
+      "size": 1846734,
+      "hashes": {
+        "sha1": "d78a69488620b6a8b3cd890c750adc2ebd03b312",
+        "sha512": "376b56e67cd1fba6d07580b5fe905e7a8ae9b624aa19ea5014cee05e077c72153f50a03b6c23dc8f3f28069c86418260149201a787eb21a7aed4c07852d0f5f4"
+      }
+    },
+    {
+      "slug": "geckolib",
+      "version": "5.6",
+      "license": "MIT",
+      "file": "geckolib-fabric-26.4.1-5.6.jar",
+      "url": "https://cdn.modrinth.com/data/8BmcQJ2H/versions/bIvIVKMZ/geckolib-fabric-26.4.1-5.6.jar",
+      "size": 1206035,
+      "hashes": {
+        "sha1": "dd646b437af7328dc3182d40c2b1d04981bd3cef",
+        "sha512": "7706880e877bab118db7dc5bc6ccd959ae6bdbb6e925456796a39a22a4521ebb27fca71e26d3f859f61fd1729f93eace5a03928a675da2629a1bacf1f30e17ec"
+      }
+    },
+    {
+      "slug": "sodium",
+      "version": "mc26.4-0.9.4-fabric",
+      "license": "LicenseRef-Polyform-Shield-1.0.0",
+      "file": "sodium-fabric-0.9.4+mc26.4.jar",
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/Q5eO2uNw/sodium-fabric-0.9.4%2Bmc26.4.jar",
+      "size": 2228088,
+      "hashes": {
+        "sha1": "db5d21e783f2cf8d8beaaca2e4e41acf39368463",
+        "sha512": "e4dea8840af5397584f0b665b6acc551ce0170e41f47428b11f18755269203c7ab3133d89e171ea28af14dfdad279e328252246e7d1d137315e258df6cb3f391"
+      }
+    },
+    {
+      "slug": "iris",
+      "version": "1.12.5+26.4.1-fabric",
+      "license": "LGPL-3.0-only",
+      "file": "iris-fabric-1.12.5+mc26.4.1.jar",
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/nBF8yX1c/iris-fabric-1.12.5%2Bmc26.4.1.jar",
+      "size": 3358877,
+      "hashes": {
+        "sha1": "add77f9aecc9426eb8ed566d90115a2b88c672fa",
+        "sha512": "3b5e22f800751527dc4aec523b63cee8f227de561f191b639a82fc82439a53e3a6bfc3be9388c811511076c61744489e3c9d273c5c954f4ee3c70c81d5c0e0a2"
+      }
+    },
+    {
+      "slug": "lithium",
+      "version": "mc26.4-0.27.1-fabric",
+      "license": "LGPL-3.0-only",
+      "file": "lithium-fabric-0.27.1+mc26.4.jar",
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/8yeb3Imo/lithium-fabric-0.27.1%2Bmc26.4.jar",
+      "size": 926695,
+      "hashes": {
+        "sha1": "990e22075068ae96cbf3c2f4400fd8e1fc893f64",
+        "sha512": "fa48f8b2626f7186eb8764dd29e946f489e0b158696e69e1626a204b0036d1d95964f50f774ab18097ed4b71ffeafd6b9d1b1fb8ca10eaa1eec10d1ca2b2599a"
+      }
+    },
+    {
+      "slug": "ferrite-core",
+      "version": "9.0.0-fabric",
+      "license": "MIT",
+      "file": "ferritecore-9.0.0-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/uXXizFIs/versions/d5ddUdiB/ferritecore-9.0.0-fabric.jar",
+      "size": 72677,
+      "hashes": {
+        "sha1": "eac76ff0f3753422c61b2c44487d0d195d88d4bc",
+        "sha512": "d81fa97e11784c19d42f89c2f433831d007603dd7193cee45fa177e4a6a9c52b384b198586e04a0f7f63cd996fed713322578bde9a8db57e1188854ae5cbe584"
+      }
+    },
+    {
+      "slug": "immediatelyfast",
+      "version": "1.18.0+26.4-fabric",
+      "license": "LGPL-3.0-or-later",
+      "file": "ImmediatelyFast-Fabric-1.18.0+26.4.jar",
+      "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/VMPIPJjH/ImmediatelyFast-Fabric-1.18.0%2B26.4.jar",
+      "size": 105392,
+      "hashes": {
+        "sha1": "36d1c9a9efe160e0df613127f373d9b47af2b72d",
+        "sha512": "b17df2327e6053c9568cbee7bcd0f283b93f9520ebc70b5cfcd1499261ef8253d6216d932b1a288b561b2809c35804688df7f6948dae16f55a733d0b8be9895f"
+      }
+    },
+    {
+      "slug": "entityculling",
+      "version": "1.12.3",
+      "license": "LicenseRef-tr7zw-Protective-License",
+      "file": "entityculling-fabric-1.12.3-mc26.4.jar",
+      "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/kPeEL9g4/entityculling-fabric-1.12.3-mc26.4.jar",
+      "size": 1525850,
+      "hashes": {
+        "sha1": "e4125a71ac38e06a85d3bef9e2dc0f18558dbebb",
+        "sha512": "5daf2bded02d9c6648bea87febe9d2d5a870b66c36057543126bfb16efe10201ade14fd86a0627c4216f080c2f1cee405217205595d0cba51ef593e5de39d44f"
+      }
+    },
+    {
+      "slug": "badoptimizations",
+      "version": "3.0.2",
+      "license": "ISC",
+      "file": "BadOptimizations-3.0.2-26.1-4.jar",
+      "url": "https://cdn.modrinth.com/data/g96Z4WVZ/versions/Yvs8Kmgr/BadOptimizations-3.0.2-26.1-4.jar",
+      "size": 75769,
+      "hashes": {
+        "sha1": "074b20e416206e11713fd98ede0e770bf3530146",
+        "sha512": "717e0f5c2ff2cad37a796c08e3907e47ffb0ee936570bab5999a8b24e12c44323d00281c6070c0f363ebcdebd71627549fe80cf148e803669c78626409a30dc0"
+      }
+    },
+    {
+      "slug": "dynamic-fps",
+      "version": "3.11.11",
+      "license": "MIT",
+      "file": "dynamic-fps-3.11.11+minecraft-26.4.0-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/LQ3K71Q1/versions/OmooUgIq/dynamic-fps-3.11.11%2Bminecraft-26.4.0-fabric.jar",
+      "size": 189539,
+      "hashes": {
+        "sha1": "5c71382973f91119f954e1cfffbf767e256a2e09",
+        "sha512": "6939aea85bd6d643737c1b301359e8db23e561f8d76e225ff3e7d5673cbdcf52d5c6e16c9866a516203eef77685aed28d19ac172cab640022ab3bad017ce640c"
+      }
+    },
+    {
+      "slug": "continuity",
+      "version": "3.0.1+26.3",
+      "license": "LGPL-3.0-only",
+      "file": "continuity-3.0.1+26.3.jar",
+      "url": "https://cdn.modrinth.com/data/1IjD5062/versions/Jt2sCWTQ/continuity-3.0.1%2B26.3.jar",
+      "size": 1002033,
+      "hashes": {
+        "sha1": "63d51781b2c87e3b4b4ca98a133db8c98d3f2afb",
+        "sha512": "1ec1e3b2f73c26b19445d664822a8936e9076f4d8855a2ed5fac19786daa8da42da8fdc9526c4a53c227a82819a87ad8e73d5b4fc003f6519c50454c33014f04"
+      }
+    },
+    {
+      "slug": "cloth-config",
+      "version": "26.4.173+fabric",
+      "license": "LGPL-3.0-only",
+      "file": "cloth-config-fabric-26.4.173.jar",
+      "url": "https://cdn.modrinth.com/data/9s6osm5g/versions/FFM7lJli/cloth-config-fabric-26.4.173.jar",
+      "size": 1134145,
+      "hashes": {
+        "sha1": "44656f1ca921a2847c18b8e4ae09cd5f6372b4c3",
+        "sha512": "8531e02454f7385ed74e94045ec4e67752d229d28e6486c0b4a51b37a2acb61394427fef2613772212f0fbdb8b10d5822fc96d8c7d7ca72cffee3f9f46a6c4a1"
+      }
+    },
+    {
+      "slug": "sound-physics-remastered",
+      "version": "fabric-1.5.5+26.4.1",
+      "license": "GPL-3.0-only",
+      "file": "sound-physics-remastered-fabric-1.5.5+26.4.1.jar",
+      "url": "https://cdn.modrinth.com/data/qyVF9oeo/versions/7Btn3DqG/sound-physics-remastered-fabric-1.5.5%2B26.4.1.jar",
+      "size": 207097,
+      "hashes": {
+        "sha1": "aaafa6e89010ebc50c40f76587533dd8dab8f506",
+        "sha512": "8493aa319578cfa49b093c28ead2ca7e60fbc40eb58e158d5614c7f5a977ced4cdebb7915de26856fcc9dd7105e129a6b81b97e3a28c1a53ae666a589127e592"
+      }
+    },
+    {
+      "slug": "presence-footsteps",
+      "version": "1.15.0+26.4",
+      "license": "LicenseRef-Polyform-Shield-1.0",
+      "file": "PresenceFootsteps-1.15.0+26.4.jar",
+      "url": "https://cdn.modrinth.com/data/rcTfTZr3/versions/aJZyhTdm/PresenceFootsteps-1.15.0%2B26.4.jar",
+      "size": 5774723,
+      "hashes": {
+        "sha1": "4671c3d2c065e19656589eb46beb38798116e322",
+        "sha512": "0598b4414c49ae6046faec03b9ba1cc8f5519cf596a910d824359580c73c1298e2f4d54e0a8136524d5346c08ec197381a8194e9cb4df557ed694d41776e057c"
+      }
+    },
+    {
+      "slug": "particle-rain",
+      "version": "v4.0.5+26.4-fabric",
+      "license": "MIT",
+      "file": "particlerain-4.0.5+26.4-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/nrikgvxm/versions/No8SC7HR/particlerain-4.0.5%2B26.4-fabric.jar",
+      "size": 631806,
+      "hashes": {
+        "sha1": "eb6bd4fe3d46e363bd0d8f19d7e5c3db94c81460",
+        "sha512": "9558072ff8458467fcfbb61bb4b8ca26a1665ff3a93a56c9c45f09fe9e55a7acfa35a9bd1f45bf0480618fb07767d5f62b72005aa9fe65409c14e90e1b92f8c0"
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "minecraft": "26.4.1",
+  "mods": [
+    {"slug": "fabric-api", "why": "Needed by DYNASTY and most mods here"},
+    {"slug": "geckolib", "why": "Animated creatures"},
+    {"slug": "sodium", "why": "Much faster drawing of the world"},
+    {"slug": "iris", "why": "Shader packs"},
+    {"slug": "lithium", "why": "Faster game logic: creatures, physics, block ticks"},
+    {"slug": "ferrite-core", "why": "Less memory"},
+    {"slug": "immediatelyfast", "why": "Faster drawing of creatures, text and menus"},
+    {"slug": "entityculling", "why": "Skips people and things hidden behind walls"},
+    {"slug": "badoptimizations", "why": "Many small savings"},
+    {"slug": "dynamic-fps", "why": "Rests while the game is in the background"},
+    {"slug": "continuity", "why": "Connected textures of Velumbra Materials"},
+    {"slug": "cloth-config", "why": "Settings screens"},
+    {"slug": "sound-physics-remastered", "why": "Echoes in vaults and halls, muffled sounds behind walls"},
+    {"slug": "presence-footsteps", "why": "Footsteps that fit the ground"},
+    {"slug": "particle-rain", "why": "Rain, snow and dust that feel like weather"}
+  ]
+}
