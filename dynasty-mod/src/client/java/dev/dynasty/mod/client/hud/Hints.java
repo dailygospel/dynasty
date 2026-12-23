@@ -58,7 +58,6 @@ public final class Hints {
             new Hint("points", Lore.GROWTH, () -> Known.sheet().orElseThrow().points() > 0, () -> List.of(Keys.page(Book.Page.CHARACTER))),
             new Hint("order", Lore.COMPANY, () -> !Known.saga().company().people().isEmpty(), () -> List.of(Keys.order())),
             new Hint("crown", Lore.CROWNS, () -> Known.saga().standing().isHired(), List::of),
-            new Hint("battle", Lore.BATTLES, () -> Known.battle().stage().equals("forming") && Orders.areHeard(), () -> List.of(Keys.order())),
             new Hint("whistle", Lore.HORSES, () -> CLIENT.player.getVehicle() instanceof Warhorse, () -> List.of(Keys.whistle())),
             new Hint("lance", Lore.HORSES, () -> CLIENT.player.getVehicle() instanceof Warhorse && CLIENT.player.getMainHandItem().getItem() instanceof WeaponItem w && w.weapon().couched(), List::of));
 
@@ -87,9 +86,16 @@ public final class Hints {
         }
     }
 
-    private static void seen(Hint h) {
-        SEEN.add(h.id);
-        write();
+    /** @return whether the player has been told something, or has found it out */
+    static boolean knows(String id) {
+        return SEEN.contains(id);
+    }
+
+    /** @param id what nobody needs to tell the player any more */
+    static void learn(String id) {
+        if (SEEN.add(id)) {
+            write();
+        }
     }
 
     private static void write() {
@@ -103,7 +109,7 @@ public final class Hints {
     static void draw(GuiGraphicsExtractor g, float ticks) {
         if (now == null) {
             quiet -= ticks;
-            if (quiet > 0 || CLIENT.gui.screen() != null || Notices.hasBanner() || Score.isFighting()) {
+            if (quiet > 0 || CLIENT.gui.screen() != null || Notices.hasBanner() || Score.isFighting() || BattleHud.isOn()) {
                 return;
             }
             quiet = 20;
@@ -112,7 +118,7 @@ public final class Hints {
             if (now == null) {
                 return;
             }
-            seen(now);
+            learn(now.id);
             Lore.latest(now.more);
         }
         age += ticks;

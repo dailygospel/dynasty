@@ -23,7 +23,10 @@ public final class BattleHud {
     private static final int TOP = 33;
     private static final int BAR = 7;
     /** Where there is room for other news while it is shown. */
-    static final int BELOW = TOP + 48;
+    static final int BELOW = TOP + 54;
+    /** Under the bar: how much courage each side has left. */
+    private static final int COURAGE = 3;
+    private static final int BAD = 0xFFE8604A;
     private static final int PAGE_WIDTH = 270;
     private static final int PAGE_HEIGHT = 168;
     private static final float WAIT = 70;
@@ -35,6 +38,9 @@ public final class BattleHud {
     private static Topics.Battle shown = Topics.Battle.NONE;
     private static float in;
     private static float balance = 0.5F;
+    /** Courage of the player's side and of the other, as it is drawn. */
+    private static final float[] HEART = {1, 1};
+    private static float beat;
     private static Topics.Aftermath page;
     private static float age;
 
@@ -52,6 +58,7 @@ public final class BattleHud {
         shown = Topics.Battle.NONE;
         in = 0;
         page = null;
+        Coach.clear();
     }
 
     /** @return whether a battle has the player's attention, so that stories can wait */
@@ -88,8 +95,9 @@ public final class BattleHud {
      * Draws the state of the battle.
      *
      * @param y where the player's own groups may be listed
+     * @return where there is room below them
      */
-    static void draw(GuiGraphicsExtractor g, int y, float ticks) {
+    static int draw(GuiGraphicsExtractor g, int y, float ticks) {
         Topics.Battle now = Known.battle();
         boolean on = !now.stage().isEmpty() && !now.stage().equals("over");
         if (on) {
@@ -97,7 +105,9 @@ public final class BattleHud {
         }
         in = Math.clamp(in + (on ? 0.06F : -0.05F) * ticks, 0, 1);
         if (in <= 0 || shown.hosts().size() < 2) {
-            return;
+            HEART[0] = 1;
+            HEART[1] = 1;
+            return y;
         }
         float all = Notices.smooth(in);
         // The groups are above the wheel while it is open.
@@ -106,7 +116,8 @@ public final class BattleHud {
         Topics.Host theirs = shown.hosts().get(1 - shown.side());
         int mid = g.guiWidth() / 2;
         int fade = ARGB.color((int) (255 * k), 0xFFFFFF);
-        Skin.sprite(g, "panel/banner", mid - HALF - 60, TOP - 8, 2 * HALF + 120, shown.stage().equals("forming") ? 55 : 44, fade);
+        Component word = word(ours, theirs);
+        Skin.sprite(g, "panel/banner", mid - HALF - 60, TOP - 8, 2 * HALF + 120, word != null ? 62 : 50, fade);
         balance = Mth.lerp(Math.min(1, 0.12F * ticks), balance, ours.left() / (float) Math.max(1, ours.left() + theirs.left()));
         int bar = TOP + 11;
         int from = mid - HALF + CREST + 3;
@@ -121,12 +132,50 @@ public final class BattleHud {
         Skin.emblem(g, "crest_" + theirs.arms(), mid + HALF - CREST + 1, TOP, CREST, fade);
         Skin.text(g, fit(ours.title(), HALF - CREST - 8), from, TOP - 1, Notices.tint(Skin.PARCHMENT, k));
         Skin.right(g, fit(theirs.title(), HALF - CREST - 8), from + wide, TOP - 1, Notices.tint(Skin.PARCHMENT, k), true);
-        count(g, ours, from, bar + BAR + 4, false, k);
-        count(g, theirs, from + wide, bar + BAR + 4, true, k);
-        if (shown.stage().equals("forming")) {
-            Skin.centred(g, Lettering.SMALL.key("dynasty.battle.forming"), mid, bar + BAR + 15, Notices.tint(Skin.GOLD, k), true);
+        beat += ticks;
+        int under = bar + BAR + 4;
+        courage(g, 0, ours, from, wide / 2 - 8, under, ticks, k);
+        courage(g, 1, theirs, from + wide, wide / 2 - 8, under, ticks, k);
+        Skin.emblem(g, "heart", mid - 5, under - 3, 9, fade);
+        count(g, ours, from, under + COURAGE + 4, false, k);
+        count(g, theirs, from + wide, under + COURAGE + 4, true, k);
+        if (word != null) {
+            Skin.centred(g, word, mid, under + COURAGE + 15, Notices.tint(!shown.stage().equals("forming") && ours.courage() <= Coach.LOW ? BAD : Skin.GOLD, k), true);
         }
-        bands(g, shown.bands(), y, all);
+        return bands(g, shown.bands(), y, all);
+    }
+
+    /** What matters most right now, in a few words; null if the bar says it all. */
+    private static Component word(Topics.Host ours, Topics.Host theirs) {
+        if (shown.stage().equals("forming")) {
+            if (shown.horn()) {
+                Component key = Component.literal("[").append(Keys.order()).append("]").withColor(Skin.PARCHMENT);
+                return Lettering.SMALL.key("dynasty.battle.forming.horn", key);
+            }
+            if (shown.hours() >= 0) {
+                String when = "dynasty.host." + (shown.hours() == 0 ? "soon" : shown.hours() == 1 ? "hour" : "hours");
+                return Lettering.SMALL.key("dynasty.battle.forming.hours", Component.translatable(when, shown.hours()));
+            }
+            return Lettering.SMALL.key("dynasty.battle.forming");
+        }
+        if (ours.courage() <= Coach.LOW) {
+            return Lettering.SMALL.key(ours.courage() == 0 ? "dynasty.battle.rout" : "dynasty.battle.waver");
+        }
+        return theirs.courage() > Coach.LOW ? null : Lettering.SMALL.key(theirs.courage() == 0 ? "dynasty.battle.rout_foe" : "dynasty.battle.waver_foe");
+    }
+
+    /** A strip that runs out from the middle of the bar to its end. */
+    private static void courage(GuiGraphicsExtractor g, int which, Topics.Host h, int end, int wide, int y, float ticks, float k) {
+        HEART[which] = Mth.lerp(Math.min(1, 0.1F * ticks), HEART[which], h.courage() / 100F);
+        int left = which == 0 ? end : end - wide;
+        g.fill(left - 1, y - 1, left + wide + 1, y + COURAGE + 1, Notices.tint(0xD0120C0A, k));
+        int part = Math.round(wide * HEART[which]);
+        boolean low = h.courage() <= Coach.LOW;
+        // It beats faster than one would like.
+        float pulse = low ? 0.5F + 0.5F * Mth.sin(beat * 0.45F) : 0;
+        int colour = low ? ARGB.srgbLerp(pulse, BAD, 0xFFFFD9C0) : 0xFFE8C468;
+        int from = which == 0 ? left : left + wide - part;
+        g.fill(from, y, from + part, y + COURAGE, Notices.tint(colour, k));
     }
 
     private static void half(GuiGraphicsExtractor g, int from, int to, int y, int colour, float k) {
@@ -158,17 +207,29 @@ public final class BattleHud {
     }
 
     /** Whoever listens to the player: how many they are, what they were told, and how they stand. */
-    private static void bands(GuiGraphicsExtractor g, List<Topics.Band> bands, int y, float k) {
+    private static int bands(GuiGraphicsExtractor g, List<Topics.Band> bands, int y, float k) {
         int fade = ARGB.color((int) (255 * k), 0xFFFFFF);
         for (Topics.Band b : bands) {
-            Skin.sprite(g, "panel/ribbon", -30, y - 1, 118, 18, ARGB.color((int) (190 * k), 0xFFFFFF));
+            Skin.sprite(g, "panel/ribbon", -30, y - 1, 140, 18, ARGB.color((int) (190 * k), 0xFFFFFF));
+            // Whoever is marked hears the next order.
+            if (Orders.isMeant(b)) {
+                g.fill(0, y - 1, 3, y + 17, Notices.tint(Skin.GOLD, k));
+            }
             Skin.emblem(g, emblem(b), 8, y, 15, b.count() == 0 ? ARGB.color((int) (110 * k), 0x908070) : fade);
             Skin.text(g, Lettering.BOLD.plain(Integer.toString(b.count())), 26, y + 3, Notices.tint(b.count() == 0 ? Skin.DIM : Skin.PARCHMENT, k));
             if (b.count() > 0) {
-                Skin.emblem(g, b.order(), 45, y + 1, 13, fade);
-                Skin.emblem(g, b.formation(), 61, y + 1, 13, fade);
+                Skin.emblem(g, b.formation(), 45, y + 1, 13, fade);
+                Component does = Lettering.SMALL.key("dynasty.band.does." + b.order());
+                int end = 62 + Skin.width(does);
+                if (end + 20 < g.guiWidth() / 2 - HALF) {
+                    Skin.text(g, does, 62, y + 4, Notices.tint(Skin.PARCHMENT, k));
+                } else {
+                    // On a small screen the bar needs the room.
+                    Skin.emblem(g, b.order(), 61, y + 1, 13, fade);
+                    end = 74;
+                }
                 if (b.bows() && !b.fire()) {
-                    Skin.emblem(g, "cease", 77, y + 1, 13, fade);
+                    Skin.emblem(g, "cease", end + 3, y + 1, 13, fade);
                 }
             }
             y += 19;
@@ -176,7 +237,9 @@ public final class BattleHud {
         if (!bands.isEmpty()) {
             int x = 8 + Keys.cap(g, Keys.order(), 8, y) + 4;
             Skin.text(g, Lettering.SMALL.key("dynasty.battle.orders"), x, y + 2, Notices.tint(Skin.DIM, k));
+            y += 20;
         }
+        return y;
     }
 
     // ---- what came of it

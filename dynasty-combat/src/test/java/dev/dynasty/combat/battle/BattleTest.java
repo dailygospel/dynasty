@@ -42,6 +42,24 @@ class BattleTest {
     }
 
     @Test
+    void courageRunsOutWithWhoeverRuns() {
+        String host = "footman:1:60,archer:1:25,ostrane_knight:2:15";
+        for (int seed = 0; seed < 4; seed++) {
+            Meadow m = meet(host, host, seed);
+            double[] last = {1, 1};
+            while (!m.field().decided() && m.ticks() < Meadow.LIMIT) {
+                assertTrue(m.ticks() > 20 || m.field().courage(0) > 0.99 && m.field().courage(1) > 0.99, "nobody has a reason to run yet");
+                last = new double[] {m.field().courage(0), m.field().courage(1)};
+                m.tick();
+            }
+            int beaten = m.field().force(0).routed() ? 0 : 1;
+            assertEquals(0, m.field().courage(beaten));
+            assertTrue(last[beaten] < 0.2, "they ran with a courage of " + last[beaten]);
+            assertTrue(m.field().courage(1 - beaten) > last[beaten], "the winners had more of it");
+        }
+    }
+
+    @Test
     void theSameNumberTellsTheSameStory() {
         String a = "footman:1:20,ostrane_lancer:3:6";
         String b = "vaelmark_bondi:1:24,archer:1:8";

@@ -112,7 +112,8 @@ public final class HumanoidNpc extends PathfinderMob {
                 .add(Attributes.MAX_HEALTH, role.health() / Combat.POINTS)
                 .add(Attributes.MOVEMENT_SPEED, role.speed())
                 .add(Attributes.KNOCKBACK_RESISTANCE, role.size() > 1.2 ? 0.9 : role.size() > 1.04 ? 0.35 : 0)
-                .add(Attributes.STEP_HEIGHT, 1.05)
+                .add(Attributes.STEP_HEIGHT, 1.2)
+                .add(Attributes.WATER_MOVEMENT_EFFICIENCY, 0.6)
                 .add(Attributes.FOLLOW_RANGE, role.weapon().type() == WeaponClass.BOW ? 28 : 22);
     }
 
@@ -293,6 +294,12 @@ public final class HumanoidNpc extends PathfinderMob {
     public void layDownArms() {
         setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+    }
+
+    /** Whoever sits on a horse can duck. */
+    @Override
+    public boolean isInWall() {
+        return !isPassenger() && super.isInWall();
     }
 
     @Override

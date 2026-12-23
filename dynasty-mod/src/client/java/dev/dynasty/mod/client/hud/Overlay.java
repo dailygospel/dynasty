@@ -88,7 +88,7 @@ public final class Overlay {
             }
             // On a battlefield stories can wait.
             int y = BattleHud.isOn() ? 10 : tale(g, me);
-            BattleHud.draw(g, company(g, y), ticks);
+            Coach.draw(g, BattleHud.draw(g, company(g, y), ticks), ticks);
             great(g, me, ticks);
             before(g, client, ticks);
             Wheel.draw(g, ticks);

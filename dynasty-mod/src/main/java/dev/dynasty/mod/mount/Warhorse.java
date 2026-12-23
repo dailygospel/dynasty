@@ -47,6 +47,8 @@ public final class Warhorse extends PathfinderMob implements PlayerRideableJumpi
     private static final EntityDataAccessor<Integer> COAT = SynchedEntityData.defineId(Warhorse.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> COLOURS = SynchedEntityData.defineId(Warhorse.class, EntityDataSerializers.STRING);
     private static final double LEAP = 0.52;
+    /** Blocks per tick at which it climbs out of a river, or up a bank for want of a better way. */
+    private static final double CLAMBER = 0.42;
     /** Ticks a horse lies before it is gone. */
     private static final int LIES = 240;
     /** Ticks without a rider after which a horse that belongs to nobody looks for a way out. */
@@ -58,6 +60,7 @@ public final class Warhorse extends PathfinderMob implements PlayerRideableJumpi
     private double turned;
     private boolean driven;
     private boolean leaping;
+    private boolean clambering;
     private double lastX;
     private double lastZ;
     private int alone;
@@ -86,7 +89,7 @@ public final class Warhorse extends PathfinderMob implements PlayerRideableJumpi
                 .add(Attributes.MAX_HEALTH, steed.health() / Combat.POINTS)
                 .add(Attributes.MOVEMENT_SPEED, 0.24)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.9)
-                .add(Attributes.STEP_HEIGHT, 1.1)
+                .add(Attributes.STEP_HEIGHT, 1.2)
                 .add(Attributes.SAFE_FALL_DISTANCE, 6)
                 .add(Attributes.FOLLOW_RANGE, 24);
     }
@@ -161,6 +164,11 @@ public final class Warhorse extends PathfinderMob implements PlayerRideableJumpi
         gait = speed;
     }
 
+    /** Lets a soldier's horse climb up whatever is before it in this tick, where it finds no other way. */
+    public void clamber() {
+        clambering = true;
+    }
+
     /** It ran into somebody, or was hit. @param share of its speed that it keeps */
     public void check(double share) {
         gait *= share;
@@ -207,7 +215,6 @@ public final class Warhorse extends PathfinderMob implements PlayerRideableJumpi
             gait = getDeltaMovement().horizontalDistance();
             return;
         }
-        driven = false;
         double a = Math.toRadians(getYRot());
         double v = isInWater() ? Math.min(gait, 0.13) : gait;
         Vec3 now = getDeltaMovement();
@@ -216,6 +223,11 @@ public final class Warhorse extends PathfinderMob implements PlayerRideableJumpi
             up = LEAP;
         }
         leaping = false;
+        if (driven && horizontalCollision && (isInWater() || clambering)) {
+            up = Math.max(up, CLAMBER);
+        }
+        clambering = false;
+        driven = false;
         setDeltaMovement(-Math.sin(a) * v, up, Math.cos(a) * v);
         double x = getX();
         double z = getZ();

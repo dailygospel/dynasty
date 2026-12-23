@@ -53,6 +53,11 @@ public final class Field {
     private static final int LAST = 12000;
     /** How much longer a host stays for its spirits. */
     private static final double STAYING = 0.35;
+    /** A host runs when fewer than this share of it are left, and fewer than that share of its enemies stand against them. */
+    private static final double HALF = 0.45;
+    private static final double OUTNUMBERED = 0.66;
+    /** So few do not stay even against no more than themselves. */
+    private static final double FEW = 0.22;
 
     /** What the field asks of whoever gives its people bodies. */
     public interface World {
@@ -483,10 +488,7 @@ public final class Field {
         int here = f.standing();
         int there = them.standing();
         f.alone = f.steady() == 0 ? f.alone + 1 : 0;
-        // On a good day they stay where on a bad one they would have thought of home.
-        double fear = Math.pow(f.spirit(), -STAYING);
-        boolean few = here < 0.45 * fear * f.came() && here < 0.66 * fear * there || here < 0.22 * fear * f.came() && here <= there;
-        if (here == 0 || few || f.alone > 12 || time > LAST && here <= there) {
+        if (hold(f, them) < 1 || f.alone > 12 || time > LAST && here <= there) {
             f.routed = true;
             over = time;
             for (Soldier s : f.soldiers) {
@@ -496,6 +498,31 @@ public final class Field {
             }
             world.routed(f);
         }
+    }
+
+    /** What a side has compared to what it needs to stay: below 1 it runs. */
+    private static double hold(Force f, Force them) {
+        int here = f.standing();
+        int there = them.standing();
+        if (here == 0) {
+            return 0;
+        }
+        // On a good day they stay where on a bad one they would have thought of home.
+        double fear = Math.pow(f.spirit(), -STAYING);
+        double much = Math.max(here / (HALF * fear * f.came()), here / (OUTNUMBERED * fear * there));
+        return here <= there ? Math.min(much, here / (FEW * fear * f.came())) : much;
+    }
+
+    /**
+     * How far a side is from running.
+     *
+     * @param side 0 or 1
+     * @return 1 as long as it is as good as whole, 0 when it runs
+     */
+    public double courage(int side) {
+        Force f = forces[side];
+        double whole = Math.max(1.2, Math.pow(f.spirit(), STAYING) / HALF);
+        return f.routed ? 0 : Math.clamp((hold(f, forces[1 - side]) - 1) / (whole - 1), 0, 1);
     }
 
     private void reinforce(Force f) {
