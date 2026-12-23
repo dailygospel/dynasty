@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.HugeMushroomBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -190,7 +191,8 @@ final class Surveyor {
                 out.add(new Flaw("cannot stay", p, name(s)));
                 continue;
             }
-            if (s.getBlock() instanceof LeavesBlock || s.is(Blocks.GRASS_BLOCK)) {
+            // Two giant mushrooms that grow into each other keep the skins they were drawn with, as in any Minecraft world.
+            if (s.getBlock() instanceof LeavesBlock || s.getBlock() instanceof HugeMushroomBlock || s.is(Blocks.GRASS_BLOCK)) {
                 continue;
             }
             BlockState then = Block.updateFromNeighbourShapes(s, level, p);

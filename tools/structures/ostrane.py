@@ -807,6 +807,9 @@ def keep(b):
     y = 8
     b.box(6, y - 1, 5, 12, y - 1, 13, "blue_wool")
     b.box(7, y - 1, 6, 11, y - 1, 12, boards)
+    # Cross beams hide the underside of the rug from the room below.
+    for z in (5, 13):
+        b.beam(7, y - 2, z, 11, y - 2, z, "dark_oak_log")
     b.stair(9, y, 4, "polished_blackstone_stairs", "north")
     b.box(8, y, 3, 10, y + 3, 3, "blue_wool")
     b.box(9, y, 3, 9, y + 3, 3, "yellow_wool")
@@ -1004,13 +1007,14 @@ def townhouse(b, x1, z1, storeys, roof, bays, colour, door_x, shop):
     for x in (0, x1):
         b.box(x, y, 0, x, y, z1, "dark_oak_log", axis="z")
     b.gable(0, 0, x1, z1, y + 1, "z", *roof, steep=True, fill=plaster, inset=0)
-    # The gable wall closes flush with the street, so it is drawn over the roof's edge.
+    # The gable wall closes flush with the street, so it is drawn over the roof's edge, all but the tiles seen from the side.
     half = (x1 + 1) // 2
     for z in (0, z1):
         for i in range(1, half + 1):
             for x in range(i, x1 - i + 1):
-                for yy in range(y + 2 * i - 1, y + 2 * i + 1):
-                    b.set(x, yy, z, plaster)
+                b.set(x, y + 2 * i - 1, z, plaster)
+                if i < x < x1 - i:
+                    b.set(x, y + 2 * i, z, plaster)
         b.beam(x1 // 2, y + 1, z, x1 // 2, y + 2 * half - 1, z, POST)
     for s in range(storeys):
         yy = 6 + 4 * s
@@ -1227,7 +1231,9 @@ def guild_hall(b):
     for x in (0, 16):
         for i in range(1, 7):
             for z in range(i, 13 - i):
-                b.box(x, 10 + 2 * i - 1, z, x, 10 + 2 * i, z, plaster)
+                b.set(x, 10 + 2 * i - 1, z, plaster)
+                if i < z < 12 - i:
+                    b.set(x, 10 + 2 * i, z, plaster)
         b.beam(x, 11, 6, x, 21, 6, POST)
         for z in (4, 8):
             b.box(x, 13, z, x, 14, z, "glass_pane")
@@ -1249,6 +1255,11 @@ def guild_hall(b):
         b.set(x, 4, 6, "lantern", hanging="true")
     # Council chamber.
     b.box(4, 5, 4, 12, 5, 8, "red_wool")
+    # Panelling, so that the market below does not look at the underside of the rug.
+    for x in range(4, 13):
+        for z in range(4, 9):
+            if b.at(x, 4, z) in (None, AIR):
+                b.set(x, 4, z, "dark_oak_slab", type="top")
     # The stair comes up behind a railing at the west end, clear of the table.
     b.flight(2, 1, 9, "north", 5, "dark_oak_stairs")
     b.box(3, 6, 5, 3, 6, 9, "dark_oak_fence")

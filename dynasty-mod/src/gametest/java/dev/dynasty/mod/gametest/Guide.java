@@ -1,6 +1,11 @@
 package dev.dynasty.mod.gametest;
 
+import dev.dynasty.mod.campaign.CampaignManager;
+import dev.dynasty.mod.client.campaign.NewCampaignScreen;
+import dev.dynasty.mod.client.screen.CreationScreen;
+import dev.dynasty.mod.client.screen.DynastyTitleScreen;
 import dev.dynasty.mod.client.ui.OakButton;
+import dev.dynasty.mod.client.ui.TextField;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -10,6 +15,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.GameType;
 
 /** What all tours need: a camera, a hand on the menus and a word with the server. */
 final class Guide {
@@ -25,6 +31,46 @@ final class Guide {
     static boolean wants(String name) {
         String only = System.getProperty("dynasty.tour", "");
         return only.isEmpty() || List.of(only.split(",")).contains(name);
+    }
+
+    /** Starts a campaign through the menus and floats over it, unseen, on a clear morning. */
+    static void begin(ClientGameTestContext context, String name) {
+        context.runOnClient(m -> {
+            m.options.renderDistance().set(10);
+            m.gui.setScreen(new DynastyTitleScreen());
+        });
+        context.waitTicks(10);
+        press(context, "dynasty.menu.new_campaign");
+        context.waitFor(m -> m.gui.screen() instanceof NewCampaignScreen);
+        context.runOnClient(m -> {
+            List<TextField> fields = widgets(m.gui.screen(), TextField.class);
+            fields.get(0).setValue(name);
+            fields.get(1).setValue(System.getProperty("tour.seed", "3"));
+        });
+        context.waitTicks(20);
+        press(context, "dynasty.new_campaign.begin");
+        context.waitFor(m -> m.gui.screen() instanceof CreationScreen, 6000);
+        create(context);
+        press(context, "dynasty.creation.begin");
+        context.waitFor(m -> m.gui.screen() == null, 200);
+        onServer(context, (server, player) -> {
+            player.setGameMode(GameType.SPECTATOR);
+            command(server, "time set 3000");
+            command(server, "gamerule minecraft:advance_time false");
+            command(server, "weather clear");
+        });
+        context.runOnClient(m -> m.gui.hud.toggle());
+    }
+
+    /** Leaves the campaign that {@link #begin} started. */
+    static void leave(ClientGameTestContext context) {
+        context.runOnClient(m -> {
+            m.gui.hud.toggle();
+            m.disconnectFromWorld(Component.empty());
+        });
+        context.waitFor(m -> m.getSingleplayerServer() == null && CampaignManager.simulation().isEmpty(), 400);
+        context.waitTicks(2);
+        finish(context);
     }
 
     /** Ends a tour. The harness insists on vanilla's title screen, which the game itself always replaces. */
