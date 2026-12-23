@@ -666,6 +666,9 @@ public final class WandererTour implements FabricClientGameTest {
             go(campaignMark(mark), 6);
             rest(120);
         }
+        // Outlaws live by the last of them: a conversation waits until everybody is back in town.
+        go(campaignMark("captain"), 3);
+        rest(60);
         meet("esmeray", "Give it to the guild", "more than they had");
     }
 
