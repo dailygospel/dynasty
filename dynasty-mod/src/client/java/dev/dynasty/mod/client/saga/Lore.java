@@ -33,6 +33,8 @@ public enum Lore {
     GEAR("shield", List::of),
     /** Earning and spending. */
     COIN("purse", List::of),
+    /** Other people's barrels, and the watch. */
+    THEFT("wanted", List::of),
     /** Notice boards. */
     WORK("work", List::of),
     /** Buying, riding, calling. */

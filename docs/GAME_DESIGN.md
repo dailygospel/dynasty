@@ -255,6 +255,15 @@ What a character carries tells how far they have come. Gear grows in two ways: a
 | Game Pie | 180 p | 15 min | ×2 | +15 | +10 |
 | Feast Platter | 420 p | 20 min | ×3 | +25 | +20 |
 
+**Loot, theft and the law** (as built after M6)
+
+- Every barrel and chest in a settlement or an outlaw camp holds something that fits the building: bread and pennies in a home, steel at the smithy, silver in a chapel or keep. An emptied one fills again after seven days.
+- What stands in a settlement belongs to somebody. The prompt says "Steal", and turns red while anybody is looking. Crouching, darkness and standing behind people all help. Unseen, nothing happens, except that companions who mind say so.
+- Whoever is seen owes that place a fine: 100 p and twice what the goods are worth. Up to two guards come. They can be paid, talked round (honesty or reason), followed to a cell, or fought. Resisting adds 500 p, a dead guard 2000 p, a breakout 400 p. A place forgets after 14 days without new trouble.
+- The cell is in the foot of a tower of the nearest castle or walled town. Stolen goods go back, weapons go into a box by the ladder. The way out: sit out one to three nights, pay, pick the lock (finesse 5) or lift the door (might 6). Whoever is beaten by the guards wakes up there.
+- Outlaws have no judge. Seen at their barrels, one has the whole camp to fight. Their stores are nobody's property, so no fine follows.
+- Silver is worth 60 % to a merchant, no questions asked. Coins go straight into the purse. In a place of one's own, everything is free to take.
+
 **Controls** (as built in M3)
 
 | Input | Does |

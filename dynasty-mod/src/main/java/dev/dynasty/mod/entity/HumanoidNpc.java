@@ -204,6 +204,11 @@ public final class HumanoidNpc extends PathfinderMob {
         targetSelector.addGoal(priority, goal);
     }
 
+    /** @param goal something that comes before their daily business, though after talking and fighting */
+    public void duty(Goal goal) {
+        goalSelector.addGoal(3, goal);
+    }
+
     // ---- battle
 
     /**
@@ -385,7 +390,7 @@ public final class HumanoidNpc extends PathfinderMob {
         if (other instanceof HumanoidNpc npc) {
             return npc.service == null && npc.role.side() != role.side() && !purpose.truce(this, other) && !npc.purpose.truce(npc, this);
         }
-        return other instanceof Player ? role.side() != Side.CROWN && !purpose.truce(this, other) : other instanceof Enemy || other == getLastHurtByMob();
+        return other instanceof Player ? purpose.hostile(this, other) || role.side() != Side.CROWN && !purpose.truce(this, other) : other instanceof Enemy || other == getLastHurtByMob();
     }
 
     /**
@@ -396,7 +401,7 @@ public final class HumanoidNpc extends PathfinderMob {
      * @return whether it may
      */
     public boolean mayBeStruck(Player by) {
-        return !isPermanentlyInvulnerable() && (service != null ? service.battle().isEnemy(service.side(), by) : role.side() != Side.CROWN);
+        return !isPermanentlyInvulnerable() && (service != null ? service.battle().isEnemy(service.side(), by) : role.side() != Side.CROWN || purpose.hostile(this, by));
     }
 
     @Override
