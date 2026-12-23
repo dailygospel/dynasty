@@ -790,7 +790,7 @@ def druhmar(tier, bow, look, detail):
         white = S.over(S.even(S.LINEN, 0.7), (lambda p, s: (abs(s.n[0]) > 0.5) & (np.floor(p[..., 2] / 0.5 + 1e-3).astype(int) % 4 == 0), S.LINEN[3]), (lambda p, s: p[..., 2] < -4.5, S.LINEN[2]))
         # Three rows of feathers on either side, each reaching further back.
         for i, (y, a, b) in enumerate(((30.5, -2, 2), (32.5, -4, 1), (34.5, -6, -1))):
-            m.mirrored(lambda i=i, y=y, a=a, b=b: m.box((-5.4 - 0.25 * i, y, a), (-4.75 - 0.25 * i, y + 2.25, b), white, "head", small=i == 1))
+            m.mirrored(lambda i=i, y=y, a=a, b=b: m.box((-5.4 - 0.25 * i, y, a), (-4.75 - 0.25 * i, y + 2.25, b), white, "head"))
         return m
     if not bow:
         # Grovewardens go under antlers, and the wood goes with them.
