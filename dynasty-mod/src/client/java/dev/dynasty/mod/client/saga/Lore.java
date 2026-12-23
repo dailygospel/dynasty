@@ -22,7 +22,7 @@ public enum Lore {
     /** Closing wounds. */
     HEALING("restoration", List::of),
     /** What eating is for. */
-    FOOD("grain", List::of),
+    FOOD("grain", () -> List.of(Minecraft.getInstance().options.keyUse.getTranslatedKeyMessage())),
     /** Spells and mana. */
     MAGIC("spell", () -> List.of(Keys.cast())),
     /** Skills, levels, perks. */

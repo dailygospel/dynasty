@@ -14,6 +14,7 @@ import dev.dynasty.rpg.Saga;
 import dev.dynasty.rpg.Sagas;
 import dev.dynasty.rpg.character.Attribute;
 import dev.dynasty.rpg.character.Creation;
+import dev.dynasty.rpg.character.Meal;
 import dev.dynasty.rpg.character.Sheet;
 import dev.dynasty.rpg.character.Skill;
 import dev.dynasty.rpg.magic.Spell;
@@ -150,6 +151,7 @@ public final class Hero implements Facts {
             if (saga.mana() < most && player.isAlive()) {
                 saga.mana(Math.min(most, saga.mana() + sheet().manaPerTick()));
             }
+            Meals.tick(this);
             retinue.tick();
             stable.tick();
             if (player.tickCount % LOOK == 7) {
@@ -189,7 +191,7 @@ public final class Hero implements Facts {
      * @return how good they are with it
      */
     public Prowess prowess(WeaponClass weapon) {
-        return sheet().prowess(Campaign.rules(), skill(weapon));
+        return sheet().prowess(Campaign.rules(), skill(weapon)).nourished(Meals.now(this, Meal::stamina));
     }
 
     /**
@@ -202,6 +204,11 @@ public final class Hero implements Facts {
             case BOW -> Skill.ARCHERY;
             default -> Skill.ONE_HANDED;
         };
+    }
+
+    /** @return how many times as fast as usual wounds close out of danger */
+    public double mending() {
+        return isMade() ? Math.max(1, Meals.now(this, Meal::mending)) : 1;
     }
 
     /** @return missing health, in points */

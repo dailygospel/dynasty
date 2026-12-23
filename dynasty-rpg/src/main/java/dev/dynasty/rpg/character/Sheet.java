@@ -265,7 +265,7 @@ public final class Sheet {
         return new Prowess(1 + 0.04 * strength + 0.005 * trained, 1 + boon(rules, Boon.HEADLONG), 1 - 0.025 * finesse,
                 1 - boon(rules, Boon.FLOW), (1 - Math.min(0.3, 0.004 * (get(Skill.SHIELD) - UNTRAINED))) * (1 - boon(rules, Boon.BULWARK)),
                 1 + boon(rules, Boon.SUNDER), boon(rules, Boon.RIPOSTE), boon(rules, Boon.REBOUND),
-                1 + boon(rules, Boon.SWIFT_DRAW), (1 - Math.min(0.5, 0.006 * trained)) * (1 - boon(rules, Boon.STEADY)));
+                1 + boon(rules, Boon.SWIFT_DRAW), (1 - Math.min(0.5, 0.006 * trained)) * (1 - boon(rules, Boon.STEADY)), 0);
     }
 
     /** @return health at its fullest; 100 is ordinary */

@@ -3,6 +3,7 @@ package dev.dynasty.mod.saga;
 import dev.dynasty.content.Good;
 import dev.dynasty.core.id.DynastyId;
 import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.mod.combat.DynastyItems;
 import dev.dynasty.mod.combat.DynastySounds;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.Topics;
@@ -27,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /** Markets, shops, the captain's table and the notice board. Prices are the server's; the player only says how much of what. */
@@ -116,7 +118,7 @@ final class Counters {
                                 1, traded(hero, w), 0, 100, !has));
                     } else if (w.spell().isEmpty()) {
                         var stack = Hero.stack(w.item());
-                        rows.add(new Topics.Row(w.item(), Line.of(stack.getItem().getDescriptionId()), Line.NONE, -1, price, 0, 100, true));
+                        rows.add(new Topics.Row(w.item(), Line.of(stack.getItem().getDescriptionId()), about(stack), -1, price, 0, 100, true));
                     } else {
                         var spell = Campaign.rules().spells().get(w.spell());
                         rows.add(new Topics.Row("spell:" + w.spell(), Line.of("dynasty.shop.tome", "@dynasty.spell." + w.spell()),
@@ -158,6 +160,11 @@ final class Counters {
         }
         int crown = hero.campaign().sim().state().kingdomOf(s).value();
         return t.tier() > 2 && hero.saga().standing().crown() != crown ? "not_ours" : "";
+    }
+
+    /** What a thing on a shelf is good for, if that is not plain to see. */
+    private static Line about(ItemStack stack) {
+        return stack.is(DynastyItems.TONIC) ? Line.of("dynasty.item.tonic") : Meals.of(stack).map(Meals::effect).orElse(Line.NONE);
     }
 
     // ---- deals

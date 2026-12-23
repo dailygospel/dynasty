@@ -12,6 +12,7 @@ import dev.dynasty.mod.client.ui.Skin;
 import dev.dynasty.mod.combat.ShieldItem;
 import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.mount.Warhorse;
+import dev.dynasty.mod.saga.Meals;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -49,6 +50,8 @@ public final class Hints {
             new Hint("cast", Lore.MAGIC, () -> !Known.sheet().orElseThrow().spells().isEmpty(), () -> List.of(Keys.cast())),
             new Hint("journal", Lore.PATH, () -> !Known.saga().quests().entries().isEmpty(),
                     () -> List.of(Keys.page(Book.Page.JOURNAL), Keys.page(Book.Page.MAP), Keys.page(Book.Page.CHARACTER))),
+            new Hint("meal", Lore.FOOD, () -> Known.saga().fed(CLIENT.level.getGameTime()) == 0 && CLIENT.player.getInventory().contains(s -> Meals.of(s).isPresent()),
+                    () -> List.of(CLIENT.options.keyUse.getTranslatedKeyMessage())),
             new Hint("town", Lore.COIN, () -> Known.world().zone().equals("town"), List::of),
             new Hint("work", Lore.WORK, () -> !Known.world().works().isEmpty(), List::of),
             new Hint("horse", Lore.HORSES, () -> Known.saga().horse().isEmpty() && Known.sheet().orElseThrow().purse() >= HORSE, List::of),
