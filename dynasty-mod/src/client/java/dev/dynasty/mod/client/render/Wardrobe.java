@@ -108,13 +108,13 @@ public final class Wardrobe {
      *
      * @param role role of a person, or {@code wanderer_} and a past
      * @param number any number; odd ones are women wherever a role has both
-     * @param arms whose colours they wear, if not those of the oldest house of their people; empty for any
+     * @param arms for a wanderer the suit and the helmet they wear, see {@link Attire}; for others whose colours they wear, if not those of the oldest house of their people; empty for any
      * @param signed whether they have bound that colour around chest and arms
      * @return what they wear; empty if everybody in this role looks as they were drawn
      */
     Optional<Outfit> dress(String role, int number, String arms, boolean signed) {
         if (role.startsWith("wanderer_")) {
-            return Optional.of(wanderer(role.substring(role.indexOf('_') + 1), Appearance.of(number)));
+            return Optional.of(wanderer(role.substring(role.indexOf('_') + 1), Appearance.of(number), arms));
         }
         if (!roles.has(role)) {
             return Optional.empty();
@@ -185,7 +185,11 @@ public final class Wardrobe {
         return cloth == 0 ? wanderer.getAsJsonObject("cloths").get(past).getAsString() : pick(choices(false, "cloth"), cloth - 1);
     }
 
-    private Outfit wanderer(String past, Appearance a) {
+    private Outfit wanderer(String past, Appearance a, String armour) {
+        int cut = armour.indexOf('-');
+        String suit = cut < 0 ? "" : armour.substring(0, cut);
+        String helmet = armour.substring(cut + 1);
+        Set<String> covers = helmet.isEmpty() ? Set.of() : pieces.get("hat/gear_" + helmet).covers;
         Map<String, int[]> own = new HashMap<>();
         own.put("skin", ramps.get(pick(choices(a.woman(), "skin"), a.skin())));
         own.put("hair", ramps.get(pick(choices(a.woman(), "hair_colour"), a.shade())));
@@ -194,14 +198,21 @@ public final class Wardrobe {
         wanderer.getAsJsonObject("dyes").getAsJsonObject(past).asMap().forEach((slot, ramp) -> clothes.put(slot, ramps.get(ramp.getAsString())));
         clothes.put("a", ramps.get(clothOf(past, a.cloth())));
         List<Worn> all = new ArrayList<>();
-        all.add(new Worn("outfit/" + (a.woman() ? "w_" : "") + "past_" + past, clothes));
-        all.add(new Worn("face/" + pick(choices(a.woman(), "faces"), a.face()), own));
-        all.add(new Worn("hair/" + pick(choices(a.woman(), "hair"), a.hair()), own));
+        all.add(new Worn("outfit/" + (!suit.isEmpty() ? "gear_" + suit : (a.woman() ? "w_" : "") + "past_" + past), clothes));
+        if (!covers.contains("face")) {
+            all.add(new Worn("face/" + pick(choices(a.woman(), "faces"), a.face()), own));
+        }
+        if (!covers.contains("hair")) {
+            all.add(new Worn("hair/" + pick(choices(a.woman(), "hair"), a.hair()), own));
+        }
         String beard = pick(choices(a.woman(), "beards"), a.beard());
-        if (!beard.isEmpty()) {
+        if (!beard.isEmpty() && !covers.contains("beard")) {
             all.add(new Worn("beard/" + beard, own));
         }
-        return new Outfit(all, false);
+        if (!helmet.isEmpty()) {
+            all.add(new Worn("hat/gear_" + helmet, clothes));
+        }
+        return new Outfit(all, covers.contains("crown"));
     }
 
     private static String pick(List<String> list, int at) {

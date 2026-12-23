@@ -10,8 +10,16 @@
    "say": "Mind the sparks. If it's bent I'll beat it, if it's blunt I'll grind it, and if it's broken I'll sell you another.",
    "answers": [
     {
-     "say": "Show me what you have.",
+     "say": "Show me your weapons.",
      "to": "shop"
+    },
+    {
+     "say": "I need armour.",
+     "to": "armour"
+    },
+    {
+     "say": "Can you better what I carry?",
+     "to": "forge"
     },
     {
      "say": "How's trade?",
@@ -39,11 +47,43 @@
    "say": "{mood}",
    "answers": [
     {
-     "say": "Show me what you have.",
+     "say": "Show me your weapons.",
      "to": "shop"
     },
     {
+     "say": "I need armour.",
+     "to": "armour"
+    },
+    {
+     "say": "Can you better what I carry?",
+     "to": "forge"
+    },
+    {
      "say": "Farewell.",
+     "to": "end"
+    }
+   ]
+  },
+  "armour": {
+   "say": "Cloth and hide for anybody. Mail for those with a name. Plate I make for people who have sworn an oath to somebody, so that I know where to send the bill.",
+   "do": [
+    "shop armour"
+   ],
+   "answers": [
+    {
+     "say": "Let me see.",
+     "to": "end"
+    }
+   ]
+  },
+  "forge": {
+   "say": "Steel billets make a thing fine. For more than that I need the old steel, the Imperium's. Nobody can smelt it any more. It lies in their vaults, and in the hands of whoever robbed one.",
+   "do": [
+    "forge"
+   ],
+   "answers": [
+    {
+     "say": "Have a look at these.",
      "to": "end"
     }
    ]

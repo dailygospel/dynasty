@@ -130,7 +130,7 @@ def falchion():
     front = [(0.1, 0.045), (0.45, 0.052), (0.75, 0.082), (0.92, 0.094), (1.02, 0.088), (end - 0.03, 0.07), (end, 0.045)]
     back = [(0.1, -0.04), (0.9, -0.042), (1.0, -0.018), (end, 0.036)]
     forged = ground(P.IRON, front, [(y, z - 0.2) for y, z in back], seed=2)
-    rusty = P.over(forged, (lambda p, s, x: P.noise(p, (0.2, 0.05, 0.05), 7) > 0.84, lambda p, s, x: P.metal(P.RUST, 9, 0.5, T)(p, s, x)))
+    rusty = P.over(forged, (lambda p, s, x: P.noise(p, (0.2, 0.05, 0.05), 7) > 0.84, P.metal(P.RUST, 9, 0.5, T)))
     return steel(0.11, end, front, back, 0.018, rusty, ridge=0.62) + [
         b((-0.028, 0.028), (0.072, 0.11), (-0.095, 0.12), dull), b((-0.024, 0.024), (0.03, 0.074), (0.098, 0.124), dull), b((-0.024, 0.024), (0.1, 0.13), (-0.105, -0.08), dull),
         b((-0.022, 0.022), (-0.1, 0.075), (-0.028, 0.028), wrap(P.DARKHIDE, 6)), b((-0.026, 0.026), (0.055, 0.075), (-0.032, 0.032), dull),
@@ -158,6 +158,7 @@ def greatsword():
 def bearded_axe():
     top = 1.45 / DRAWN
     haft = P.wood(P.ASH, 1, 2, 0.42, T)
+    cheek, bite = P.IRON, P.STEEL
     iron = P.metal(P.IRON, 4, 0.5, T, rust=0.2)
     # The outline of the head, from the eye to the edge: how far it reaches up and down.
     upper = [(0.05, top - 0.12), (0.12, top - 0.1), (0.22, top - 0.05), (0.33, top)]
@@ -176,7 +177,7 @@ def bearded_axe():
             line = (np.abs(z - 0.2) < T) & (P.noise(p, (0.3, 0.03, 0.3), 5) > 0.2)  # a scratched line, the smith's only vanity
             v = np.where(line, v - 0.25, v)
         edge = side == "north" and box.hi[2] > 0.329
-        return P.ramp(P.STEEL if edge else P.IRON, v + 0.45 if edge else v)
+        return P.ramp(bite if edge else cheek, v + 0.45 if edge else v)
 
     head = []
     z = 0.05
@@ -421,13 +422,46 @@ def heater_shield():
     return out + [b((-0.2, 0.2), (0.1, 0.15), (0.035, 0.07), hide), b((-0.03, 0.03), (-0.09, 0.09), (0.0, 0.05), hide), b((-0.2, 0.2), (-0.15, -0.1), (0.035, 0.07), hide)]
 
 
-WEAPONS = {
-    "imperial_sword": (imperial_sword(), "blade"), "bell_maul": (bell_maul(), "blade"), "crosier": (crosier(), "blade"),
-    "arming_sword": (arming_sword(), "blade"), "falchion": (falchion(), "blade"), "greatsword": (greatsword(), "blade"), "bearded_axe": (bearded_axe(), "blade"),
-    "spear": (spear(), "blade"), "lance": (lance(), "blade"),
-    "round_shield": (held_out(round_shield()), "shield"), "heater_shield": (held_out(heater_shield()), "shield"), "hunting_arrow": (arrow(), "blade"),
-    "hunting_bow": (bow(0, False), "blade"), "hunting_bow_1": (bow(0.35, True), "blade"), "hunting_bow_2": (bow(0.7, True), "blade"), "hunting_bow_3": (bow(1, True), "blade"),
-}
+def weapons():
+    return {
+        "imperial_sword": (imperial_sword(), "blade"), "bell_maul": (bell_maul(), "blade"), "crosier": (crosier(), "blade"),
+        "arming_sword": (arming_sword(), "blade"), "falchion": (falchion(), "blade"), "greatsword": (greatsword(), "blade"), "bearded_axe": (bearded_axe(), "blade"),
+        "spear": (spear(), "blade"), "lance": (lance(), "blade"),
+        "round_shield": (held_out(round_shield()), "shield"), "heater_shield": (held_out(heater_shield()), "shield"), "hunting_arrow": (arrow(), "blade"),
+        "hunting_bow": (bow(0, False), "blade"), "hunting_bow_1": (bow(0.35, True), "blade"), "hunting_bow_2": (bow(0.7, True), "blade"), "hunting_bow_3": (bow(1, True), "blade"),
+    }
+
+
+BRIGHT = P.hexes("4d5866", "74828f", "9cabb7", "c3d0d9", "eef5f8")
+GOLD = P.hexes("5a3a10", "8f641f", "c4922f", "e6bb50", "fbe59a")
+INLAY = np.array([238, 194, 92.0])
+
+
+def rich():
+    """The same weapons as a master makes them, from grade 2 on: bright steel with a line of gold let into it, gilt fittings, no rust."""
+    global ground
+    plain, metal = ground, P.metal
+    ramps = {k: getattr(P, k) for k in ("STEEL", "IRON", "RUST", "BONE", "HIDE", "DARKHIDE", "YEW")}
+    P.STEEL, P.IRON, P.RUST = BRIGHT, BRIGHT.copy(), BRIGHT.copy()
+    P.BONE, P.HIDE, P.DARKHIDE, P.YEW = GOLD, P.MADDER, P.WOAD, P.hexes("2e150d", "4a2315", "6b361f", "8c4d2d", "ad6a42")
+    fittings = (P.STEEL, P.IRON, P.BRASS, VERDIGRIS)
+
+    def gilt(colours, *args, rust=0, **k):
+        return metal(GOLD if any(colours is c for c in fittings) else colours, *args, **k)
+
+    def inlaid(colours, *args, lit=None, **k):
+        return plain(colours, *args, **{"groove_to": 0.72, **k}, lit=INLAY if lit is None else lit)
+
+    P.metal, ground = gilt, inlaid
+    try:
+        return {f"{k}_rich": v for k, v in weapons().items() if k != "hunting_arrow"}
+    finally:
+        P.metal, ground = metal, plain
+        for k, v in ramps.items():
+            setattr(P, k, v)
+
+
+WEAPONS = weapons() | rich()
 # Item space looks from the figure's side: X and Z both turn round.
 TURN = {"north": "north", "south": "south", "east": "west", "west": "east", "up": "up", "down": "down"}
 
@@ -513,16 +547,28 @@ def build(name, parts, kind):
     return seen, pic
 
 
+def look(name, make=""):
+    """What an item is drawn with; a bow bends as it is drawn."""
+    model = {"type": "minecraft:model", "model": f"dynasty:item/{name}{make}"}
+    if name == "hunting_bow":
+        model = {"type": "minecraft:range_dispatch", "property": "dynasty:draw", "fallback": model, "entries": [
+            {"threshold": t, "model": {"type": "minecraft:model", "model": f"dynasty:item/{name}_{i}{make}"}} for i, t in ((1, 0.08), (2, 0.45), (3, 0.92))]}
+    return model
+
+
+def graded(plain, better):
+    """Superb and Masterwork pieces show it."""
+    return {"type": "minecraft:range_dispatch", "property": "dynasty:grade", "fallback": plain, "entries": [{"threshold": 2, "model": better}]}
+
+
 def main():
     shots = []
     for name, (parts, kind) in WEAPONS.items():
         seen, pic = build(name, parts, kind)
-        if not name[-1].isdigit():
-            model = {"type": "minecraft:model", "model": f"dynasty:item/{name}"}
-            if name == "hunting_bow":
-                model = {"type": "minecraft:range_dispatch", "property": "dynasty:draw", "fallback": model, "entries": [
-                    {"threshold": t, "model": {"type": "minecraft:model", "model": f"dynasty:item/{name}_{i}"}} for i, t in ((1, 0.08), (2, 0.45), (3, 0.92))]}
-            dump(OUT / f"items/{name}.json", {"model": model})
+        if f"{name}_rich" in WEAPONS and not name[-1].isdigit():
+            dump(OUT / f"items/{name}.json", {"model": graded(look(name), look(name, "_rich"))})
+        elif name == "hunting_arrow":
+            dump(OUT / f"items/{name}.json", {"model": look(name)})
         if len(sys.argv) > 1:
             kw = dict(size=(230 * ZOOM, 420 * ZOOM), zoom=200 * ZOOM, back=(92, 98, 104))
             if kind == "shield":

@@ -1,0 +1,35 @@
+{
+  "steps": {
+    "fine": {"material": "dynasty:steel_billet", "count": 2, "rank": "wanderer", "price": 0.6},
+    "superb": {"material": "dynasty:imperial_steel", "count": 1, "rank": "sellsword", "price": 1.2},
+    "masterwork": {"material": "dynasty:imperial_steel", "count": 2, "rank": "vassal", "price": 2.4}
+  },
+  "pieces": {
+    "dynasty:falchion": {"worth": 900, "bulk": 1},
+    "dynasty:arming_sword": {"worth": 1500, "bulk": 1},
+    "dynasty:greatsword": {"worth": 2600, "bulk": 2},
+    "dynasty:bearded_axe": {"worth": 2200, "bulk": 2},
+    "dynasty:spear": {"worth": 700, "bulk": 1},
+    "dynasty:lance": {"worth": 1300, "bulk": 1},
+    "dynasty:hunting_bow": {"worth": 1100, "bulk": 1},
+    "dynasty:imperial_sword": {"worth": 2400, "bulk": 1},
+    "dynasty:bell_maul": {"worth": 3000, "bulk": 2},
+    "dynasty:crosier": {"worth": 3000, "bulk": 2},
+    "dynasty:round_shield": {"worth": 800, "bulk": 1},
+    "dynasty:heater_shield": {"worth": 1400, "bulk": 1},
+    "dynasty:padded_armour": {"worth": 900, "bulk": 1},
+    "dynasty:padded_helmet": {"worth": 300, "bulk": 1},
+    "dynasty:leather_armour": {"worth": 1800, "bulk": 1},
+    "dynasty:leather_helmet": {"worth": 600, "bulk": 1},
+    "dynasty:mail_armour": {"worth": 5200, "bulk": 2},
+    "dynasty:mail_helmet": {"worth": 1600, "bulk": 1},
+    "dynasty:plate_armour": {"worth": 14000, "bulk": 2},
+    "dynasty:plate_helmet": {"worth": 4200, "bulk": 1}
+  },
+  "storied": {
+    "grey_banner": {"item": "dynasty:greatsword", "grade": "superb", "title": "Grey Banner", "text": "Gerard Vane carried it before he sold his company. Isolde would rather see it carried well."},
+    "eleven_notches": {"item": "dynasty:bearded_axe", "grade": "superb", "title": "Eleven Notches", "text": "One notch in the haft for every woodsman who did not get home. Brannoc cut them himself."},
+    "meridian": {"item": "dynasty:hunting_bow", "grade": "superb", "title": "Meridian", "text": "Esmeray measured the last corner of the map with it. It has never been a finger's breadth out."},
+    "sixty_one": {"item": "dynasty:round_shield", "grade": "superb", "title": "Sixty-One", "text": "The names of the drowned are written on the inside, in Evander's hand, where only the bearer can read them."}
+  }
+}

@@ -1,5 +1,7 @@
 package dev.dynasty.mod.entity;
 
+import dev.dynasty.combat.Gear;
+import dev.dynasty.combat.Grade;
 import dev.dynasty.combat.Role.Side;
 import dev.dynasty.combat.Role;
 import dev.dynasty.combat.Weapon;
@@ -7,6 +9,7 @@ import dev.dynasty.combat.WeaponClass;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.DynastyItems;
 import dev.dynasty.mod.combat.DynastySounds;
+import dev.dynasty.mod.combat.Make;
 import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.people.Retinue.Comrade;
@@ -77,6 +80,10 @@ public final class HumanoidNpc extends PathfinderMob {
     /** Soldiers are named after their people, {@code vaelmark_hunter}; among them, too, every other look is a woman. */
     private static final List<String> PEOPLES = List.of("ostrane", "vaelmark", "sarith", "druhmar", "celestine", "grael");
     private static final double EARSHOT = 4.5;
+    /** How often a suit, a helmet or a billet is still good when an outlaw falls, and how often armour is better than plain. */
+    private static final float ARMOUR_LEFT = 0.05F;
+    private static final float STEEL_LEFT = 0.08F;
+    private static final float WELL_MADE = 0.2F;
 
     private final Role role;
     private Purpose purpose = Purpose.NONE;
@@ -627,11 +634,27 @@ public final class HumanoidNpc extends PathfinderMob {
         }
     }
 
+    /** Most of what outlaws wear is not worth taking off them. */
+    private void strip(ServerLevel level) {
+        String kind = Gear.KINDS.contains(role.armour().id()) ? role.armour().id() : "padded";
+        for (String part : List.of("_armour", "_helmet")) {
+            if (random.nextFloat() < ARMOUR_LEFT) {
+                spawnAtLocation(level, Make.set(new ItemStack(DynastyItems.get(kind + part)), random.nextFloat() < WELL_MADE ? Grade.FINE : Grade.PLAIN));
+            }
+        }
+        if (random.nextFloat() < STEEL_LEFT) {
+            spawnAtLocation(level, new ItemStack(DynastyItems.STEEL));
+        }
+    }
+
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean killedByPlayer) {
         super.dropCustomDeathLoot(level, source, killedByPlayer);
         if (killedByPlayer && role.weapon().type() == WeaponClass.BOW) {
             spawnAtLocation(level, new ItemStack(DynastyItems.ARROW, 2 + random.nextInt(5)));
+        }
+        if (killedByPlayer && isOutlaw()) {
+            strip(level);
         }
     }
 

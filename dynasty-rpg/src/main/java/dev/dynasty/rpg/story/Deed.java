@@ -16,7 +16,7 @@ public record Deed(String verb, List<String> args) {
             Map.entry("set", 1), Map.entry("clear", 1), Map.entry("start", 1), Map.entry("event", 1), Map.entry("stage", 2),
             Map.entry("finish", 1), Map.entry("fail", 1),
             // things and people
-            Map.entry("give", 2), Map.entry("take", 2), Map.entry("coin", 1), Map.entry("renown", 1), Map.entry("teach", 1),
+            Map.entry("give", 2), Map.entry("award", 1), Map.entry("take", 2), Map.entry("coin", 1), Map.entry("renown", 1), Map.entry("teach", 1),
             Map.entry("join", 1), Map.entry("leave", 1), Map.entry("practise", 2),
             // standing: with everybody, with whoever is spoken to, and with those who walk along
             Map.entry("honour", 1), Map.entry("influence", 1), Map.entry("relation", 1), Map.entry("mood", 1), Map.entry("approve", 2), Map.entry("gift", 1),
@@ -26,7 +26,7 @@ public record Deed(String verb, List<String> args) {
             // war: beside a marshal, and at the head of some of their people
             Map.entry("muster", 0), Map.entry("horn", 0), Map.entry("speech", 1), Map.entry("command", 1),
             // what the world does next
-            Map.entry("trade", 0), Map.entry("shop", 1), Map.entry("hire", 0), Map.entry("board", 0), Map.entry("rest", 0), Map.entry("heal", 0), Map.entry("fight", 0),
+            Map.entry("trade", 0), Map.entry("shop", 1), Map.entry("forge", 0), Map.entry("hire", 0), Map.entry("board", 0), Map.entry("rest", 0), Map.entry("heal", 0), Map.entry("fight", 0),
             Map.entry("vanish", 0), Map.entry("collect", 0), Map.entry("cue", 1));
 
     /** Checks the verb and the number of arguments. */

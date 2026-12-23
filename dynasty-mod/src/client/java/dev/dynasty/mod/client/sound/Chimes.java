@@ -12,6 +12,15 @@ public final class Chimes {
     private Chimes() {
     }
 
+    /** Three blows on the anvil, and the piece rings true. */
+    private static void forged() {
+        for (int i = 0; i < 3; i++) {
+            Minecraft.getInstance().getSoundManager().playDelayed(SimpleSoundInstance.forUI(
+                    BuiltInRegistries.SOUND_EVENT.wrapAsHolder(DynastySounds.HAMMER), 0.94F + i * 0.06F, 0.8F), 1 + i * 8);
+        }
+        Minecraft.getInstance().getSoundManager().playDelayed(SimpleSoundInstance.forUI(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(DynastySounds.UI_DONE), 1, 0.7F), 28);
+    }
+
     private static void play(SoundEvent sound, float pitch, float volume) {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), pitch, volume));
     }
@@ -60,6 +69,7 @@ public final class Chimes {
         switch (icon) {
             case "quest" -> play(DynastySounds.UI_QUEST, 1, 0.8F);
             case "done", "triumph" -> play(DynastySounds.UI_DONE, 1, 0.8F);
+            case "forged" -> forged();
             case "level", "perk" -> play(DynastySounds.UI_LEVEL, 1, 0.8F);
             case "place" -> play(DynastySounds.UI_PLACE, 1, 0.7F);
             case "spell" -> play(DynastySounds.UI_SPELL, 1, 0.8F);

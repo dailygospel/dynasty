@@ -36,7 +36,7 @@ final class Counters {
     /**
      * Where the player is standing and what is on offer.
      *
-     * @param kind market, shop, hire or board
+     * @param kind market, shop, forge, hire or board
      * @param shop which shop
      * @param town whose
      * @param at where, so that nobody buys from afar
@@ -72,6 +72,12 @@ final class Counters {
         }
     }
 
+    static void forge(Hero hero) {
+        if (open(hero, "forge", "") != null) {
+            show(hero);
+        }
+    }
+
     static void hire(Hero hero) {
         if (open(hero, "hire", "") != null) {
             show(hero);
@@ -84,7 +90,7 @@ final class Counters {
         }
     }
 
-    private static long charmed(Hero hero, long price) {
+    static long charmed(Hero hero, long price) {
         return Math.round(price * (1 - hero.sheet().charm()));
     }
 
@@ -118,7 +124,8 @@ final class Counters {
                                 1, traded(hero, w), 0, 100, !has));
                     } else if (w.spell().isEmpty()) {
                         var stack = Hero.stack(w.item());
-                        rows.add(new Topics.Row(w.item(), Line.of(stack.getItem().getDescriptionId()), about(stack), -1, price, 0, 100, true));
+                        rows.add(new Topics.Row(w.item(), Line.of(stack.getItem().getDescriptionId()), sold(hero, w) ? about(stack) : Line.of("dynasty.shop.rank", "@dynasty.rank." + w.rank().key()),
+                                -1, price, 0, 100, sold(hero, w)));
                     } else {
                         var spell = Campaign.rules().spells().get(w.spell());
                         rows.add(new Topics.Row("spell:" + w.spell(), Line.of("dynasty.shop.tome", "@dynasty.spell." + w.spell()),
@@ -127,6 +134,7 @@ final class Counters {
                     }
                 }
             }
+            case "forge" -> rows.addAll(Forge.rows(hero));
             case "hire" -> {
                 for (Troop t : Campaign.rules().troops(s.culture().toString())) {
                     String no = refusal(hero, s, t);
@@ -143,6 +151,11 @@ final class Counters {
         }
         Topics.tell(hero.player(), new Topics.Counter(d.kind.equals("shop") ? "shop/" + d.shop : d.kind, Line.of("dynasty.counter." + d.kind
                 + (d.shop.isEmpty() ? "" : "." + d.shop), s.name()), rows));
+    }
+
+    /** The best armour is not for everybody who can pay for it. */
+    private static boolean sold(Hero hero, Ware w) {
+        return hero.saga().rank().compareTo(w.rank()) >= 0;
     }
 
     /**
@@ -250,7 +263,7 @@ final class Counters {
             return;
         }
         for (Ware w : Campaign.rules().shops().get(hero.desk().shop)) {
-            if (!w.horse().isEmpty()) {
+            if (!w.horse().isEmpty() || !sold(hero, w)) {
                 continue;
             }
             boolean spell = !w.spell().isEmpty();
@@ -268,6 +281,13 @@ final class Counters {
                 ring(hero);
             }
             return;
+        }
+    }
+
+    static void better(Hero hero, String what) {
+        if (at(hero, "forge") && Forge.better(hero, what, hero.desk().town)) {
+            show(hero);
+            hero.sync();
         }
     }
 

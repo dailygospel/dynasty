@@ -21,6 +21,14 @@ public record Prowess(double harm, double heavy, double effort, double flow, dou
     public static final Prowess ORDINARY = new Prowess(1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0);
 
     /**
+     * @param weight multiplies the stamina an attack or dash costs further
+     * @return the same prowess under that weight
+     */
+    public Prowess burdened(double weight) {
+        return weight == 1 ? this : new Prowess(harm, heavy, effort * weight, flow, guarding, sunder, riposte, rebound, draw, stray, breath);
+    }
+
+    /**
      * @param more points of stamina
      * @return the same with that much more breath
      */

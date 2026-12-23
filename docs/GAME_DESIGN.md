@@ -190,7 +190,31 @@ Each skill has a perk tree with choice nodes every 25 points (pick 1 of 2). Perk
 - **Renown** — fame. Gates tiers, party size, lord willingness to meet you.
 - **Honour** — reputation for keeping word. Affects lord opinion, defections, vassal loyalty.
 
-### 5.5 Death and Defeat
+### 5.5 Gear: from the Wanderer to the Emperor
+
+What a character carries tells how far they have come. Gear grows in two ways: a better **kind** (padded, leather, mail, plate) and a better **grade** of the same piece (plain, Fine, Superb, Masterwork, and at the very end Crown-forged). A favourite sword is never thrown away. It is taken back to the smith.
+
+**The path**
+
+| Tier | What they wear and carry | The smith | Side quests and contracts | Dungeons and bosses | Main story (M10) |
+|---|---|---|---|---|---|
+| 0 Wanderer | A plain weapon, padded or leather armour | Sells plain weapons, padded, leather and steel billets; makes pieces **Fine** | Contracts pay for the first armour; outlaws sometimes drop theirs | The Rook wears Fine leather, and leaves it | *The Bell Below* leads here first |
+| 1 Sellsword | Mail, Fine weapons | Sells mail; makes pieces **Superb** out of imperial steel | Every companion's quest ends in a **storied** piece with a name and a history | The Vault of the Drowned Bell: the Imperial Sword, the Bell Maul, the Crosier, and imperial steel | Act I: the second shard. The first vaults hold imperial steel |
+| 2 Vassal | Plate, Superb weapons | Sells plate; makes pieces **Masterwork** | Lords' errands and faction questlines (M5, M10) add storied pieces of each culture | Clearing an outlaw band sometimes turns up imperial steel, so it never runs out | Act II: each vault of a shard is a tier harder and holds more of it |
+| 3 Lord | A full set of Masterwork | A smithy of one's own does the work for less (M7) | Holding events (M7) | Barrows and mines with loot by tier (M10) | Act II |
+| 4 Sovereign | Masterwork with an enchantment | An enchanter's tower (M9) | The mage orders (M9) | Rituals and ley sites (M9) | Act III: the crown is whole, or is destroyed |
+| 5 Emperor | One **Crown-forged** piece | Nobody else can make it | None | The Sundering (M10) | The reunited shards make one Masterwork piece Crown-forged |
+
+**Rules that later milestones keep to**
+
+- **Grades 1 to 3 never depend on the main story**, because the story is optional. A ruler who ignores it reaches Masterwork all the same.
+- **Crown-forged belongs to the main story alone.** It is one piece, chosen by the player, and it is won by what they do with the shards.
+- **Storied pieces come from people**, never from a random chest. Each belongs to a quest and starts at a grade that suits its tier. The smith can improve it like any other piece and it keeps its name.
+- **Imperial steel comes from the old Imperium's ruins and from bosses.** New dungeons place it in their strongbox and on their boss: 2 to 4 pieces each at tier 1, more later.
+- **Heavier is not simply better.** Mail and plate make every blow and dash cost more stamina. Leather stays a real choice for archers and mages.
+- **Nothing makes anyone invulnerable.** Armour never stops more than 80% of any kind of damage, and steel does nothing against spells. That is what Warding (M9) is for.
+
+### 5.6 Death and Defeat
 
 - Player defeat in battle = captured (ransom/escape sequence), wounded (time skip, lost loot), or killed if "Ironblood" mode is enabled.
 - Optional **Dynasty mode**: on death the player continues as an heir from their clan. The name of the game is a promise; this mode is a v1 stretch goal and the data model supports it from day one.

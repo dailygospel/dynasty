@@ -243,6 +243,7 @@ public final class Heroes {
             case BUY -> Counters.buy(h, w.what(), w.count());
             case SELL -> Counters.sell(h, w.what(), w.count());
             case SHOP -> Counters.ware(h, w.what());
+            case FORGE -> Counters.better(h, w.what());
             case HIRE -> Counters.recruit(h, w.what());
             case ACCEPT -> Counters.accept(h, w.what());
             case ABANDON -> Counters.abandon(h, w.what());
