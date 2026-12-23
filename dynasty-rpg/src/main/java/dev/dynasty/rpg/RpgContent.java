@@ -11,6 +11,7 @@ import dev.dynasty.content.TroopKind;
 import dev.dynasty.rpg.character.Attribute;
 import dev.dynasty.rpg.character.Background;
 import dev.dynasty.rpg.character.Boon;
+import dev.dynasty.rpg.character.Meal;
 import dev.dynasty.rpg.character.Perk;
 import dev.dynasty.rpg.character.Skill;
 import dev.dynasty.rpg.company.CompanionProfile;
@@ -55,10 +56,11 @@ import java.util.Set;
  * @param shops wares by shop
  * @param smithing what a smith can do
  * @param goods trade goods a traveller can deal in, by path, with their weight in the pack
+ * @param meals meals by id, the plainest first
  */
 public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> perks, Map<String, Spell> spells, Map<String, Troop> troops,
                          Map<String, CompanionProfile> companions, Map<String, Quest> quests, Map<String, Dialogue> dialogues,
-                         Map<String, List<Ware>> shops, Smithing smithing, Map<String, Integer> goods) {
+                         Map<String, List<Ware>> shops, Smithing smithing, Map<String, Integer> goods, Map<String, Meal> meals) {
     private static final String ROOT = "/data/dynasty/rpg/";
     private static final List<String> TALKS = List.of("brannoc", "cael", "captain", "corvane", "esmeray", "evander", "guard", "innkeeper", "isolde", "journal", "lord", "marshal", "maud", "merchant",
             "odo", "prelate", "priest", "reeve", "roll", "rook", "seal", "shard", "smith", "soldier", "tome", "trooper", "vane",
@@ -80,6 +82,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
         Map<String, Dialogue> dialogues = new LinkedHashMap<>();
         Map<String, List<Ware>> shops = new LinkedHashMap<>();
         Map<String, Integer> goods = new LinkedHashMap<>();
+        Map<String, Meal> meals = new LinkedHashMap<>();
         each("spells.json", (id, e) -> spells.put(id, spell(id, e.getAsJsonObject())));
         each("backgrounds.json", (id, e) -> {
             JsonObject o = e.getAsJsonObject();
@@ -119,6 +122,11 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
             }
             shops.put(id, List.copyOf(wares));
         });
+        each("meals.json", (id, e) -> {
+            JsonObject o = e.getAsJsonObject();
+            meals.put(id, new Meal(id, meals.size(), strings(o, "items"), o.get("minutes").getAsInt(), num(o, "mending"),
+                    o.has("health") ? num(o, "health") : 0, o.has("stamina") ? num(o, "stamina") : 0));
+        });
         JsonObject market = file("market.json");
         market.getAsJsonArray("goods").forEach(g -> goods.put(g.getAsString(), market.getAsJsonObject("weight").get(g.getAsString()).getAsInt()));
         for (String id : TALKS) {
@@ -128,7 +136,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
                 throw new IllegalArgumentException("dialogue '" + id + "': " + x.getMessage(), x);
             }
         }
-        RpgContent all = new RpgContent(backgrounds, perks, spells, troops, companions, quests, dialogues, shops, smithing(file("smithing.json")), goods);
+        RpgContent all = new RpgContent(backgrounds, perks, spells, troops, companions, quests, dialogues, shops, smithing(file("smithing.json")), goods, meals);
         all.check();
         return all;
     }
@@ -144,6 +152,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
         dialogues = Collections.unmodifiableMap(dialogues);
         shops = Collections.unmodifiableMap(shops);
         goods = Collections.unmodifiableMap(goods);
+        meals = Collections.unmodifiableMap(meals);
     }
 
     /**
@@ -154,11 +163,21 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
         return perks.values().stream().filter(p -> p.skill() == skill).toList();
     }
 
+    /**
+     * @param item id of something edible
+     * @return the meal it makes; the plainest if nobody ever gave it a thought
+     */
+    public Meal meal(String item) {
+        return meals.values().stream().filter(m -> m.items().contains(item)).findFirst().orElseGet(() -> meals.values().iterator().next());
+    }
+
     /** Deeds must name things that exist, and every goal must be reachable by some deed or by the world. */
     private void check() {
         for (Skill s : Skill.values()) {
             require(perks(s).size() == 2, s.key() + " needs two perks to choose from");
         }
+        require(meals.values().stream().filter(m -> m.items().isEmpty()).count() == 1 && meals.values().iterator().next().items().isEmpty(),
+                "the first meal, and only that, stands for any food without a name");
         List<Deed> all = new ArrayList<>();
         quests.values().forEach(q -> {
             all.addAll(q.reward());

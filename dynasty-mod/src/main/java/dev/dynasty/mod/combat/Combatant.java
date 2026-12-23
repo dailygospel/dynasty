@@ -84,12 +84,12 @@ public final class Combatant {
         tell();
     }
 
-    /** Out of danger, wounds close slowly. Hunger has no say in it: DYNASTY has none. */
+    /** Out of danger, wounds close slowly, and faster after a meal. Hunger has no say in it: DYNASTY has none. */
     private void mend(ServerPlayer p) {
         p.getFoodData().setFoodLevel(20);
         calm = p.getHealth() < lastHealth || fighter.act() == Act.STRIKE ? 0 : calm + 1;
         if (calm > CALM && calm % 10 == 0 && p.getHealth() < p.getMaxHealth()) {
-            p.heal(0.2F);
+            p.heal(0.2F * (float) Heroes.of(p).mending());
         }
         lastHealth = p.getHealth();
     }

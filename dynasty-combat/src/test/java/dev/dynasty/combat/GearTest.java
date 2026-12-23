@@ -75,5 +75,6 @@ class GearTest {
         }
         assertEquals(1.14, last, 1e-9);
         assertEquals(1.14, Prowess.ORDINARY.burdened(last).effort(), 1e-9);
+        assertEquals(20, Prowess.ORDINARY.nourished(20).burdened(last).breath(), 1e-9, "armour takes nothing from a good meal");
     }
 }

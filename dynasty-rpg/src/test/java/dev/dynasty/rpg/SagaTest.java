@@ -11,6 +11,7 @@ import dev.dynasty.core.event.SimpleEventBus;
 import dev.dynasty.core.id.DynastyId;
 import dev.dynasty.core.time.CampaignDate;
 import dev.dynasty.persistence.CampaignStore;
+import dev.dynasty.rpg.character.Meal;
 import dev.dynasty.rpg.character.Sheet;
 import dev.dynasty.rpg.character.Skill;
 import dev.dynasty.rpg.company.Company;
@@ -99,6 +100,55 @@ class SagaTest {
         assertEquals("Odo", s.company().people().get(0).name());
         assertEquals(4, s.contracts().get(0).left());
         assertTrue(s.took("clear/1/2"));
+    }
+
+    @Test
+    void aMealIsFeltForAWhileAndSurvivesSaving() {
+        Saga s = new Saga();
+        Meal bread = RULES.meal("minecraft:bread");
+        Meal pie = RULES.meal("dynasty:game_pie");
+        assertEquals("morsel", RULES.meal("minecraft:apple").id(), "any food is good for something");
+        assertTrue(s.hungry(RULES, bread, 100));
+        s.eat(bread, 100);
+        assertFalse(s.hungry(RULES, bread, 100 + bread.ticks() / 4), "the same again would be wasted");
+        assertTrue(s.hungry(RULES, bread, 100 + bread.ticks() * 3 / 4));
+        assertTrue(s.hungry(RULES, pie, 101), "there is always room for something better");
+        s.eat(pie, 101);
+        assertFalse(s.hungry(RULES, bread, 100 + pie.ticks()), "a lesser meal must not spoil a better one");
+        com.google.gson.JsonElement saved = wrap(s);
+        assertEquals(saved, Sagas.read(saved).write());
+        Saga again = Sagas.read(saved).of("me");
+        assertEquals(pie, again.meal(RULES, 100 + pie.ticks()).orElseThrow());
+        assertTrue(again.meal(RULES, 101 + pie.ticks()).isEmpty());
+        assertTrue(again.digest());
+        assertFalse(again.digest());
+    }
+
+    @Test
+    void sagasSavedBeforeThereWereMealsStillLoad() {
+        com.google.gson.JsonElement old = wrap(lived());
+        old.getAsJsonObject().getAsJsonObject("me").remove("meal");
+        old.getAsJsonObject().getAsJsonObject("me").remove("mealEnds");
+        Saga s = Sagas.read(old).of("me");
+        assertEquals(0, s.fed(0));
+        assertTrue(s.meal(RULES, 0).isEmpty());
+        assertTrue(s.hungry(RULES, RULES.meal("minecraft:bread"), 0));
+    }
+
+    /** Whatever costs more must do more, and nothing may replace levels, armour or tonics. */
+    @Test
+    void mealsAreWorthTheirPriceAndNoMore() {
+        double[] last = new double[2];
+        RULES.shops().get("inn").stream().filter(w -> RULES.meals().values().stream().anyMatch(m -> m.items().contains(w.item().replaceAll("\\*.*", "")))).forEach(w -> {
+            int star = w.item().indexOf('*');
+            double each = (double) w.price() / (star < 0 ? 1 : Integer.parseInt(w.item().substring(star + 1)));
+            Meal m = RULES.meal(star < 0 ? w.item() : w.item().substring(0, star));
+            assertTrue(each > last[0] && m.place() > last[1], m.id() + " is out of order");
+            assertTrue(m.health() <= 25 && m.stamina() <= 20 && m.mending() <= 3, m.id() + " is too strong");
+            last[0] = each;
+            last[1] = m.place();
+        });
+        assertEquals(RULES.meals().size() - 1, (int) last[1], "the best meal is for sale");
     }
 
     @Test

@@ -8,6 +8,7 @@
              {"item": "dynasty:plate_armour", "price": 14000, "rank": "vassal"}, {"item": "dynasty:plate_helmet", "price": 4200, "rank": "vassal"},
              {"item": "dynasty:steel_billet", "price": 250}],
   "tomes": [{"spell": "firebolt", "price": 1500}, {"spell": "frost_lance", "price": 2400}, {"item": "dynasty:tonic", "price": 240}],
-  "inn": [{"item": "minecraft:bread*3", "price": 45}, {"item": "minecraft:cooked_beef*2", "price": 110}, {"item": "dynasty:tonic", "price": 220}],
+  "inn": [{"item": "minecraft:bread*3", "price": 45}, {"item": "minecraft:cooked_beef*2", "price": 110}, {"item": "dynasty:stew", "price": 90},
+          {"item": "dynasty:game_pie", "price": 180}, {"item": "dynasty:feast_platter", "price": 420}, {"item": "dynasty:tonic", "price": 220}],
   "stable": [{"horse": "rouncey", "price": 3200}, {"horse": "courser", "price": 6800}, {"horse": "destrier", "price": 14500}]
 }
