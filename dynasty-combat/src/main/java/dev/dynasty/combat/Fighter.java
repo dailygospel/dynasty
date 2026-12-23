@@ -15,7 +15,7 @@ import java.util.Set;
  * end of a swing is not ignored.
  */
 public final class Fighter {
-    /** Full stamina. */
+    /** Full stamina of an ordinary fighter. */
     public static final double STAMINA = 100;
     /** Ticks an early wish is remembered. */
     public static final int BUFFER = 6;
@@ -146,7 +146,7 @@ public final class Fighter {
      * @param amount points of stamina
      */
     public void refresh(double amount) {
-        stamina = Math.min(STAMINA, stamina + amount);
+        stamina = Math.min(most(), stamina + amount);
     }
 
     /**
@@ -183,6 +183,7 @@ public final class Fighter {
     /** @param next how skill and gifts bend the rules for this fighter */
     public void prowess(Prowess next) {
         prowess = next;
+        stamina = Math.min(stamina, most());
     }
 
     /** @return how skill and gifts bend the rules for this fighter */
@@ -220,7 +221,7 @@ public final class Fighter {
         sinceEffort++;
         sinceBattered++;
         if (sinceEffort > REGEN_DELAY && act != Act.STRIKE && act != Act.DRAW) {
-            stamina = Math.min(STAMINA, stamina + REGEN * (act == Act.GUARD ? 0.35 : 1) * (exhausted ? 0.8 : 1));
+            stamina = Math.min(most(), stamina + REGEN * (act == Act.GUARD ? 0.35 : 1) * (exhausted ? 0.8 : 1));
         }
         if (exhausted && stamina >= RECOVERED) {
             exhausted = false;
@@ -445,7 +446,7 @@ public final class Fighter {
 
     private Outcome block(Blow blow, Guard guard) {
         if (guardFresh && tick < PERFECT) {
-            stamina = Math.min(STAMINA, stamina + 15 + prowess.rebound());
+            stamina = Math.min(most(), stamina + 15 + prowess.rebound());
             turned = 0;
             return new Outcome(Outcome.Result.PERFECT_BLOCK, 0, false);
         }
@@ -588,7 +589,12 @@ public final class Fighter {
         return dodging;
     }
 
-    /** @return stamina, 0 to {@link #STAMINA} */
+    /** @return stamina when fully rested */
+    public double most() {
+        return STAMINA + prowess.breath();
+    }
+
+    /** @return stamina, 0 to {@link #most} */
     public double stamina() {
         return stamina;
     }

@@ -6,6 +6,7 @@ import dev.dynasty.combat.Fighter;
 import dev.dynasty.core.id.DynastyId;
 import dev.dynasty.mod.band.Bands;
 import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.rpg.Saga;
 import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.client.campaign.Atlas;
 import dev.dynasty.mod.client.campaign.NewCampaignScreen;
@@ -115,6 +116,7 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("oath", this::oath);
         chapter("muster", this::muster);
         chapter("war", this::war);
+        chapter("meal", this::meal);
         if (System.getProperty("dynasty.chapters", "").contains("reel")) {
             reel();
         }
@@ -1106,6 +1108,124 @@ public final class WandererTour implements FabricClientGameTest {
         if (context.computeOnClient(m -> m.gui.screen() != null)) {
             close();
         }
+    }
+
+    /** Buys a pie and a loaf at the inn, eats, is refused seconds, heals faster, comes back to a saved world still fed, and is hungry again in the end. */
+    private void meal() {
+        deed("coin 3000");
+        go(campaignMark("corvane"), 4);
+        context.waitTicks(40);
+        talk(n -> n.role().id().equals("innkeeper"));
+        say("Something to eat");
+        say("Let me see");
+        context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
+        for (String food : List.of("item.minecraft.bread", "item.dynasty.game_pie")) {
+            pick(Component.translatable(food).getString());
+            context.waitTicks(6);
+            shoot("inn-" + food.substring(food.lastIndexOf('.') + 1));
+            Guide.press(context, "dynasty.counter.do.buy");
+            context.waitTicks(10);
+        }
+        close();
+        // Alone, or a healer in the company would do what is measured here.
+        Guide.onServer(context, (server, player) -> {
+            var company = Heroes.of(player).saga().company();
+            List.copyOf(company.people()).forEach(f -> company.leave(f.id()));
+            player.setHealth(player.getMaxHealth());
+        });
+        go(campaignMark("chapel").add(0, 0, 60), 0);
+        int plain = standing(h -> Math.round(h.player().getMaxHealth() * 5));
+        double slow = healed();
+        take("minecraft:bread");
+        eat();
+        require("bread is a meal", h -> h.mending() == 1.5 && Math.round(h.player().getMaxHealth() * 5) == plain);
+        shoot("fed-bread");
+        take("dynasty:game_pie");
+        eat();
+        require("a pie does more", h -> h.mending() == 2 && Math.round(h.player().getMaxHealth() * 5) == plain + 15 && held(h, "dynasty:game_pie") == 0);
+        context.waitFor(m -> Math.round(OwnFight.fighter().most()) == 110, 60);
+        context.waitFor(m -> OwnFight.fighter().stamina() > 109, 200);
+        shoot("fed-pie");
+        double fast = healed();
+        if (Math.abs(fast / slow - 2) > 0.25) {
+            throw new AssertionError("Healed " + slow + " hungry and " + fast + " after a pie");
+        }
+        int loaves = standing(h -> held(h, "minecraft:bread"));
+        take("minecraft:bread");
+        eat();
+        shoot("fed-full");
+        require("nobody spoils a pie with bread", h -> held(h, "minecraft:bread") == loaves && h.mending() == 2);
+        Guide.onServer(context, (server, player) -> player.setHealth(player.getMaxHealth()));
+        context.waitTicks(4);
+        resume();
+        require("a full stomach is saved", h -> Math.round(h.player().getMaxHealth() * 5) == plain + 15 && h.player().getHealth() == h.player().getMaxHealth() && h.mending() == 2);
+        Guide.onServer(context, (server, player) -> {
+            Saga s = Heroes.of(player).saga();
+            var pie = Campaign.rules().meals().get("pie");
+            s.eat(pie, player.level().getGameTime() - pie.ticks() + 60);
+            Heroes.of(player).sync();
+        });
+        context.waitTicks(20);
+        shoot("fed-last");
+        context.waitTicks(60);
+        require("every meal is used up", h -> h.mending() == 1 && Math.round(h.player().getMaxHealth() * 5) == plain && h.player().getHealth() <= h.player().getMaxHealth());
+        context.waitFor(m -> Math.round(OwnFight.fighter().most()) == 100, 60);
+    }
+
+    private static int held(Hero h, String item) {
+        return h.player().getInventory().countItem(Hero.stack(item).getItem());
+    }
+
+    /** Puts something from the pack into the right hand. */
+    private void take(String item) {
+        Guide.onServer(context, (server, player) -> {
+            var pack = player.getInventory();
+            for (int i = 0; i < pack.getContainerSize(); i++) {
+                if (net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(pack.getItem(i).getItem()).toString().equals(item)) {
+                    var found = pack.getItem(i);
+                    pack.setItem(i, player.getMainHandItem());
+                    player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, found);
+                    return;
+                }
+            }
+        });
+        context.waitTicks(10);
+    }
+
+    /** Holds the button for far longer than one meal takes. */
+    private void eat() {
+        // Up, where nobody stands who would be spoken to instead.
+        Guide.onServer(context, (server, player) -> player.teleportTo(server.overworld(), player.getX(), player.getY(), player.getZ(), Set.of(), 180, -35, true));
+        context.waitTicks(5);
+        context.getInput().holdKey(o -> o.keyUse);
+        context.waitTicks(20);
+        shoot("eating");
+        context.waitTicks(30);
+        shoot("eaten");
+        context.waitTicks(40);
+        context.getInput().releaseKey(o -> o.keyUse);
+        context.waitTicks(10);
+    }
+
+    /** Health points regained in ten seconds of calm. */
+    private double healed() {
+        Guide.onServer(context, (server, player) -> player.setHealth(4));
+        context.waitTicks(200);
+        int before = standing(h -> Math.round(h.player().getHealth() * 1000));
+        context.waitTicks(200);
+        return (standing(h -> Math.round(h.player().getHealth() * 1000)) - before) / 200.0;
+    }
+
+    /** Leaves for the title screen and continues. */
+    private void resume() {
+        context.runOnClient(m -> m.disconnectFromWorld(Component.empty()));
+        context.waitFor(m -> m.getSingleplayerServer() == null && CampaignManager.simulation().isEmpty(), 400);
+        context.waitTicks(2);
+        context.runOnClient(m -> m.gui.setScreen(new DynastyTitleScreen()));
+        context.waitTicks(40);
+        Guide.press(context, "dynasty.menu.continue");
+        context.waitFor(m -> m.level != null && m.player != null && Known.sheet().isPresent(), LOAD_TICKS);
+        context.waitTicks(40);
     }
 
     // ---- the reel: staged scenes, filmed to be put together as a video

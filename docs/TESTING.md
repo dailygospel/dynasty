@@ -69,7 +69,7 @@ export SDL_VIDEO_FORCE_EGL=1 SDL_VIDEO_X11_FORCE_EGL=1 LIBGL_ALWAYS_SOFTWARE=1
 xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew :dynasty-mod:runClientGameTest
 ```
 
-`-Ddynasty.tour=wanderer` (or `campaign`, `combat`, `battle`, `resume`) picks one tour, and `-Ddynasty.chapters=vault,bell` some chapters of the wanderer's: `village`, `book`, `magic`, `town`, `camp`, `vault`, `bell`, `home`, `company`, `banner`, `work`, `friends`, `parade`, `service`, `oath`, `muster`, `war`. Chapters that are left out are replaced by what they would have changed. `-Dtour.width=640` makes window and pictures smaller, which a shader pack drawn in software needs. All of them go into `JAVA_TOOL_OPTIONS`.
+`-Ddynasty.tour=wanderer` (or `campaign`, `combat`, `battle`, `resume`) picks one tour, and `-Ddynasty.chapters=vault,bell` some chapters of the wanderer's: `village`, `book`, `magic`, `town`, `camp`, `vault`, `bell`, `home`, `company`, `banner`, `work`, `friends`, `parade`, `service`, `oath`, `muster`, `war`, `meal`. Chapters that are left out are replaced by what they would have changed. `-Dtour.width=640` makes window and pictures smaller, which a shader pack drawn in software needs. All of them go into `JAVA_TOOL_OPTIONS`.
 
 `python3 tools/verify/playthroughs.py` plays all chapters in one go, once in each of five new worlds, and reports crashes and dead ends. Run it alone: `runGameTest`, and so `build`, empties the folder the client plays in. The chapter `reel` films staged scenes tick by tick and writes down every sound the game plays; `python3 tools/verify/reel.py out.mp4` cuts them into a video. `-Dtour.scenes=brawl,bout` films only the scenes named; a full reel takes about 25 minutes without a graphics card.
 

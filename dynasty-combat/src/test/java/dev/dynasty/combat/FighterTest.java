@@ -315,7 +315,7 @@ class FighterTest {
     void prowessBendsTheRules() {
         Fighter plain = swordsman();
         Fighter gifted = swordsman();
-        gifted.prowess(new Prowess(1.5, 1, 0.5, 0.5, 0.5, 2, 0.6, 20, 2, 0.5));
+        gifted.prowess(new Prowess(1.5, 1, 0.5, 0.5, 0.5, 2, 0.6, 20, 2, 0.5, 0));
         swingUntilCutting(plain, Direction.NONE, false);
         swingUntilCutting(gifted, Direction.NONE, false);
         assertEquals(1.5, gifted.blow(0).damage().total() / plain.blow(0).damage().total(), 1e-9);
@@ -329,9 +329,20 @@ class FighterTest {
     }
 
     @Test
+    void aGoodMealDeepensTheBreathUntilItIsUsedUp() {
+        Fighter f = swordsman();
+        f.prowess(Prowess.ORDINARY.nourished(20));
+        assertEquals(Fighter.STAMINA, f.stamina(), "breath is caught, not given");
+        ticks(f, 60);
+        assertEquals(Fighter.STAMINA + 20, f.stamina(), 1e-9);
+        f.prowess(Prowess.ORDINARY);
+        assertEquals(Fighter.STAMINA, f.stamina(), 1e-9);
+    }
+
+    @Test
     void theAnswerToATurnedBlowHitsHarder() {
         Fighter f = swordsman();
-        f.prowess(new Prowess(1, 1, 1, 1, 1, 1, 0.6, 0, 1, 1));
+        f.prowess(new Prowess(1, 1, 1, 1, 1, 1, 0.6, 0, 1, 1, 0));
         ticks(f, 20);
         f.guard(true);
         ticks(f, 2);

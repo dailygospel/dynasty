@@ -24,6 +24,8 @@ import dev.dynasty.mod.combat.net.FightIntent;
 import dev.dynasty.mod.combat.net.FighterState;
 import dev.dynasty.mod.net.Wish;
 import dev.dynasty.mod.saga.Hero;
+import dev.dynasty.mod.saga.Meals;
+import dev.dynasty.rpg.character.Meal;
 import java.util.Map;
 import java.util.Optional;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -145,7 +147,8 @@ public final class OwnFight {
             tell(FightIntent.Wish.RELEASE);
         }
         fighter.equip(loadout());
-        Known.sheet().ifPresent(s -> fighter.prowess(s.prowess(Campaign.rules(), Hero.skill(fighter.loadout().weapon().type()))));
+        Known.sheet().ifPresent(s -> fighter.prowess(s.prowess(Campaign.rules(), Hero.skill(fighter.loadout().weapon().type()))
+                .nourished(Known.saga().meal(Campaign.rules(), player.level().getGameTime()).map(Meal::stamina).orElse(0.0))));
         fighter.tick();
         for (FightEvent e : fighter.drainEvents()) {
             if (e instanceof FightEvent.Swung(var move)) {
@@ -162,8 +165,9 @@ public final class OwnFight {
     }
 
     private static boolean mayGuard() {
-        return player.getMainHandItem().getItem() instanceof WeaponItem || player.getMainHandItem().isEmpty()
-                || player.getOffhandItem().getItem() instanceof ShieldItem;
+        // Nobody eats from behind a raised shield.
+        return Meals.of(player.getMainHandItem()).isEmpty() && (player.getMainHandItem().getItem() instanceof WeaponItem || player.getMainHandItem().isEmpty()
+                || player.getOffhandItem().getItem() instanceof ShieldItem);
     }
 
     private static void dash() {
