@@ -7,7 +7,12 @@ import dev.dynasty.strategy.id.LordId;
 import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.travel.OutlawBand;
 import dev.dynasty.strategy.travel.Party;
+import dev.dynasty.strategy.war.Aftermath;
+import dev.dynasty.strategy.war.Battle;
+import dev.dynasty.strategy.war.Host;
+import dev.dynasty.strategy.war.War;
 import java.util.List;
+import java.util.Optional;
 import java.util.SortedMap;
 import java.util.SortedSet;
 
@@ -42,6 +47,34 @@ public interface StateView {
 
     /** @return outlaw bands by the position of their hideout in {@code ContinentMap.pointsOfInterest()} */
     SortedMap<Integer, OutlawBand> outlaws();
+
+    /** @return crowns at war, and those that keep a truce */
+    SortedMap<KingdomPair, War> wars();
+
+    /** @return armies in the field, by id */
+    SortedMap<Integer, Host> hosts();
+
+    /** @return battles about to be fought, by id */
+    SortedMap<Integer, Battle> battles();
+
+    /** @return the last battles, oldest first */
+    List<Aftermath> aftermaths();
+
+    /**
+     * @param lord somebody
+     * @return whether a marshal has called them
+     */
+    default boolean isCalled(LordId lord) {
+        return hostOf(lord).isPresent();
+    }
+
+    /**
+     * @param lord somebody
+     * @return the host they belong to, be it that they are still on the way to it
+     */
+    default Optional<Host> hostOf(LordId lord) {
+        return hosts().values().stream().filter(h -> h.has(lord)).findFirst();
+    }
 
     /** @return recorded events, oldest first */
     List<ChronicleEntry> chronicle();

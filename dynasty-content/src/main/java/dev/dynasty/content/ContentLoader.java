@@ -179,13 +179,22 @@ final class ContentLoader {
                     traits.put(t, e.getValue().getAsDouble());
                 }
             });
+            Map<TroopKind, Double> muster = new EnumMap<>(TroopKind.class);
+            o.getAsJsonObject("muster").entrySet().forEach(e -> {
+                TroopKind t = parse(TroopKind.class, e.getKey().toUpperCase(Locale.ROOT), f);
+                if (t != null) {
+                    check(e.getValue().getAsDouble() > 0, "muster of " + e.getKey() + " must be positive");
+                    muster.put(t, e.getValue().getAsDouble());
+                }
+            });
+            check(muster.containsKey(TroopKind.LEVY) && muster.containsKey(TroopKind.FOOTMAN), "nobody would come when a lord calls");
             JsonObject n = o.getAsJsonObject("names");
             List<String> patterns = strings(o, "kingdom_patterns", 1);
             patterns.forEach(p -> check(p.contains("{place}") || p.contains("{clan}"), "pattern has no name: " + p));
             List<String> regionPatterns = strings(n, "region_patterns", 1);
             regionPatterns.forEach(p -> check(p.contains("{place}"), "pattern has no {place}: " + p));
             out.put(key, new Culture(DynastyId.of(key), o.get("name").getAsString(),
-                    Integer.parseInt(o.get("colour").getAsString().substring(1), 16), terrain, traits, patterns,
+                    Integer.parseInt(o.get("colour").getAsString().substring(1), 16), terrain, traits, muster, patterns,
                     new Culture.Names(strings(n, "male", 16), strings(n, "female", 16), strings(n, "clan_prefixes", 8),
                             strings(n, "clan_suffixes", 6), strings(n, "place_prefixes", 12),
                             strings(n, "place_suffixes", 8), regionPatterns)));

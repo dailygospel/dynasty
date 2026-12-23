@@ -6,10 +6,11 @@ import dev.dynasty.strategy.id.ClanId;
 import dev.dynasty.strategy.id.KingdomId;
 import dev.dynasty.strategy.id.LordId;
 import dev.dynasty.strategy.id.SettlementId;
+import dev.dynasty.strategy.war.Toll;
 
 /**
  * A request to change the strategic world. Commands are the only way code outside the simulation can change it. Later
- * milestones add war and diplomacy.
+ * milestones add sieges and diplomacy.
  */
 public sealed interface StrategicCommand {
     /**
@@ -134,5 +135,31 @@ public sealed interface StrategicCommand {
      * @param fallen how many
      */
     record StrikeParty(LordId leader, int fallen) implements StrategicCommand {
+    }
+
+    /**
+     * A crown falls out with a neighbour: somebody who plays has lived there long enough without a war.
+     *
+     * @param kingdom crown
+     */
+    record Provoke(KingdomId kingdom) implements StrategicCommand {
+    }
+
+    /**
+     * Somebody who plays has come to a battle: it waits to be fought in the world.
+     *
+     * @param battle id
+     * @param until strategic tick up to which it is not decided without them
+     */
+    record HoldBattle(int battle, long until) implements StrategicCommand {
+    }
+
+    /**
+     * A battle has been fought in the world.
+     *
+     * @param battle id
+     * @param toll how it ended
+     */
+    record ConcludeBattle(int battle, Toll toll) implements StrategicCommand {
     }
 }

@@ -12,6 +12,15 @@
     "wrathful": 1,
     "scholarly": 1
   },
+  "muster": {
+    "levy": 10,
+    "footman": 6,
+    "guardsman": 2,
+    "bowman": 6,
+    "marksman": 2,
+    "rider": 2,
+    "lancer": 1
+  },
   "kingdom_patterns": [
     "{place} Moot",
     "Greenwood of {place}",
