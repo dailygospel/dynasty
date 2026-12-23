@@ -57,15 +57,112 @@ final class SitePlanner {
     static SitePlan plan(SiteFrame frame, Blueprints kit, RoadNetwork roads, Lie lie, RandomStreams streams, int layout) {
         SitePlanner p = new SitePlanner(frame, kit, roads, lie, streams, layout);
         switch (frame.info().site().type()) {
-            case TOWN -> p.town();
-            case CASTLE -> p.castle();
-            case VILLAGE -> p.village();
+            case TOWN -> {
+                if (frame.drawn() == null) {
+                    p.town();
+                } else {
+                    p.adopt(frame.drawn());
+                    p.fields(4 + p.rng.nextInt(5), 106, 122);
+                }
+            }
+            case CASTLE -> {
+                if (frame.drawn() == null) {
+                    p.castle();
+                } else {
+                    p.adopt(frame.drawn());
+                    p.fields(2 + p.rng.nextInt(3), 62, 80);
+                }
+            }
+            case VILLAGE -> {
+                if (layout >= 3) {
+                    p.hamlet();
+                } else {
+                    p.village();
+                }
+            }
         }
         p.verges();
-        return new SitePlan(frame.info(), p.pieces, p.reach, p.cover);
+        return new SitePlan(frame.info(), frame.palette().base(), p.pieces, p.reach, p.cover);
+    }
+
+    /** Takes over a place that was drawn up before the roads were. */
+    private void adopt(GroundPlan plan) {
+        if (plan.reach != reach) {
+            throw new IllegalArgumentException("Drawn for " + plan.reach + ", not " + reach);
+        }
+        System.arraycopy(plan.cover, 0, cover, 0, cover.length);
+        for (GroundPlan.Plot q : plan.plots) {
+            pieces.add(new SitePlan.Piece(q.blueprint(), frame.x() + q.x(), frame.z() + q.z(), frame.groundY(), q.turns(), q.look()));
+        }
     }
 
     // ---- village ----
+
+    /** A village of the third edition: the same trades, but another green, other houses and other colours each time. */
+    private void hamlet() {
+        disc(0, 0, 6 + rng.nextInt(3), Ground.TRACK);
+        String[] middle = {"village/well", "village/well", "town/old_tree", "town/market_cross", "town/pavilion"};
+        Blueprint green = kit.get(middle[rng.nextInt(middle.length)]);
+        put(green, -(green.width() / 2), -(green.depth() / 2), 0);
+        List<String> wanted = new ArrayList<>(List.of("village/chapel", either("village/smithy"), either("village/longhouse"), either("village/barn")));
+        int homes = 7 + rng.nextInt(6);
+        int taste = rng.nextInt(2, 9);
+        for (int i = 0; i < homes; i++) {
+            wanted.add(either(rng.nextInt(10) < taste ? "village/cottage_a" : "village/cottage_b"));
+        }
+        List<String> more = new ArrayList<>(List.of(either("village/longhouse"), either("village/barn"), "village/windmill"));
+        while (more.size() > 1 && rng.nextInt(3) == 0) {
+            more.remove(rng.nextInt(more.size()));
+        }
+        wanted.addAll(more);
+        for (String name : wanted) {
+            settle(kit.get(name));
+        }
+        stalls(1 + rng.nextInt(3), 8);
+        for (int i = 0, placed = 0; i < 500 && placed < 9; i++) {
+            Blueprint b = kit.get(YARDS[rng.nextInt(YARDS.length)]);
+            int turns = rng.nextInt(4);
+            int x = rng.nextInt(-40, 41);
+            int z = rng.nextInt(-40, 41);
+            int mx = x + b.sizeX(turns) - 1;
+            int mz = z + b.sizeZ(turns) - 1;
+            if (inPlateau(x, z) && inPlateau(mx, mz) && inPlateau(x, mz) && inPlateau(mx, z) && beside(x - 3, z - 3, mx + 3, mz + 3) && wild(x - 1, z - 1, mx + 1, mz + 1)) {
+                put(b, x, z, turns);
+                placed++;
+            }
+        }
+        fields(4 + rng.nextInt(5), 40, 86);
+    }
+
+    private static final String[] YARDS = {"town/yard_beds", "town/yard_beds", "town/yard_wood", "town/yard_wash", "town/yard_tree", "town/yard_goods"};
+
+    private String either(String name) {
+        return rng.nextBoolean() ? name : name + "_m";
+    }
+
+    /** Whether something is built within a rectangle. */
+    private boolean beside(int x0, int z0, int x1, int z1) {
+        for (int z = z0; z <= z1; z++) {
+            for (int x = x0; x <= x1; x++) {
+                if (at(x, z) == Ground.BUILDING) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Whether nobody has built, trodden or ploughed anything within a rectangle, and no water stands there. */
+    private boolean wild(int x0, int z0, int x1, int z1) {
+        for (int z = z0; z <= z1; z++) {
+            for (int x = x0; x <= x1; x++) {
+                if (at(x, z) != Ground.WILD || !open(x, z)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
 
     private void village() {
         disc(0, 0, 7, Ground.TRACK);
@@ -100,7 +197,7 @@ final class SitePlanner {
             if (!inPlateau(x, z) || !inPlateau(mx, mz) || !inPlateau(x, mz) || !inPlateau(mx, z)) {
                 continue;
             }
-            SitePlan.Piece p = new SitePlan.Piece(b, frame.x() + x, frame.z() + z, frame.groundY(), turns);
+            SitePlan.Piece p = new SitePlan.Piece(b, frame.x() + x, frame.z() + z, frame.groundY(), turns, Look.PLAIN);
             int dx = p.doorX() - frame.x();
             int dz = p.doorZ() - frame.z();
             double[] road = nearestRoad(p.doorX(), p.doorZ());
@@ -476,12 +573,24 @@ final class SitePlanner {
 
     // ---- shared ----
 
+    /** Villagers paint their own houses, but the chapel, the well and the barns are everybody's. */
+    private Look look(Blueprint b) {
+        if (layout < 3) {
+            return Look.PLAIN;
+        }
+        return switch (b.function()) {
+            case "chapel" -> frame.palette().landmark();
+            case "housing", "market" -> frame.palette().house(rng).roofed("drawn");
+            default -> frame.palette().base().roofed("drawn");
+        };
+    }
+
     private SitePlan.Piece put(String name, int x, int z, int turns) {
         return put(kit.get(name), x, z, turns);
     }
 
     private SitePlan.Piece put(Blueprint b, int x, int z, int turns) {
-        SitePlan.Piece p = new SitePlan.Piece(b, frame.x() + x, frame.z() + z, frame.groundY(), turns);
+        SitePlan.Piece p = new SitePlan.Piece(b, frame.x() + x, frame.z() + z, frame.groundY(), turns, look(b));
         pieces.add(p);
         boolean open = b.function().equals("gate");
         for (int dz = 0; dz < b.sizeZ(turns); dz++) {

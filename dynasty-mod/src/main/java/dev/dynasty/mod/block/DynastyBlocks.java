@@ -29,8 +29,15 @@ public final class DynastyBlocks {
     /** Straw roofing for ridges. */
     public static final Block THATCH_SLAB = register("thatch_slab", SlabBlock::new, thatch());
     /** Limewashed daub between timbers. */
-    public static final Block PLASTER = register("plaster", Block::new,
-            BlockBehaviour.Properties.ofFullCopy(Blocks.CALCITE).mapColor(MapColor.QUARTZ));
+    public static final Block PLASTER = register("plaster", Block::new, daub(MapColor.QUARTZ));
+    /** The same, coloured with yellow earth. */
+    public static final Block OCHRE_PLASTER = register("ochre_plaster", Block::new, daub(MapColor.SAND));
+    /** The same, coloured with red earth. */
+    public static final Block ROSE_PLASTER = register("rose_plaster", Block::new, daub(MapColor.TERRACOTTA_PINK));
+    /** The same, coloured with green earth. */
+    public static final Block SAGE_PLASTER = register("sage_plaster", Block::new, daub(MapColor.TERRACOTTA_LIGHT_GREEN));
+    /** The same, coloured with woad. */
+    public static final Block BLUE_PLASTER = register("blue_plaster", Block::new, daub(MapColor.TERRACOTTA_LIGHT_BLUE));
 
     /** Dressed marble of the fallen Imperium. */
     public static final Block IMPERIAL_BRICKS = register("imperial_bricks", Block::new, marble());
@@ -74,12 +81,18 @@ public final class DynastyBlocks {
             tab.accept(THATCH);
             tab.accept(THATCH_STAIRS);
             tab.accept(THATCH_SLAB);
-            tab.accept(PLASTER);
+            for (Block b : new Block[] {PLASTER, OCHRE_PLASTER, ROSE_PLASTER, SAGE_PLASTER, BLUE_PLASTER}) {
+                tab.accept(b);
+            }
             for (Block b : new Block[] {IMPERIAL_BRICKS, CRACKED_IMPERIAL_BRICKS, MOSSY_IMPERIAL_BRICKS, IMPERIAL_TILES, IMPERIAL_RELIEF,
                 IMPERIAL_COLUMN, IMPERIAL_STAIRS, IMPERIAL_SLAB, BELL_BRONZE, LEY_CRYSTAL, RUNE_TILE, LEY_SCONCE}) {
                 tab.accept(b);
             }
         });
+    }
+
+    private static BlockBehaviour.Properties daub(MapColor colour) {
+        return BlockBehaviour.Properties.ofFullCopy(Blocks.CALCITE).mapColor(colour);
     }
 
     private static BlockBehaviour.Properties thatch() {

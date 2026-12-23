@@ -12,7 +12,10 @@ import dev.dynasty.terrain.people.Folk;
 import dev.dynasty.terrain.people.Resident;
 import dev.dynasty.terrain.people.Stop;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -122,6 +125,33 @@ class HomelandTest {
 
     private static boolean has(SitePlan plan, String building, String anchor) {
         return plan.pieces().stream().anyMatch(p -> p.blueprint().id().contains(building) && p.blueprint().anchors().stream().anyMatch(a -> a.kind().equals(anchor)));
+    }
+
+    /** Whoever stands on built-up ground stands where the building has a place for them, and not in its wall. */
+    @ParameterizedTest
+    @ValueSource(longs = {1, 2, 3, 4, 5, 6, 7, 8, 33, 58})
+    void nobodyStandsInAWall(long seed) {
+        LandModel land = Worlds.land(seed);
+        List<String> stuck = new ArrayList<>();
+        for (SitePlan plan : land.plans()) {
+            if (plan.info().ruined()) {
+                continue;
+            }
+            Set<Spot> places = new HashSet<>();
+            for (SitePlan.Piece p : plan.pieces()) {
+                p.blueprint().anchors().forEach(a -> places.add(p.spot(a)));
+            }
+            for (Resident r : folk(land, plan.info().site().id().value())) {
+                for (Stop s : Stream.concat(r.work().stream(), r.leisure().stream()).toList()) {
+                    boolean gate = plan.pieces().stream().anyMatch(p -> p.blueprint().function().equals("gate") && s.spot().x() >= p.x()
+                            && s.spot().x() <= p.maxX() && s.spot().z() >= p.z() && s.spot().z() <= p.maxZ());
+                    if (plan.coverAt(s.spot().x(), s.spot().z()) == Ground.BUILDING && !gate && !places.contains(s.spot())) {
+                        stuck.add(plan.info().name() + ": " + s);
+                    }
+                }
+            }
+        }
+        assertEquals(List.of(), stuck);
     }
 
     @Test

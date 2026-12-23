@@ -140,13 +140,37 @@ public final class Folk {
             x += Integer.signum(x - heart.x());
             z += Integer.signum(z - heart.z());
         }
+        if (!open(x, z)) {
+            int[] free = nearest(x, z, 0);
+            x = free[0];
+            z = free[1];
+        }
         int mx = second ? x + 2 : x;
         if (!open(mx, z)) {
             mx = x;
             z += second ? 2 : 0;
+            if (!open(mx, z)) {
+                int[] free = nearest(x, z - 2, 1);
+                mx = free[0];
+                z = free[1];
+            }
             return Stop.stand(new Spot(mx, ground.applyAsInt(mx, z), z, second ? 2 : 0), second ? "arms_crossed" : "talk");
         }
         return Stop.stand(new Spot(mx, ground.applyAsInt(mx, z), z, second ? 1 : 3), second ? "arms_crossed" : "talk");
+    }
+
+    /** The open ground closest to a place, but at least so many steps from it. */
+    private int[] nearest(int x, int z, int least) {
+        for (int r = least; r < 40; r++) {
+            for (int dz = -r; dz <= r; dz++) {
+                for (int dx = -r; dx <= r; dx++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) == r && open(x + dx, z + dz)) {
+                        return new int[] {x + dx, z + dz};
+                    }
+                }
+            }
+        }
+        return new int[] {x, z};
     }
 
     private boolean open(int x, int z) {

@@ -8,6 +8,7 @@ import dev.dynasty.strategy.worldgen.ContinentMap;
 import dev.dynasty.strategy.worldgen.Noise;
 import dev.dynasty.strategy.worldgen.Road;
 import dev.dynasty.strategy.worldgen.SettlementSite;
+import dev.dynasty.strategy.worldgen.SettlementType;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -25,9 +26,10 @@ public final class LandModel {
 
     /**
      * Edition of the settlement plans for new campaigns. A world that is half built must go on by the plans it was begun
-     * with, so campaigns remember theirs. 1: up to M5; 2: every town house has a street in front of its door.
+     * with, so campaigns remember theirs. 1: up to M5; 2: every town house has a street in front of its door; 3: no two
+     * towns or castles are laid out alike, and each is built of its own materials.
      */
-    public static final int LAYOUT = 2;
+    public static final int LAYOUT = 3;
 
     private final ContinentMap map;
     private final Relief relief;
@@ -77,6 +79,9 @@ public final class LandModel {
             int i = s.id().value();
             frames.add(SiteFrame.of(new SettlementInfo(s, life.name(), life.culture(), life.ruined()), pull[i][0], pull[i][1]));
         }
+        if (layout >= 3) {
+            draw(kit, streams);
+        }
         siteHalf = map.settings().size() / 32 + 8;
         siteIndex = indexSites();
         roads = new RoadNetwork(map, frames, relief, water);
@@ -108,6 +113,34 @@ public final class LandModel {
         IntStream.range(0, out.length).parallel().forEach(i -> out[i] = SitePlanner.plan(frames.get(i), kit, roads, lie, streams, layout));
         plans = List.of(out);
         bareCache.remove();
+    }
+
+    /** Draws up every walled place and gives each settlement its materials. Neighbours of a kind take care to differ. */
+    private void draw(Blueprints kit, RandomStreams streams) {
+        java.util.Map<String, List<Looks.Palette>> used = new java.util.HashMap<>();
+        int first = streams.stream("terrain/schemes").nextInt(TownPlanner.Scheme.values().length);
+        int[] rank = new int[frames.size()];
+        int towns = 0;
+        for (int i = 0; i < rank.length; i++) {
+            SettlementInfo info = frames.get(i).info();
+            List<Looks.Palette> others = used.computeIfAbsent(info.site().type() + " " + info.culture(), k -> new ArrayList<>());
+            Looks.Palette p = Looks.bundled().palette(info.culture().path(), streams.stream("terrain/look", i), others);
+            others.add(p);
+            frames.set(i, frames.get(i).with(p, null));
+            rank[i] = info.site().type() == SettlementType.TOWN ? towns++ : -1;
+        }
+        SiteFrame[] out = new SiteFrame[rank.length];
+        IntStream.range(0, rank.length).parallel().forEach(i -> {
+            SiteFrame f = frames.get(i);
+            GroundPlan plan = switch (f.info().site().type()) {
+                case TOWN -> TownPlanner.draw(rank[i], first, kit, streams.stream("terrain/town", i), f.palette());
+                case CASTLE -> CastlePlanner.draw(Integer.numberOfTrailingZeros(f.gates()), kit, streams.stream("terrain/castle", i), f.palette());
+                case VILLAGE -> null;
+            };
+            out[i] = f.with(f.palette(), plan);
+        });
+        frames.clear();
+        frames.addAll(List.of(out));
     }
 
     /** Surface plane of wild ground; negative where there is water or a road close by. */
@@ -471,6 +504,9 @@ public final class LandModel {
         if (settled) {
             for (int s : sites) {
                 Ground built = plans.get(s).coverAt(x, z);
+                if (built != Ground.WILD) {
+                    out.paving[o] = plans.get(s).paving();
+                }
                 if (built != Ground.WILD && (cover == Ground.WILD || cover == Ground.VERGE || built.isRoad() && cover.isRoad()
                         && built.ordinal() > cover.ordinal())) {
                     cover = built;

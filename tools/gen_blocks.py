@@ -56,10 +56,14 @@ def thatch():
     save("thatch_ends", ends)
 
 
-def plaster():
+# Limewash takes what colour the ground nearby has to give.
+PLASTERS = {"plaster": (222, 213, 194), "ochre_plaster": (212, 172, 104), "rose_plaster": (204, 150, 128), "sage_plaster": (166, 176, 138),
+            "blue_plaster": (150, 170, 186)}
+
+
+def plaster(name, base):
     """Limewash over daub: warm, nearly flat, with soft trowel marks."""
     rng = random.Random(11)
-    base = (222, 213, 194)
     grid = [[rng.uniform(-1, 1) for _ in range(5)] for _ in range(5)]
     im = Image.new("RGB", (16, 16))
     for y in range(16):
@@ -74,7 +78,7 @@ def plaster():
         for i in range(n):
             px = (x + i) % 16
             im.putpixel((px, y), shade(im.getpixel((px, y)), 0.95))
-    save("plaster", im)
+    save(name, im)
 
 
 IMPERIAL = ("imperial_bricks", "cracked_imperial_bricks", "mossy_imperial_bricks", "imperial_tiles", "imperial_relief", "imperial_stairs",
@@ -470,15 +474,17 @@ def slab(name, full, **textures):
 
 def main():
     thatch()
-    plaster()
+    for name, base in PLASTERS.items():
+        plaster(name, base)
     straw = {"bottom": "thatch_ends", "side": "thatch", "top": "thatch"}
     cube("thatch", **straw)
     stairs("thatch_stairs", **straw)
     slab("thatch_slab", "thatch", **straw)
-    cube("plaster")
+    for name in PLASTERS:
+        cube(name)
     imperial()
     imperial_models()
-    tags = {"minecraft/tags/block/mineable/hoe": ["thatch", "thatch_stairs", "thatch_slab"], "minecraft/tags/block/mineable/pickaxe": ["plaster", *IMPERIAL],
+    tags = {"minecraft/tags/block/mineable/hoe": ["thatch", "thatch_stairs", "thatch_slab"], "minecraft/tags/block/mineable/pickaxe": [*PLASTERS, *IMPERIAL],
             "minecraft/tags/block/needs_diamond_tool": list(IMPERIAL),
             "minecraft/tags/block/stairs": ["thatch_stairs", "imperial_stairs"], "minecraft/tags/block/slabs": ["thatch_slab", "imperial_slab"]}
     for path, blocks in tags.items():
