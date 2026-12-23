@@ -128,7 +128,9 @@ public final class Pose {
     public Pose aim(float pitchDegrees) {
         // Half in the back, half in the arms, or steep looks would fold the fighter in two.
         float a = (float) Math.toRadians(Math.clamp(pitchDegrees, -60, 60));
+        Quaternionf head = facing(Bone.HEAD);
         turn(Bone.CHEST).rotateLocalX(a * 0.5F);
+        face(head);
         turn(Bone.ARM_R).rotateLocalX(a * 0.5F);
         turn(Bone.ARM_L).rotateLocalX(a * 0.5F);
         return this;
@@ -156,9 +158,26 @@ public final class Pose {
             }
         }
         float a = (float) Math.toRadians(-yawDegrees);
+        Quaternionf head = facing(Bone.HEAD);
         turn(Bone.TORSO).rotateLocalY(a * 0.5F);
         turn(Bone.CHEST).rotateLocalY(a * 0.5F);
+        face(head);
         return this;
+    }
+
+    /**
+     * How a bone is turned against the whole body, not against the bone that carries it.
+     *
+     * @param bone bone
+     * @return a new rotation
+     */
+    public Quaternionf facing(Bone bone) {
+        return transform(bone, new Matrix4f()).getNormalizedRotation(new Quaternionf());
+    }
+
+    /** The head keeps its own bearing whatever the trunk has done: where it looks is added from the eyes, once. */
+    private void face(Quaternionf bearing) {
+        turn(Bone.HEAD).set(facing(Bone.NECK).conjugate().mul(bearing));
     }
 
     /**

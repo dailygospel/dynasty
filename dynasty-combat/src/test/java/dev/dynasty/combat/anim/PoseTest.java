@@ -48,4 +48,24 @@ class PoseTest {
         Pose turned = clip("attack_one_handed_light_1", 0.2).sit(saddle, 60);
         assertTrue(apart(rides, turned, Bone.CHEST) > 20 && apart(rides, turned, Bone.HIPS) < 0.1, "only the trunk follows the eyes");
     }
+
+    /** The eyes stay level while the legs run and the shoulders swing, and neither aim nor saddle takes the head along. */
+    @Test
+    void theHeadIsHeldStillAboveTheTrunk() {
+        for (String name : new String[] {"idle", "walk", "run", "strafe"}) {
+            for (int i = 0; i < 20; i++) {
+                Pose p = clip(name, i / 20.0 * CLIPS.get(name).length());
+                assertEquals(0, tilt(p, Bone.HEAD), 9, name + " tilts the head");
+                assertTrue(tilt(p, Bone.CHEST) < 32, name + " throws the trunk about");
+            }
+        }
+        Quaternionf held = clip("run", 0.2).facing(Bone.HEAD);
+        for (Pose p : new Pose[] {clip("run", 0.2).aim(40), clip("run", 0.2).sit(clip("ride", 0), 60)}) {
+            assertEquals(0, Math.toDegrees(2 * Math.acos(Math.min(1, Math.abs(held.difference(p.facing(Bone.HEAD), new Quaternionf()).w)))), 0.2);
+        }
+    }
+
+    private static double tilt(Pose p, Bone bone) {
+        return Math.toDegrees(2 * Math.acos(Math.min(1, Math.abs(p.facing(bone).w))));
+    }
 }

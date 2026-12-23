@@ -106,7 +106,7 @@ public final class Overlay {
     private static void compass(GuiGraphicsExtractor g, LocalPlayer me, float all) {
         int mid = g.guiWidth() / 2;
         int y = 5;
-        Skin.sprite(g, "hud/tape", mid - TAPE / 2 - 14, y, TAPE + 28, 15, Notices.tint(-1, all));
+        Skin.sprite(g, "hud/plate", mid - TAPE / 2 - 9, y, TAPE + 18, 15, Notices.tint(-1, all));
         float yaw = me.getViewYRot(1) + 180;
         List<Pin> pins = new ArrayList<>();
         // Only what lies straight ahead gets words, or two names would be written over each other.
@@ -184,9 +184,11 @@ public final class Overlay {
         if (t == null) {
             return y;
         }
-        int w = Math.min(150, g.guiWidth() / 2 - TAPE / 2 - 30);
+        int w = Math.min(150, g.guiWidth() / 2 - TAPE / 2 - 20);
         Skin.emblem(g, t.icon(), LEFT - 2, y - 2, 12);
-        for (var line : Skin.lines(t.title(), Lettering.CAPTION, w)) {
+        // A long name takes up less room in Minecraft's letters than in ours.
+        var title = Skin.lines(t.title(), Lettering.CAPTION, w);
+        for (var line : title.size() < 3 ? title : Skin.lines(t.title(), Lettering.BOLD, w)) {
             g.text(Minecraft.getInstance().font, line, LEFT + 13, y, Skin.GOLD, true);
             y += 11;
         }

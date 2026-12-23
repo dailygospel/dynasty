@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draws DYNASTY's emblems: engraved gold for deeds and skills, enamel for spells, painted goods for the market.
 
-Every emblem is a silhouette cut large, lit from the top left like a struck coin, and scaled down.
+Every emblem is a silhouette cut large, lit from the top left like a struck coin, and brought down to Minecraft's sixteen pixels.
 
     python3 tools/gen_icons.py [contact-sheet.png]
 """
@@ -18,7 +18,8 @@ import stuff as ST  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1] / "dynasty-mod/src/main/resources/assets/dynasty/textures"
 S = 256
-SIZE = 32
+SIZES = (16, 12)    # an emblem is shown at one of these, never in between: see Skin.emblem
+SHADES = 7
 
 GOLD = ((70, 44, 16), (178, 128, 52), (250, 224, 150))
 STEEL = ((38, 40, 46), (128, 132, 140), (232, 236, 240))
@@ -425,77 +426,34 @@ def np_ears():
     return p.poly(*leaf(16, 9, 8, -90))
 
 
-def seal_half():
-    """Half a bronze wheel with an eagle's wing, broken down the middle."""
-    disc = P().oval(18, 16, 13.4)
-    disc.poly((0, 0), (17, 0), (15, 6), (18, 10), (14.6, 15), (17.6, 20), (15.2, 25), (17, 32), (0, 32), fill=0)
-    wing = P().poly((18.6, 8), (28, 10), (26, 13.4), (28, 15), (25, 17), (26, 20), (20, 22), (19, 16))
-    rim = ImageChops.subtract(disc.im, P().oval(18, 16, 11).im)
-    r = P()
-    r.im = rim
-    bronze = ((44, 28, 14), (142, 98, 48), (222, 178, 104))
-    return stack((disc, ((40, 26, 16), (104, 70, 36), (160, 116, 64))), (r, bronze), (wing, bronze))
-
-
-def crown_shard():
-    p = P().poly((9, 28), (6, 17), (11, 13), (12.6, 3), (18, 11), (23, 8), (26, 19), (22, 27), (15, 30))
-    lines = P().line(1.2, (12.6, 5), (14, 17), (22, 26)).line(1.2, (14, 17), (8, 22)).line(1.2, (14, 17), (22, 10))
-    return stack((p, LEY), (P().poly((7.4, 27), (23.6, 25.6), (22.4, 29), (15, 31), (9, 30)), GOLD), (lines, ICE))
-
-
-def journal():
-    return stack((P().box(6, 4, 26, 29, 1.4), HIDE), (P().box(23, 6, 26.6, 27, 0.6), BREAD), (P().box(6, 4, 9.6, 29, 1), WOOD),
-                 (P().box(6, 14.6, 27, 17.8), WOOD), (P().oval(18, 16.2, 2.6), GOLD))
-
-
-def tonic():
-    glass = ((26, 60, 44), (76, 150, 96), (206, 246, 196))
-    return stack((P().box(13, 3, 19, 12, 1).oval(16, 20.6, 9.4), ((70, 86, 84), (166, 186, 180), (240, 250, 246))), (smooth(P().oval(16, 21.4, 7.6, 7)), glass),
-                 (P().box(12.6, 1.6, 19.4, 5.6, 1), WOOD), (P().oval(12.6, 18, 1.6, 2.4), WHITE))
-
-
-def billet():
-    """Two bars, crossed, with the smith's stamp on the upper one."""
-    dark = ((26, 28, 34), (92, 98, 108), (186, 194, 204))
-    return stack((P().poly((3, 12), (8, 7), (29, 19), (24, 25)), dark), (P().poly((2, 21), (23, 6), (30, 11), (9, 27)), STEEL),
-                 (P().poly((2, 21), (9, 27), (9, 30.4), (2, 24.6)), dark), (P().poly((9, 27), (30, 11), (30, 14.4), (9, 30.4)), dark),
-                 (P().oval(16, 16.6, 2.6, 1.8), dark))
-
-
-def imperial_steel():
-    """An ingot as the Imperium cast them, a line of ley still in it."""
-    old = ((18, 40, 38), (74, 118, 106), (190, 222, 204))
-    side = ((12, 28, 28), (44, 78, 72), (110, 154, 138))
-    return stack((P().poly((2, 15), (21, 4), (30, 10), (11, 22)), old), (P().poly((2, 15), (11, 22), (11, 29), (3.4, 21.6)), side),
-                 (P().poly((11, 22), (30, 10), (28.6, 16.6), (11, 29)), side), (P().line(1.8, (7.6, 17), (24.6, 7.2)), LEY), (P().oval(16, 12.2, 2.8, 2), GOLD))
-
-
-ITEMS = {"steel_billet": billet, "imperial_steel": imperial_steel, "seal_half": seal_half, "crown_shard": crown_shard, "journal": journal, "tonic": tonic, "stew": stew, "game_pie": pie, "feast_platter": feast}
-# Minecraft's own food, in the hand of whoever drew the rest.
-LARDER = {"bread": bread, "cooked_beef": roast}
-
-
-def reduce(im):
+def reduce(im, size):
+    """The emblem in `size` pixels a side: hard at the rim, and in few flat shades, as Minecraft's own pictures are."""
+    f = 16
+    a = np.asarray(im.resize((size * f, size * f), Image.BOX if S % size == 0 else Image.LANCZOS), float) / 255
     # Premultiplied, so that dark rims do not turn grey at the edge.
-    a = np.asarray(im, float) / 255
-    a[..., :3] *= a[..., 3:]
-    f = S // SIZE
-    a = a.reshape(SIZE, f, SIZE, f, 4).mean(axis=(1, 3))
-    a[..., :3] = np.divide(a[..., :3], a[..., 3:], out=np.zeros_like(a[..., :3]), where=a[..., 3:] > 0)
-    return Image.fromarray((a * 255).round().astype(np.uint8), "RGBA")
+    a = np.dstack([a[..., :3] * a[..., 3:], a[..., 3]]).reshape(size, f, size, f, 4).mean(axis=(1, 3))
+    solid = a[..., 3] > 0.5
+    rgb = np.where(solid[..., None], a[..., :3] / np.maximum(a[..., 3:], 1e-6), 0)
+    bright = rgb.max(-1)
+    rgb *= (np.maximum(np.round(bright * SHADES), 0.6) / SHADES / np.maximum(bright, 1e-6))[..., None]
+    return Image.fromarray((np.dstack([np.clip(rgb, 0, 1) * solid[..., None], solid]) * 255).round().astype(np.uint8), "RGBA")
+
+
+def main():
+    done = []
+    for size in SIZES:
+        folder = ROOT / ("gui/sprites/emblem" + ("" if size == SIZES[0] else f"/{size}"))
+        folder.mkdir(parents=True, exist_ok=True)
+        for name, draw in EMBLEMS.items():
+            im = reduce(draw(), size)
+            im.save(folder / f"{name}.png")
+            done.append(im)
+    if len(sys.argv) > 1:
+        sheet = Image.new("RGBA", (18 * 72, (len(done) + 17) // 18 * 72), (46, 34, 26, 255))
+        for i, im in enumerate(done):
+            sheet.alpha_composite(im.resize((im.width * 4, im.height * 4), Image.NEAREST), (i % 18 * 72 + 4, i // 18 * 72 + 4))
+        sheet.save(sys.argv[1])
 
 
 if __name__ == "__main__":
-    done = []
-    for folder, table in (("gui/sprites/emblem", EMBLEMS), ("item", ITEMS), ("../../minecraft/textures/item", LARDER)):
-        (ROOT / folder).mkdir(parents=True, exist_ok=True)
-        for name, draw in table.items():
-            im = reduce(draw())
-            im.save(ROOT / folder / f"{name}.png")
-            done.append(im)
-    if len(sys.argv) > 1:
-        sheet = Image.new("RGBA", (12 * 100, (len(done) + 11) // 12 * 100), (46, 34, 26, 255))
-        for i, im in enumerate(done):
-            big = im.resize((96, 96), Image.NEAREST)
-            sheet.alpha_composite(big, (i % 12 * 100 + 2, i // 12 * 100 + 2))
-        sheet.save(sys.argv[1])
+    main()

@@ -92,26 +92,26 @@ def handle(name, metal):
 
 
 def parchment():
+    """A sheet in three flat tones, darker towards its edge in whole pixels, in a bevelled gilt frame with Minecraft's cut corners."""
+    n = 64
     rng = random.Random(5)
-    # Large enough that hardly a screen shows it twice; where it does repeat, the clouds meet themselves again.
-    n = 300
-    cells, wide = 16, (n - 28) / 16
-    coarse = [[rng.uniform(-1, 1) for _ in range(cells)] for _ in range(cells)]
-    im = Image.new("RGBA", (n, n))
-    for y in range(n):
-        for x in range(n):
-            gx, gy = (x - 14) / wide, (y - 14) / wide
-            i, j = math.floor(gx), math.floor(gy)
-            fx, fy = (t * t * (3 - 2 * t) for t in (gx - i, gy - j))
-            a, b, c, d = (coarse[v % cells][u % cells] for v in (j, j + 1) for u in (i, i + 1))
-            v = (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
-            edge = min(x, y, n - 1 - x, n - 1 - y)
-            k = 1 + 0.03 * v + rng.uniform(-0.012, 0.012) - 0.22 * max(0, (12 - edge) / 12) ** 2
-            im.putpixel((x, y), shade((226, 208, 170), k) + (255,))
+    page, stain, worn = (228, 210, 172), (222, 203, 163), (206, 183, 139)
+    im = Image.new("RGBA", (n, n), page + (255,))
+    for _ in range(9):
+        # A few flecks in the paper, two to four pixels long.
+        x, y = rng.randrange(8, n - 12), rng.randrange(8, n - 8)
+        for i in range(rng.randint(2, 4)):
+            im.putpixel((x + i, y), stain + (255,))
+    ring(im, 4, stain + (255,), stain + (255,))
+    ring(im, 3, worn + (255,), worn + (255,))
     ring(im, 0, IRON[0] + (255,), IRON[0] + (255,))
-    ring(im, 1, GOLD[2] + (255,), GOLD[1] + (255,))
-    ring(im, 2, GOLD[0] + (255,), GOLD[0] + (255,))
-    save("panel/parchment", im, 14)
+    ring(im, 1, GOLD[3] + (255,), GOLD[1] + (255,))
+    ring(im, 2, GOLD[2] + (255,), GOLD[0] + (255,))
+    for x, y in ((0, 0), (n - 1, 0), (0, n - 1), (n - 1, n - 1)):
+        im.putpixel((x, y), (0, 0, 0, 0))
+    for x, y in ((1, 1), (n - 2, 1), (1, n - 2), (n - 2, n - 2)):
+        im.putpixel((x, y), IRON[0] + (255,))
+    save("panel/parchment", im, 6)
 
 
 def frame():
@@ -225,33 +225,45 @@ def step(a, b, v):
 
 
 def ribbons():
-    """Soft things: the darkening at the edge of the screen, the band behind a notice, the tape of the compass, the wheel of spells."""
+    """What lies over the world: the darkening at the edge of the screen, plates behind words and compass, the wheel of spells."""
     soft("panel/vignette", 128, 72, lambda x, y: (10, 6, 4, 190 * step(0.55, 1.45, math.hypot(x, y))))
-    soft("panel/ribbon", 128, 24, lambda x, y: (18, 12, 9, 225 * step(-1, -0.2, x) * (1 - step(0.86, 1, abs(y)) * 0.8)))
-    soft("panel/banner", 256, 48, lambda x, y: (14, 9, 7, 215 * (1 - step(0.25, 1, abs(x))) * (1 - step(0.55, 1, abs(y)))))
-    soft("hud/tape", 256, 16, lambda x, y: (16, 11, 8, 205 * (1 - step(0.6, 1, abs(x))) * (1 - 0.35 * abs(y))))
+    # Closed all round, whatever is behind: a band that fades out in steps looks as if it had been cut off.
+    plate = Image.new("RGBA", (24, 15), (24, 16, 12, 205))
+    ring(plate, 0, IRON[0] + (240,), IRON[0] + (240,))
+    ring(plate, 1, IRON[2] + (235,), IRON[1] + (235,))
+    for x, y in ((0, 0), (23, 0), (0, 14), (23, 14)):
+        plate.putpixel((x, y), (0, 0, 0, 0))
+    save("hud/plate", plate, 3)
 
-    def wheel(x, y, parts=4):
-        r, a = math.hypot(x, y), math.degrees(math.atan2(y, x)) + 90
-        # Degrees to the nearest spoke; the spokes lie between the parts.
-        gap = abs(a % (360 / parts) - 180 / parts)
-        inside = step(0.36, 0.38, r) * (1 - step(0.965, 0.985, r))
-        rim = max(1 - abs(r - 0.955) / 0.02, 1 - abs(r - 0.39) / 0.015, 0)
-        spoke = max(0, 1 - gap * r / 1.3) * inside
-        k = max(rim, spoke)
-        base = (26 + 14 * r, 19 + 10 * r, 14 + 7 * r)
-        return tuple(b * (1 - k) + c * k for b, c in zip(base, (176, 134, 66))) + (228 * inside,)
+    def wheel(n, parts):
+        """A disc of oak in whole pixels: two shades of wood, a rim and spokes of gold, each one pixel wide."""
+        def value(x, y):
+            r, a = math.hypot(x, y) * n / 2, math.degrees(math.atan2(y, x)) + 90
+            # Pixels to the nearest spoke; the spokes lie between the parts.
+            gap = math.radians(abs(a % (360 / parts) - 180 / parts)) * r
+            low, high = 0.37 * n / 2, 0.975 * n / 2
+            if not low <= r < high:
+                return (0, 0, 0, 0)
+            if r < low + 1 or r >= high - 1:
+                return (*IRON[0], 240)
+            if r < low + 2 or r >= high - 2:
+                return (*GOLD[2 if y < 0 else 1], 240)
+            return (*GOLD[1], 240) if gap < 0.71 else (46, 33, 24, 228) if r > 0.7 * n / 2 else (38, 27, 20, 228)
+        return value
 
-    soft("hud/wheel", 320, 320, wheel)
-    soft("hud/orders", 320, 320, lambda x, y: wheel(x, y, 10))
+    def sector(n, half):
+        """What lights up on it, in two flat steps."""
+        def value(x, y):
+            r, a = math.hypot(x, y) * n / 2, abs(math.degrees(math.atan2(x, -y)))
+            within = 0.37 * n / 2 + 3 <= r < 0.975 * n / 2 - 3 and math.radians(half - a) * r > 2
+            return (226, 178, 86, (150 if r > 0.7 * n / 2 else 110) if within else 0)
+        return value
 
-    def sector(x, y, half=45):
-        r, a = math.hypot(x, y), abs(math.degrees(math.atan2(x, -y)))
-        k = step(0.38, 0.42, r) * (1 - step(0.92, 0.95, r)) * (1 - step(half - 2, half - 0.6, a))
-        return (226, 178, 86, k * (60 + 120 * r))
-
-    soft("hud/sector", 320, 320, sector)
-    soft("hud/order", 320, 320, lambda x, y: sector(x, y, 18))
+    # Of the size at which they are shown: Wheel.SIZE and Orders.SIZE.
+    soft("hud/wheel", 160, 160, wheel(160, 4))
+    soft("hud/sector", 160, 160, sector(160, 45))
+    soft("hud/orders", 208, 208, wheel(208, 10))
+    soft("hud/order", 208, 208, sector(208, 18))
     soft("hud/mana", 176, 5, lambda x, y: (70 + 90 * (y < -0.3) - 24 * (y > 0.5), 140 + 70 * (y < -0.3) - 40 * (y > 0.5), 226 - 40 * (y > 0.5), 255))
     im = Image.new("RGBA", (182, 7), (18, 14, 12, 235))
     ring(im, 0, IRON[0] + (255,), IRON[0] + (255,))

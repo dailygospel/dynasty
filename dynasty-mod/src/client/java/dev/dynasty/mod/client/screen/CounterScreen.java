@@ -19,6 +19,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -180,16 +181,16 @@ public final class CounterScreen extends Screen {
         int w = a.getWidth();
         int mid = y + (a.getHeight() - 9) / 2;
         Skin.well(g, x, y, w, a.getHeight(), r.id().equals(chosen), lit);
-        picture(g, r, x + 3, y + (a.getHeight() - 14) / 2, 14);
+        picture(g, r, x + 2, y + (a.getHeight() - 16) / 2, 16);
         int ink = r.open() ? Skin.INK : 0xFF9A8768;
         if (isMarket()) {
-            Skin.ink(g, Lettering.BOLD.of(r.title().show()), x + 21, mid - 1, ink);
-            Skin.right(g, Lettering.SMALL.plain(Integer.toString(r.stock())), x + w - 134, mid + 1, Skin.FADED, false);
+            Skin.ink(g, Lettering.BOLD.of(r.title().show()), x + 21, mid, ink);
+            Skin.right(g, Lettering.SMALL.plain(Integer.toString(r.stock())), x + w - 134, mid, Skin.FADED, false);
             Skin.right(g, r.buy() > 0 ? price(r.buy()) : Lettering.SMALL.plain("-"), x + w - 66, mid, ink, false);
             Skin.right(g, price(r.sell()), x + w - 22, mid, ink, false);
             int mine = Known.saga().pack().getOrDefault(r.id(), 0);
             if (mine > 0) {
-                Skin.right(g, Lettering.BOLD.plain(Integer.toString(mine)), x + w - 5, mid - 1, Skin.MOSS, false);
+                Skin.right(g, Lettering.BOLD.plain(Integer.toString(mine)), x + w - 5, mid, Skin.MOSS, false);
             }
             trend(g, x + w - 129, mid + 1, r.trend());
         } else {
@@ -203,7 +204,11 @@ public final class CounterScreen extends Screen {
                 }
                 room -= 30;
             }
-            g.text(font, font.split(Lettering.BOLD.of(r.title().show()), room).getFirst(), x + 21, mid - 1, ink, false);
+            List<FormattedCharSequence> name = Skin.lines(r.title().show(), Lettering.BOLD, room);
+            int shown = Math.min(name.size(), a.getHeight() / 11);
+            for (int i = 0; i < shown; i++) {
+                g.text(font, name.get(i), x + 21, mid - 5 * (shown - 1) + 10 * i, ink, false);
+            }
             Skin.right(g, p, x + w - 6, mid, counter.kind().equals("board") ? Skin.MOSS : ink, false);
         }
     }
@@ -257,7 +262,7 @@ public final class CounterScreen extends Screen {
         Sheet sheet = Known.sheet().orElse(null);
         if (sheet != null) {
             Component purse = Lettering.BOLD.of(Coins.of(sheet.purse()));
-            Skin.right(g, purse, left + wide - 14, top + 13, Skin.INK, false);
+            Skin.right(g, purse, left + wide - 14, top + 12, Skin.INK, false);
             Skin.emblem(g, "purse", left + wide - 30 - Skin.width(purse), top + 10, 14);
         }
         Skin.rule(g, left + 10, top + 29, wide - 20, 0xFFA8752A);

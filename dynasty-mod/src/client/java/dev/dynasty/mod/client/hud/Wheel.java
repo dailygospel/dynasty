@@ -180,7 +180,12 @@ public final class Wheel {
         Spell chosen = spell(sheet, pointed >= 0 ? pointed : ready(sheet));
         if (chosen != null) {
             Component name = Lettering.BOLD.key("dynasty.spell." + chosen.id());
-            Skin.centred(g, name, 0, -11, Notices.tint(Skin.GOLD, k), true);
+            // Broken into lines where a name would run into the ring.
+            var font = Minecraft.getInstance().font;
+            var lines = font.split(name, 54);
+            for (int i = 0; i < lines.size(); i++) {
+                g.text(font, lines.get(i), -font.width(lines.get(i)) / 2, -1 - 10 * (lines.size() - i), Notices.tint(Skin.GOLD, k), true);
+            }
             Skin.centred(g, Lettering.SMALL.key("dynasty.hud.mana", (int) chosen.mana()), 0, 2,
                     Notices.tint(Known.mana() >= chosen.mana() ? 0xFF9CCBF2 : 0xFFE8907A, k), true);
         }

@@ -210,7 +210,7 @@ public final class PlayerRig {
         if (!seen.dying) {
             // Eyes stay on the enemy whatever the shoulders do; a blow that staggers still throws the head about.
             Quaternionf look = new Quaternionf().rotationZYX(0, state.yRot * Mth.DEG_TO_RAD, state.xRot * Mth.DEG_TO_RAD);
-            Bones.turn(model.head, look.mul(Bones.toModel(p.turn(Bone.HEAD))));
+            Bones.turn(model.head, look.mul(Bones.toModel(p.facing(Bone.HEAD))));
         }
     }
 
