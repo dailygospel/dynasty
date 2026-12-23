@@ -711,13 +711,15 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(80);
         shoot("m5-kneel");
         say("[Kneel]");
-        context.waitTicks(50);
-        shoot("m5-risen");
-        say("I will.");
-        for (int i = 0; i < 8; i++) {
-            context.waitTicks(4);
+        for (int i = 0; i < 14; i++) {
+            context.waitTicks(8);
             shoot("m5-oath-" + i);
         }
+        context.waitTicks(40);
+        shoot("m5-risen");
+        say("I will.");
+        context.waitTicks(40);
+        shoot("m5-vassal");
         require("fief", h -> h.value("sworn") == 1 && h.saga().standing().clan() >= 0);
         context.waitTicks(80);
         context.setScreen(() -> new Book(Book.Page.REALM));

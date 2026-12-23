@@ -42,6 +42,8 @@ public final class TalkScreen extends Screen {
 
     /** Height of the black bars. */
     private static final int BAR = 18;
+    /** What an oath adds to it; this covers the hotbar and all that stands above it. */
+    private static final int KNEELING = 27;
 
     private TalkScreen(Topics.Say say) {
         super(say.name().show());
@@ -155,7 +157,9 @@ public final class TalkScreen extends Screen {
     }
 
     private void hurry() {
-        if (!isSaid()) {
+        if (Vow.isSilent()) {
+            Vow.hurry();
+        } else if (!isSaid()) {
             spoken = letters;
             offer();
         }
@@ -202,7 +206,7 @@ public final class TalkScreen extends Screen {
 
     /** @return how far down the screen the middle of the free space above the words is, 0 to 1 */
     static float clearing(Minecraft client) {
-        return client.gui.screen() instanceof TalkScreen t && t.height > 0 ? (BAR + t.top) / 2F / t.height : 0.5F;
+        return client.gui.screen() instanceof TalkScreen t && t.height > 0 ? Vow.isSilent() ? 0.42F : (BAR + t.top) / 2F / t.height : 0.5F;
     }
 
     /** @return somebody to look at while talking; null if nobody is */
@@ -216,7 +220,7 @@ public final class TalkScreen extends Screen {
      * @return whether their mouth is open at this moment, because they are saying something
      */
     public static boolean speaks(Minecraft client, Entity who, float now) {
-        return client.gui.screen() instanceof TalkScreen t && t.say.who() == who.getId() && !t.isSaid() && Math.floorMod((int) (now / 2.2F) * 7919, 13) > 5;
+        return client.gui.screen() instanceof TalkScreen t && t.say.who() == who.getId() && !t.isSaid() && !Vow.isSilent() && Math.floorMod((int) (now / 2.2F) * 7919, 13) > 5;
     }
 
     @Override
@@ -229,11 +233,11 @@ public final class TalkScreen extends Screen {
         float ticks = Math.min(3, minecraft.getDeltaTracker().getRealtimeDeltaTicks());
         bars = Math.min(1, bars + ticks * 0.12F);
         // Black bars close in on the two who talk.
-        int bar = Math.round(BAR * bars * (2 - bars));
+        int bar = Math.round(BAR * bars * (2 - bars) + KNEELING * Vow.knee(minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false)));
         g.fill(0, 0, width, bar, 0xFF000000);
         g.fill(0, height - bar, width, height, 0xFF000000);
         g.fillGradient(0, height / 2, width, height - bar, 0x00000000, 0xA0000000);
-        if (!isSaid()) {
+        if (!isSaid() && !Vow.isSilent()) {
             float before = spoken;
             spoken += LETTERS * ticks;
             Entity who = partner(minecraft);
@@ -248,6 +252,9 @@ public final class TalkScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
+        if (Vow.isSilent()) {
+            return;
+        }
         Skin.board(g, left, top, wide, tall);
         Component name = Lettering.TITLE.of(say.name().show());
         Skin.text(g, name, left + 14, top + 8, Skin.GOLD);

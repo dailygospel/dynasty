@@ -9,6 +9,8 @@ import dev.dynasty.mod.client.combat.Onlooker;
 import dev.dynasty.mod.client.combat.Onlookers;
 import dev.dynasty.mod.client.fx.Glow.Cell;
 import dev.dynasty.mod.client.fx.Glow.Film;
+import dev.dynasty.mod.client.screen.TalkScreen;
+import dev.dynasty.mod.client.screen.Vow;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Keepsake;
 import dev.dynasty.mod.magic.SpellBolt;
@@ -366,34 +368,123 @@ public final class Spectacle {
         }
     }
 
-    /** Warm light gathers round somebody who kneels, stands up as a column and comes down again as gold dust. */
+    /**
+     * An oath is sworn. Candle flames spring up round whoever kneels, one after the other; the blade touches; then the hall answers, shafts of light
+     * stand round the circle, and gold dust sinks from the rafters until the bell has died away.
+     */
     private static void oath(Entity who, Vec3 at) {
         Hues h = Hues.LIGHT;
         boolean own = who == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson();
-        Vec3 floor = at.add(0, 0.05, 0);
-        Motes.light(Cell.GLOW, floor).with(who).flat().size(1.2, 4.4).ease(2).tint(h.body(), h.ember()).strength(0.6, 0.1).life(110);
-        for (int i = 0; i < 3; i++) {
-            Motes.light(Cell.RING, floor).with(who).flat().after(18 + i * 22).size(0.4, 5.5 + i).ease(2.2).tint(h.core(), h.ember()).strength(0.55, 0.02).life(46);
+        double g = Math.max(at.y - 1, ground(at.add(0, 0.3, 0)));
+        Vec3 floor = new Vec3(at.x, g + 0.03, at.z);
+        Motes.light(Cell.GLOW, floor).flat().size(1.4, 4.2).ease(2).tint(h.body(), h.ember()).strength(0.5, 0.3).life(150);
+        candles(floor, g);
+        // Dust drawn in from all sides while the bell still rings alone.
+        for (int i = Motes.share(80); i > 0; i--) {
+            double a = angle();
+            double d = 2.8 + 2.8 * r().nextDouble();
+            Vec3 p = floor.add(Math.cos(a) * d, 0.1 + 1.6 * r().nextDouble(), Math.sin(a) * d);
+            Motes.light(i % 4 == 0 ? Cell.STAR : Cell.MOTE, p).fly(-Math.cos(a) * d * 0.045 - Math.sin(a) * 0.04, 0.02, -Math.sin(a) * d * 0.045 + Math.cos(a) * 0.04).drag(0.96)
+                    .after(r().nextInt(30)).size(i % 4 == 0 ? 0.12 : 0.06, 0.02).roll(angle(), 0.05).tint(h.core(), h.body()).strength(0.95, 0.15).life(26 + r().nextInt(18));
         }
-        Motes.light(Cell.SURGE, floor).with(who).flat().after(24).size(0.3, 3.4).ease(2.4).roll(angle(), 0).tint(h.core(), h.ember()).strength(0.6, 0.04).life(30);
+        // The blade.
+        Motes.light(Cell.RING, floor).flat().after(Vow.BLADE).size(0.3, 2.6).ease(2.6).tint(h.core(), h.ember()).strength(0.6, 0.02).life(24);
         if (!own) {
-            for (int i = 0; i < 6; i++) {
-                Motes.light(Cell.GLOW, at.add(0, 0.5 + i * 0.75, 0)).with(who).after(20 + i * 3).size(0.9, 1.7).tint(h.core(), h.ember()).strength(0.34, 0.05).life(64);
+            Motes.light(Cell.STAR, at.add(0, 1.15, 0)).after(Vow.BLADE).size(0.9, 0.1).roll(0.4, 0).tint(0xFFFFFF, h.body()).strength(1, 0.05).life(10);
+        }
+        answer(floor, own);
+        Entity lord = TalkScreen.partner(Minecraft.getInstance());
+        if (lord != null) {
+            halo(lord, at);
+        }
+        // Gold dust sinks through the light.
+        for (int i = Motes.share(300); i > 0; i--) {
+            double a = angle();
+            double d = 0.9 + 3.4 * Math.sqrt(r().nextDouble());
+            boolean star = i % 6 == 0;
+            Motes.light(star ? Cell.STAR : Cell.MOTE, floor.add(Math.cos(a) * d, 2.2 + 1.6 * r().nextDouble(), Math.sin(a) * d)).fly(0, -0.022 - 0.014 * r().nextDouble(), 0).shake(0.0025)
+                    .drag(0.995).floor(g).after(Vow.ANSWER + 2 + r().nextInt(56)).size(star ? 0.1 : 0.06, star ? 0.03 : 0.03).roll(angle(), 0.04).tint(h.core(), h.ember())
+                    .strength(0.95, 0.2).life(56 + r().nextInt(46));
+        }
+    }
+
+    private static final Cell[] TONGUES = {Cell.FLAME_1, Cell.FLAME_2, Cell.FLAME_3};
+
+    /** A circle of small flames, lit one after the other. */
+    private static void candles(Vec3 floor, double g) {
+        Hues h = Hues.FIRE;
+        double turn = angle();
+        int n = 14;
+        for (int i = 0; i < n; i++) {
+            double a = turn + i * Math.TAU / n;
+            double tall = 0.15 + 0.05 * r().nextDouble();
+            Vec3 foot = floor.add(Math.cos(a) * 2.15, 0, Math.sin(a) * 2.15);
+            // On the floor, or on a table if there is one.
+            double on = ground(foot.add(0, 1.4, 0));
+            if (on > g + 1.3 || on < g - 0.6) {
+                continue;
+            }
+            foot = new Vec3(foot.x, on, foot.z);
+            int lit = 2 + i * (Vow.BLADE - 4) / n;
+            int out = Vow.LENGTH - 14 + r().nextInt(16);
+            for (int t = lit; t < out; t += 4) {
+                // It flickers, leaps when the hall answers, and burns down at the end.
+                double leap = Math.max(0, 1 - Math.abs(t - Vow.ANSWER - 5) / 14.0);
+                double s = tall * Math.min(1, (out - t) / 20.0 + 0.3) * (0.92 + 0.16 * r().nextDouble()) * (1 + 1.1 * leap);
+                Cell tongue = TONGUES[r().nextInt(TONGUES.length)];
+                Motes.light(tongue, foot.add(0, s * 0.94, 0)).upright(1).after(t).size(s, s).tint(h.body(), h.body()).strength(0.85, 0.5).life(8);
+                Motes.light(tongue, foot.add(0, s * 0.62, 0)).upright(1).after(t).size(s * 0.6, s * 0.6).tint(0xFFF4CC, h.core()).strength(0.95, 0.5).life(8);
+            }
+            Motes.light(Cell.GLOW, foot.add(0, tall, 0)).after(lit).size(0.5, 0.4).tint(h.body(), h.ember()).strength(0.42, 0.06).life(out - lit);
+            Motes.light(Cell.GLOW, foot.add(0, 0.02, 0)).flat().after(lit).size(0.7, 0.6).tint(h.body(), h.ember()).strength(0.5, 0.06).life(out - lit);
+            for (int k = Motes.share(3); k > 0; k--) {
+                Motes.light(Cell.EMBER, foot.add(0, 0.2, 0)).fly(ball(0.012).add(0, 0.045, 0)).drag(0.97).shake(0.003).after(Vow.ANSWER + r().nextInt(8)).size(0.028, 0.008).tint(h.core(), h.ember())
+                        .strength(1, 0.05).life(26 + r().nextInt(24));
             }
         }
-        // Drawn in from all sides first, then up.
+    }
+
+    /** The hall answers: waves over the floor, shafts of light round the circle, and sparks that rise between them. */
+    private static void answer(Vec3 floor, boolean own) {
+        Hues h = Hues.LIGHT;
+        Motes.light(Cell.SURGE, floor).flat().after(Vow.ANSWER).size(0.4, 4.4).ease(2.6).roll(angle(), 0).tint(h.core(), h.ember()).strength(0.75, 0.04).life(26);
+        Motes.light(Cell.GLOW, floor).flat().after(Vow.ANSWER).size(3.2, 4.6).tint(h.core(), h.ember()).strength(0.55, 0.08).life(70);
+        for (int i = 0; i < 3; i++) {
+            Motes.light(Cell.RING, floor).flat().after(Vow.ANSWER + i * 9).size(0.4, 5.5 + i).ease(2.2).tint(h.core(), h.ember()).strength(0.6 - 0.12 * i, 0.02).life(40);
+        }
+        double turn = angle();
+        int n = 16;
+        for (int i = 0; i < n; i++) {
+            double a = turn + i * Math.TAU / n + 0.2 * r().nextDouble();
+            double d = 1.9 + 1.5 * r().nextDouble();
+            double wide = 0.16 + 0.16 * r().nextDouble();
+            Motes.light(Cell.GLOW, floor.add(Math.cos(a) * d, 1.5, Math.sin(a) * d)).upright(11 + 5 * r().nextDouble()).after(Vow.ANSWER + r().nextInt(7)).size(wide * 0.6, wide * 1.5)
+                    .tint(h.core(), h.ember()).strength(own ? 0.6 : 0.5, 0.18).life(66 + r().nextInt(26));
+        }
+        for (int i = Motes.share(7); i > 0; i--) {
+            double a = angle();
+            double d = 2.2 + 1.8 * r().nextDouble();
+            Motes.cloud(floor.add(Math.cos(a) * d, 0.3, Math.sin(a) * d)).fly(-Math.sin(a) * 0.012, 0.004, Math.cos(a) * 0.012).drag(0.98).after(Vow.ANSWER - 10 + r().nextInt(16)).size(0.5, 1.3)
+                    .ease(1.6).roll(angle(), 0.006).tint(0xFFE9B8, 0xE8C688).strength(0.16, 0.35).life(70 + r().nextInt(30));
+        }
         for (int i = Motes.share(90); i > 0; i--) {
             double a = angle();
-            double d = 2.6 + 2.6 * r().nextDouble();
-            Vec3 p = at.add(Math.cos(a) * d, 0.1 + 1.4 * r().nextDouble(), Math.sin(a) * d);
-            Motes.light(i % 4 == 0 ? Cell.STAR : Cell.MOTE, p).fly(-Math.cos(a) * d * 0.045 - Math.sin(a) * 0.04, 0.02, -Math.sin(a) * d * 0.045 + Math.cos(a) * 0.04).drag(0.96)
-                    .after(r().nextInt(26)).size(i % 4 == 0 ? 0.13 : 0.07, 0.02).roll(angle(), 0.05).tint(h.core(), h.body()).strength(0.95, 0.1).life(26 + r().nextInt(18));
+            double d = (own ? 1.1 : 0.4) + 1.7 * r().nextDouble();
+            boolean star = i % 5 == 0;
+            Motes.light(star ? Cell.STAR : Cell.MOTE, floor.add(Math.cos(a) * d, 0.1, Math.sin(a) * d)).fly(-Math.sin(a) * 0.03, 0.08 + 0.13 * r().nextDouble(), Math.cos(a) * 0.03)
+                    .drag(0.965).lift(-0.0012).after(Vow.ANSWER + r().nextInt(26)).size(star ? 0.12 : 0.06, 0.012).roll(angle(), 0.05).tint(h.core(), h.ember()).strength(1, 0.05)
+                    .life(40 + r().nextInt(34));
         }
-        for (int i = Motes.share(120); i > 0; i--) {
-            double a = angle();
-            double d = (own ? 0.9 : 0.35) + 1.1 * r().nextDouble();
-            Motes.light(i % 5 == 0 ? Cell.STAR : Cell.MOTE, at.add(Math.cos(a) * d, 0.1, Math.sin(a) * d)).fly(-Math.sin(a) * 0.03, 0.09 + 0.12 * r().nextDouble(), Math.cos(a) * 0.03)
-                    .drag(0.965).lift(-0.0012).after(26 + r().nextInt(50)).size(i % 5 == 0 ? 0.14 : 0.08, 0.015).roll(angle(), 0.05).tint(h.core(), h.ember()).strength(1, 0.05).life(44 + r().nextInt(40));
+    }
+
+    /** Whoever takes the oath stands before the light for a moment. */
+    private static void halo(Entity lord, Vec3 from) {
+        Hues h = Hues.LIGHT;
+        Vec3 away = lord.position().subtract(from).multiply(1, 0, 1).normalize();
+        Vec3 head = lord.getEyePosition().add(away.scale(0.2));
+        Motes.light(Cell.GLOW, head).upright(1).after(Vow.ANSWER - 6).size(1.1, 1.9).ease(2).tint(h.body(), h.ember()).strength(0.6, 0.15).life(84);
+        for (int i = 0; i < 2; i++) {
+            Motes.light(Cell.SURGE, head).upright(1).after(Vow.ANSWER - 2 + i * 7).size(0.5, 1.5 + 0.5 * i).ease(2.2).tint(h.core(), h.ember()).strength(0.5 - 0.15 * i, 0.08).life(48);
         }
     }
 
