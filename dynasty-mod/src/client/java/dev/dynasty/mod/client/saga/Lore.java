@@ -17,6 +17,8 @@ import net.minecraft.network.chat.Component;
 public enum Lore {
     /** What to do next. */
     PATH("quest", () -> List.of(Keys.page(Book.Page.JOURNAL), Keys.page(Book.Page.MAP))),
+    /** Where everything is, and how far one has come. */
+    BELONGINGS("stash", () -> List.of(Keys.page(Book.Page.BELONGINGS), Keys.page(Book.Page.JOURNAL))),
     /** Striking, guarding, dodging. */
     FIGHT("one_handed", () -> List.of(attack(), Minecraft.getInstance().options.keyUse.getTranslatedKeyMessage(), OwnFight.dodge())),
     /** Closing wounds. */

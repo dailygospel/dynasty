@@ -43,7 +43,7 @@ import net.minecraft.network.chat.Component;
 public final class Book extends Screen {
     /** Pages. */
     public enum Page {
-        CHARACTER("presence"), SPELLS("spell"), COMPANY("company"), JOURNAL("quest"), REALM("realm"), MAP("place"), GUIDE("hint");
+        CHARACTER("presence"), SPELLS("spell"), COMPANY("company"), BELONGINGS("stash"), JOURNAL("quest"), REALM("realm"), MAP("place"), GUIDE("hint");
 
         private final String icon;
 
@@ -60,6 +60,7 @@ public final class Book extends Screen {
 
     private Page page;
     private String story = "";
+    private final Holdings holdings = new Holdings();
     private int slot;
     private Object seen;
     private Object seenCourt;
@@ -107,6 +108,7 @@ public final class Book extends Screen {
             case CHARACTER -> character();
             case SPELLS -> spells();
             case COMPANY -> company();
+            case BELONGINGS -> holdings.place(left, top, wide, tall, this::turn).forEach(this::addRenderableWidget);
             case JOURNAL -> journal();
             case REALM -> seenCourt = Known.court();
             case MAP -> Atlas.open(minecraft);
@@ -511,23 +513,26 @@ public final class Book extends Screen {
 
     private void journal() {
         List<Tales.Tale> tales = Tales.all();
-        if (tales.stream().noneMatch(t -> t.id().equals(story))) {
+        if (!story.equals(Milestones.ROAD) && tales.stream().noneMatch(t -> t.id().equals(story))) {
             Tales.Tale now = Tales.followed();
-            story = now != null ? now.id() : tales.isEmpty() ? "" : tales.getFirst().id();
+            story = now != null ? now.id() : tales.isEmpty() ? Milestones.ROAD : tales.getFirst().id();
         }
+        tales.addFirst(Milestones.tale());
         int y = top + 34;
         int w = wide / 3 - 20;
+        // The rows move closer together before one of them is left out.
+        int row = Math.clamp((tall - 40) / tales.size(), 15, 20);
         for (Tales.Tale t : tales) {
-            if (y > top + tall - 24) {
+            if (y > top + tall - row - 4) {
                 break;
             }
-            addRenderableWidget(new Area(left + 12, y, w, 18, t.title(), (g, a, lit) -> tale(g, a, t, lit), () -> {
+            addRenderableWidget(new Area(left + 12, y, w, row - 2, t.title(), (g, a, lit) -> tale(g, a, t, lit), () -> {
                 story = t.id();
                 rebuildWidgets();
             }));
-            y += 20;
+            y += row;
         }
-        tales.stream().filter(t -> t.id().equals(story) && t.state() == QuestLog.State.ACTIVE).findFirst().ifPresent(t -> {
+        tales.stream().filter(t -> t.id().equals(story) && t.state() == QuestLog.State.ACTIVE && !story.equals(Milestones.ROAD)).findFirst().ifPresent(t -> {
             int x = left + wide - 124;
             if (t.work()) {
                 addRenderableWidget(new OakButton(x, top + tall - 32, 110, Component.translatable("dynasty.journal.abandon"), () -> Known.wish(Wish.Kind.ABANDON, t.id(), 0)));
@@ -539,8 +544,8 @@ public final class Book extends Screen {
 
     private void tale(GuiGraphicsExtractor g, Area a, Tales.Tale t, boolean lit) {
         Skin.well(g, a.getX(), a.getY(), a.getWidth(), a.getHeight(), t.id().equals(story), lit);
-        Skin.emblem(g, t.icon(), a.getX() + 2, a.getY() + 2, 14);
-        g.text(font, font.split(Lettering.BOLD.of(t.title()), a.getWidth() - 22).getFirst(), a.getX() + 19, a.getY() + 4,
+        Skin.emblem(g, t.icon(), a.getX() + 2, a.getY() + (a.getHeight() - 14) / 2, 14);
+        g.text(font, font.split(Lettering.BOLD.of(t.title()), a.getWidth() - 22).getFirst(), a.getX() + 19, a.getY() + (a.getHeight() - 9) / 2,
                 t.state() == QuestLog.State.ACTIVE ? Skin.INK : 0xFF9A8768, false);
     }
 
@@ -550,6 +555,10 @@ public final class Book extends Screen {
         int w = wide - (x - left) - 16;
         g.fill(x - 8, top + 12, x - 7, top + tall - 12, 0x60A8752A);
         List<Tales.Tale> tales = new ArrayList<>(Tales.all());
+        if (story.equals(Milestones.ROAD)) {
+            Milestones.draw(g, x, top + 14, w, top + tall - 10);
+            return;
+        }
         if (tales.isEmpty()) {
             Skin.paragraph(g, Component.translatable("dynasty.journal.empty"), Lettering.ITALIC, left + 16, top + 40, wide / 3 - 30, Skin.FADED, false);
         }
@@ -629,6 +638,7 @@ public final class Book extends Screen {
                 case CHARACTER -> drawCharacter(g);
                 case SPELLS -> drawSpells(g);
                 case COMPANY -> drawCompany(g);
+                case BELONGINGS -> holdings.draw(g);
                 case JOURNAL -> drawJournal(g);
                 case REALM -> drawRealm(g);
                 case MAP -> Atlas.draw(g, left + 8, top + 8, wide - 16, tall - 16);
@@ -640,7 +650,7 @@ public final class Book extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        for (Page p : List.of(Page.CHARACTER, Page.JOURNAL, Page.MAP, Page.GUIDE)) {
+        for (Page p : List.of(Page.CHARACTER, Page.BELONGINGS, Page.JOURNAL, Page.MAP, Page.GUIDE)) {
             if (dev.dynasty.mod.client.hud.Keys.isPage(p, event)) {
                 if (p == page) {
                     onClose();
@@ -655,6 +665,10 @@ public final class Book extends Screen {
 
     @Override
     public boolean mouseScrolled(double x, double y, double dx, double dy) {
+        if (page == Page.BELONGINGS && holdings.scroll(dy)) {
+            rebuildWidgets();
+            return true;
+        }
         return page == Page.MAP && Atlas.zoom(x, y, dy) || super.mouseScrolled(x, y, dx, dy);
     }
 

@@ -51,6 +51,7 @@ public final class Hero implements Facts {
     private final Presence presence;
     private final Warpath warpath;
     private final Stable stable;
+    private final Belongings belongings;
     private Talk talk;
     private Counters.Desk desk;
     private JsonElement told;
@@ -64,6 +65,7 @@ public final class Hero implements Facts {
         this.presence = new Presence(this);
         this.warpath = new Warpath(this);
         this.stable = new Stable(this);
+        this.belongings = new Belongings(this);
     }
 
     /** @return the campaign */
@@ -155,6 +157,7 @@ public final class Hero implements Facts {
             Meals.tick(this);
             retinue.tick();
             stable.tick();
+            belongings.tick();
             if (player.tickCount % LOOK == 7) {
                 warpath.look();
             }
@@ -552,6 +555,11 @@ public final class Hero implements Facts {
     /** @return their horse */
     public Stable stable() {
         return stable;
+    }
+
+    /** @return what they put away */
+    Belongings belongings() {
+        return belongings;
     }
 
     /** @return where they are and what is around them */
