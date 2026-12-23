@@ -23,14 +23,17 @@ SCALE = 8             # units of the item model per block; the display doubles i
 ZOOM = 1              # of the preview
 
 
-CLEAR_OF_THE_ARM = 0.12
+CLEAR_OF_THE_ARM = 0.075
 
 
 def held_out(parts):
-    """Moves a shield away from the fist, so that no knuckles or sleeve come through its face."""
+    """Lays the back of a shield against the fist, so that neither knuckles nor sleeve come through its face; its straps reach back into the hand."""
     for p in parts:
+        strap = p.lo[2] < 0.05
         for v in (p.lo, p.hi, p.pivot):
             v[2] += CLEAR_OF_THE_ARM
+        if strap:
+            p.lo[2] = 0
     return parts
 
 
