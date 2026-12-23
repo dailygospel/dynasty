@@ -54,6 +54,7 @@ public final class CampaignTour implements FabricClientGameTest {
         Guide.press(context, "dynasty.new_campaign.begin");
         context.waitFor(m -> m.gui.screen() instanceof CreationScreen, LOAD_TICKS);
         Guide.create(context);
+        Guide.press(context, "dynasty.creation.begin");
         context.waitFor(m -> m.gui.screen() == null, 200);
         Guide.onServer(context, (server, player) -> {
             player.setGameMode(GameType.SPECTATOR);

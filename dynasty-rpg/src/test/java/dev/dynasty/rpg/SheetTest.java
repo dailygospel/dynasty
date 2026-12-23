@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.dynasty.combat.Prowess;
+import dev.dynasty.rpg.character.Appearance;
 import dev.dynasty.rpg.character.Attribute;
 import dev.dynasty.rpg.character.Creation;
 import dev.dynasty.rpg.character.Perk;
@@ -30,11 +31,23 @@ class SheetTest {
         assertEquals("name", new Creation("a\nb", "dynasty:ostrane", "squire", 0, fine).problem(RULES).orElseThrow());
         assertEquals("name", new Creation("x".repeat(25), "dynasty:ostrane", "squire", 0, fine).problem(RULES).orElseThrow());
         assertEquals("background", new Creation("A", "dynasty:ostrane", "emperor", 0, fine).problem(RULES).orElseThrow());
-        assertEquals("look", new Creation("A", "dynasty:ostrane", "squire", 99, fine).problem(RULES).orElseThrow());
+        assertEquals("look", new Creation("A", "dynasty:ostrane", "squire", -1, fine).problem(RULES).orElseThrow());
         assertEquals("attributes", new Creation("A", "dynasty:ostrane", "squire", 0, Map.of(Attribute.WILL, 5)).problem(RULES).orElseThrow());
         assertEquals("attributes", new Creation("A", "dynasty:ostrane", "squire", 0, Map.of(Attribute.WILL, 8, Attribute.MIGHT, -2)).problem(RULES).orElseThrow());
         assertEquals("attributes", new Creation("A", "dynasty:ostrane", "squire", 0, Map.of(Attribute.MIGHT, 6)).problem(RULES).orElseThrow());
         assertThrows(IllegalArgumentException.class, () -> new Sheet(new Creation("A", "dynasty:ostrane", "squire", 0, Map.of()), RULES));
+    }
+
+    @Test
+    void anAppearanceFitsIntoOneNumber() {
+        Appearance a = new Appearance(true, 8, 3, 6, 14, 12, 10, 15);
+        assertEquals(a, Appearance.of(a.pack()));
+        assertEquals(1, a.pack() & 1);
+        assertEquals(new Appearance(false, 0, 0, 0, 0, 0, 0, 0), Appearance.of(0));
+        assertTrue(new Appearance(true, 15, 15, 15, 15, 15, 15, 15).pack() < Appearance.COUNT);
+        assertThrows(IllegalArgumentException.class, () -> new Appearance(false, 16, 0, 0, 0, 0, 0, 0));
+        // Whatever a client sends is somebody.
+        assertEquals(Appearance.of(Appearance.COUNT - 1), Appearance.of(-1));
     }
 
     @Test

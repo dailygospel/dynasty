@@ -103,11 +103,9 @@ public final class OwnHands {
                              PoseStack stack, SubmitNodeCollector out, int light) {
         String worn = Guise.worn(me);
         if (!worn.isEmpty()) {
-            boolean cast = self.act() == Act.CAST;
-            int hands = Likeness.parts(true, !cast, false, false);
             stack.pushPose();
             Likeness.fromModel(stack);
-            new Likeness(worn, Skeleton.of(pose), hands, false).submitArms(stack, out, light);
+            new Likeness(worn, Skeleton.of(pose), PersonMesh.ALWAYS, false).submitArms(stack, out, light);
             stack.popPose();
             return;
         }

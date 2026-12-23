@@ -2,18 +2,16 @@ package dev.dynasty.mod.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import dev.dynasty.mod.DynastyMod;
 import java.util.Optional;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 
 /**
  * Somebody as they look at this moment, ready to be drawn.
  *
- * @param who name of the look, like {@code smith_0}
+ * @param who name of the look, like {@code odo_0} or {@code commoner_4711}, see {@link Dress}
  * @param bones where all bones are, see {@link Skeleton}
  * @param parts which parts of the mesh are seen, see {@link PersonMesh}
  * @param shines whether part of it shines in the dark
@@ -24,15 +22,12 @@ record Likeness(String who, Matrix4f[] bones, int parts, boolean shines) {
     private static final double FAR = 18 * 18;
 
     /**
-     * @param item something is held in the right hand, or it is clenched
-     * @param shield the same for the left
      * @param blinks eyes are shut
      * @param speaks mouth is open
      * @return parts to draw
      */
-    static int parts(boolean item, boolean shield, boolean blinks, boolean speaks) {
-        return PersonMesh.BODY | (item ? PersonMesh.FIST_R : PersonMesh.OPEN_R) | (shield ? PersonMesh.FIST_L : PersonMesh.OPEN_L)
-                | (blinks ? PersonMesh.BLINK : 0) | (speaks ? PersonMesh.SPEAK : 0);
+    static int parts(boolean blinks, boolean speaks) {
+        return PersonMesh.ALWAYS | (blinks ? PersonMesh.BLINK : 0) | (speaks ? PersonMesh.SPEAK : 0);
     }
 
     /**
@@ -67,22 +62,18 @@ record Likeness(String who, Matrix4f[] bones, int parts, boolean shines) {
     }
 
     private void submit(PoseStack stack, SubmitNodeCollector out, boolean far, boolean arms, int light, int overlay) {
-        Optional<PersonMesh.Pair> pair = PersonMesh.of(who);
-        if (pair.isEmpty()) {
+        Dress dress = Dress.of(who);
+        Optional<PersonMesh> body = dress.mesh(far);
+        if (body.isEmpty()) {
             return;
         }
-        PersonMesh mesh = far ? pair.get().far() : pair.get().near();
-        String name = "textures/entity/" + who + (far ? "_far" : "");
-        out.submitCustomGeometry(stack, RenderTypes.entityCutoutCull(id(name + ".png")),
+        PersonMesh mesh = body.get();
+        out.submitCustomGeometry(stack, RenderTypes.entityCutoutCull(dress.picture(far)),
                 (pose, buffer) -> mesh.draw(bones, inPixels(pose), parts, arms, false, buffer, light, overlay));
         if (shines) {
-            out.submitCustomGeometry(stack, RenderTypes.eyes(id(name + "_glow.png")),
+            out.submitCustomGeometry(stack, RenderTypes.eyes(dress.glow(far)),
                     (pose, buffer) -> mesh.draw(bones, inPixels(pose), parts, arms, true, buffer, BRIGHT, overlay));
         }
-    }
-
-    private static Identifier id(String path) {
-        return DynastyMod.id(path);
     }
 
     private static Matrix4f inPixels(PoseStack.Pose pose) {
