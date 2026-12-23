@@ -12,6 +12,7 @@ import dev.dynasty.mod.people.Footing;
 import dev.dynasty.mod.people.Retinue.Comrade;
 import dev.dynasty.mod.saga.Hero;
 import dev.dynasty.mod.saga.Heroes;
+import dev.dynasty.mod.saga.Law;
 import dev.dynasty.mod.worldgen.LiveLand;
 import dev.dynasty.strategy.sim.StrategicCommand;
 import dev.dynasty.strategy.travel.OutlawBand;
@@ -195,6 +196,35 @@ public final class Bands {
                 }
             }
         }
+    }
+
+    // ---- thieves among thieves
+
+    /**
+     * @param p a player
+     * @param hideout a camp
+     * @return whether one of the band is looking at them
+     */
+    public static boolean watched(ServerPlayer p, int hideout) {
+        return Law.witness(p, AWAKE.getOrDefault(hideout, List.of())).isPresent();
+    }
+
+    /**
+     * Somebody has a hand in the band's barrels. Outlaws call no guards.
+     *
+     * @param p who
+     * @param hideout whose camp
+     * @return whether they noticed just now; whatever truce there was is over then
+     */
+    public static boolean robbed(ServerPlayer p, int hideout) {
+        List<HumanoidNpc> band = AWAKE.getOrDefault(hideout, List.of());
+        HumanoidNpc saw = Law.witness(p, band).orElse(null);
+        if (saw == null || band.stream().anyMatch(n -> n.getTarget() == p)) {
+            return false;
+        }
+        saw.purpose().provoked(saw, p);
+        band.stream().filter(HumanoidNpc::isAlive).forEach(n -> n.setTarget(p));
+        return true;
     }
 
     // ---- hideouts

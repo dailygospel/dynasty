@@ -236,6 +236,18 @@ public final class Topics {
     public record Aftermath(boolean won, int side, List<Host> hosts, int felled, int ordered, int seconds, int renown, int influence, long coin) {
     }
 
+    /**
+     * What the player could put a hand on just now.
+     *
+     * @param kind steal, band for an outlaw's things, search for things nobody would miss, door or box of a cell; empty for nothing
+     * @param whose name of the place it belongs to; empty if none
+     * @param seen whether somebody is watching who would mind
+     */
+    public record Reach(String kind, String whose, boolean seen) {
+        /** Nothing at all. */
+        public static final Reach NOTHING = new Reach("", "", false);
+    }
+
     /** The conversation is over. */
     public record Hush() {
     }
@@ -244,7 +256,7 @@ public final class Topics {
      * Something to celebrate or to know, shown at the edge of the screen.
      *
      * @param icon picture: quest, done, skill, level, perk, coin, spell, company, place, work, lost, hint, crown,
-     *     favour, slight, honour, honour_lost, influence, approve, disapprove, won, unmoved, battle, battle_foe
+     *     favour, slight, honour, honour_lost, wanted, influence, approve, disapprove, won, unmoved, battle, battle_foe
      * @param title headline
      * @param text more about it
      */
@@ -279,7 +291,7 @@ public final class Topics {
     /**
      * Something for the eyes and ears of the player alone.
      *
-     * @param name what: rest, dark, dawn, creation, defeat
+     * @param name what: rest, dark, dawn, creation, defeat, jail, served, freed
      */
     public record Scene(String name) {
     }

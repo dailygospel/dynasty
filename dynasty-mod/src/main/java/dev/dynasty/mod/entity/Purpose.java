@@ -23,6 +23,15 @@ public interface Purpose {
     }
 
     /**
+     * @param who the person
+     * @param other somebody they would normally leave alone
+     * @return whether they are out to hurt them all the same
+     */
+    default boolean hostile(HumanoidNpc who, LivingEntity other) {
+        return false;
+    }
+
+    /**
      * Somebody with whom there was a truce, or who should be a friend, struck them.
      *
      * @param who the person

@@ -16,11 +16,20 @@ public final class Talks {
      * @param who to whom
      */
     public static void begin(ServerPlayer player, HumanoidNpc who) {
+        begin(player, who, who.purpose().talk(who, player));
+    }
+
+    /**
+     * @param player who is spoken to
+     * @param who by whom
+     * @param dialogue what about
+     */
+    static void begin(ServerPlayer player, HumanoidNpc who, String dialogue) {
         Hero hero = Heroes.of(player);
         if (hero == null || !hero.isMade() || hero.talk() != null || who.partner() != null) {
             return;
         }
-        Dialogue d = Talk.find(who.purpose().talk(who, player));
+        Dialogue d = Talk.find(dialogue);
         if (d == null) {
             return;
         }

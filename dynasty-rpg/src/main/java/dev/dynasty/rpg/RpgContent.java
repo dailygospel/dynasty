@@ -16,6 +16,7 @@ import dev.dynasty.rpg.character.Perk;
 import dev.dynasty.rpg.character.Skill;
 import dev.dynasty.rpg.company.CompanionProfile;
 import dev.dynasty.rpg.company.Troop;
+import dev.dynasty.rpg.crime.Loot;
 import dev.dynasty.rpg.magic.Spell;
 import dev.dynasty.rpg.standing.Rank;
 import dev.dynasty.rpg.story.Audit;
@@ -59,12 +60,13 @@ import java.util.Set;
  * @param leads what else there is to do, by id, the most important first
  * @param goods trade goods a traveller can deal in, by path, with their weight in the pack
  * @param meals meals by id, the plainest first
+ * @param loot what people keep in barrels and chests
  */
 public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> perks, Map<String, Spell> spells, Map<String, Troop> troops,
                          Map<String, CompanionProfile> companions, Map<String, Quest> quests, Map<String, Dialogue> dialogues,
-                         Map<String, List<Ware>> shops, Smithing smithing, Map<String, Lead> leads, Map<String, Integer> goods, Map<String, Meal> meals) {
+                         Map<String, List<Ware>> shops, Smithing smithing, Map<String, Lead> leads, Map<String, Integer> goods, Map<String, Meal> meals, Loot loot) {
     private static final String ROOT = "/data/dynasty/rpg/";
-    private static final List<String> TALKS = List.of("brannoc", "cael", "captain", "corvane", "esmeray", "evander", "grain", "guard", "hob", "innkeeper", "isolde", "journal", "lord", "marshal", "maud", "merchant",
+    private static final List<String> TALKS = List.of("arrest", "brannoc", "cael", "captain", "cell", "corvane", "esmeray", "evander", "grain", "guard", "hob", "innkeeper", "isolde", "journal", "lord", "marshal", "maud", "merchant",
             "odo", "prelate", "priest", "reeve", "roll", "rook", "seal", "shard", "smith", "soldier", "tome", "trooper", "vane",
             "villager");
 
@@ -143,7 +145,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
                 throw new IllegalArgumentException("dialogue '" + id + "': " + x.getMessage(), x);
             }
         }
-        RpgContent all = new RpgContent(backgrounds, perks, spells, troops, companions, quests, dialogues, shops, smithing(file("smithing.json")), leads, goods, meals);
+        RpgContent all = new RpgContent(backgrounds, perks, spells, troops, companions, quests, dialogues, shops, smithing(file("smithing.json")), leads, goods, meals, loot(file("loot.json")));
         all.check();
         return all;
     }
@@ -262,6 +264,24 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
             storied.put(e.getKey(), new Smithing.Storied(text(s, "item"), named(Grade.class, text(s, "grade")), text(s, "title"), text(s, "text")));
         });
         return new Smithing(steps, pieces, storied);
+    }
+
+    private static Loot loot(JsonObject o) {
+        Map<String, Loot.Stash> stashes = new LinkedHashMap<>();
+        o.getAsJsonObject("stashes").entrySet().forEach(e -> {
+            JsonObject s = e.getValue().getAsJsonObject();
+            List<Loot.Find> finds = new ArrayList<>();
+            for (JsonElement f : s.getAsJsonArray("finds")) {
+                JsonArray a = f.getAsJsonArray();
+                finds.add(new Loot.Find(a.get(0).getAsString(), a.get(1).getAsInt(), a.get(2).getAsInt(), a.get(3).getAsInt()));
+            }
+            stashes.put(e.getKey(), new Loot.Stash((int) num(s, "least"), (int) num(s, "most"), finds));
+        });
+        Map<String, String> kinds = new LinkedHashMap<>();
+        o.getAsJsonObject("kinds").entrySet().forEach(e -> kinds.put(e.getKey(), e.getValue().getAsString()));
+        Map<String, Integer> worth = new LinkedHashMap<>();
+        o.getAsJsonObject("worth").entrySet().forEach(e -> worth.put(e.getKey(), e.getValue().getAsInt()));
+        return new Loot(stashes, kinds, worth);
     }
 
     private static Quest quest(String id, JsonObject o) {

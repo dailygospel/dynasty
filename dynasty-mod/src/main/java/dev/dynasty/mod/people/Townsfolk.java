@@ -2,10 +2,12 @@ package dev.dynasty.mod.people;
 
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.campaign.CampaignManager;
+import dev.dynasty.mod.crime.ArrestGoal;
 import dev.dynasty.mod.entity.DynastyEntities;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Purpose;
 import dev.dynasty.mod.net.Line;
+import dev.dynasty.mod.saga.Law;
 import dev.dynasty.strategy.id.LordId;
 import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.realm.Lord;
@@ -78,6 +80,16 @@ public final class Townsfolk {
             return name;
         }
 
+        /** @return whether keeping the peace is their trade */
+        public boolean isGuard() {
+            return who.role().equals("guard");
+        }
+
+        @Override
+        public boolean hostile(HumanoidNpc npc, LivingEntity other) {
+            return isGuard() && Law.isFighting(other, plan);
+        }
+
         @Override
         public String talk(HumanoidNpc npc, ServerPlayer player) {
             return dialogue;
@@ -103,6 +115,7 @@ public final class Townsfolk {
             Campaign c = CampaignManager.campaign();
             if (c != null) {
                 DEAD.put(new Seat(plan.info().site().id(), who.slot()), c.day());
+                Law.slain(plan, by, npc);
             }
         }
     }
@@ -181,6 +194,9 @@ public final class Townsfolk {
         npc.setOpen(true);
         npc.pose(at.clip(), at.rest());
         npc.give(new Neighbour(plan, r, dialogue, name), new RoutineGoal(npc, () -> r.at(c.day(), c.minute())));
+        if (r.role().equals("guard")) {
+            npc.duty(new ArrestGoal(npc));
+        }
         if (level.addFreshEntity(npc)) {
             HERE.put(seat, npc);
             return true;

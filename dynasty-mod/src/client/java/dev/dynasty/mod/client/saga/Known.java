@@ -32,6 +32,7 @@ public final class Known {
     private static Topics.World world = NOWHERE;
     private static Topics.Realm realm = new Topics.Realm(List.of(), Map.of(), List.of(), List.of());
     private static Topics.@Nullable Court court;
+    private static Topics.Reach reach = Topics.Reach.NOTHING;
     private static Topics.Battle battle = Topics.Battle.NONE;
     private static float mana;
     private static float mostMana = 1;
@@ -56,6 +57,7 @@ public final class Known {
         realm = new Topics.Realm(List.of(), Map.of(), List.of(), List.of());
         court = null;
         battle = Topics.Battle.NONE;
+        reach = Topics.Reach.NOTHING;
         mana = 0;
         unmade = false;
         Notices.clear();
@@ -77,6 +79,7 @@ public final class Known {
                 case "say" -> TalkScreen.show(client, read(n, Topics.Say.class));
                 case "hush" -> TalkScreen.end(client);
                 case "counter" -> CounterScreen.show(client, read(n, Topics.Counter.class));
+                case "reach" -> reach = read(n, Topics.Reach.class);
                 case "scene" -> scene(client, read(n, Topics.Scene.class).name());
                 default -> DynastyMod.LOG.warn("Unknown news: {}", n.topic());
             }
@@ -110,6 +113,11 @@ public final class Known {
      */
     public static void wish(Wish.Kind kind, String what, int count) {
         ClientPlayNetworking.send(new Wish(kind, what, count));
+    }
+
+    /** @return what the player could put a hand on just now */
+    public static Topics.Reach reach() {
+        return reach;
     }
 
     /** @return the player's part in the campaign */

@@ -14,6 +14,13 @@
      "to": "trade"
     },
     {
+     "say": "I have some silver to sell.",
+     "when": [
+      "silver > 0"
+     ],
+     "to": "silver"
+    },
+    {
      "say": "What's dear at the moment?",
      "to": "dear"
     },
@@ -45,6 +52,23 @@
    "answers": [
     {
      "say": "Let me see.",
+     "to": "end"
+    }
+   ]
+  },
+  "silver": {
+   "say": "Family pieces, are they? They always are. I'll give you {silver} for the lot, and I won't ask which family.",
+   "gesture": "talk",
+   "answers": [
+    {
+     "say": "Done.",
+     "do": [
+      "pawn"
+     ],
+     "to": "end"
+    },
+    {
+     "say": "They stay with me.",
      "to": "end"
     }
    ]

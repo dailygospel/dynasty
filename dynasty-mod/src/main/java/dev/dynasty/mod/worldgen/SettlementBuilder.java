@@ -3,8 +3,11 @@ package dev.dynasty.mod.worldgen;
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.terrain.LandModel;
 import dev.dynasty.terrain.SitePlan;
+import java.util.HashSet;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
@@ -19,11 +22,29 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
 /** Places the parts of settlement buildings that fall inside a chunk. */
-final class SettlementBuilder {
+public final class SettlementBuilder {
     private static final Rotation[] TURNS = {Rotation.NONE, Rotation.CLOCKWISE_90, Rotation.CLOCKWISE_180, Rotation.COUNTERCLOCKWISE_90};
     private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     private SettlementBuilder() {
+    }
+
+    /**
+     * @param level level
+     * @param p a building
+     * @param blocks what to look for
+     * @return where the building has them, whether or not they are still there
+     */
+    public static Set<BlockPos> find(ServerLevel level, SitePlan.Piece p, Block... blocks) {
+        StructureTemplate template = level.getServer().getStructureTemplateManager().get(Identifier.fromNamespaceAndPath(DynastyMod.MOD_ID, p.blueprint().id())).orElse(null);
+        Set<BlockPos> out = new HashSet<>();
+        if (template != null) {
+            BlockPos origin = template.getZeroPositionWithTransform(new BlockPos(p.x(), p.y() - p.blueprint().sink(), p.z()), Mirror.NONE, TURNS[p.turns()]);
+            for (Block b : blocks) {
+                template.filterBlocks(origin, new StructurePlaceSettings().setRotation(TURNS[p.turns()]), b).forEach(i -> out.add(i.pos().immutable()));
+            }
+        }
+        return out;
     }
 
     static void build(WorldGenLevel level, ChunkPos pos) {

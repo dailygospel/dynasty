@@ -1,0 +1,67 @@
+{
+ "greetings": [
+  [
+   "",
+   "hello"
+  ]
+ ],
+ "nodes": {
+  "hello": {
+   "say": "Iron, and older than anybody who has sat behind it. Somebody scratched a calendar into the wall and gave up in spring. You owe {fine}, or {sentence}. Your weapons are in the box by the ladder.",
+   "answers": [
+    {
+     "say": "[Sit it out] Straw is straw.",
+     "do": [
+      "serve"
+     ],
+     "to": "end"
+    },
+    {
+     "say": "[Call the guard] I'll pay the {fine}.",
+     "when": [
+      "crime:payable"
+     ],
+     "do": [
+      "fine"
+     ],
+     "to": "end"
+    },
+    {
+     "say": "[Work the lock] A bent nail, a little patience.",
+     "needs": [
+      "finesse >= 5"
+     ],
+     "do": [
+      "breakout",
+      "mood guile"
+     ],
+     "to": "open"
+    },
+    {
+     "say": "[Lift the door off its hinges] They built it for weaker people.",
+     "needs": [
+      "might >= 6"
+     ],
+     "do": [
+      "breakout",
+      "mood freedom"
+     ],
+     "to": "open"
+    },
+    {
+     "say": "[Leave it] Not yet.",
+     "to": "end"
+    }
+   ]
+  },
+  "open": {
+   "say": "It gives, with a sound you are sure they heard in the next valley. Nobody comes. The ladder goes up to the wall, and what is yours is in the box beside it.",
+   "answers": [
+    {
+     "say": "[Go] Quietly now.",
+     "to": "end"
+    }
+   ]
+  }
+ }
+}

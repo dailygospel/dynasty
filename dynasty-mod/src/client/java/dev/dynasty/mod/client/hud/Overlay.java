@@ -26,6 +26,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 
 /** Compass, story, company, mana, great enemies and whoever stands before the player. */
@@ -36,6 +37,7 @@ public final class Overlay {
     private static final int TAPE = 200;
     private static final float DEGREES = 130;
     private static final int LEFT = 8;
+    private static final int DANGER = 0xFFE8907A;
 
     private static float mana = 1;
     private static HumanoidNpc boss;
@@ -47,6 +49,9 @@ public final class Overlay {
     private static Component promptTitle = Component.empty();
     private static String promptIcon = "talk";
     private static boolean promptOpen;
+    private static boolean promptFresh;
+    private static int promptInk = Skin.DIM;
+    private static int promptVerb = Skin.GOLD;
 
     private Overlay() {
     }
@@ -311,6 +316,7 @@ public final class Overlay {
             e = n.meant(client.player, o -> o.hasCustomName() && Known.saga().company().people().stream().anyMatch(f -> f.name().equals(o.getCustomName().getString())));
         }
         boolean seen = false;
+        promptFresh = false;
         if (e instanceof HumanoidNpc n && n.isAlive() && !n.isAggressive() && n.distanceTo(client.player) < 5 && !Known.battle().stage().equals("fighting")) {
             promptName = n.hasCustomName() ? n.getCustomName() : Component.translatable("dynasty.role." + n.role().id());
             promptTitle = n.hasCustomName() ? Component.translatable(n.title()) : Component.empty();
@@ -323,6 +329,13 @@ public final class Overlay {
             promptOpen = true;
             promptIcon = "look";
             seen = true;
+        } else if (e == null && client.hitResult instanceof BlockHitResult hit && !Known.reach().kind().isEmpty() && client.gui.screen() == null) {
+            stores(client, hit);
+            seen = true;
+        }
+        if (seen && !promptFresh) {
+            promptInk = Skin.DIM;
+            promptVerb = Skin.GOLD;
         }
         prompt = Math.clamp(prompt + (seen ? 0.25F : -0.2F) * Math.max(ticks, 0.01F), 0, 1);
         if (prompt <= 0) {
@@ -335,7 +348,7 @@ public final class Overlay {
         Skin.centred(g, name, x, y, Notices.tint(Skin.PARCHMENT, k), true);
         y += 11;
         if (!promptTitle.getString().isEmpty()) {
-            Skin.centred(g, Lettering.SMALL.of(promptTitle), x, y, Notices.tint(Skin.DIM, k), true);
+            Skin.centred(g, Lettering.SMALL.of(promptTitle), x, y, Notices.tint(promptInk, k), true);
             y += 11;
         }
         if (promptOpen && k > 0.6F && !Orders.isOpen()) {
@@ -344,7 +357,36 @@ public final class Overlay {
             int w = Math.max(13, Skin.width(Lettering.SMALL.of(key)) + 8) + 4 + Skin.width(verb);
             int left = x - w / 2;
             left += Keys.cap(g, key, left, y + 1) + 4;
-            Skin.text(g, verb, left, y + 3, Skin.GOLD);
+            Skin.text(g, verb, left, y + 3, promptVerb);
+        }
+    }
+
+    /** A barrel, a chest, or something in a cell: whose it is, and whether now is a good moment. */
+    private static void stores(Minecraft client, BlockHitResult hit) {
+        Topics.Reach r = Known.reach();
+        promptFresh = true;
+        promptOpen = true;
+        promptInk = Skin.DIM;
+        promptVerb = Skin.GOLD;
+        switch (r.kind()) {
+            case "steal", "band" -> {
+                promptName = client.level.getBlockState(hit.getBlockPos()).getBlock().getName();
+                promptTitle = r.seen() ? Component.translatable("dynasty.hud.watched")
+                        : r.kind().equals("band") ? Component.translatable("dynasty.hud.band") : Component.translatable("dynasty.hud.whose", r.whose());
+                promptInk = r.seen() ? DANGER : Skin.DIM;
+                promptVerb = DANGER;
+                promptIcon = "steal";
+            }
+            case "search" -> {
+                promptName = client.level.getBlockState(hit.getBlockPos()).getBlock().getName();
+                promptTitle = Component.empty();
+                promptIcon = "search";
+            }
+            default -> {
+                promptName = Component.translatable("dynasty.hud.cell." + r.kind());
+                promptTitle = Component.empty();
+                promptIcon = r.kind().equals("box") ? "search" : "look";
+            }
         }
     }
 
