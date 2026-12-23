@@ -5,6 +5,7 @@ import dev.dynasty.combat.Fighter;
 import dev.dynasty.combat.WeaponClass;
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.client.hud.Overlay;
+import dev.dynasty.mod.client.screen.TalkScreen;
 import dev.dynasty.mod.client.ui.Skin;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.WeaponItem;
@@ -135,7 +136,7 @@ public final class FightHud {
     private static void enemies(GuiGraphicsExtractor g) {
         Minecraft client = Minecraft.getInstance();
         LocalPlayer me = client.player;
-        if (me == null || client.level == null) {
+        if (me == null || client.level == null || TalkScreen.partner(client) != null) {
             return;
         }
         float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(true);

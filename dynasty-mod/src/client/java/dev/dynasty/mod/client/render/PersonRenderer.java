@@ -8,6 +8,7 @@ import dev.dynasty.combat.anim.Bone;
 import dev.dynasty.mod.client.combat.Onlooker;
 import dev.dynasty.mod.client.combat.Onlookers;
 import dev.dynasty.mod.client.hud.Overlay;
+import dev.dynasty.mod.client.screen.Gaze;
 import dev.dynasty.mod.client.screen.TalkScreen;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import java.util.Set;
@@ -38,6 +39,8 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
     /** Everybody is drawn as large as Minecraft draws a player. */
     private static final float SCALE = 0.9375F;
     private static final float SINKS = 8;
+    /** Light on the face of somebody who is speaking, however dark the room. */
+    private static final int FOOTLIGHT = 11;
     /** Ticks after a last breath until the eyes close. */
     private static final int LAST_LOOK = 9;
 
@@ -86,6 +89,10 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
     @Override
     protected int getBlockLightLevel(HumanoidNpc person, BlockPos at) {
         int light = super.getBlockLightLevel(person, at);
+        if (person == TalkScreen.partner(Minecraft.getInstance())) {
+            // It comes up as the camera turns to them.
+            light = Math.max(light, Math.round(FOOTLIGHT * Gaze.share()));
+        }
         return GLOWING.contains(role) ? Math.max(light, Overlay.GREAT.contains(role) ? 10 : 7) : light;
     }
 
