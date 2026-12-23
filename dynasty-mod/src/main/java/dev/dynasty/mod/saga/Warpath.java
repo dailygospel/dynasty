@@ -11,6 +11,7 @@ import dev.dynasty.mod.war.Hosts;
 import dev.dynasty.mod.war.Theatre;
 import dev.dynasty.combat.battle.Captain;
 import dev.dynasty.rpg.company.Follower;
+import dev.dynasty.rpg.chronicle.Chronicle;
 import dev.dynasty.rpg.standing.Rank;
 import dev.dynasty.rpg.standing.Standing;
 import dev.dynasty.strategy.id.KingdomId;
@@ -229,6 +230,10 @@ public final class Warpath {
             return Reward.NONE;
         }
         hero.warpath().fought.add(f.id());
+        hero.saga().chronicle().did(Chronicle.Feat.BATTLES);
+        if (won) {
+            hero.saga().chronicle().did(Chronicle.Feat.VICTORIES);
+        }
         Host ours = world(hero).hosts().get(side == 0 ? b.attacker() : b.defender());
         int foes = f.muster(1 - side).people().size();
         int weight = Math.clamp(foes / 12, 2, 14);
