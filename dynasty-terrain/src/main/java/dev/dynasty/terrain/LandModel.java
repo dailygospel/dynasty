@@ -29,7 +29,7 @@ public final class LandModel {
      * with, so campaigns remember theirs. 1: up to M5; 2: every town house has a street in front of its door; 3: no two
      * towns or castles are laid out alike, and each is built of its own materials.
      */
-    public static final int LAYOUT = 3;
+    public static final int LAYOUT = 4;
 
     private final ContinentMap map;
     private final Relief relief;
@@ -80,7 +80,7 @@ public final class LandModel {
             frames.add(SiteFrame.of(new SettlementInfo(s, life.name(), life.culture(), life.ruined()), pull[i][0], pull[i][1]));
         }
         if (layout >= 3) {
-            draw(kit, streams);
+            draw(kit, streams, layout);
         }
         siteHalf = map.settings().size() / 32 + 8;
         siteIndex = indexSites();
@@ -116,7 +116,7 @@ public final class LandModel {
     }
 
     /** Draws up every walled place and gives each settlement its materials. Neighbours of a kind take care to differ. */
-    private void draw(Blueprints kit, RandomStreams streams) {
+    private void draw(Blueprints kit, RandomStreams streams, int layout) {
         java.util.Map<String, List<Looks.Palette>> used = new java.util.HashMap<>();
         int first = streams.stream("terrain/schemes").nextInt(TownPlanner.Scheme.values().length);
         int[] rank = new int[frames.size()];
@@ -129,18 +129,57 @@ public final class LandModel {
             frames.set(i, frames.get(i).with(p, null));
             rank[i] = info.site().type() == SettlementType.TOWN ? towns++ : -1;
         }
+        CityPlanner.Plan[] towns4 = new CityPlanner.Plan[rank.length];
+        FortPlanner.Plan[] forts = new FortPlanner.Plan[rank.length];
+        if (layout >= 4) {
+            vary(SettlementType.TOWN, towns4, CityPlanner.Plan::any, CityPlanner.Plan::like,
+                    // The town where a campaign begins has work for everybody in the story.
+                    Homeland.pick(map, frames.stream().map(SiteFrame::info).toList()).town().value(), p -> p.size() != CityPlanner.Size.SMALL, streams.stream("terrain/towns"));
+            vary(SettlementType.CASTLE, forts, FortPlanner.Plan::any, FortPlanner.Plan::like, -1, p -> true, streams.stream("terrain/castles"));
+        }
         SiteFrame[] out = new SiteFrame[rank.length];
         IntStream.range(0, rank.length).parallel().forEach(i -> {
             SiteFrame f = frames.get(i);
             GroundPlan plan = switch (f.info().site().type()) {
-                case TOWN -> TownPlanner.draw(rank[i], first, kit, streams.stream("terrain/town", i), f.palette());
-                case CASTLE -> CastlePlanner.draw(Integer.numberOfTrailingZeros(f.gates()), kit, streams.stream("terrain/castle", i), f.palette());
+                case TOWN -> layout >= 4 ? CityPlanner.draw(towns4[i], kit, streams.stream("terrain/town", i), f.palette()) : TownPlanner.draw(rank[i], first, kit, streams.stream("terrain/town", i), f.palette());
+                case CASTLE -> layout >= 4 ? FortPlanner.draw(forts[i], Integer.numberOfTrailingZeros(f.gates()), kit, streams.stream("terrain/castle", i), f.palette())
+                        : CastlePlanner.draw(Integer.numberOfTrailingZeros(f.gates()), kit, streams.stream("terrain/castle", i), f.palette());
                 case VILLAGE -> null;
             };
             out[i] = f.with(f.palette(), plan);
         });
         frames.clear();
         frames.addAll(List.of(out));
+    }
+
+    /** Hands out plans so that the closer two places of a kind lie, the less they have in common. */
+    private <T> void vary(SettlementType type, T[] out, java.util.function.Function<java.util.SplittableRandom, T> any,
+                          java.util.function.ToDoubleBiFunction<T, T> like, int home, java.util.function.Predicate<T> fit, java.util.SplittableRandom rng) {
+        for (int i = 0; i < out.length; i++) {
+            SettlementSite s = frames.get(i).info().site();
+            if (s.type() != type) {
+                continue;
+            }
+            double least = Double.MAX_VALUE;
+            for (int k = 0; k < 60; k++) {
+                T plan = any.apply(rng);
+                if (i == home && !fit.test(plan)) {
+                    continue;
+                }
+                double sum = 0;
+                for (int j = 0; j < i; j++) {
+                    if (out[j] != null) {
+                        SettlementSite o = frames.get(j).info().site();
+                        double d = 200 + Math.hypot(s.x() - o.x(), s.z() - o.z());
+                        sum += like.applyAsDouble(plan, out[j]) / (d * d);
+                    }
+                }
+                if (sum < least) {
+                    least = sum;
+                    out[i] = plan;
+                }
+            }
+        }
     }
 
     /** Surface plane of wild ground; negative where there is water or a road close by. */
@@ -515,6 +554,10 @@ public final class LandModel {
             if (cover == Ground.WILD && Math.hypot(x - vault.x(), z - vault.z()) < Vault.PLATEAU - 2) {
                 cover = Ground.VERGE;
             }
+        }
+        if (cover == Ground.MOAT) {
+            g = (int) Math.floor(ground[i] + 0.5) - 4;
+            out.water[o] = g + 3;
         }
         out.cover[o] = (byte) cover.ordinal();
         out.ground[o] = g;

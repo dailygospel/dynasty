@@ -58,6 +58,15 @@ class GroundPlan {
     final Blueprints kit;
     final SplittableRandom rng;
     final Looks.Palette palette;
+    /** Radius of the road that skirts it; 0 for the usual one. */
+    int ring;
+    /** The wall's corners, clockwise. */
+    int[][] corners;
+    /** First and last column of a moat, counted from the middle of the wall. */
+    static final int MOAT_FROM = 7;
+    static final int MOAT_TO = 11;
+    private static final int DEEP = 13;
+    private final byte[] depth;
 
     GroundPlan(int reach, Blueprints kit, SplittableRandom rng, Looks.Palette palette) {
         this.reach = reach;
@@ -65,6 +74,7 @@ class GroundPlan {
         this.rng = rng;
         this.palette = palette;
         cover = new byte[(2 * reach + 1) * (2 * reach + 1)];
+        depth = new byte[cover.length];
     }
 
     // ---- walls ----
@@ -104,6 +114,11 @@ class GroundPlan {
      * @param murals towers between the corners, {@code null} for none
      */
     void walls(String set, int[][] corners, List<Edge> edges, Integer[] gates, String tower, String murals) {
+        walls(set, set + "/gatehouse", corners, edges, gates, tower, murals);
+    }
+
+    /** The same with a gatehouse of another kind. */
+    final void walls(String set, String gate, int[][] corners, List<Edge> edges, Integer[] gates, String tower, String murals) {
         Look look = palette.base();
         for (int i = 0; i < corners.length; i++) {
             boolean[] open = new boolean[4];
@@ -122,7 +137,7 @@ class GroundPlan {
             int from = e.from + TOWER + 1;
             int to = e.to - TOWER - 1;
             if (gates[i] != null) {
-                along(kit.get(set + "/gatehouse"), gates[i] - GATE, e, look);
+                along(kit.get(gate), gates[i] - GATE, e, look);
                 stretch(set, e, from, gates[i] - GATE - from, murals, look);
                 stretch(set, e, gates[i] + GATE + 1, to - gates[i] - GATE, murals, look);
             } else {
@@ -168,6 +183,80 @@ class GroundPlan {
     private void along(Blueprint b, int at, Edge e, Look look) {
         int front = e.line + 2 + (b.depth() - 5) / 2;
         block(b, at, front, e.side, look);
+    }
+
+    // ---- inside and outside ----
+
+    /** Measures how deep inside the wall every column lies, as far as anybody asks. */
+    final void survey() {
+        int w = 2 * reach + 1;
+        int far = Math.min(95, reach - 2);
+        for (int z = -far; z <= far; z++) {
+            for (int x = -far; x <= far; x++) {
+                depth[(z + reach) * w + x + reach] = (byte) (inside(x, z) ? 1 : 0);
+            }
+        }
+        for (int k = 1; k < DEEP; k++) {
+            for (int i = w + 1; i < depth.length - w - 1; i++) {
+                if (depth[i] == k && depth[i - 1] >= k && depth[i + 1] >= k && depth[i - w] >= k && depth[i + w] >= k && depth[i - w - 1] >= k
+                        && depth[i - w + 1] >= k && depth[i + w - 1] >= k && depth[i + w + 1] >= k) {
+                    depth[i]++;
+                }
+            }
+        }
+    }
+
+    /** Whether a column lies inside the wall and at least {@code by} from the middle of it. */
+    final boolean within(int x, int z, int by) {
+        if (Math.abs(x) > reach || Math.abs(z) > reach) {
+            return false;
+        }
+        return depth[(z + reach) * (2 * reach + 1) + x + reach] > by;
+    }
+
+    private boolean inside(int x, int z) {
+        boolean in = false;
+        for (int i = 0; i < corners.length; i++) {
+            int[] a = corners[i];
+            int[] b = corners[(i + 1) % corners.length];
+            if (a[0] == b[0] && x == a[0] && z >= Math.min(a[1], b[1]) && z <= Math.max(a[1], b[1])
+                    || a[1] == b[1] && z == a[1] && x >= Math.min(a[0], b[0]) && x <= Math.max(a[0], b[0])) {
+                return true;
+            }
+            if (a[0] == b[0] && a[0] > x && z >= Math.min(a[1], b[1]) && z < Math.max(a[1], b[1])) {
+                in = !in;
+            }
+        }
+        return in;
+    }
+
+    /** Digs a moat round the walls, except where a street goes out. */
+    final void moat() {
+        int w = 2 * reach + 1;
+        byte[] near = new byte[w * w];
+        for (int k = 1; k <= MOAT_TO; k++) {
+            for (int z = -reach + 1; z < reach; z++) {
+                for (int x = -reach + 1; x < reach; x++) {
+                    int i = (z + reach) * w + x + reach;
+                    if (near[i] != 0 || within(x, z, 0)) {
+                        continue;
+                    }
+                    for (int n : new int[] {i - 1, i + 1, i - w, i + w, i - w - 1, i - w + 1, i + w - 1, i + w + 1}) {
+                        if (k == 1 ? depth[n] > 0 : near[n] == k - 1) {
+                            near[i] = (byte) k;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        for (int i = 0; i < near.length; i++) {
+            int x = i % w - reach;
+            int z = i / w - reach;
+            if (near[i] >= MOAT_FROM && at(x, z) == Ground.WILD) {
+                set(x, z, Ground.MOAT);
+            }
+        }
     }
 
     // ---- buildings ----

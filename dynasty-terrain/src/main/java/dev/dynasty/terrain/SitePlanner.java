@@ -62,7 +62,7 @@ final class SitePlanner {
                     p.town();
                 } else {
                     p.adopt(frame.drawn());
-                    p.fields(4 + p.rng.nextInt(5), 106, 122);
+                    p.fields(4 + p.rng.nextInt(5), layout < 4 ? 106 : frame.plateau() + 2, layout < 4 ? 122 : frame.plateau() + 18);
                 }
             }
             case CASTLE -> {
@@ -70,7 +70,9 @@ final class SitePlanner {
                     p.castle();
                 } else {
                     p.adopt(frame.drawn());
-                    p.fields(2 + p.rng.nextInt(3), 62, 80);
+                    if (layout < 4 || frame.plateau() < 68) {
+                        p.fields(2 + p.rng.nextInt(3), layout < 4 ? 62 : frame.plateau() + 3, 80);
+                    }
                 }
             }
             case VILLAGE -> {

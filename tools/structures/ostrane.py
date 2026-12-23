@@ -597,8 +597,33 @@ def mural_tower(b):
     flagpole(b, 5, 12, 4)
 
 
-def gatehouse(b, half, roof, top, colour):
-    """Twin towers around a vaulted passage with a raised portcullis. ``half`` is half the passage width."""
+def turrets(b, top, roof):
+    """Pointed turrets either side of the gate and battlements between them."""
+    for x0, x1 in ((0, 4), (10, 14)):
+        b.ring(x0, top, 6, x1, top + 3, 10, ashlar)
+        b.box(x0 + 1, top + 1, 7, x1 - 1, top + 3, 9, AIR)
+        b.box(x0 + 1, top, 7, x1 - 1, top, 9, boards)
+        for y in range(WALK + 1, top):
+            for x in range(x0, x1 + 1):
+                b.set(x, y, 10, ashlar)
+        arrow_slit(b, x0 + 2, top + 1, 10)
+        arrow_slit(b, x0 + 2, WALK + 2, 10)
+        b.box(x0 + 2, top + 1, 6, x0 + 2, top + 2, 6, AIR)
+        b.hip(x0, 6, x1, 10, top + 4, *roof, steep=True, cap="polished_blackstone_wall")
+    b.box(5, top, 9, 9, top, 10, ashlar)
+    corb = [(x, 10) for x in range(5, 10)]
+    merlons(b, corb, top + 1)
+    merlons(b, [(x, 1) for x in range(1, 14)], top + 1)
+    for x in (1, 13):
+        for z in range(2, 6):
+            b.set(x, top + 1, z, ashlar)
+
+
+def gatehouse(b, half, roof, top, colour, crown=None):
+    """Twin towers around a vaulted passage with a raised portcullis. ``half`` is half the passage width.
+
+    ``crown(b, top, roof)`` builds something else on the guard chambers than the two turrets.
+    """
     c = 7
     left, right = c - half - 1, c + half + 1
     b.box(0, 0, 0, 14, WALK, 10, ashlar)
@@ -644,25 +669,10 @@ def gatehouse(b, half, roof, top, colour):
     b.set(12, WALK + 1, 2, "barrel", facing="up")
     b.set(4, WALK + 1, 2, "fletching_table")
     b.set(c, top - 1, 4, "lantern", hanging="true")
-    # Pointed turrets either side.
-    for x0, x1 in ((0, 4), (10, 14)):
-        b.ring(x0, top, 6, x1, top + 3, 10, ashlar)
-        b.box(x0 + 1, top + 1, 7, x1 - 1, top + 3, 9, AIR)
-        b.box(x0 + 1, top, 7, x1 - 1, top, 9, boards)
-        for y in range(WALK + 1, top):
-            for x in range(x0, x1 + 1):
-                b.set(x, y, 10, ashlar)
-        arrow_slit(b, x0 + 2, top + 1, 10)
-        arrow_slit(b, x0 + 2, WALK + 2, 10)
-        b.box(x0 + 2, top + 1, 6, x0 + 2, top + 2, 6, AIR)
-        b.hip(x0, 6, x1, 10, top + 4, *roof, steep=True, cap="polished_blackstone_wall")
-    b.box(5, top, 9, 9, top, 10, ashlar)
-    corb = [(x, 10) for x in range(5, 10)]
-    merlons(b, corb, top + 1)
-    merlons(b, [(x, 1) for x in range(1, 14)], top + 1)
-    for x in (1, 13):
-        for z in range(2, 6):
-            b.set(x, top + 1, z, ashlar)
+    if crown:
+        crown(b, top, roof)
+    else:
+        turrets(b, top, roof)
     ladder(b, 12, WALK + 1, 7, top, "west")
     # Stair from the courtyard to the walk, inside the left tower base.
     sx = 1
@@ -1417,4 +1427,5 @@ def main():
 if __name__ == "__main__":
     import ostrane  # The module the designs register with, not this script's own copy of it.
     import ostrane_town  # noqa: F401
+    import ostrane_walls  # noqa: F401
     ostrane.main()

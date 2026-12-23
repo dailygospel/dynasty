@@ -23,7 +23,9 @@ public enum Ground {
     /** Ploughed land. */
     FIELD,
     /** Hedge around ploughed land. */
-    HEDGE;
+    HEDGE,
+    /** Water before a wall. */
+    MOAT;
 
     private static final Ground[] ALL = values();
 

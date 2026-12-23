@@ -51,9 +51,9 @@ class RoadWalkTest {
                 }
             }
             for (SitePlan s : land.plans()) {
-                // Ring roads leave the straight course by up to a town's radius.
+                // A road that meets a town goes on through its streets, however it runs on the map.
                 SettlementSite site = s.info().site();
-                if (corridor.contains(key(Math.floorDiv(site.x(), 16), Math.floorDiv(site.z(), 16)))) {
+                if (road.points().stream().anyMatch(p -> Math.hypot(p.x() - site.x(), p.z() - site.z()) < 128)) {
                     for (int dz = -8; dz <= 8; dz++) {
                         for (int dx = -8; dx <= 8; dx++) {
                             corridor.add(key(Math.floorDiv(site.x(), 16) + dx, Math.floorDiv(site.z(), 16) + dz));
