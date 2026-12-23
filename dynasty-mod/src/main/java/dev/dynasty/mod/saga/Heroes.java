@@ -58,6 +58,7 @@ public final class Heroes {
         PayloadTypeRegistry.clientboundPlay().registerLarge(News.TYPE, News.CODEC, 1 << 21);
         PayloadTypeRegistry.clientboundPlay().register(ManaState.TYPE, ManaState.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Wish.TYPE, Wish.CODEC);
+        Meals.register();
         ServerPlayNetworking.registerGlobalReceiver(Wish.TYPE, (wish, context) -> {
             Hero h = of(context.player());
             if (h != null) {
@@ -75,6 +76,7 @@ public final class Heroes {
             Hero h = of(p);
             if (h != null) {
                 h.harden(false);
+                Meals.settle(h);
                 h.presence().reset();
                 if (!h.isMade()) {
                     arrive(h);
@@ -150,6 +152,7 @@ public final class Heroes {
 
     /** A beaten wanderer wakes up in the nearest village, poorer but alive. */
     private static void wake(Hero h) {
+        Meals.forget(h);
         h.harden(true);
         if (!h.isMade()) {
             return;
@@ -197,6 +200,7 @@ public final class Heroes {
                 }
             }
             case CAST -> cast(h, w.count());
+            case PICK -> sheet.pick(w.what());
             case ARRANGE -> {
                 if (w.count() >= 0 && w.count() < Sheet.WHEEL && (w.what().isEmpty() || sheet.spells().contains(w.what()))) {
                     sheet.arrange(w.count(), w.what());

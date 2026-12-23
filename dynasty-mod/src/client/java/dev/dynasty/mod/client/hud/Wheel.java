@@ -9,6 +9,7 @@ import dev.dynasty.mod.client.sound.Chimes;
 import dev.dynasty.mod.client.ui.Lettering;
 import dev.dynasty.mod.client.ui.Skin;
 import dev.dynasty.mod.magic.Magic;
+import dev.dynasty.mod.net.Wish;
 import dev.dynasty.rpg.character.Sheet;
 import dev.dynasty.rpg.magic.Spell;
 import java.util.List;
@@ -18,10 +19,15 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
 
-/** Four spells at hand. A tap casts the last one again; holding the key opens the wheel, and letting go casts what was pointed at. */
+/**
+ * Four spells at hand. A press of the key casts the picked one. Holding the key opens the wheel, and letting go picks what was
+ * pointed at without casting it; it stays picked until another is.
+ */
 public final class Wheel {
-    /** Ticks a key is held before the wheel opens. */
-    private static final int TAP = 4;
+    /** Ticks a key is held before the wheel opens; an unhurried press takes up to a quarter of a second. */
+    private static final int TAP = 6;
+    /** Ticks for which a newly picked spell stands out beside the hotbar. */
+    private static final float FRESH = 8;
     private static final int SIZE = 160;
     private static final double DEAD = 14;
 
@@ -29,7 +35,9 @@ public final class Wheel {
     private static float open;
     private static double x;
     private static double y;
-    private static int ready;
+    /** Picked here, but not yet confirmed by the server; empty if there is nothing to wait for. */
+    private static String picked = "";
+    private static float fresh;
     private static int pointed = -1;
     private static float refused;
 
@@ -59,11 +67,21 @@ public final class Wheel {
         pointed = -1;
     }
 
+    /** Forgets what belonged to the campaign that was left. */
+    public static void clear() {
+        close();
+        picked = "";
+    }
+
     static void tick(Minecraft client, KeyMapping key) {
         refused = Math.max(0, refused - 1);
+        fresh = Math.max(0, fresh - 1);
         Sheet sheet = Known.sheet().orElse(null);
         if (sheet == null || client.player.isSpectator()) {
             return;
+        }
+        if (picked.equals(sheet.ready()) || !sheet.wheel().contains(picked)) {
+            picked = "";
         }
         while (key.consumeClick()) {
             if (held == 0) {
@@ -81,25 +99,34 @@ public final class Wheel {
         } else if (held > 0) {
             boolean chose = isOpen();
             held = 0;
-            if (chose && pointed < 0) {
-                return;
+            if (!chose) {
+                cast(sheet);
+            } else if (pointed >= 0) {
+                pick(sheet);
             }
-            if (chose) {
-                ready = pointed;
-            }
-            cast(sheet);
         }
     }
 
-    private static void cast(Sheet sheet) {
-        Spell spell = spell(sheet, ready);
+    private static void pick(Sheet sheet) {
+        Spell spell = spell(sheet, pointed);
         if (spell == null) {
-            // The slot was emptied: take the first spell there is.
-            for (int i = 0; i < Sheet.WHEEL && spell == null; i++) {
-                spell = spell(sheet, i);
-                ready = spell == null ? ready : i;
-            }
+            Chimes.refuse();
+            return;
         }
+        picked = spell.id();
+        fresh = FRESH;
+        Known.wish(Wish.Kind.PICK, picked, 0);
+        Chimes.click();
+    }
+
+    /** Place on the wheel of the spell that a press of the key casts; -1 if there is none. */
+    private static int ready(Sheet sheet) {
+        return sheet.wheel().indexOf(sheet.wheel().contains(picked) ? picked : sheet.ready());
+    }
+
+    private static void cast(Sheet sheet) {
+        int ready = ready(sheet);
+        Spell spell = spell(sheet, ready);
         if (spell == null || Known.mana() < spell.mana()) {
             refused = 12;
             Chimes.refuse();
@@ -150,7 +177,7 @@ public final class Wheel {
             int size = i == pointed ? 34 : 28;
             Skin.emblem(g, s.id(), cx - size / 2, cy - size / 2, size, can ? fade : ARGB.color((int) (200 * k), 0x6A6460));
         }
-        Spell chosen = spell(sheet, pointed >= 0 ? pointed : ready);
+        Spell chosen = spell(sheet, pointed >= 0 ? pointed : ready(sheet));
         if (chosen != null) {
             Component name = Lettering.BOLD.key("dynasty.spell." + chosen.id());
             Skin.centred(g, name, 0, -11, Notices.tint(Skin.GOLD, k), true);
@@ -160,12 +187,9 @@ public final class Wheel {
         pose.popMatrix();
     }
 
-    /** The spell that a tap would cast, beside the hotbar. */
+    /** The spell that a press of the key casts, beside the hotbar. */
     private static void hand(GuiGraphicsExtractor g, Sheet sheet) {
-        Spell s = spell(sheet, ready);
-        if (s == null) {
-            s = sheet.spells().isEmpty() ? null : Campaign.rules().spells().get(sheet.wheel().stream().filter(w -> !w.isEmpty()).findFirst().orElse(""));
-        }
+        Spell s = spell(sheet, ready(sheet));
         if (s == null) {
             return;
         }
@@ -176,7 +200,8 @@ public final class Wheel {
         boolean can = Known.mana() >= s.mana();
         boolean busy = f != null && f.act() == Act.CAST;
         int shake = refused > 0 ? (int) (Math.sin(refused * 2.4) * 2) : 0;
-        Skin.emblem(g, s.id(), left + 3 + shake, top + 3, 16, busy ? 0xFFFFE8B0 : can ? -1 : 0xFF6A6460);
+        int grown = Math.round(fresh);
+        Skin.emblem(g, s.id(), left + 3 + shake - grown / 2, top + 3 - grown / 2, 16 + grown, busy ? 0xFFFFE8B0 : can ? -1 : 0xFF6A6460);
         Keys.cap(g, Keys.cast(), left + 14, top + 12);
     }
 }

@@ -28,6 +28,8 @@ public final class Sheet {
     private final Set<String> perks = new TreeSet<>();
     private final Set<String> spells = new LinkedHashSet<>();
     private final List<String> wheel = new ArrayList<>();
+    /** The spell picked from the wheel; null until one is, and in saves from before there was a choice. */
+    private String ready;
     private double experience;
     private int points;
     private long purse;
@@ -195,8 +197,27 @@ public final class Sheet {
         int old = wheel.indexOf(spell);
         if (old >= 0) {
             wheel.set(old, wheel.get(slot));
+        } else if (wheel.get(slot).equals(ready)) {
+            // What takes the place of the picked spell is picked in its stead.
+            ready = spell;
         }
         wheel.set(slot, spell);
+    }
+
+    /**
+     * Picks the spell that a press of the key casts from now on.
+     *
+     * @param spell a spell on the wheel; anything else is ignored
+     */
+    public void pick(String spell) {
+        if (wheel.contains(spell)) {
+            ready = spell;
+        }
+    }
+
+    /** @return the spell that a press of the key casts: the one picked last, or else the first on the wheel; empty if there is none */
+    public String ready() {
+        return ready != null && wheel.contains(ready) ? ready : wheel.isEmpty() ? "" : wheel.getFirst();
     }
 
     /**
@@ -244,7 +265,7 @@ public final class Sheet {
         return new Prowess(1 + 0.04 * strength + 0.005 * trained, 1 + boon(rules, Boon.HEADLONG), 1 - 0.025 * finesse,
                 1 - boon(rules, Boon.FLOW), (1 - Math.min(0.3, 0.004 * (get(Skill.SHIELD) - UNTRAINED))) * (1 - boon(rules, Boon.BULWARK)),
                 1 + boon(rules, Boon.SUNDER), boon(rules, Boon.RIPOSTE), boon(rules, Boon.REBOUND),
-                1 + boon(rules, Boon.SWIFT_DRAW), (1 - Math.min(0.5, 0.006 * trained)) * (1 - boon(rules, Boon.STEADY)));
+                1 + boon(rules, Boon.SWIFT_DRAW), (1 - Math.min(0.5, 0.006 * trained)) * (1 - boon(rules, Boon.STEADY)), 0);
     }
 
     /** @return health at its fullest; 100 is ordinary */

@@ -81,6 +81,7 @@ public final class FightHud {
         HudElementRegistry.replaceElement(VanillaHudElements.HEALTH_BAR, old -> FightHud::health);
         // Nobody starves in DYNASTY; breath is what runs out.
         HudElementRegistry.replaceElement(VanillaHudElements.FOOD_BAR, old -> FightHud::breath);
+        Larder.register();
         HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, DynastyMod.id("enemies"), FightHud::enemies);
         HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, DynastyMod.id("aim"), FightHud::aim);
     }
@@ -110,7 +111,7 @@ public final class FightHud {
         if (f == null) {
             return;
         }
-        BREATH.move((float) (f.stamina() / Fighter.STAMINA), elapsed());
+        BREATH.move((float) (f.stamina() / f.most()), elapsed());
         int x = g.guiWidth() / 2 + 91 - WIDTH;
         int y = g.guiHeight() - 41;
         bar(g, x, y, BREATH, f.isExhausted() ? "hud/spent" : "hud/stamina", "hud/breath", -1);
