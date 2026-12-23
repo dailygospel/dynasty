@@ -960,12 +960,14 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(80);
         shoot("m6-drill-send");
         order(-1, 0, -70, null);
+        // Whoever holds the camera stands still among enemies.
+        Guide.onServer(context, (server, player) -> player.getAbilities().invulnerable = true);
         for (int i = 0; i < 40 && context.computeOnClient(m -> Known.battle().stage().equals("fighting")); i++) {
             heal();
             Guide.onServer(context, (server, player) -> {
                 Vec3 heart = BattleTour.heart(server, player);
                 double a = Math.toRadians(70 + 25 * (server.getTickCount() / 20 % 14));
-                Vec3 at = heart.add(Math.sin(a) * 9, 0, Math.cos(a) * 9);
+                Vec3 at = heart.add(Math.sin(a) * 11, 0, Math.cos(a) * 11);
                 turn(player, Vec3.atBottomCenterOf(Footing.ground(player.level(), (int) at.x, (int) at.z)), heart.add(0, 1, 0));
             });
             context.waitTicks(20);
@@ -979,6 +981,7 @@ public final class WandererTour implements FabricClientGameTest {
         Guide.onServer(context, (server, player) -> {
             FieldBattle b = Battles.all().getLast();
             int side = b.field().winner();
+            System.out.printf("[tour] the battle is %s, and side %d has won; %d and %d fell%n", b.stage(), side, b.fallen(0), b.fallen(1));
             b.bodies().forEach((s, npc) -> {
                 if (s.up() && s.side() == side && s.group() != null) {
                     double left = Math.hypot(s.group().placeX(s) - s.x(), s.group().placeZ(s) - s.z());

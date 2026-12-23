@@ -103,7 +103,8 @@ public final class MarchGameTests {
                     DynastyMod.LOG.info("{} of {} did not get where they were sent", late, people);
                     all.forEach(Battles::drop);
                     forced.forEach(c -> level.setChunkForced(c.x(), c.z(), false));
-                    helper.assertTrue(people >= 38 * all.size(), "only " + people + " were there");
+                    int fallen = all.stream().mapToInt(b -> b.fallen(0) + b.fallen(1)).sum();
+                    helper.assertTrue(people == 40 * all.size() && fallen == 0, people + " were there, and " + fallen + " fell");
                     helper.assertTrue(late <= people * LATE, late + " of " + people + " did not get where they were sent");
                 })
                 .thenSucceed();

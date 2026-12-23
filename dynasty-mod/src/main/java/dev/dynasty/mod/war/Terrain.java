@@ -154,6 +154,25 @@ final class Terrain {
     }
 
     /**
+     * @param x where somebody would stand
+     * @param y height of their feet
+     * @param z where somebody would stand
+     * @param half half their width
+     * @return whether nothing that is higher than their feet is in the way of their body
+     */
+    boolean roomy(double x, double y, double z, double half) {
+        for (int i = -1; i <= 1; i += 2) {
+            for (int k = -1; k <= 1; k += 2) {
+                int there = at((int) Math.floor(x + i * half), (int) Math.floor(z + k * half));
+                if ((there & CLEAR) == 0 || there >> 8 > Math.round(y * PARTS)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
      * @param x block x
      * @param z block z
      * @return whether somebody can stand there: dry, upright, and not on top of a tree

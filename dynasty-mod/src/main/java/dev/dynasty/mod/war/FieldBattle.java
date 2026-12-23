@@ -283,8 +283,12 @@ public final class FieldBattle implements Field.World {
         pending.add(npc);
     }
 
-    /** The nearest place where somebody can stand: on the ground, and not on a tree or in a pond. */
-    private Vec3 spot(double x, double z) {
+    /**
+     * The nearest place where somebody can stand: on the ground, not on a tree or in a pond, and with no shoulder in a wall.
+     *
+     * @param half half the width of whoever is to stand there
+     */
+    private Vec3 spot(double x, double z, double half) {
         int bx = (int) Math.floor(x);
         int bz = (int) Math.floor(z);
         int level = ground.height((int) field.middleX(), (int) field.middleZ());
@@ -292,9 +296,17 @@ public final class FieldBattle implements Field.World {
             Vec3 best = null;
             for (int dx = -r; dx <= r; dx++) {
                 for (int dz = -r; dz <= r; dz += Math.abs(dx) == r ? 1 : 2 * r) {
+                    if (best != null && Math.hypot(dx, dz) >= Math.hypot(best.x - x, best.z - z)) {
+                        continue;
+                    }
                     int y = ground.height(bx + dx, bz + dz);
-                    if (ground.standable(bx + dx, bz + dz) && Math.abs(y - level) < 24 && (best == null || Math.hypot(dx, dz) < Math.hypot(best.x - x, best.z - z))) {
+                    if (!ground.standable(bx + dx, bz + dz) || Math.abs(y - level) >= 24) {
+                        continue;
+                    }
+                    if (ground.roomy(x + dx, y, z + dz, half)) {
                         best = new Vec3(x + dx, y, z + dz);
+                    } else if (ground.roomy(bx + dx + 0.5, y, bz + dz + 0.5, half)) {
+                        best = new Vec3(bx + dx + 0.5, y, bz + dz + 0.5);
                     }
                 }
             }
@@ -313,7 +325,7 @@ public final class FieldBattle implements Field.World {
                 return;
             }
             pending.poll();
-            Vec3 at = spot(npc.getX(), npc.getZ());
+            Vec3 at = spot(npc.getX(), npc.getZ(), npc.service().soldier().arm() == Arm.HORSE ? 0.75 : 0.35);
             npc.snapTo(at.x, at.y, at.z, npc.getYRot(), 0);
             level.addFreshEntity(npc);
             if (!npc.isPassenger()) {
@@ -399,7 +411,7 @@ public final class FieldBattle implements Field.World {
             for (int side = 0; side < 2; side++) {
                 Force f = field.force(side);
                 double back = Field.START + 9;
-                Vec3 at = spot(field.middleX() - f.faceX() * back, field.middleZ() - f.faceZ() * back);
+                Vec3 at = spot(field.middleX() - f.faceX() * back, field.middleZ() - f.faceZ() * back, 0.45);
                 planted.add(Baggage.put(level, Baggage.Kind.STANDARD, musters[side].arms(), at, (float) Math.toDegrees(Math.atan2(-f.faceX(), f.faceZ()))));
             }
         }
