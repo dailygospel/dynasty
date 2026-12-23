@@ -85,5 +85,5 @@
  "palisade/wall": {"function": "wall","size": [5,6,5],"sink": 1,"door": 2,"anchors": [["floor",2,1,2,"south",true]]},
  "palisade/wall_4": {"function": "wall","size": [4,6,5],"sink": 1,"door": 2,"anchors": [["floor",2,1,2,"south",true]]},
  "palisade/gatehouse": {"function": "gate","size": [15,15,11],"sink": 1,"door": 7,"anchors": [["ladder",1,1,5,"north",true],["ladder",12,1,5,"north",true],["floor",7,1,4,"south",true],["floor",13,1,6,"south",true],["floor",2,1,6,"south",true],["floor",9,1,6,"south",true]]},
- "palisade/corner_tower": {"function": "tower","size": [9,20,9],"sink": 1,"door": 4,"anchors": [["ladder",3,1,2,"north",true],["floor",4,1,1,"south",true],["floor",2,1,6,"south",true],["floor",6,1,4,"south",true],["floor",4,1,5,"south",true]]}
+ "palisade/corner_tower": {"function": "tower","size": [9,19,9],"sink": 1,"door": 4,"anchors": [["ladder",3,1,2,"north",true],["floor",4,1,1,"south",true],["floor",2,1,6,"south",true],["floor",6,1,4,"south",true],["floor",4,1,5,"south",true]]}
 }

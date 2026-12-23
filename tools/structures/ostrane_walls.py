@@ -312,11 +312,11 @@ def palisade_corner_tower(b):
     """Its ground floor is as roomy as that of a stone tower."""
     stakes(b, 0, 5, 0, 5)
     stakes(b, 5, 0, 5, 0)
-    watch(b, 1, 1, 7, 7, 8)
+    watch(b, 1, 1, 7, 7, 7)
     for x, z in square(1, 1, 7, 7):
         if b.at(x, 1, z) is None:
-            b.box(x, 0, z, x, 7, z, boards)
+            b.box(x, 0, z, x, 6, z, boards)
     b.box(4, 1, 1, 4, 2, 1, AIR)
-    ladder(b, 2, 1, 2, 8, "south")
-    b.hip(1, 1, 7, 7, 13, *SHINGLE, steep=True)
-    b.set(4, 7, 4, "lantern", hanging="true")
+    ladder(b, 2, 1, 2, 7, "south")
+    b.hip(1, 1, 7, 7, 12, *SHINGLE, steep=True)
+    b.set(4, 6, 4, "lantern", hanging="true")
