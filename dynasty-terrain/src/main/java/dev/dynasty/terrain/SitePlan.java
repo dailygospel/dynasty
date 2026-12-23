@@ -6,11 +6,12 @@ import java.util.List;
  * Everything built at one settlement: which template stands where, and what covers the ground between.
  *
  * @param info settlement
+ * @param look what its walls and streets are made of
  * @param pieces buildings, walls and towers
  * @param reach half the edge of the covered square
  * @param cover {@link Ground} ordinals over the square, row-major by z
  */
-public record SitePlan(SettlementInfo info, List<Piece> pieces, int reach, byte[] cover) {
+public record SitePlan(SettlementInfo info, Look look, List<Piece> pieces, int reach, byte[] cover) {
     /**
      * One placed template.
      *
@@ -19,8 +20,9 @@ public record SitePlan(SettlementInfo info, List<Piece> pieces, int reach, byte[
      * @param z lowest z once turned
      * @param y ground plane it stands on
      * @param turns clockwise quarter turns
+     * @param look what it is made of
      */
-    public record Piece(Blueprint blueprint, int x, int z, int y, int turns) {
+    public record Piece(Blueprint blueprint, int x, int z, int y, int turns, Look look) {
         /** @return highest x */
         public int maxX() {
             return x + blueprint.sizeX(turns) - 1;
@@ -54,6 +56,11 @@ public record SitePlan(SettlementInfo info, List<Piece> pieces, int reach, byte[
     /** Defensive copy; the cover grid is handed over, not copied. */
     public SitePlan {
         pieces = List.copyOf(pieces);
+    }
+
+    /** Ordinal of the {@link LandChunk.Paving} of its streets. */
+    byte paving() {
+        return (byte) LandChunk.Paving.valueOf(look.stone().toUpperCase(java.util.Locale.ROOT)).ordinal();
     }
 
     /**

@@ -20,7 +20,11 @@ final class Worlds {
     }
 
     static LandModel build(long seed) {
+        return build(seed, LandModel.LAYOUT);
+    }
+
+    static LandModel build(long seed, int layout) {
         Genesis g = Genesis.create(new CampaignSettings(seed, 8192, 6, 20, Difficulty.STANDARD), CONTENT);
-        return new LandModel(g.map(), g.state(), Blueprints.load("ostrane"));
+        return new LandModel(g.map(), g.state(), Blueprints.load("ostrane"), layout);
     }
 }

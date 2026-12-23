@@ -45,6 +45,9 @@ final class SettlementBuilder {
             if (placed.ruined()) {
                 settings.addProcessor(RuinProcessor.INSTANCE);
             }
+            if (!p.look().isPlain()) {
+                settings.addProcessor(LookProcessor.of(p.look()));
+            }
             template.placeInWorld(level, origin, new BlockPos(p.x(), p.y(), p.z()), settings,
                     RandomSource.create(origin.asLong()), QUIET);
         }

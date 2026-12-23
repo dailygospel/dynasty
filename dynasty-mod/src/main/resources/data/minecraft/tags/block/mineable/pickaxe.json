@@ -1,6 +1,10 @@
 {
   "values": [
     "dynasty:plaster",
+    "dynasty:ochre_plaster",
+    "dynasty:rose_plaster",
+    "dynasty:sage_plaster",
+    "dynasty:blue_plaster",
     "dynasty:imperial_bricks",
     "dynasty:cracked_imperial_bricks",
     "dynasty:mossy_imperial_bricks",

@@ -77,6 +77,9 @@ class LandTest {
         List<String> bad = new ArrayList<>();
         for (SitePlan plan : Worlds.land(seed).plans()) {
             for (SitePlan.Piece p : plan.pieces()) {
+                if (p.blueprint().function().equals("street")) {
+                    continue; // Lamps and flower tubs have no door.
+                }
                 for (SitePlan.Piece q : plan.pieces()) {
                     if (p != q && p.doorX() >= q.x() && p.doorX() <= q.maxX() && p.doorZ() >= q.z() && p.doorZ() <= q.maxZ()) {
                         bad.add(plan.info().name() + ": " + p.blueprint().id() + " opens on " + q.blueprint().id());

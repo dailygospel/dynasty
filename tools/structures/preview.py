@@ -9,6 +9,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 import ostrane
+import ostrane_town  # noqa: F401
 
 TEXTURES = Path(sys.argv[1]) / "assets/minecraft/textures/block"
 S = 6
