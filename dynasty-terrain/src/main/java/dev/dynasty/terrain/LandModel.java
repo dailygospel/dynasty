@@ -23,6 +23,12 @@ public final class LandModel {
     private static final int EDGE = 18;
     private static final double SHOULDER = 1.2;
 
+    /**
+     * Edition of the settlement plans for new campaigns. A world that is half built must go on by the plans it was begun
+     * with, so campaigns remember theirs. 1: up to M5; 2: every town house has a street in front of its door.
+     */
+    public static final int LAYOUT = 2;
+
     private final ContinentMap map;
     private final Relief relief;
     private final Waterways water;
@@ -43,6 +49,18 @@ public final class LandModel {
      * @param kit blueprints to build with
      */
     public LandModel(ContinentMap map, StateView state, Blueprints kit) {
+        this(map, state, kit, LAYOUT);
+    }
+
+    /**
+     * Prepares a continent by the plans of an earlier edition.
+     *
+     * @param map continent
+     * @param state realms, for the culture and fate of each settlement
+     * @param kit blueprints to build with
+     * @param layout edition the campaign was begun with, see {@link #LAYOUT}
+     */
+    public LandModel(ContinentMap map, StateView state, Blueprints kit, int layout) {
         this.map = map;
         relief = new Relief(map);
         water = new Waterways(map);
@@ -87,7 +105,7 @@ public final class LandModel {
             }
         };
         SitePlan[] out = new SitePlan[frames.size()];
-        IntStream.range(0, out.length).parallel().forEach(i -> out[i] = SitePlanner.plan(frames.get(i), kit, roads, lie, streams));
+        IntStream.range(0, out.length).parallel().forEach(i -> out[i] = SitePlanner.plan(frames.get(i), kit, roads, lie, streams, layout));
         plans = List.of(out);
         bareCache.remove();
     }

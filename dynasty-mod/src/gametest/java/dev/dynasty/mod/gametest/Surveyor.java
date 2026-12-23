@@ -314,7 +314,7 @@ final class Surveyor {
 
     /** Whether somebody could stand in the middle of a cell. */
     boolean standable(BlockPos p) {
-        double y = support(p.getX() + 0.5, p.getY() + 0.6, p.getZ() + 0.5, p.getY() - 0.1);
+        double y = support(p.getX() + 0.5, p.getY() + 0.6, p.getZ() + 0.5, p.getY() - 0.13);
         return !Double.isNaN(y) && fits(p.getX() + 0.5, y, p.getZ() + 0.5);
     }
 

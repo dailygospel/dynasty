@@ -122,6 +122,10 @@ public final class Folk {
                 break;
             }
         }
+        if (plan.coverAt(x, z) == Ground.BUILDING && !p.blueprint().function().equals("gate")) {
+            // Towns of the first edition have a few doors that open on a neighbour's wall.
+            return square(Math.abs(aside));
+        }
         return Stop.stand(new Spot(x, ground.applyAsInt(x, z), z, s), clip);
     }
 
