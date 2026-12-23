@@ -15,6 +15,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
@@ -91,7 +92,9 @@ final class Surveyor {
      * float by nature, and the sides of a red mushroom's cap are drawn that way.
      */
     List<Flaw> floating() {
-        return adrift("floating", s -> matter(s) && !s.is(Blocks.LILY_PAD) && !s.is(Blocks.RED_MUSHROOM_BLOCK), p -> false);
+        List<Flaw> out = adrift("floating", s -> matter(s) && !s.is(Blocks.LILY_PAD), p -> false);
+        out.removeIf(f -> level.getBlockState(f.pos()).is(Blocks.RED_MUSHROOM_BLOCK));
+        return out;
     }
 
     /** Timber that no unbroken timber joins to the ground, or to something firmer than leaves. */
@@ -167,7 +170,8 @@ final class Surveyor {
     /** Small things whose own rules say what holds them; {@link #restless} checks those. */
     private static boolean hangs(BlockState s) {
         String n = name(s);
-        return n.contains("lantern") || n.contains("bell") || n.contains("torch") || n.contains("chain") || n.contains("vine") || n.contains("lichen")
+        // Crops stand in farmland, which is a little lower than a block.
+        return s.getBlock() instanceof CropBlock || n.contains("lantern") || n.contains("bell") || n.contains("torch") || n.contains("chain") || n.contains("vine") || n.contains("lichen")
                 || n.contains("hanging") || n.contains("bee_nest") || n.contains("flower") || n.contains("grass") || n.contains("fern");
     }
 
@@ -310,7 +314,7 @@ final class Surveyor {
 
     /** Whether somebody could stand in the middle of a cell. */
     boolean standable(BlockPos p) {
-        double y = support(p.getX() + 0.5, p.getY() + 0.6, p.getZ() + 0.5, p.getY());
+        double y = support(p.getX() + 0.5, p.getY() + 0.6, p.getZ() + 0.5, p.getY() - 0.1);
         return !Double.isNaN(y) && fits(p.getX() + 0.5, y, p.getZ() + 0.5);
     }
 

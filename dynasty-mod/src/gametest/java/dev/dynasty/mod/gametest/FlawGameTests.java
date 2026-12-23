@@ -1,7 +1,10 @@
 package dev.dynasty.mod.gametest;
 
 import dev.dynasty.mod.DynastyMod;
+import dev.dynasty.mod.band.Camp;
+import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.worldgen.LiveLand;
+import dev.dynasty.strategy.worldgen.PointOfInterest;
 import dev.dynasty.strategy.worldgen.SettlementSite;
 import dev.dynasty.terrain.Anchor;
 import dev.dynasty.terrain.Blueprint;
@@ -9,11 +12,15 @@ import dev.dynasty.terrain.Blueprints;
 import dev.dynasty.terrain.LandModel;
 import dev.dynasty.terrain.SitePlan;
 import dev.dynasty.terrain.Spot;
+import dev.dynasty.terrain.Vault;
+import dev.dynasty.terrain.people.Resident;
+import dev.dynasty.terrain.people.Stop;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -112,6 +119,89 @@ public final class FlawGameTests {
         report(helper, "homeland", found);
     }
 
+    /** Where quests lead: the vault under its mound, and the camps of outlaws. */
+    @GameTest(maxTicks = 6000)
+    public void questPlacesAreSound(GameTestHelper helper) {
+        ServerLevel level = ContinentGameTests.level(helper, "continent");
+        LandModel land = LiveLand.model();
+        Map<String, List<String>> found = new TreeMap<>();
+        Vault vault = land.vault();
+        BlockPos middle = new BlockPos(vault.x(), vault.y(), vault.z());
+        load(level, middle, 112);
+        Surveyor eye = new Surveyor(level, middle.offset(-92, -48, -92), middle.offset(92, 24, 92));
+        List<Surveyor.Flaw> all = new ArrayList<>(eye.floating());
+        all.addAll(eye.looseTimber());
+        all.addAll(eye.restless());
+        // Caves are as rough as nature made them.
+        all.removeIf(f -> !vault.holds(f.pos().getX(), f.pos().getY(), f.pos().getZ())
+                && f.pos().getY() < LiveLand.chunk(f.pos().getX() >> 4, f.pos().getZ() >> 4).ground(LiveLand.column(f.pos().getX(), f.pos().getZ())));
+        Spot step = vault.spot("step");
+        int[] dx = {0, 1, 0, -1};
+        int[] dz = {-1, 0, 1, 0};
+        // Its door is a riddle's to open, so the walk begins on both sides of it.
+        BlockPos before = new BlockPos(step.x(), step.y(), step.z());
+        Set<BlockPos> walk = eye.walk(List.of(before, before.offset(6 * dx[vault.turns()], 0, 6 * dz[vault.turns()])), Surveyor.JUMP);
+        for (SitePlan.Piece p : vault.pieces()) {
+            for (Anchor a : p.blueprint().anchors()) {
+                Spot s = p.spot(a);
+                BlockPos at = new BlockPos(s.x(), s.y(), s.z());
+                if (Set.of("step", "odo", "tomeside", "return", "shrine").contains(a.kind()) || a.kind().startsWith("foe/")) {
+                    // The water's guardians rise out of it, and the prelate stands under the bell.
+                    if (BlockPos.betweenClosedStream(at.offset(-1, 0, -1), at.offset(1, 1, 1)).noneMatch(walk::contains)) {
+                        all.add(new Surveyor.Flaw("out of reach", at, a.kind()));
+                    }
+                }
+            }
+        }
+        all.forEach(f -> found.computeIfAbsent("vault", k -> new ArrayList<>()).add(f + " (from its middle " + f.pos().subtract(middle).toShortString()
+                + ", turned " + vault.turns() + ")"));
+        int camps = 0;
+        for (int i = 0; i < land.map().pointsOfInterest().size() && camps < 8; i++) {
+            PointOfInterest p = land.map().pointsOfInterest().get(i);
+            if (p.kind() != PointOfInterest.Kind.BANDIT_HIDEOUT) {
+                continue;
+            }
+            camps++;
+            BlockPos at = new BlockPos(p.x(), LiveLand.chunk(p.x() >> 4, p.z() >> 4).ground(LiveLand.column(p.x(), p.z())), p.z());
+            load(level, at, 64);
+            BlockPos fire = Camp.build(level, at, RandomSource.create(i));
+            Surveyor look = new Surveyor(level, at.offset(-24, -12, -24), at.offset(24, 40, 24));
+            List<Surveyor.Flaw> here = new ArrayList<>(look.floating());
+            here.addAll(look.looseTimber());
+            here.addAll(look.restless());
+            Set<BlockPos> round = look.walk(List.of(fire.north(), fire.south(), fire.east(), fire.west()), Surveyor.JUMP);
+            if (round.stream().noneMatch(q -> q.closerThan(fire, 24) && !q.closerThan(fire, 18))) {
+                here.add(new Surveyor.Flaw("shut in", fire, "camp"));
+            }
+            here.forEach(f -> found.computeIfAbsent("camp", k -> new ArrayList<>()).add(f + " (from the fire " + f.pos().subtract(fire).toShortString() + ")"));
+        }
+        report(helper, "quests", found);
+    }
+
+    /** What is left of settlements that died. */
+    @GameTest(maxTicks = 6000)
+    public void ruinsAreSound(GameTestHelper helper) {
+        ServerLevel level = ContinentGameTests.level(helper, "continent");
+        Map<String, List<String>> found = new TreeMap<>();
+        LiveLand.model().plans().stream().filter(p -> p.info().ruined()).limit(3).forEach(plan -> {
+            SettlementSite site = plan.info().site();
+            BlockPos middle = new BlockPos(site.x(), site.groundY(), site.z());
+            int reach = Math.min(plan.reach(), 76);
+            load(level, middle, reach + 32);
+            Surveyor eye = new Surveyor(level, middle.offset(-reach, -14, -reach), middle.offset(reach, 30, reach));
+            List<Surveyor.Flaw> all = new ArrayList<>(eye.floating());
+            all.addAll(eye.looseTimber());
+            all.addAll(eye.restless());
+            all.forEach(f -> found.computeIfAbsent("RUIN " + where(plan, f.pos()), k -> new ArrayList<>()).add(f.toString()));
+        });
+        report(helper, "ruins", found);
+    }
+
+    private static String where(SitePlan plan, BlockPos at) {
+        return plan.info().site().type() + " " + plan.pieces().stream().filter(p -> at.getX() >= p.x() && at.getX() <= p.maxX() && at.getZ() >= p.z()
+                && at.getZ() <= p.maxZ()).map(p -> p.blueprint().id()).findFirst().orElse("land");
+    }
+
     private static void settlement(ServerLevel level, SitePlan plan, Map<String, List<String>> found) {
         SettlementSite site = plan.info().site();
         int reach = Math.min(plan.reach(), 76);
@@ -137,10 +227,21 @@ public final class FlawGameTests {
                 }
             }
         }
+        // Nobody may stand in a wall, in a fence or on nothing.
+        Set<Stop> stops = new HashSet<>();
+        for (Resident r : CampaignManager.campaign().folk(plan)) {
+            stops.addAll(r.work());
+            stops.addAll(r.leisure());
+            stops.add(r.hearth());
+        }
+        for (Stop s : stops) {
+            BlockPos at = new BlockPos(s.spot().x(), s.spot().y(), s.spot().z());
+            if (s.rest() == Stop.Rest.STAND && at.closerThan(middle, reach) && !eye.standable(at)) {
+                all.add(new Surveyor.Flaw("no room to stand", at, s.clip() + " " + level.getBlockState(at).getBlock() + " on " + level.getBlockState(at.below()).getBlock()));
+            }
+        }
         for (Surveyor.Flaw f : all) {
-            SitePlan.Piece in = plan.pieces().stream().filter(p -> f.pos().getX() >= p.x() && f.pos().getX() <= p.maxX() && f.pos().getZ() >= p.z()
-                    && f.pos().getZ() <= p.maxZ()).findFirst().orElse(null);
-            found.computeIfAbsent(site.type() + " " + (in == null ? "land" : in.blueprint().id()), k -> new ArrayList<>()).add(f.toString());
+            found.computeIfAbsent(where(plan, f.pos()), k -> new ArrayList<>()).add(f.toString());
         }
     }
 

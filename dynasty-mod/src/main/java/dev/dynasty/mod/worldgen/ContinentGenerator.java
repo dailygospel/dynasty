@@ -8,12 +8,15 @@ import dev.dynasty.strategy.worldgen.Difficulty;
 import dev.dynasty.terrain.Ground;
 import dev.dynasty.terrain.LandChunk;
 import dev.dynasty.terrain.LandModel;
+import java.util.ArrayDeque;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.server.level.WorldGenRegion;
@@ -52,6 +55,9 @@ public final class ContinentGenerator extends ChunkGenerator {
     static final int MIN_Y = -64;
     private static final int HEIGHT = 384;
     private static final int CARVER_RANGE = 8;
+    /** Depth below the grass that can be seen from outside a cave, and the largest number of blocks that counts as a scrap. */
+    private static final int CRUST = 48;
+    private static final int SCRAP = 24;
     private static final Codec<Difficulty> DIFFICULTY = Codec.STRING.xmap(
             s -> Difficulty.valueOf(s.toUpperCase(Locale.ROOT)), d -> d.name().toLowerCase(Locale.ROOT));
     /** Codec. */
@@ -156,12 +162,45 @@ public final class ContinentGenerator extends ChunkGenerator {
                     }
                 }, land, i, x, z, y -> y < roof && hollow.isCarved(y));
             }
+            crumbs(sections, land);
             cascades(chunk, land);
         } finally {
             for (LevelChunkSection s : sections) {
                 s.release();
             }
         }
+    }
+
+    /** Clears away scraps of rock that a cave left hanging just below the grass, where they would be seen from outside. */
+    private static void crumbs(LevelChunkSection[] sections, LandChunk land) {
+        for (int i = 0; i < 256; i++) {
+            for (int y = land.ground(i) - 1; y > land.ground(i) - CRUST; y--) {
+                if (block(sections, i & 15, y, i >> 4).isAir() || !block(sections, i & 15, y - 1, i >> 4).isAir()) {
+                    continue;
+                }
+                Set<BlockPos> scrap = new LinkedHashSet<>(Set.of(new BlockPos(i & 15, y, i >> 4)));
+                ArrayDeque<BlockPos> queue = new ArrayDeque<>(scrap);
+                // What reaches the chunk's edge may well be held beyond it.
+                boolean held = false;
+                while (!held && !queue.isEmpty()) {
+                    BlockPos p = queue.poll();
+                    held = scrap.size() > SCRAP || p.getX() == 0 || p.getX() == 15 || p.getZ() == 0 || p.getZ() == 15;
+                    for (Direction d : held ? new Direction[0] : Direction.values()) {
+                        BlockPos q = p.relative(d);
+                        if (!block(sections, q.getX(), q.getY(), q.getZ()).isAir() && scrap.add(q)) {
+                            queue.add(q);
+                        }
+                    }
+                }
+                if (!held) {
+                    scrap.forEach(p -> sections[p.getY() - MIN_Y >> 4].setBlockState(p.getX(), p.getY() & 15, p.getZ(), Blocks.AIR.defaultBlockState(), false));
+                }
+            }
+        }
+    }
+
+    private static BlockState block(LevelChunkSection[] sections, int x, int y, int z) {
+        return sections[y - MIN_Y >> 4].getBlockState(x, y & 15, z);
     }
 
     /** Where a river drops a step, let the water flow over the edge once the chunk is live. */
@@ -221,12 +260,13 @@ public final class ContinentGenerator extends ChunkGenerator {
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
         SettlementBuilder.build(level, chunk.getPos());
         super.applyBiomeDecoration(level, chunk, structures);
-        Settling.mark(level, chunk);
     }
 
     @Override
     public void spawnOriginalMobs(WorldGenRegion region) {
         ChunkPos center = region.getCenter();
+        // The first moment at which everything around has been built and grown.
+        Settling.mark(region, region.getChunk(center.x(), center.z()));
         WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(RandomSupport.generateUniqueSeed()));
         random.setDecorationSeed(region.getSeed(), center.getMinBlockX(), center.getMinBlockZ());
         NaturalSpawner.spawnMobsForChunkGeneration(region, center.getWorldPosition().atY(region.getMaxY()), center, random);
