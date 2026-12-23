@@ -30,7 +30,7 @@ Shaders are optional: Iris switches them off and on in the game.
 
 ## Not checked
 
-- **Dips.** The 1% lows with the settings below have not been measured yet.
+- **Dips.** The 1% lows with those settings have not been measured yet.
 - **Vulkan.** The test machine only offers OpenGL to Minecraft, so the modpack asks for OpenGL.
 - Sound from Sound Physics Remastered and Presence Footsteps: the test machine has no sound device.
 
