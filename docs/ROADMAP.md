@@ -114,7 +114,7 @@ Automated tests: all previous + quest engine tests, save-kill test, GameTest smo
 In-game verification: full scripted playthrough checklist (`docs/verification/M4.md`), recorded video.
 Performance: ≥ 60 FPS in town, MSPT ≤ 35 ms avg; load ≤ 30 s.
 
-Status: built; every automated criterion met. The playthrough by a new tester and the frame rate on the reference PC are open. See [verification/M4.md](verification/M4.md).
+Status: built; every automated criterion met. The playthrough by a new tester and the frame rate on the reference PC are open. See [verification/M4.md](verification/M4.md). Armour for the player was meant to be part of M4 and was not built; it is in M6.5.
 
 ---
 
@@ -130,9 +130,22 @@ Deliverables: armies, troop commands, formations, field battles up to 150 on-fie
 Acceptance: 100v100 battle completes; auto-resolve within ±10% of physical win rates over 50 harness comparisons.
 Performance: ≤ 50 ms MSPT avg, ≥ 45 FPS during 100-unit battle.
 
+## M6.5 — Gear & Smithing
+
+**Goal**: coin, quests and dungeons lead somewhere a player can see. The whole path, up to the Emperor, is in GAME_DESIGN.md §5.5; this milestone builds tiers 0 to 2 of it.
+
+Deliverables: padded, leather, mail and plate armour for the player, visible on the character; three grades above plain; the smith's forge with steel billets and imperial steel; armour in shops by rank, on outlaws and on bosses; a storied piece at the end of each companion's quest.
+Dependencies: M4, M5. Needed by M7 (a smithy of one's own), M9 (enchanting) and M10 (Crown-forged).
+Acceptance
+- A full set protects a player as well as the same kind protects a soldier; heavier kinds cost stamina.
+- Every grade can be reached without the main story.
+- Every kind and grade shows on the character, for others and in first person.
+- Old saves load unchanged.
+Status: see [verification/M6.5.md](verification/M6.5.md).
+
 ## M7 — Holdings & Construction
 
-Deliverables: settlement management screen, policies, governors, blueprints (NPC builders), manual building registration, functional buildings affecting strategic stats, holding events.
+Deliverables: settlement management screen, policies, governors, blueprints (NPC builders), manual building registration, functional buildings affecting strategic stats, holding events, a smithy of one's own that betters gear for less.
 Acceptance: a building built manually and one built by NPCs both register and change settlement stats; breaking required blocks unregisters it.
 
 ## M8 — Diplomacy, Wars, Sieges
@@ -142,11 +155,11 @@ Acceptance: 50-year harness runs show territory changes with no single kingdom s
 
 ## M9 — Sovereignty & Magic Depth
 
-Deliverables: declare independence, laws, council, vassals; all 6 magic disciplines; strategic magic (ley, mage towers, rituals); enchanting.
+Deliverables: declare independence, laws, council, vassals; all 6 magic disciplines; strategic magic (ley, mage towers, rituals); enchanting of Masterwork gear; the Smithing skill; perks at every 25 points up to 300.
 
 ## M10 — Main Campaign & Content Pass
 
-Deliverables: "The Sundered Crown" main questline, faction questlines, 12+ companions, 6+ dungeon types, late-game crisis.
+Deliverables: "The Sundered Crown" main questline, faction questlines, 12+ companions, 6+ dungeon types with loot by tier, late-game crisis. Gear follows GAME_DESIGN.md §5.5: imperial steel in every vault of a shard, storied pieces from the faction questlines, one Crown-forged piece at the end of the main story.
 
 ## M11 — Polish, Performance, Release Candidate
 

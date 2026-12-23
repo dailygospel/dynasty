@@ -626,6 +626,8 @@ public final class VaultDirector {
                 h.hear("slay:" + name);
                 if (h.isMade()) {
                     h.perform(Deed.parse("renown " + (holy() ? 12 : 5)));
+                    h.perform(Deed.parse("give dynasty:" + (holy() ? "crosier" : "bell_maul") + " 1"));
+                    h.perform(Deed.parse("give dynasty:imperial_steel " + (holy() ? 2 : 1)));
                 }
             }
             if (holy()) {
@@ -758,6 +760,7 @@ public final class VaultDirector {
                 h.coin(1400);
                 h.perform(Deed.parse("give dynasty:tonic 2"));
                 h.perform(Deed.parse("give dynasty:imperial_sword 1"));
+                h.perform(Deed.parse("give dynasty:imperial_steel 2"));
             }
             return;
         }

@@ -323,6 +323,7 @@ EMBLEMS = {
     "herbs": lambda: stack((P().line(1.6, (16, 30), (16, 8)), LEAF), (P().poly(*leaf(16, 25, 12, -150)).poly(*leaf(16, 25, 12, -30)).poly(*leaf(16, 18, 11, -146)).poly(*leaf(16, 18, 11, -34)).poly(*leaf(16, 12, 10, -90)), LEAF)),
     "spices": lambda: stack((smooth(P().oval(16, 16, 9.6, 6)), SPICE), (P().poly((3.6, 17), (28.4, 17), (24, 26), (19, 28), (13, 28), (8, 26)), WOOD)),
     # ---- odds and ends
+    "forged": lambda: stack((P().poly((3, 17), (28, 17), (30, 20), (21, 23), (20, 26), (24, 30), (8, 30), (12, 26), (11, 22.6), (4, 21)), STEEL), (P().line(2.4, (10, 13), (22, 5)), WOOD), (P().poly((19, 1), (24.4, 0.6), (28, 7), (26, 12), (22.6, 12.6)), STEEL), (P().poly(*star(8, 11.6, 5, 1.6, 4)), LIGHT)),
     "purse": lambda: stack((smooth(P().poly((11, 10), (21, 10), (27, 20), (25, 28), (16, 30), (7, 28), (5, 20))), HIDE), (smooth(P().poly((9, 3), (16, 6), (23, 3), (20.6, 9.6), (11.4, 9.6)), 3), HIDE), (P().box(10.4, 9, 21.6, 11.4, 1), GOLD)),
     "mana": lambda: stack((P().poly((16, 1.6), (23, 11), (21, 25), (16, 30.4), (11, 25), (9, 11)), LEY)),
     "heart": lambda: stack((smooth(P().oval(10.4, 11.6, 6.6).oval(21.6, 11.6, 6.6).poly((4.4, 14), (27.6, 14), (16, 29)), 4), WAX)),
@@ -370,7 +371,23 @@ def tonic():
                  (P().box(12.6, 1.6, 19.4, 5.6, 1), WOOD), (P().oval(12.6, 18, 1.6, 2.4), WHITE))
 
 
-ITEMS = {"seal_half": seal_half, "crown_shard": crown_shard, "journal": journal, "tonic": tonic}
+def billet():
+    """Two bars, crossed, with the smith's stamp on the upper one."""
+    dark = ((26, 28, 34), (92, 98, 108), (186, 194, 204))
+    return stack((P().poly((3, 12), (8, 7), (29, 19), (24, 25)), dark), (P().poly((2, 21), (23, 6), (30, 11), (9, 27)), STEEL),
+                 (P().poly((2, 21), (9, 27), (9, 30.4), (2, 24.6)), dark), (P().poly((9, 27), (30, 11), (30, 14.4), (9, 30.4)), dark),
+                 (P().oval(16, 16.6, 2.6, 1.8), dark))
+
+
+def imperial_steel():
+    """An ingot as the Imperium cast them, a line of ley still in it."""
+    old = ((18, 40, 38), (74, 118, 106), (190, 222, 204))
+    side = ((12, 28, 28), (44, 78, 72), (110, 154, 138))
+    return stack((P().poly((2, 15), (21, 4), (30, 10), (11, 22)), old), (P().poly((2, 15), (11, 22), (11, 29), (3.4, 21.6)), side),
+                 (P().poly((11, 22), (30, 10), (28.6, 16.6), (11, 29)), side), (P().line(1.8, (7.6, 17), (24.6, 7.2)), LEY), (P().oval(16, 12.2, 2.8, 2), GOLD))
+
+
+ITEMS = {"steel_billet": billet, "imperial_steel": imperial_steel, "seal_half": seal_half, "crown_shard": crown_shard, "journal": journal, "tonic": tonic}
 
 
 def reduce(im):

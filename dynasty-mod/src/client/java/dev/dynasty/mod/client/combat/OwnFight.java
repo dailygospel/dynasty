@@ -2,14 +2,10 @@ package dev.dynasty.mod.client.combat;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.dynasty.combat.Act;
-import dev.dynasty.combat.Armour;
 import dev.dynasty.combat.Casting;
 import dev.dynasty.combat.Direction;
 import dev.dynasty.combat.FightEvent;
 import dev.dynasty.combat.Fighter;
-import dev.dynasty.combat.Guard;
-import dev.dynasty.combat.Loadout;
-import dev.dynasty.combat.Weapon;
 import dev.dynasty.combat.WeaponClass;
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.campaign.Campaign;
@@ -17,6 +13,7 @@ import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.Combatant;
 import dev.dynasty.mod.combat.DynastyItems;
+import dev.dynasty.mod.combat.Kit;
 import dev.dynasty.mod.combat.ShieldItem;
 import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.combat.net.CombatFx;
@@ -24,8 +21,6 @@ import dev.dynasty.mod.combat.net.FightIntent;
 import dev.dynasty.mod.combat.net.FighterState;
 import dev.dynasty.mod.net.Wish;
 import dev.dynasty.mod.saga.Hero;
-import java.util.Map;
-import java.util.Optional;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
@@ -119,7 +114,7 @@ public final class OwnFight {
         }
         if (client.player != player) {
             player = client.player;
-            fighter = new Fighter(Combat.content().rules(), loadout());
+            fighter = new Fighter(Combat.content().rules(), Kit.loadout(player));
             pressing = false;
             guarding = false;
         }
@@ -144,8 +139,8 @@ public final class OwnFight {
             fighter.release();
             tell(FightIntent.Wish.RELEASE);
         }
-        fighter.equip(loadout());
-        Known.sheet().ifPresent(s -> fighter.prowess(s.prowess(Campaign.rules(), Hero.skill(fighter.loadout().weapon().type()))));
+        fighter.equip(Kit.loadout(player));
+        Known.sheet().ifPresent(s -> fighter.prowess(s.prowess(Campaign.rules(), Hero.skill(fighter.loadout().weapon().type())).burdened(Kit.effort(player))));
         fighter.tick();
         for (FightEvent e : fighter.drainEvents()) {
             if (e instanceof FightEvent.Swung(var move)) {
@@ -172,13 +167,6 @@ public final class OwnFight {
         Direction d = fighter.dodging();
         player.setDeltaMovement((-Math.sin(yaw) * d.forward() + Math.cos(yaw) * d.left()) * v, player.getDeltaMovement().y,
                 (Math.cos(yaw) * d.forward() + Math.sin(yaw) * d.left()) * v);
-    }
-
-    /** What is worn matters only on the server, which reports the balance that is left. */
-    private static Loadout loadout() {
-        Weapon weapon = player.getMainHandItem().getItem() instanceof WeaponItem w ? w.weapon() : Combat.content().weapon("unarmed");
-        Optional<Guard> shield = player.getOffhandItem().getItem() instanceof ShieldItem s ? Optional.of(s.guard()) : Optional.empty();
-        return new Loadout(weapon, shield, new Armour("worn", Map.of(), 30));
     }
 
     static void correct(LocalPlayer who, FighterState s) {

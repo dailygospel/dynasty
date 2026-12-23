@@ -241,7 +241,7 @@ public final class Topics {
     /**
      * A counter to stand at.
      *
-     * @param kind market, shop, hire or board
+     * @param kind market, shop, forge, hire or board
      * @param title who runs it
      * @param rows what lies on it
      */

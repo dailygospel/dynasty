@@ -3,6 +3,8 @@ package dev.dynasty.mod.gametest;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.dynasty.combat.Act;
 import dev.dynasty.combat.Fighter;
+import dev.dynasty.combat.Gear;
+import dev.dynasty.combat.Grade;
 import dev.dynasty.core.id.DynastyId;
 import dev.dynasty.mod.band.Bands;
 import dev.dynasty.mod.campaign.Campaign;
@@ -22,12 +24,16 @@ import dev.dynasty.mod.client.screen.TalkScreen;
 import dev.dynasty.mod.client.ui.Area;
 import dev.dynasty.mod.client.ui.OakButton;
 import dev.dynasty.mod.client.ui.TextField;
+import dev.dynasty.mod.combat.ArmourItem;
 import dev.dynasty.mod.combat.Combat;
+import dev.dynasty.mod.combat.DynastyItems;
+import dev.dynasty.mod.combat.Make;
 import dev.dynasty.mod.entity.DynastyEntities;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Keepsake;
 import dev.dynasty.mod.entity.Purpose;
 import dev.dynasty.mod.magic.Magic;
+import dev.dynasty.mod.net.Wish;
 import dev.dynasty.mod.people.Footing;
 import dev.dynasty.mod.people.Retinue;
 import dev.dynasty.mod.people.Townsfolk;
@@ -66,7 +72,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.HitResult;
@@ -102,6 +110,7 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("book", this::book);
         chapter("magic", this::magic);
         chapter("town", this::town);
+        chapter("smith", this::smith);
         chapter("camp", this::camp);
         chapter("vault", this::vault);
         chapter("bell", this::bell);
@@ -592,6 +601,84 @@ public final class WandererTour implements FabricClientGameTest {
     }
 
     /** A full company of all six peoples in the busiest place there is: how it looks, and what it costs. */
+    /** From a shirt to a harness: buys armour, has it bettered, and looks at all of it. */
+    private void smith() {
+        deed("coin 90000");
+        go(campaignMark("corvane"), 4);
+        context.waitTicks(40);
+        talk(n -> n.role().id().equals("smith"));
+        say("I need armour");
+        say("Let me see");
+        context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
+        context.waitTicks(6);
+        shoot("gear-shop-wanderer");
+        pick("Leather Armour");
+        Guide.press(context, "dynasty.counter.do.buy");
+        context.waitTicks(10);
+        pick("Steel Billet");
+        for (int i = 0; i < 2; i++) {
+            Guide.press(context, "dynasty.counter.do.buy");
+            context.waitTicks(10);
+        }
+        close();
+        require("the armour is on", h -> h.player().getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof ArmourItem);
+        deed("give dynasty:mail_helmet 1");
+        deed("give dynasty:imperial_steel 1");
+        talk(n -> n.role().id().equals("smith"));
+        say("Can you better");
+        say("Have a look");
+        context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
+        pick("Leather Armour");
+        context.waitTicks(6);
+        shoot("gear-forge");
+        Guide.press(context, "dynasty.counter.do.forge");
+        context.waitTicks(16);
+        shoot("gear-forged");
+        require("it is fine now, and the steel is gone", h -> Make.of(h.player().getItemBySlot(EquipmentSlot.CHEST)) == Grade.FINE && h.value("item:steel_billet") == 0);
+        close();
+        // A wanderer is turned away for more than that, whatever they have in their bags.
+        Guide.onServer(context, (server, player) -> player.getInventory().setItem(20, new ItemStack(DynastyItems.IMPERIAL_STEEL, 9)));
+        talk(n -> n.role().id().equals("smith"));
+        say("Can you better");
+        say("Have a look");
+        context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
+        pick("Fine Leather Armour");
+        context.waitTicks(6);
+        shoot("gear-forge-refused");
+        context.runOnClient(m -> Known.wish(Wish.Kind.FORGE, "slot:38", 1));
+        context.waitTicks(10);
+        require("the smith keeps to the rules", h -> Make.of(h.player().getItemBySlot(EquipmentSlot.CHEST)) == Grade.FINE);
+        close();
+        deed("award grey_banner");
+        context.waitTicks(30);
+        shoot("gear-storied");
+        Guide.onServer(context, (server, player) -> {
+            Vec3 to = glade(player, 5);
+            player.teleportTo(server.overworld(), to.x, to.y, to.z, Set.of(), 0, 8, true);
+        });
+        context.waitTicks(120);
+        context.runOnClient(m -> m.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        for (String kind : Gear.KINDS) {
+            for (Grade g : new Grade[] {Grade.PLAIN, Grade.SUPERB}) {
+                Guide.onServer(context, (server, player) -> {
+                    player.setItemSlot(EquipmentSlot.CHEST, Make.set(new ItemStack(DynastyItems.get(kind + "_armour")), g));
+                    player.setItemSlot(EquipmentSlot.HEAD, Make.set(new ItemStack(DynastyItems.get(kind + "_helmet")), g));
+                    player.setItemSlot(EquipmentSlot.MAINHAND, Make.set(new ItemStack(DynastyItems.get("arming_sword")), g));
+                    player.setItemSlot(EquipmentSlot.OFFHAND, Make.set(new ItemStack(DynastyItems.get("round_shield")), g));
+                });
+                context.waitTicks(20);
+                shoot("gear-worn-" + kind + "-" + g.key());
+            }
+        }
+        context.runOnClient(m -> m.options.setCameraType(CameraType.FIRST_PERSON));
+        context.waitTicks(20);
+        shoot("gear-first-person");
+        context.getInput().pressKey(o -> o.keyInventory);
+        context.waitTicks(10);
+        shoot("gear-inventory");
+        close();
+    }
+
     private void parade() {
         Guide.onServer(context, (server, player) -> {
             Hero h = Heroes.of(player);
@@ -1838,6 +1925,6 @@ public final class WandererTour implements FabricClientGameTest {
         if (FAST && !name.matches(System.getProperty("tour.pictures", ""))) {
             return;
         }
-        context.takeScreenshot(TestScreenshotOptions.of(name.matches("m[56]-.*") ? name : "m4-" + name).withSize(Guide.WIDTH, Guide.HEIGHT).disableCounterPrefix());
+        context.takeScreenshot(TestScreenshotOptions.of(name.matches("m[56]-.*|gear-.*") ? name : "m4-" + name).withSize(Guide.WIDTH, Guide.HEIGHT).disableCounterPrefix());
     }
 }
