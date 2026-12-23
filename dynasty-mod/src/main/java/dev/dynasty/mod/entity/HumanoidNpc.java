@@ -61,7 +61,7 @@ public final class HumanoidNpc extends PathfinderMob {
     private static final EntityDataAccessor<Boolean> SHIELDED = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.BOOLEAN);
 
     /** Trades that men and women follow alike; every other look is a woman. */
-    private static final List<String> MIXED = List.of("commoner", "merchant", "innkeeper");
+    private static final List<String> MIXED = List.of("commoner", "merchant", "innkeeper", "archer");
     /** Soldiers are named after their people, {@code vaelmark_hunter}; among them, too, every other look is a woman. */
     private static final List<String> PEOPLES = List.of("ostrane", "vaelmark", "sarith", "druhmar", "celestine", "grael");
     private static final double EARSHOT = 4.5;
@@ -312,7 +312,6 @@ public final class HumanoidNpc extends PathfinderMob {
     public boolean isWoman() {
         return switch (role.id()) {
             case "isolde", "esmeray", "reeve" -> true;
-            case "archer" -> look() == 1;
             default -> isMixed() && (look() & 1) == 1;
         };
     }

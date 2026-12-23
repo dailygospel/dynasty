@@ -75,13 +75,14 @@ final class Guide {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), command);
     }
 
-    /** Finishes the character on the creation screen: one more point in each of the six gifts, by the plus buttons. */
+    /** Fills in the creation screen, one more point in each of the six gifts, and turns to its second page. */
     static void create(ClientGameTestContext context) {
         for (int i = 0; i < 6; i++) {
             int n = i;
             context.runOnClient(m -> widgets(m.gui.screen(), OakButton.class).stream().filter(b -> b.getMessage().getString().equals("+")).toList().get(n).onPress(null));
             context.waitTick();
         }
-        press(context, "dynasty.creation.begin");
+        press(context, "dynasty.creation.next");
+        context.waitTicks(5);
     }
 }

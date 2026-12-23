@@ -175,6 +175,12 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(10);
         shoot("creation");
         Guide.create(context);
+        shoot("creation-looks");
+        for (int i = 0; i < Integer.getInteger("tour.surprises", 1); i++) {
+            Guide.press(context, "dynasty.creation.surprise");
+            shoot("creation-surprise" + i);
+        }
+        Guide.press(context, "dynasty.creation.begin");
         context.waitFor(m -> m.gui.screen() == null, 200);
         context.waitTicks(30);
         shoot("begin");
@@ -1012,20 +1018,29 @@ public final class WandererTour implements FabricClientGameTest {
         return stand.get();
     }
 
-    /** Whoever lives, rules and prays here, in a row that the eye passes along. */
+    /** Whoever lives, rules and prays here, in three rows that the eye passes along. No two of them look alike. */
     private void folk() {
-        Vec3 stand = clearing(8);
-        List<String> who = List.of("commoner", "commoner", "smith", "merchant", "priest", "innkeeper", "isolde", "lord", "captain", "guard", "magister", "reeve");
+        Vec3 stand = clearing(9);
+        List<List<String>> rows = List.of(
+                List.of("commoner", "commoner", "smith", "merchant", "commoner", "priest", "commoner", "innkeeper", "commoner", "merchant", "guard", "commoner", "reeve"),
+                List.of("commoner", "levy", "commoner", "commoner", "guard", "commoner", "innkeeper", "commoner", "footman", "commoner", "commoner", "levy"),
+                List.of("cutthroat", "archer", "brute", "commoner", "cutthroat", "commoner", "archer", "commoner", "brute", "cutthroat", "archer", "commoner", "cutthroat"));
         Guide.onServer(context, (server, player) -> {
-            for (int i = 0; i < who.size(); i++) {
-                Vec3 at = stand.add((i - who.size() / 2.0 + 0.5) * 1.25, 0, -4);
-                stage(player, who.get(i), i, at, 0).setNoAi(true);
+            int n = 0;
+            for (int r = 0; r < rows.size(); r++) {
+                List<String> who = rows.get(r);
+                for (int i = 0; i < who.size(); i++) {
+                    stage(player, who.get(i), n++, stand.add((i - who.size() / 2.0 + 0.5) * 1.3, 0, -4 - 1.7 * r), 0).setNoAi(true);
+                }
             }
         });
         unseen(() -> {
+            watch(stand.add(0, 4.2, 3.4), stand.add(0, 0.9, -5.4));
+            context.waitTicks(30);
+            shoot("crowd");
             for (int i = -20; i < 340; i++) {
                 double x = Mth.lerp(Math.clamp(i / 330.0, 0.0, 1.0), -7.2, 7.2);
-                watch(stand.add(x - 0.9, 1.65, -1.75), stand.add(x + 0.35, 1.35, -4));
+                watch(stand.add(x - 0.9, 1.75, -1.6), stand.add(x + 0.35, 1.3, -4));
                 if (i == 0) {
                     film.begin("folk");
                 }
