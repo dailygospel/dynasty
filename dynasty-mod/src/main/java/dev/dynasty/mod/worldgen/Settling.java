@@ -86,7 +86,12 @@ final class Settling {
         }
         // Each chunk clears its own share; the rest falls to the neighbours, who come to the same conclusion.
         scrap.stream().filter(p -> ChunkPos.containing(p).equals(ChunkPos.containing(from)))
-                .forEach(p -> chunk.setBlockState(p, Blocks.AIR.defaultBlockState()));
+                .forEach(p -> {
+                    chunk.setBlockState(p, Blocks.AIR.defaultBlockState());
+                    if (chunk.getBlockState(p.above()).is(Blocks.SNOW)) {
+                        chunk.setBlockState(p.above(), Blocks.AIR.defaultBlockState());
+                    }
+                });
     }
 
     private static boolean looksAround(BlockState s) {

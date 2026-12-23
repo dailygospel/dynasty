@@ -276,7 +276,8 @@ final class Surveyor {
             double x = (double) f.x / GRID;
             double y = f.y / 16.0;
             double z = (double) f.z / GRID;
-            BlockPos cell = BlockPos.containing(x, y + EPS, z);
+            // Feet sink a little into mud, and still count as standing on it.
+            BlockPos cell = BlockPos.containing(x, y + 0.13, z);
             cells.add(cell);
             boolean climbing = climbs(x, y, z);
             List<Feet> next = new ArrayList<>();
