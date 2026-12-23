@@ -269,6 +269,8 @@ The rules live in `dynasty-combat`, which knows nothing of Minecraft. `dynasty-m
 
 Health and stamina count to 100; one Minecraft health point is five.
 
+**Meals**: `rpg/meals.json`, the plainest first; the first stands for any food nobody named. `Saga` keeps the last meal and the game time at which it ends. `Meals` in `dynasty-mod` puts its health on the body as an attribute modifier of its own, beside the base value that `Sheet` decides, and its stamina into `Prowess.breath`, which client and server both read, so the predicted `Fighter` agrees with the real one.
+
 ### Flow
 
 1. Client: input → `FightIntent{wish, direction}`, and the same wish goes to a predicted `Fighter`, so the swing starts at once. A payload never names a target.

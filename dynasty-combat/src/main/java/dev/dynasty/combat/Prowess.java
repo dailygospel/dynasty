@@ -13,9 +13,18 @@ package dev.dynasty.combat;
  * @param rebound extra stamina regained by a perfect block
  * @param draw multiplies the speed of drawing a bow
  * @param stray multiplies how far arrows stray
+ * @param breath stamina on top of the usual {@link Fighter#STAMINA}
  */
 public record Prowess(double harm, double heavy, double effort, double flow, double guarding, double sunder, double riposte,
-                      double rebound, double draw, double stray) {
+                      double rebound, double draw, double stray, double breath) {
     /** Nothing out of the ordinary. */
-    public static final Prowess ORDINARY = new Prowess(1, 1, 1, 1, 1, 1, 0, 0, 1, 1);
+    public static final Prowess ORDINARY = new Prowess(1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0);
+
+    /**
+     * @param more points of stamina
+     * @return the same with that much more breath
+     */
+    public Prowess nourished(double more) {
+        return more == 0 ? this : new Prowess(harm, heavy, effort, flow, guarding, sunder, riposte, rebound, draw, stray, breath + more);
+    }
 }

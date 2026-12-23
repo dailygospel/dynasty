@@ -9,6 +9,7 @@ import dev.dynasty.mod.client.ui.Skin;
 import dev.dynasty.mod.combat.ShieldItem;
 import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.mount.Warhorse;
+import dev.dynasty.mod.saga.Meals;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,6 +39,8 @@ final class Hints {
                     () -> List.of(CLIENT.options.keySwapOffhand.getTranslatedKeyMessage())),
             new Hint("cast", () -> !Known.sheet().orElseThrow().spells().isEmpty(), () -> List.of(Keys.cast())),
             new Hint("journal", Tale::exists, () -> List.of(Keys.page(Book.Page.JOURNAL), Keys.page(Book.Page.MAP), Keys.page(Book.Page.CHARACTER))),
+            new Hint("meal", () -> Known.saga().fed(CLIENT.level.getGameTime()) == 0 && CLIENT.player.getInventory().contains(s -> Meals.of(s).isPresent()),
+                    () -> List.of(CLIENT.options.keyUse.getTranslatedKeyMessage())),
             new Hint("points", () -> Known.sheet().orElseThrow().points() > 0, () -> List.of(Keys.page(Book.Page.CHARACTER))),
             new Hint("order", () -> !Known.saga().company().people().isEmpty(), () -> List.of(Keys.order())),
             new Hint("whistle", () -> CLIENT.player.getVehicle() instanceof Warhorse, () -> List.of(Keys.whistle())),

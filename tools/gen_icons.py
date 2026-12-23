@@ -255,7 +255,65 @@ def crest(name):
     return Image.alpha_composite(out, art)
 
 
+# ---- food
+
+CRUST = ((86, 46, 12), (196, 126, 48), (250, 208, 128))
+GASH = ((120, 74, 26), (236, 190, 112), (255, 236, 184))
+MEAT = ((58, 20, 10), (142, 64, 34), (222, 138, 84))
+FAT = ((146, 104, 74), (238, 206, 166), (255, 244, 220))
+BROTH = ((70, 30, 8), (168, 88, 28), (232, 158, 72))
+CARROT = ((140, 56, 6), (240, 132, 32), (255, 206, 110))
+
+
+def leaves(p, x, y, k=1.0):
+    return p.poly(*leaf(x, y, 5 * k, -40)).poly(*leaf(x, y, 5 * k, -100)).poly(*leaf(x, y, 5 * k, -160))
+
+
+def morsel():
+    return stack((smooth(P().oval(11.6, 18.6, 8.6, 9.6).oval(20.4, 18.6, 8.6, 9.6)), WAX), (P().line(1.8, (16, 11), (17.4, 4)), WOOD),
+                 (P().poly(*leaf(17, 8, 9, -20)), LEAF), (P().oval(9.6, 14.6, 2, 2.8), LIGHT))
+
+
+def bread():
+    gashes = P()
+    for x in (10, 16, 22):
+        gashes.poly((x - 2.6, 20 - (x - 16) * 0.42), (x - 0.4, 11.2 - (x - 16) * 0.42), (x + 1.8, 10.6 - (x - 16) * 0.42), (x + 0.4, 19.8 - (x - 16) * 0.42))
+    return stack((smooth(P().oval(16, 16.4, 14.4, 8.6).turn(-24), 6), CRUST), (smooth(gashes, 2), GASH))
+
+
+def roast():
+    return stack((P().line(3.2, (22, 11), (28, 4.6)).oval(27, 3.8, 2.3).oval(29, 6, 2.3), WHITE), (smooth(P().oval(13.6, 18.4, 11.8, 10).oval(20, 13, 6.4), 6), MEAT),
+                 (smooth(P().oval(10.6, 20.4, 7, 6.4), 3), FAT), (smooth(P().oval(10.4, 20.6, 5.2, 4.6), 3), ((92, 30, 20), (190, 92, 70), (240, 164, 132))), (P().oval(10.4, 20.6, 1.6), WHITE))
+
+
+def stew():
+    bowl = P().poly((2.6, 15), (29.4, 15), (27, 22), (22, 27), (20.6, 29.4), (11.4, 29.4), (10, 27), (5, 22))
+    return stack((P().line(2, (22, 13), (28.6, 2.8)), WOOD), (smooth(bowl, 3), WOOD), (P().oval(16, 14.6, 13.6, 5), ((36, 20, 10), (100, 62, 34), (160, 114, 70))), (P().oval(16, 14.8, 11.6, 3.7), BROTH),
+                 (P().oval(10.6, 14.2, 2.5, 1.7).oval(18, 16.2, 2.3, 1.5), CARROT), (P().oval(14.6, 13, 2.2, 1.4).oval(22, 14.2, 2.3, 1.6), MEAT), (leaves(P(), 17.6, 14.6, 0.6), LEAF))
+
+
+def pie():
+    dish = P().poly((3, 17), (29, 17), (25.4, 27.6), (6.6, 27.6))
+    crimp = P()
+    for i in range(9):
+        crimp.oval(4 + 3 * i, 17.2, 2.3, 2.1)
+    cuts = P().line(1, (9.4, 13), (10.8, 10.4)).line(1, (16, 12.6), (16, 9.2)).line(1, (22.6, 13), (21.2, 10.4))
+    return stack((smooth(dish, 2), ((60, 30, 18), (150, 82, 52), (216, 146, 104))), (smooth(P().oval(16, 16, 12.4, 9.4).box(0, 17.6, 32, 32, fill=0), 3), CRUST), (crimp, GASH), (cuts, ((40, 14, 6), (84, 36, 16), (130, 66, 30))))
+
+
+def feast():
+    plate = P().oval(16, 23, 15, 5.6)
+    bird = smooth(P().oval(15, 15.6, 9.4, 7.6).oval(21, 17.4, 6, 5), 5)
+    return stack((plate, STEEL), (P().oval(16, 22.4, 12.4, 4), ((58, 60, 66), (164, 168, 174), (240, 242, 244))), (leaves(leaves(P(), 6.6, 24, 1.1), 25.6, 24, 1.1), LEAF), (bird, CRUST),
+                 (P().line(2, (24, 15), (28.4, 9.8)).oval(28, 8.6, 1.7).oval(29.6, 10.2, 1.7), WHITE), (smooth(P().oval(20.6, 18, 5.4, 3.8).turn(0), 3), GASH),
+                 (P().oval(7, 23, 2.8), WAX), (P().oval(26, 23.6, 2.5), WINE), (P().oval(23.4, 25, 2.1).oval(28, 25.4, 1.9), WINE))
+
+
+MEALS = {"morsel": morsel, "bread": bread, "roast": roast, "stew": stew, "pie": pie, "feast": feast}
+
 EMBLEMS = {
+    # ---- the last meal
+    **{f"meal_{name}": draw for name, draw in MEALS.items()},
     # ---- war
     **{f"crest_{n}": (lambda n=n: crest(n)) for n in H.LIVERIES},
     "battle": lambda: stack(*sword(45), *sword(-45)),
@@ -395,7 +453,9 @@ def tonic():
                  (P().box(12.6, 1.6, 19.4, 5.6, 1), WOOD), (P().oval(12.6, 18, 1.6, 2.4), WHITE))
 
 
-ITEMS = {"seal_half": seal_half, "crown_shard": crown_shard, "journal": journal, "tonic": tonic}
+ITEMS = {"seal_half": seal_half, "crown_shard": crown_shard, "journal": journal, "tonic": tonic, "stew": stew, "game_pie": pie, "feast_platter": feast}
+# Minecraft's own food, in the hand of whoever drew the rest.
+LARDER = {"bread": bread, "cooked_beef": roast}
 
 
 def reduce(im):
@@ -410,7 +470,7 @@ def reduce(im):
 
 if __name__ == "__main__":
     done = []
-    for folder, table in (("gui/sprites/emblem", EMBLEMS), ("item", ITEMS)):
+    for folder, table in (("gui/sprites/emblem", EMBLEMS), ("item", ITEMS), ("../../minecraft/textures/item", LARDER)):
         (ROOT / folder).mkdir(parents=True, exist_ok=True)
         for name, draw in table.items():
             im = reduce(draw())
