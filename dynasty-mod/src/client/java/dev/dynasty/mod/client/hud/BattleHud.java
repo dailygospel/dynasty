@@ -159,9 +159,9 @@ public final class BattleHud {
             return Lettering.SMALL.key("dynasty.battle.forming");
         }
         if (ours.courage() <= Coach.LOW) {
-            return Lettering.SMALL.key("dynasty.battle.waver");
+            return Lettering.SMALL.key(ours.courage() == 0 ? "dynasty.battle.rout" : "dynasty.battle.waver");
         }
-        return theirs.courage() <= Coach.LOW ? Lettering.SMALL.key("dynasty.battle.waver_foe") : null;
+        return theirs.courage() > Coach.LOW ? null : Lettering.SMALL.key(theirs.courage() == 0 ? "dynasty.battle.rout_foe" : "dynasty.battle.waver_foe");
     }
 
     /** A strip that runs out from the middle of the bar to its end. */
@@ -220,9 +220,16 @@ public final class BattleHud {
             if (b.count() > 0) {
                 Skin.emblem(g, b.formation(), 45, y + 1, 13, fade);
                 Component does = Lettering.SMALL.key("dynasty.band.does." + b.order());
-                Skin.text(g, does, 62, y + 4, Notices.tint(Skin.PARCHMENT, k));
+                int end = 62 + Skin.width(does);
+                if (end + 20 < g.guiWidth() / 2 - HALF) {
+                    Skin.text(g, does, 62, y + 4, Notices.tint(Skin.PARCHMENT, k));
+                } else {
+                    // On a small screen the bar needs the room.
+                    Skin.emblem(g, b.order(), 61, y + 1, 13, fade);
+                    end = 74;
+                }
                 if (b.bows() && !b.fire()) {
-                    Skin.emblem(g, "cease", 65 + Skin.width(does), y + 1, 13, fade);
+                    Skin.emblem(g, "cease", end + 3, y + 1, 13, fade);
                 }
             }
             y += 19;

@@ -10,6 +10,7 @@ import dev.dynasty.combat.battle.Group;
 import dev.dynasty.combat.battle.Order;
 import dev.dynasty.combat.battle.Soldier;
 import dev.dynasty.content.TroopKind;
+import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.DynastySounds;
 import dev.dynasty.mod.entity.Baggage;
@@ -758,6 +759,7 @@ public final class FieldBattle implements Field.World {
         if (stage == Stage.FIGHTING) {
             field.fallen(s.soldier(), killer);
         } else {
+            DynastyMod.LOG.info("{} fell outside the fight at {}: {}", who.role().id(), who.position(), who.getLastDamageSource());
             s.soldier().fall();
         }
     }

@@ -970,6 +970,25 @@ public final class WandererTour implements FabricClientGameTest {
         }
         context.waitTicks(130);
         shoot("m6-drill-end");
+        // Whoever has won gathers in the middle of the field, from wherever the fight has taken them.
+        context.waitTicks(400);
+        Guide.onServer(context, (server, player) -> {
+            FieldBattle b = Battles.all().getLast();
+            int side = b.field().winner();
+            b.bodies().forEach((s, npc) -> {
+                if (s.up() && s.side() == side && s.group() != null) {
+                    double left = Math.hypot(s.group().placeX(s) - s.x(), s.group().placeZ(s) - s.z());
+                    if (left > 5) {
+                        System.out.printf("[tour] a %s of %s is %.0f blocks from their place at %s%n", npc.role().id(), s.group().name(), left, npc.blockPosition().toShortString());
+                    }
+                }
+            });
+            Vec3 at = new Vec3(b.field().middleX(), 0, b.field().middleZ());
+            BlockPos g = Footing.ground(player.level(), (int) at.x + 14, (int) at.z + 14);
+            turn(player, Vec3.atBottomCenterOf(g), new Vec3(at.x, g.getY() + 1, at.z));
+        });
+        context.waitTicks(40);
+        shoot("m6-drill-after");
     }
 
     private void tilt(float down) {
