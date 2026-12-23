@@ -3,6 +3,7 @@ package dev.dynasty.strategy.sim;
 import dev.dynasty.core.id.DynastyId;
 import dev.dynasty.strategy.economy.TaxPolicy;
 import dev.dynasty.strategy.id.ClanId;
+import dev.dynasty.strategy.id.KingdomId;
 import dev.dynasty.strategy.id.LordId;
 import dev.dynasty.strategy.id.SettlementId;
 
@@ -67,6 +68,54 @@ public sealed interface StrategicCommand {
      * @param pence how much; refused if the settlement cannot afford it
      */
     record Reward(SettlementId settlement, long pence) implements StrategicCommand {
+    }
+
+    /**
+     * A crown pays somebody who serves it.
+     *
+     * @param kingdom who pays
+     * @param pence how much; refused if the treasury cannot bear it
+     */
+    record PaySword(KingdomId kingdom, long pence) implements StrategicCommand {
+    }
+
+    /**
+     * Somebody who plays founds a house and swears fealty. The new house is the last one in {@code StateView.clans()}.
+     *
+     * @param name given name
+     * @param female sex
+     * @param house name of the house
+     * @param culture where they come from
+     * @param kingdom crown they swear to
+     */
+    record SwearFealty(String name, boolean female, String house, DynastyId culture, KingdomId kingdom) implements StrategicCommand {
+    }
+
+    /**
+     * A house that is played breaks its oath and swears another; its fiefs fall back to the crown it leaves.
+     *
+     * @param clan house
+     * @param kingdom new crown
+     */
+    record ChangeFealty(ClanId clan, KingdomId kingdom) implements StrategicCommand {
+    }
+
+    /**
+     * A crown gives a holding to one of its own houses.
+     *
+     * @param settlement holding
+     * @param clan receiving house, of the same realm
+     */
+    record GrantFief(SettlementId settlement, ClanId clan) implements StrategicCommand {
+    }
+
+    /**
+     * Somebody who plays takes coin from the chest of their house.
+     *
+     * @param clan house
+     * @param pence how much
+     */
+    record DrawIncome(ClanId clan, long pence) implements StrategicCommand {
     }
 
     /**

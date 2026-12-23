@@ -55,9 +55,23 @@ final class Deeds {
                     c.sim().apply(new StrategicCommand.Spend(here.info().site().id(), -d.number(0)));
                 }
             }
-            case "renown" -> {
-                hero.sheet().renown(d.number(0));
-                hero.notice("done", Line.of("dynasty.notice.renown", d.number(0)), Line.NONE);
+            case "renown" -> hero.renown(d.number(0));
+            case "honour" -> {
+                hero.saga().standing().honour(d.number(0));
+                hero.notice(d.number(0) > 0 ? "honour" : "honour_lost", Line.of(d.number(0) > 0 ? "dynasty.notice.honour.up" : "dynasty.notice.honour.down", Math.abs(d.number(0))),
+                        Line.of("dynasty.notice.honour.text"));
+            }
+            case "influence" -> hero.saga().standing().influence(d.number(0));
+            case "mood" -> hero.seen(CompanionProfile.Leaning.valueOf(d.args().get(0).toUpperCase(Locale.ROOT)));
+            case "approve" -> hero.approve(d.args().get(0), d.number(1));
+            case "tithe" -> Court.tithe(hero);
+            case "tax" -> Court.tax(hero, d.args().get(0));
+            case "fief" -> Court.fief(hero);
+            case "discharge" -> Court.discharge(hero);
+            case "relation", "gift", "errand", "enlist", "swear" -> {
+                if (talk != null && talk.lord() != null) {
+                    court(hero, d, talk);
+                }
             }
             case "teach" -> teach(hero, d.args().get(0));
             case "join" -> join(hero, d.args().get(0), talk);
@@ -68,7 +82,7 @@ final class Deeds {
                 Magic.show(c.level(), new SpellFx(SpellFx.Kind.HEAL, "mend", hero.player().getId(), hero.player().position(), 1));
                 Magic.sound(c.level(), hero.player().position(), dev.dynasty.mod.combat.DynastySounds.cast("mend"), 0.8F);
             }
-            case "collect" -> Counters.collect(hero);
+            case "collect" -> Counters.collect(hero, talk == null || talk.lord() == null ? null : Court.house(hero, talk.lord()));
             case "trade" -> later(talk, () -> Counters.market(hero));
             case "shop" -> later(talk, () -> Counters.shop(hero, d.args().get(0)));
             case "hire" -> later(talk, () -> Counters.hire(hero));
@@ -85,8 +99,27 @@ final class Deeds {
                     talk.gone().run();
                 }
             });
-            case "cue" -> later(talk, () -> Cues.play(hero, d.args().get(0), talk == null ? null : talk.who()));
+            case "cue" -> {
+                if (d.args().get(0).equals("oath")) {
+                    // The conversation falls silent for this one, and the company cheers once it is over.
+                    Cues.play(hero, "oath", talk == null ? null : talk.who());
+                    later(talk, () -> hero.company().hail());
+                } else {
+                    later(talk, () -> Cues.play(hero, d.args().get(0), talk == null ? null : talk.who()));
+                }
+            }
             default -> throw new IllegalArgumentException("Nobody knows how to '" + d.verb() + "'");
+        }
+    }
+
+    /** Between the player and the lord they speak to. */
+    private static void court(Hero hero, Deed d, Talk talk) {
+        switch (d.verb()) {
+            case "relation" -> Court.relation(hero, talk.lord(), d.number(0));
+            case "gift" -> Court.gift(hero, talk.lord(), d.number(0));
+            case "errand" -> Court.accept(hero, talk.lord());
+            case "enlist" -> Court.enlist(hero, talk.lord());
+            default -> Court.swear(hero, talk.lord());
         }
     }
 

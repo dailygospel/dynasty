@@ -15,6 +15,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.Entity;
 
@@ -24,9 +25,12 @@ public final class TalkScreen extends Screen {
     /** Letters between one sound of a voice and the next. */
     private static final int BREATH = 70;
     private static final int ROW = 15;
+    /** What a second line of an answer adds. */
+    private static final int MORE = 11;
 
     private Topics.Say say;
     private List<FormattedCharSequence> lines = List.of();
+    private List<List<FormattedCharSequence>> replies = List.of();
     private int letters;
     private float spoken;
     private float bars;
@@ -35,6 +39,11 @@ public final class TalkScreen extends Screen {
     private int top;
     private int wide;
     private int tall;
+
+    /** Height of the black bars. */
+    private static final int BAR = 18;
+    /** What an oath adds to it; this covers the hotbar and all that stands above it. */
+    private static final int KNEELING = 27;
 
     private TalkScreen(Topics.Say say) {
         super(say.name().show());
@@ -67,13 +76,21 @@ public final class TalkScreen extends Screen {
         wide = Math.min(360, width - 24);
         lines = Skin.lines(say.text().show(), Lettering.BODY, wide - 28);
         letters = lines.stream().mapToInt(TalkScreen::length).sum();
-        int answers = say.answers().size() * ROW;
-        tall = 32 + lines.size() * Lettering.BODY.line() + 8 + answers + 8;
+        replies = say.answers().stream().map(a -> font.split(words(a), wide - 46)).toList();
+        tall = 32 + lines.size() * Lettering.BODY.line() + 8 + answersTall() + 8;
         left = (width - wide) / 2;
-        top = height - tall - 20;
+        top = Math.max(4, height - tall - 20);
         if (isSaid()) {
             offer();
         }
+    }
+
+    private static int tall(List<FormattedCharSequence> reply) {
+        return ROW + (reply.size() - 1) * MORE;
+    }
+
+    private int answersTall() {
+        return replies.stream().mapToInt(TalkScreen::tall).sum();
     }
 
     private boolean isSaid() {
@@ -81,46 +98,54 @@ public final class TalkScreen extends Screen {
     }
 
     private void offer() {
-        int y = top + tall - 8 - say.answers().size() * ROW;
+        int y = top + tall - 8 - answersTall();
         for (int i = 0; i < say.answers().size(); i++) {
             Topics.Answer a = say.answers().get(i);
             int number = i + 1;
-            Area area = new Area(left + 10, y, wide - 20, ROW, a.text().show(), (g, w, lit) -> answer(g, w, a, number, lit), () -> choose(a));
+            List<FormattedCharSequence> reply = replies.get(i);
+            Area area = new Area(left + 10, y, wide - 20, tall(reply), a.text().show(), (g, w, lit) -> answer(g, w, a, reply, number, lit), () -> choose(a));
             area.active = a.open();
             addRenderableWidget(area);
-            y += ROW;
+            y += tall(reply);
         }
     }
 
-    private static void answer(GuiGraphicsExtractor g, Area w, Topics.Answer a, int number, boolean lit) {
+    private static void answer(GuiGraphicsExtractor g, Area w, Topics.Answer a, List<FormattedCharSequence> reply, int number, boolean lit) {
         int x = w.getX();
         int y = w.getY();
         if (lit) {
-            g.fill(x, y, x + w.getWidth(), y + ROW - 1, 0x38D9B25F);
-            g.fill(x, y, x + 2, y + ROW - 1, Skin.GOLD);
+            g.fill(x, y, x + w.getWidth(), y + w.getHeight() - 1, 0x38D9B25F);
+            g.fill(x, y, x + 2, y + w.getHeight() - 1, Skin.GOLD);
         }
         int colour = !a.open() ? 0xFF7C7064 : lit ? 0xFFFFF0C8 : Skin.PARCHMENT;
         Skin.text(g, Lettering.SMALL.plain(number + "."), x + 7, y + 3, a.open() ? Skin.GOLD : colour);
-        Component needs = needs(a.needs());
-        int end = x + 20;
-        if (needs != null) {
-            Component tag = Lettering.SMALL.of(needs);
-            Skin.text(g, tag, end, y + 3, a.open() ? 0xFF9CC58A : 0xFFC06A56);
-            end += Skin.width(tag) + 5;
+        for (int i = 0; i < reply.size(); i++) {
+            g.text(Minecraft.getInstance().font, reply.get(i), x + 20, y + 2 + i * MORE, colour, true);
         }
-        Component text = Lettering.BODY.of(a.text().show());
-        FormattedCharSequence line = Minecraft.getInstance().font.split(text, x + w.getWidth() - end - 4).getFirst();
-        g.text(Minecraft.getInstance().font, line, end, y + 2, colour, true);
     }
 
-    /** What an answer takes: a talent like {@code presence 5}, or money. */
-    private static Component needs(String needs) {
-        if (needs.isEmpty()) {
-            return null;
+    /** The answer, and before it what it takes and what the chances are. */
+    private static Component words(Topics.Answer a) {
+        MutableComponent out = Component.empty();
+        if (!a.needs().isEmpty()) {
+            MutableComponent needs = Component.literal("[");
+            for (String need : a.needs().split(",")) {
+                needs.append(needs.getSiblings().isEmpty() ? Component.empty() : Component.literal(", ")).append(need(need));
+            }
+            out.append(Lettering.SMALL.of(needs.append("] ")).copy().withColor(a.open() ? 0xFF9CC58A : 0xFFC06A56));
         }
-        String[] p = needs.split(" ");
-        Component what = p[0].equals("coin") ? Coins.of(Long.parseLong(p[1])) : Component.translatable("dynasty.talent." + p[0], p[1]);
-        return Component.literal("[").append(what).append("]");
+        if (!a.way().isEmpty()) {
+            Component way = a.odds() == 0 ? Component.translatable("dynasty.way." + a.way() + ".spent") : Component.translatable("dynasty.way." + a.way(), a.odds());
+            int hue = a.odds() == 0 ? 0xFF7C7064 : a.odds() >= 60 ? 0xFF9CC58A : a.odds() >= 35 ? 0xFFE3BE6A : 0xFFD9825F;
+            out.append(Lettering.SMALL.of(Component.literal("[").append(way).append("] ")).copy().withColor(hue));
+        }
+        return out.append(Lettering.BODY.of(a.text().show()));
+    }
+
+    /** What an answer takes: a talent like {@code presence 5}, some standing, or money. */
+    private static Component need(String need) {
+        String[] p = need.split(" ");
+        return p[0].equals("coin") ? Coins.of(Long.parseLong(p[1])) : Component.translatable("dynasty.talent." + p[0], p[1]);
     }
 
     private void choose(Topics.Answer a) {
@@ -132,7 +157,9 @@ public final class TalkScreen extends Screen {
     }
 
     private void hurry() {
-        if (!isSaid()) {
+        if (Vow.isSilent()) {
+            Vow.hurry();
+        } else if (!isSaid()) {
             spoken = letters;
             offer();
         }
@@ -177,6 +204,11 @@ public final class TalkScreen extends Screen {
         super.onClose();
     }
 
+    /** @return how far down the screen the middle of the free space above the words is, 0 to 1 */
+    static float clearing(Minecraft client) {
+        return client.gui.screen() instanceof TalkScreen t && t.height > 0 ? Vow.isSilent() ? 0.42F : (BAR + t.top) / 2F / t.height : 0.5F;
+    }
+
     /** @return somebody to look at while talking; null if nobody is */
     public static Entity partner(Minecraft client) {
         return client.gui.screen() instanceof TalkScreen t && t.say.who() >= 0 && client.level != null ? client.level.getEntity(t.say.who()) : null;
@@ -188,7 +220,7 @@ public final class TalkScreen extends Screen {
      * @return whether their mouth is open at this moment, because they are saying something
      */
     public static boolean speaks(Minecraft client, Entity who, float now) {
-        return client.gui.screen() instanceof TalkScreen t && t.say.who() == who.getId() && !t.isSaid() && Math.floorMod((int) (now / 2.2F) * 7919, 13) > 5;
+        return client.gui.screen() instanceof TalkScreen t && t.say.who() == who.getId() && !t.isSaid() && !Vow.isSilent() && Math.floorMod((int) (now / 2.2F) * 7919, 13) > 5;
     }
 
     @Override
@@ -201,11 +233,11 @@ public final class TalkScreen extends Screen {
         float ticks = Math.min(3, minecraft.getDeltaTracker().getRealtimeDeltaTicks());
         bars = Math.min(1, bars + ticks * 0.12F);
         // Black bars close in on the two who talk.
-        int bar = Math.round(18 * bars * (2 - bars));
+        int bar = Math.round(BAR * bars * (2 - bars) + KNEELING * Vow.knee(minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false)));
         g.fill(0, 0, width, bar, 0xFF000000);
         g.fill(0, height - bar, width, height, 0xFF000000);
         g.fillGradient(0, height / 2, width, height - bar, 0x00000000, 0xA0000000);
-        if (!isSaid()) {
+        if (!isSaid() && !Vow.isSilent()) {
             float before = spoken;
             spoken += LETTERS * ticks;
             Entity who = partner(minecraft);
@@ -220,6 +252,9 @@ public final class TalkScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
+        if (Vow.isSilent()) {
+            return;
+        }
         Skin.board(g, left, top, wide, tall);
         Component name = Lettering.TITLE.of(say.name().show());
         Skin.text(g, name, left + 14, top + 8, Skin.GOLD);

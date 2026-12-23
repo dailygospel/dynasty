@@ -29,6 +29,8 @@ public final class Marks {
         Vault v = c.land().vault();
         return switch (mark) {
             case "chapel" -> point(spot(c.plan(c.homeland().home()), "chapel", "relic").orElseThrow());
+            case "cael" -> point(spot(c.plan(c.homeland().home()), "longhouse", "floor").orElseThrow());
+            case "keep" -> middle(c, c.homeland().castle());
             case "maud" -> person(c, c.homeland().home(), "reeve");
             case "corvane" -> person(c, c.homeland().town(), "magister");
             case "captain" -> person(c, c.homeland().castle(), "captain");
@@ -66,7 +68,11 @@ public final class Marks {
             HumanoidNpc npc = Townsfolk.find(home, who.get().slot());
             return npc != null ? npc.position() : point(who.get().at(c.day(), c.minute()).spot());
         }
-        SettlementSite s = c.sim().map().site(home);
+        return middle(c, home);
+    }
+
+    private static Vec3 middle(Campaign c, SettlementId at) {
+        SettlementSite s = c.sim().map().site(at);
         return new Vec3(s.x(), s.groundY(), s.z());
     }
 

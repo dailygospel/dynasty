@@ -14,5 +14,8 @@
   "royal_marriage": "{0} of the {1} weds {2} of the {3}.",
   "plague": "Plague strikes {0} and spreads along the roads.",
   "famine": "Famine grips {0}.",
-  "heir_born": "{0} is born to the ruling house of the {1}."
+  "heir_born": "{0} is born to the ruling house of the {1}.",
+  "fealty_sworn": "{0} founds House {1} and swears fealty to the {2}.",
+  "fealty_broken": "House {0} breaks its oath to the {1}.",
+  "fief_granted": "House {1} is given {0} to hold."
 }

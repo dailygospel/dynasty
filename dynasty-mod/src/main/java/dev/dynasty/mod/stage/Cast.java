@@ -57,8 +57,14 @@ public final class Cast {
                 BlockPos g = Footing.ground(c.level(), (int) Math.floor(at.x) + 2, (int) Math.floor(at.z));
                 return thing(c, Vec3.atBottomCenterOf(g), "seal_half", "seal");
             }),
-            new Part("isolde", c -> !any(h -> h.value("companion:isolde") > 0), Cast::corner, c -> person(c, "isolde", "Isolde Marrek", "isolde",
-                    seat(c), "sit", Rest.SIT)),
+            new Part("roll", c -> any(h -> h.value("quest:names") == 2 && h.value("quest:bell") != 1), c -> Marks.where(c, "chapel"),
+                    c -> thing(c, Marks.where(c, "chapel"), "journal", "roll")),
+            companion("isolde", "town", "town/inn", "seat", "sit", Rest.SIT),
+            companion("brannoc", "village", "village/barn", "bench", "work_counter", Rest.STAND),
+            companion("esmeray", "town", "town/guild_hall", "bench", "work_counter", Rest.STAND),
+            companion("evander", "town", "town/church", "seat", "sit", Rest.SIT),
+            new Part("cael", c -> any(h -> h.value("quest:unpaid") == 2 || h.value("flag:cael_comes") > 0 && h.value("done:unpaid") == 0), c -> Marks.where(c, "cael"),
+                    c -> person(c, "commoner", "Cael", "cael", Marks.spot(c.plan(c.homeland().home()), "longhouse", "floor").orElseThrow(), "work_sweep", Rest.STAND)),
             new Part("odo", c -> any(h -> h.value("flag:found_odo") > 0 && (h.value("quest:bell") == 8 || h.value("done:bell") > 0)),
                     c -> Marks.where(c, "chapel"), c -> person(c, "odo", "Odo", "odo",
                     Marks.spot(c.plan(c.homeland().home()), "chapel", "seat").orElseThrow(), "sit", Rest.SIT)));
@@ -111,12 +117,11 @@ public final class Cast {
         }
     }
 
-    private static Spot seat(Campaign c) {
-        return Marks.spot(c.plan(c.homeland().town()), "town/inn", "seat").orElseThrow();
-    }
-
-    private static Vec3 corner(Campaign c) {
-        return Marks.point(seat(c));
+    /** Somebody who waits in a place of their own until a player asks them along. */
+    private static Part companion(String id, String town, String building, String kind, String clip, Rest rest) {
+        Function<Campaign, Spot> spot = c -> Marks.spot(c.plan(town.equals("town") ? c.homeland().town() : c.homeland().home()), building, kind).orElseThrow();
+        return new Part(id, c -> !any(h -> h.value("companion:" + id) > 0), c -> Marks.point(spot.apply(c)),
+                c -> person(c, id, Campaign.rules().companions().get(id).name(), id, spot.apply(c), clip, rest));
     }
 
     static Keepsake thing(Campaign c, Vec3 at, String item, String topic) {

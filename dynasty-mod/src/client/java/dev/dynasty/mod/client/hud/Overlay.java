@@ -5,6 +5,7 @@ import dev.dynasty.mod.client.combat.Onlooker;
 import dev.dynasty.mod.client.combat.Onlookers;
 import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.client.saga.Tales;
+import dev.dynasty.mod.client.screen.Book;
 import dev.dynasty.mod.client.screen.TalkScreen;
 import dev.dynasty.mod.client.ui.Lettering;
 import dev.dynasty.mod.client.ui.Skin;
@@ -190,19 +191,41 @@ public final class Overlay {
         return y + 4;
     }
 
+    /** Up to this many soldiers are called by their names. */
+    private static final int NAMED = 3;
+    private static final int ABREAST = 6;
+
     private static void company(GuiGraphicsExtractor g, int y) {
         Company company = Known.saga().company();
         List<Follower> people = company.people();
         if (people.isEmpty()) {
             return;
         }
+        List<Follower> ranks = people.stream().filter(f -> !f.isCompanion()).toList();
+        boolean many = ranks.size() > NAMED;
         for (Follower f : people) {
+            if (many && !f.isCompanion()) {
+                continue;
+            }
             int health = Known.world().company().getOrDefault(f.id(), Math.round((float) f.health() * 100));
             boolean down = health < 0;
             Skin.text(g, Lettering.SMALL.plain(f.name()), LEFT, y, down ? 0xFFE8907A : f.isCompanion() ? Skin.GOLD : Skin.PARCHMENT);
             g.fill(LEFT, y + 10, LEFT + 60, y + 13, 0xC0181211);
             g.fill(LEFT + 1, y + 11, LEFT + 1 + Math.round(58 * Math.max(0, health) / 100F), y + 12, health < 30 ? 0xFFD85A4A : 0xFFB4302A);
             y += 16;
+        }
+        // A whole troop would run down the screen: what they fight with and how they are says enough.
+        for (int i = 0; many && i < ranks.size(); i++) {
+            Follower f = ranks.get(i);
+            int health = Math.max(0, Known.world().company().getOrDefault(f.id(), Math.round((float) f.health() * 100)));
+            int px = LEFT + i % ABREAST * 15;
+            int py = y + i / ABREAST * 17;
+            Skin.emblem(g, Book.arm(f.kind()), px, py, 12, health < 30 ? 0xFFFF9A8A : -1);
+            g.fill(px, py + 12, px + 12, py + 15, 0xC0181211);
+            g.fill(px + 1, py + 13, px + 1 + Math.round(10 * health / 100F), py + 14, health < 30 ? 0xFFD85A4A : 0xFFB4302A);
+        }
+        if (many) {
+            y += (ranks.size() + ABREAST - 1) / ABREAST * 17 + 2;
         }
         int x = LEFT + Keys.cap(g, Keys.order(), LEFT, y) + 4;
         Skin.text(g, Lettering.SMALL.key("dynasty.order." + company.order().name().toLowerCase(java.util.Locale.ROOT)), x, y + 2, Skin.DIM);

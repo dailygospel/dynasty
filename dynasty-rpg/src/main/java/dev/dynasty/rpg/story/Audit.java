@@ -1,0 +1,249 @@
+package dev.dynasty.rpg.story;
+
+import dev.dynasty.content.Trait;
+import dev.dynasty.rpg.RpgContent;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.DoubleStream;
+
+/**
+ * Reads every conversation as a graph and says what is wrong with it: lines nobody can hear, talks nobody can leave,
+ * greetings that never get their turn, questions about things that do not exist and memories nobody ever makes.
+ */
+public final class Audit {
+    /** Flags the game sets by itself. */
+    private static final Set<String> REMEMBERED = Set.of("vane_beaten");
+    /** Things that happen in the world rather than in a conversation. */
+    public static final Set<String> EVENTS = Set.of("take:journal", "open:vault", "slay:prelate", "slay:warden", "slay:drowned", "visit:castle", "visit:vault", "visit:den");
+    private static final Set<String> PLAIN = Set.of("coin", "renown", "level", "night", "honour", "influence", "relation", "merit", "served", "hired", "sworn",
+            "fiefs", "chest");
+    /** Topics that are asked about something, and what they can be asked about; null if that depends on the rest of the content. */
+    private static final Map<String, Set<String>> TOPICS = topics();
+    /** Names that can stand in braces. */
+    private static final Set<String> NAMES = Set.of("player", "village", "town", "castle", "camp", "den", "lord", "here", "owner", "mood", "dear", "gossip", "danger",
+            "realm", "chat", "greeting", "self", "house", "crown", "ruler", "liege", "myhouse", "fief", "chest", "tax", "nature", "errand", "retainer");
+    private static final Set<String> GESTURES = Set.of("", "talk");
+    private static final Pattern GAP = Pattern.compile("\\{([^}]*)}");
+    /** What fits on the screen. */
+    private static final int LONGEST = 420;
+    private static final int LONGEST_ANSWER = 130;
+    private static final int MOST_ANSWERS = 7;
+
+    private final Collection<Dialogue> dialogues;
+    private final Set<String> quests;
+    private final Set<String> companions;
+    private final Set<String> flags = new HashSet<>(REMEMBERED);
+    private final List<String> problems = new ArrayList<>();
+
+    private static Map<String, Set<String>> topics() {
+        Map<String, Set<String>> m = new HashMap<>();
+        for (String open : List.of("flag", "quest", "done", "failed", "item", "companion", "approval")) {
+            m.put(open, null);
+        }
+        m.put("at", Set.of("home", "town", "fief"));
+        m.put("work", Set.of("ready", "escort", "lord"));
+        m.put("trait", Arrays.stream(Trait.values()).map(t -> t.name().toLowerCase(Locale.ROOT)).collect(Collectors.toSet()));
+        m.put("lord", Set.of("road", "errand", "met", "gifted"));
+        m.put("crown", Set.of("same", "land"));
+        return m;
+    }
+
+    /**
+     * @param dialogues conversations
+     * @param quests names of the stories there are
+     * @param companions names of the companions there are
+     * @param elsewhere what is done outside conversations, by quests
+     */
+    public Audit(Collection<Dialogue> dialogues, Set<String> quests, Set<String> companions, List<Deed> elsewhere) {
+        this.dialogues = dialogues;
+        this.quests = quests;
+        this.companions = companions;
+        remember(elsewhere);
+        dialogues.forEach(d -> d.nodes().values().forEach(n -> remember(deeds(n))));
+    }
+
+    /**
+     * @param rules all content
+     * @return an audit of all its conversations
+     */
+    public static Audit of(RpgContent rules) {
+        List<Deed> elsewhere = new ArrayList<>();
+        rules.quests().values().forEach(q -> {
+            elsewhere.addAll(q.reward());
+            q.stages().forEach(s -> elsewhere.addAll(s.after()));
+        });
+        return new Audit(rules.dialogues().values(), rules.quests().keySet(), rules.companions().keySet(), elsewhere);
+    }
+
+    private void remember(List<Deed> deeds) {
+        deeds.stream().filter(d -> d.verb().equals("set")).forEach(d -> flags.add(d.args().get(0)));
+    }
+
+    /**
+     * @param n a node
+     * @return everything that can happen there
+     */
+    public static List<Deed> deeds(Dialogue.Node n) {
+        List<Deed> all = new ArrayList<>(n.deeds());
+        for (Dialogue.Choice c : n.choices()) {
+            all.addAll(c.deeds());
+            c.gamble().ifPresent(g -> all.addAll(g.cost()));
+        }
+        return all;
+    }
+
+    private static List<String> ways(Dialogue.Node n) {
+        List<String> out = new ArrayList<>();
+        for (Dialogue.Choice c : n.choices()) {
+            out.add(c.to());
+            c.gamble().ifPresent(g -> out.add(g.otherwise()));
+        }
+        return out;
+    }
+
+    /** @return one line for everything that is wrong; empty if all is well */
+    public List<String> problems() {
+        problems.clear();
+        dialogues.forEach(this::read);
+        return List.copyOf(problems);
+    }
+
+    private void read(Dialogue d) {
+        Set<String> heard = new HashSet<>();
+        ArrayDeque<String> open = new ArrayDeque<>();
+        Set<List<Check>> before = new HashSet<>();
+        for (Dialogue.Way w : d.greetings()) {
+            w.when().forEach(c -> check(d.id(), c));
+            // A later greeting needs something an earlier one did not already claim.
+            if (before.stream().anyMatch(b -> w.when().containsAll(b))) {
+                problems.add(d.id() + ": the greeting '" + w.to() + "' never gets its turn");
+            }
+            before.add(w.when());
+            open.add(w.to());
+        }
+        while (!open.isEmpty()) {
+            String at = open.poll();
+            if (!at.equals(Dialogue.END) && heard.add(at)) {
+                open.addAll(ways(d.nodes().get(at)));
+            }
+        }
+        d.nodes().keySet().stream().filter(n -> !heard.contains(n)).sorted().forEach(n -> problems.add(d.id() + "/" + n + ": nobody will ever hear this"));
+        Set<String> ending = ending(d);
+        for (Dialogue.Node n : d.nodes().values()) {
+            String where = d.id() + "/" + n.id();
+            if (!ending.contains(n.id())) {
+                problems.add(where + ": this talk never ends");
+            }
+            // Somebody with neither talent, coin nor friends must still be able to say something.
+            if (n.choices().stream().noneMatch(c -> c.when().isEmpty() && c.needs().isEmpty() && c.gamble().isEmpty())) {
+                problems.add(where + ": not everybody has an answer to this");
+            }
+            if (n.choices().size() > MOST_ANSWERS && most(List.of(), n.choices()) > MOST_ANSWERS) {
+                problems.add(where + ": more than " + MOST_ANSWERS + " answers at once");
+            }
+            if (!GESTURES.contains(n.gesture())) {
+                problems.add(where + ": unknown gesture '" + n.gesture() + "'");
+            }
+            text(where, n.text(), LONGEST);
+            for (Dialogue.Choice c : n.choices()) {
+                text(where, c.text(), LONGEST_ANSWER);
+                c.when().forEach(k -> check(where, k));
+                c.needs().forEach(k -> check(where, k));
+                for (Check k : c.needs()) {
+                    if (!k.isPrice()) {
+                        problems.add(where + ": '" + c.text() + "' is closed without saying why");
+                    }
+                }
+            }
+            for (Deed x : deeds(n)) {
+                if (x.verb().equals("clear") && !flags.contains(x.args().get(0))) {
+                    problems.add(where + ": forgets '" + x.args().get(0) + "', which nobody ever remembered");
+                }
+            }
+        }
+    }
+
+    /** The most answers that can be offered together, as far as conditions that exclude each other tell. */
+    private static int most(List<Dialogue.Choice> together, List<Dialogue.Choice> left) {
+        int most = together.size();
+        for (int i = 0; i < left.size(); i++) {
+            Dialogue.Choice c = left.get(i);
+            if (together.stream().noneMatch(t -> clash(t, c))) {
+                List<Dialogue.Choice> with = new ArrayList<>(together);
+                with.add(c);
+                most = Math.max(most, most(with, left.subList(i + 1, left.size())));
+            }
+        }
+        return most;
+    }
+
+    private static boolean clash(Dialogue.Choice one, Dialogue.Choice other) {
+        return one.when().stream().anyMatch(a -> other.when().stream().anyMatch(b -> a.subject().equals(b.subject())
+                && DoubleStream.of(0, 1, a.value() - 1, a.value(), a.value() + 1, b.value() - 1, b.value(), b.value() + 1)
+                        .noneMatch(v -> a.holds(x -> v) && b.holds(x -> v))));
+    }
+
+    /** Nodes from which the end can be reached. */
+    private static Set<String> ending(Dialogue d) {
+        Set<String> out = new HashSet<>();
+        boolean more = true;
+        while (more) {
+            more = false;
+            for (Dialogue.Node n : d.nodes().values()) {
+                if (!out.contains(n.id()) && ways(n).stream().anyMatch(w -> w.equals(Dialogue.END) || out.contains(w))) {
+                    out.add(n.id());
+                    more = true;
+                }
+            }
+        }
+        return out;
+    }
+
+    private void text(String where, String text, int longest) {
+        if (text.isBlank()) {
+            problems.add(where + ": says nothing");
+        }
+        if (text.length() > longest) {
+            problems.add(where + ": " + text.length() + " letters do not fit: '" + text.substring(0, 30) + "...'");
+        }
+        Matcher m = GAP.matcher(text);
+        while (m.find()) {
+            if (!NAMES.contains(m.group(1))) {
+                problems.add(where + ": nobody knows what {" + m.group(1) + "} stands for");
+            }
+        }
+    }
+
+    private void check(String where, Check c) {
+        String s = c.subject();
+        int colon = s.indexOf(':');
+        String topic = colon < 0 ? s : s.substring(0, colon);
+        String of = colon < 0 ? "" : s.substring(colon + 1);
+        boolean known;
+        if (colon < 0) {
+            known = PLAIN.contains(s) || Check.TALENTS.contains(s);
+        } else {
+            known = TOPICS.containsKey(topic) && switch (topic) {
+                case "flag" -> flags.contains(of);
+                case "quest", "done", "failed" -> quests.contains(of);
+                case "companion", "approval" -> companions.contains(of);
+                case "item" -> !of.isEmpty();
+                default -> TOPICS.get(topic).contains(of);
+            };
+        }
+        if (!known) {
+            problems.add(where + ": asks about '" + s + "', which can never be so");
+        }
+    }
+}

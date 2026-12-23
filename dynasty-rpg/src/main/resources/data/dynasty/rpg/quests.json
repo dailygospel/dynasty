@@ -31,5 +31,39 @@
        "goals": [{"text": "Talk to Isolde", "event": "tell:isolde", "mark": ""}]}
     ],
     "reward": ["renown 10"]
+  },
+  "unpaid": {
+    "title": "The Unpaid",
+    "stages": [
+      {"id": "captain", "text": "Forty woodsmen came south with Brannoc to fight a lord's war for silver. The war lasted a day and the silver never came. Eleven of them died on the walk home. He wants to know who kept it.",
+       "goals": [{"text": "Ask the captain at {castle} what became of the silver", "event": "ask:captain", "mark": "captain"}]},
+      {"id": "cael", "text": "The captain swears he paid in full, into the hand of the one man who could sign for it: Cael Derwen, Brannoc's brother. Cael never came home. The captain has heard of a woodsman who sweeps floors in {village} and answers to no name.",
+       "goals": [{"text": "Find Cael in {village}", "event": "find:cael", "mark": "cael"}]},
+      {"id": "tell", "text": "I know where the silver went. Now somebody has to say it to Brannoc.",
+       "goals": [{"text": "Talk to Brannoc", "event": "tell:brannoc", "mark": ""}]}
+    ],
+    "reward": ["renown 10"]
+  },
+  "blank": {
+    "title": "The Blank Corner",
+    "stages": [
+      {"id": "sights", "text": "Esmeray has drawn every road from the Sands to the sea, except one corner. Three clerks refused to sell her the survey of it, and one of them wept. She wants to stand on three heights and draw it herself.",
+       "goals": [{"text": "Take Esmeray to {castle}", "event": "visit:castle", "mark": "keep"}, {"text": "Take Esmeray to the hill with the sealed door", "event": "visit:vault", "mark": "vault"}, {"text": "Take Esmeray to {den}", "event": "visit:den", "mark": "vane"}]},
+      {"id": "choose", "text": "The corner is filled in: a door that should stay shut, and every path that leads to it. Half the realm would pay for that map.",
+       "goals": [{"text": "Talk to Esmeray about the map", "event": "choose:map", "mark": ""}]}
+    ],
+    "reward": ["renown 10"]
+  },
+  "names": {
+    "title": "The Names of the Drowned",
+    "stages": [
+      {"id": "roll", "text": "When the Vault of the Drowned Bell flooded, somebody had ordered it shut with the people still inside. Evander's order kept no list of them. Imperial prefects did, and there is a man in {town} who collects imperial paper.",
+       "goals": [{"text": "Ask Corvane for the roll of the vault", "event": "ask:roll", "mark": "corvane"}]},
+      {"id": "read", "text": "Corvane had the roll all along: sixty-one names, in a good clear hand. Evander asks that they be read aloud once, in the chapel of {village}, above the place where they died.",
+       "goals": [{"text": "Read the roll in the chapel of {village}", "event": "read:roll", "mark": "chapel"}]},
+      {"id": "tell", "text": "The names have been read. Evander has said nothing since.",
+       "goals": [{"text": "Talk to Evander", "event": "tell:evander", "mark": ""}]}
+    ],
+    "reward": ["renown 10"]
   }
 }

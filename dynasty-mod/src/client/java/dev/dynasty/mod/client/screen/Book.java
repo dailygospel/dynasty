@@ -10,6 +10,7 @@ import dev.dynasty.mod.client.ui.Coins;
 import dev.dynasty.mod.client.ui.Lettering;
 import dev.dynasty.mod.client.ui.OakButton;
 import dev.dynasty.mod.client.ui.Skin;
+import dev.dynasty.mod.net.Topics;
 import dev.dynasty.mod.net.Wish;
 import dev.dynasty.rpg.RpgContent;
 import dev.dynasty.rpg.character.Attribute;
@@ -20,6 +21,8 @@ import dev.dynasty.rpg.company.Company;
 import dev.dynasty.rpg.company.Follower;
 import dev.dynasty.rpg.company.Troop;
 import dev.dynasty.rpg.magic.Spell;
+import dev.dynasty.rpg.standing.Rank;
+import dev.dynasty.rpg.standing.Standing;
 import dev.dynasty.rpg.story.QuestLog;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,7 +40,7 @@ import net.minecraft.network.chat.Component;
 public final class Book extends Screen {
     /** Pages. */
     public enum Page {
-        CHARACTER("presence"), SPELLS("spell"), COMPANY("company"), JOURNAL("quest"), MAP("place");
+        CHARACTER("presence"), SPELLS("spell"), COMPANY("company"), JOURNAL("quest"), REALM("realm"), MAP("place");
 
         private final String icon;
 
@@ -56,6 +59,7 @@ public final class Book extends Screen {
     private String story = "";
     private int slot;
     private Object seen;
+    private Object seenCourt;
     private int left;
     private int top;
     private int wide;
@@ -97,6 +101,7 @@ public final class Book extends Screen {
             case SPELLS -> spells();
             case COMPANY -> company();
             case JOURNAL -> journal();
+            case REALM -> seenCourt = Known.court();
             case MAP -> Atlas.open(minecraft);
         }
     }
@@ -130,7 +135,7 @@ public final class Book extends Screen {
     @Override
     public void tick() {
         // The server's answer to a wish.
-        if (seen != Known.saga()) {
+        if (seen != Known.saga() || page == Page.REALM && seenCourt != Known.court()) {
             rebuildWidgets();
         }
     }
@@ -293,46 +298,193 @@ public final class Book extends Screen {
                     () -> Known.wish(Wish.Kind.ORDER, "", n)));
             b.active = c.order() != o && !c.people().isEmpty();
         }
-        int y = top + 38;
-        for (Follower f : c.people()) {
-            Optional<Troop> next = Company.ready(f, Campaign.rules().troops());
-            if (next.isPresent()) {
-                OakButton b = addRenderableWidget(new OakButton(left + wide - 166, y + 6, 84, Component.translatable("dynasty.book.promote"), () -> Known.wish(Wish.Kind.PROMOTE, "", f.id())));
-                b.setTooltip(Tooltip.create(Lettering.BODY.key("dynasty.book.promote.tip", Component.translatable("dynasty.troop." + next.get().id()),
-                        Coins.of(Campaign.rules().troops().get(f.kind()).promotion()))));
-                b.active = sheet().purse() >= Campaign.rules().troops().get(f.kind()).promotion();
+        Map<String, Troop> troops = Campaign.rules().troops();
+        for (int i = 0; i < c.people().size(); i++) {
+            Follower f = c.people().get(i);
+            int x = cellX(i) + cellWide() - 20;
+            int y = cellY(i) + (cellTall() - 18) / 2;
+            Area home = addRenderableWidget(new Area(x, y, 17, 17, Component.translatable("dynasty.book.dismiss"), (g, a, lit) -> chip(g, a, "leave", lit),
+                    () -> Known.wish(Wish.Kind.DISMISS, "", f.id())));
+            home.setTooltip(Tooltip.create(Lettering.BODY.key("dynasty.book.dismiss.tip", f.name())));
+            for (Troop next : Company.ready(f, troops)) {
+                x -= 20;
+                long cost = troops.get(f.kind()).promotion();
+                Area up = addRenderableWidget(new Area(x, y, 17, 17, Component.translatable("dynasty.book.promote"), (g, a, lit) -> chip(g, a, arm(next.id()), lit),
+                        () -> Known.wish(Wish.Kind.PROMOTE, next.id(), f.id())));
+                up.setTooltip(Tooltip.create(Lettering.BODY.key("dynasty.book.promote.tip", Component.translatable("dynasty.troop." + next.id()), Coins.of(cost))));
+                up.active = sheet().purse() >= cost;
             }
-            addRenderableWidget(new OakButton(left + wide - 78, y + 6, 62, Component.translatable("dynasty.book.dismiss"), () -> Known.wish(Wish.Kind.DISMISS, "", f.id())));
-            y += 36;
         }
+    }
+
+    /** @return emblem of what a soldier or a companion fights with */
+    public static String arm(String kind) {
+        Troop troop = Campaign.rules().troops().get(kind);
+        if (kind.equals("evander")) {
+            return "restoration";
+        }
+        var weapon = dev.dynasty.mod.combat.Combat.content().roles().get(troop == null ? kind : troop.role()).weapon().type();
+        return weapon == dev.dynasty.combat.WeaponClass.BOW ? "archery" : weapon == dev.dynasty.combat.WeaponClass.TWO_HANDED ? "two_handed" : "shield";
+    }
+
+    private static void chip(GuiGraphicsExtractor g, Area a, String icon, boolean lit) {
+        boolean promotes = !icon.equals("leave");
+        g.fill(a.getX(), a.getY(), a.getX() + 17, a.getY() + 17, !a.active ? 0x40A8752A : lit ? 0xFF8A5E38 : promotes ? 0xFF6B4C30 : 0x60A8752A);
+        g.outline(a.getX(), a.getY(), 17, 17, lit && a.active ? Skin.GOLD : promotes && a.active ? 0xFFD0A050 : 0x80A8752A);
+        if (promotes) {
+            Skin.emblem(g, icon, a.getX() + 2, a.getY() + 2, 13, a.active ? -1 : 0x70FFFFFF);
+        } else {
+            Skin.centred(g, Lettering.BOLD.plain("x"), a.getX() + 9, a.getY() + 4, lit ? Skin.PARCHMENT : Skin.INK, false);
+        }
+    }
+
+    /** Two to a row; the rows grow narrower as the company grows. */
+    private int cellTall() {
+        int rows = Math.max(1, (Known.saga().company().people().size() + 1) / 2);
+        return Math.clamp((tall - 58) / rows, 22, 34);
+    }
+
+    private int cellWide() {
+        return (wide - 28) / 2;
+    }
+
+    private int cellX(int i) {
+        return left + 12 + i % 2 * (cellWide() + 4);
+    }
+
+    private int cellY(int i) {
+        return top + 36 + i / 2 * cellTall();
     }
 
     private void drawCompany(GuiGraphicsExtractor g) {
         Skin.ink(g, Lettering.TITLE.key("dynasty.book.company"), left + 14, top + 11, Skin.WAX);
         Company c = Known.saga().company();
-        int y = top + 38;
         Map<String, Troop> troops = Campaign.rules().troops();
-        for (Follower f : c.people()) {
-            Skin.well(g, left + 12, y, wide - 24, 33, false, false);
-            Skin.emblem(g, f.isCompanion() ? "one_handed" : "company", left + 16, y + 4, 24);
-            Skin.ink(g, Lettering.BOLD.plain(f.name()), left + 46, y + 3, Skin.INK);
-            Component role = f.isCompanion() ? Component.translatable("dynasty.role." + f.kind())
-                    : Component.translatable("dynasty.book.soldier", Component.translatable("dynasty.troop." + f.kind()), Coins.of(troops.get(f.kind()).wage()));
-            Skin.ink(g, Lettering.SMALL.of(role), left + 46, y + 14, Skin.FADED);
+        int h = cellTall() - 2;
+        boolean slim = h < 28;
+        for (int i = 0; i < c.people().size(); i++) {
+            Follower f = c.people().get(i);
+            int x = cellX(i);
+            int y = cellY(i);
+            Skin.well(g, x, y, cellWide(), h, f.isCompanion(), false);
+            int size = Math.min(20, h - 4);
+            Skin.emblem(g, arm(f.kind()), x + 3, y + (h - size) / 2, size);
+            int tx = x + size + 7;
+            int room = cellWide() - size - 30 - 20 * Company.ready(f, troops).size();
+            Skin.ink(g, Lettering.BOLD.plain(f.name()), tx, y + (slim ? 1 : 3), Skin.INK);
+            Component role = f.isCompanion() ? Component.translatable("dynasty.role." + f.kind()) : Component.translatable("dynasty.troop." + f.kind());
+            g.text(font, font.split(Lettering.SMALL.of(role), room).getFirst(), tx, y + (slim ? 10 : 14), Skin.FADED, false);
             int health = Known.world().company().getOrDefault(f.id(), Math.round((float) f.health() * 100));
-            g.fill(left + 46, y + 26, left + 146, y + 29, 0x40A8752A);
-            g.fill(left + 46, y + 26, left + 46 + Math.max(0, health), y + 29, 0xFFA02A24);
+            // Where there is little room, health runs along the lower edge of the card and practice stands beside the name.
+            int bar = y + h - (slim ? 1 : 6);
+            int from = slim ? x + 1 : tx;
+            int full = slim ? cellWide() - 2 : 60;
+            g.fill(from, bar, from + full, bar + (slim ? 1 : 2), 0x40A8752A);
+            g.fill(from, bar, from + Math.max(0, health) * full / 100, bar + (slim ? 1 : 2), 0xFFA02A24);
             Troop t = troops.get(f.kind());
             if (t != null && t.experience() > 0) {
-                g.fill(left + 152, y + 26, left + 212, y + 29, 0x40A8752A);
-                g.fill(left + 152, y + 26, left + 152 + Math.min(60, 60 * f.experience() / t.experience()), y + 29, 0xFFA8752A);
+                int px = slim ? x + cellWide() - 69 - 20 * Company.ready(f, troops).size() : tx + 64;
+                int py = slim ? y + h / 2 - 1 : bar;
+                g.fill(px, py, px + 40, py + 2, 0x40A8752A);
+                g.fill(px, py, px + Math.min(40, 40 * f.experience() / t.experience()), py + 2, 0xFFA8752A);
             }
-            y += 36;
+            if (f.isCompanion()) {
+                int approval = Known.saga().approval(f.kind());
+                Component trust = Lettering.SMALL.key("dynasty.book.trust", approval);
+                int end = x + cellWide() - 25;
+                Skin.ink(g, trust, end - Skin.width(trust), y + h / 2 - 3, approval < 0 ? Skin.WAX : Skin.INK);
+                if (g.mouseX() >= x && g.mouseX() < end && g.mouseY() >= y && g.mouseY() < y + h) {
+                    g.setTooltipForNextFrame(font, font.split(Component.empty().append(Lettering.BODY.key("dynasty.companion." + f.kind())).append("\n")
+                            .append(Lettering.BODY.key("dynasty.book.approval", approval).copy().withColor(Skin.GOLD)), 200), g.mouseX(), g.mouseY());
+                }
+            }
         }
         if (c.people().isEmpty()) {
-            Skin.paragraph(g, Component.translatable("dynasty.book.no_company"), Lettering.ITALIC, left + 16, y + 4, wide - 40, Skin.FADED, false);
+            Skin.paragraph(g, Component.translatable("dynasty.book.no_company"), Lettering.ITALIC, left + 16, top + 42, wide - 40, Skin.FADED, false);
+        }
+        Skin.ink(g, Lettering.SMALL.key("dynasty.book.company.count", c.soldiers(), Known.saga().rank().soldiers(), Coins.of(c.wages(troops))), left + 14, top + tall - 16, Skin.FADED);
+    }
+
+    // ---- realm
+
+    private void drawRealm(GuiGraphicsExtractor g) {
+        Topics.Court c = Known.court();
+        if (c == null) {
+            return;
+        }
+        Standing s = Known.saga().standing();
+        int x = left + 14;
+        int w = wide * 2 / 5 - 18;
+        Skin.emblem(g, c.crown().isEmpty() ? "you" : "realm", x, top + 9, 26);
+        Component who = !c.house().isEmpty() ? Component.translatable("dynasty.realm.sworn", c.house())
+                : Component.translatable(c.crown().isEmpty() ? "dynasty.rank." + c.rank() : "dynasty.realm.hired");
+        Skin.ink(g, Lettering.TITLE.of(who), x + 32, top + 10, Skin.WAX);
+        Component rank = c.house().isEmpty() ? c.crown().isEmpty() ? Component.translatable("dynasty.realm.free") : Component.translatable("dynasty.realm.retainer", c.served() + 1, Coins.of(c.retainer()))
+                : Component.translatable("dynasty.realm.oath", c.served());
+        Skin.ink(g, Lettering.SMALL.of(rank), x + 32, top + 26, Skin.FADED);
+        int y = Skin.paragraph(g, c.crown().isEmpty() ? Component.translatable("dynasty.realm.free.text") : Component.translatable("dynasty.realm.serves", c.crown(), c.ruler()),
+                Lettering.ITALIC, x, top + 42, w, Skin.INK, false) + 5;
+        y = worth(g, "honour", Integer.toString(s.honour()), y, w, Component.translatable("dynasty.realm.honour.tip"));
+        y = worth(g, "influence", Integer.toString(s.influence()), y, w, Component.translatable("dynasty.realm.influence.tip"));
+        y = worth(g, "renown", Integer.toString(sheet().renown()), y, w, Component.translatable("dynasty.realm.renown.tip", Rank.SELLSWORD.renown(), Rank.VASSAL.renown()));
+        if (s.isHired()) {
+            y = worth(g, "merit", Integer.toString(s.merit()), y, w, Component.translatable("dynasty.realm.merit.tip"));
+        }
+        y += 5;
+        Skin.ink(g, Lettering.CAPTION.key("dynasty.realm.fiefs"), x, y, Skin.FADED);
+        y += 13;
+        if (c.fiefs().isEmpty()) {
+            Skin.ink(g, Lettering.ITALIC.key("dynasty.realm.no_fiefs"), x, y, Skin.FADED);
         } else {
-            Skin.ink(g, Lettering.SMALL.key("dynasty.book.wages", Coins.of(c.wages(troops))), left + 14, top + tall - 17, Skin.FADED);
+            for (Topics.Fief f : c.fiefs()) {
+                if (y > top + tall - 34) {
+                    break;
+                }
+                Skin.emblem(g, "village", x, y - 1, 16);
+                Skin.ink(g, Lettering.BOLD.of(Component.literal(f.name() + ", ").append(Component.translatable("dynasty.realm.tax." + f.tax()))), x + 20, y - 1, Skin.INK);
+                Skin.ink(g, Lettering.SMALL.key("dynasty.realm.fief", f.loyalty(), f.prosperity()), x + 20, y + 9, Skin.FADED);
+                y += 21;
+            }
+            Skin.emblem(g, "tax", x, top + tall - 19, 12);
+            Skin.ink(g, Lettering.SMALL.key("dynasty.realm.chest", Coins.of(c.chest())), x + 16, top + tall - 16, Skin.INK);
+        }
+        lords(g, c, x + w + 16, wide - w - 42);
+    }
+
+    private int worth(GuiGraphicsExtractor g, String what, String value, int y, int w, Component tip) {
+        int x = left + 14;
+        Skin.emblem(g, what.equals("renown") ? "level" : what.equals("merit") ? "work" : what, x, y - 1, 13);
+        Skin.ink(g, Lettering.BOLD.key("dynasty.realm." + what), x + 18, y + 1, Skin.INK);
+        Skin.right(g, Lettering.TITLE.plain(value), x + w - 6, y + 1, Skin.INK, false);
+        if (g.mouseX() >= x && g.mouseX() < x + w && g.mouseY() >= y - 1 && g.mouseY() < y + 14) {
+            g.setTooltipForNextFrame(font, font.split(Lettering.BODY.of(tip), 200), g.mouseX(), g.mouseY());
+        }
+        return y + 16;
+    }
+
+    private void lords(GuiGraphicsExtractor g, Topics.Court c, int x, int w) {
+        g.fill(x - 9, top + 12, x - 8, top + tall - 12, 0x60A8752A);
+        Skin.ink(g, Lettering.CAPTION.key("dynasty.realm.lords"), x, top + 14, Skin.FADED);
+        if (c.lords().isEmpty()) {
+            Skin.paragraph(g, Component.translatable("dynasty.realm.no_lords"), Lettering.ITALIC, x, top + 30, w, Skin.FADED, false);
+        }
+        int y = top + 28;
+        for (Topics.Acquaintance l : c.lords()) {
+            if (y > top + tall - 32) {
+                break;
+            }
+            Skin.well(g, x - 2, y, w + 4, 27, l.crown().equals(c.crown()), false);
+            Skin.emblem(g, l.crown().equals(c.crown()) ? "crown" : "rider", x + 1, y + 5, 16);
+            Skin.ink(g, Lettering.BOLD.plain(l.name()), x + 21, y + 3, Skin.INK);
+            Component about = Component.translatable("dynasty.realm.lord", l.crown(), Component.translatable(l.trait().substring(1)), l.where().show());
+            g.text(font, font.split(Lettering.SMALL.of(about), w - 24).getFirst(), x + 21, y + 14, Skin.FADED, false);
+            // From dislike on the left to friendship on the right.
+            int mid = x + w - 32;
+            g.fill(mid - 25, y + 7, mid + 25, y + 9, 0x40A8752A);
+            int to = l.opinion() / 4;
+            g.fill(Math.min(mid, mid + to), y + 6, Math.max(mid, mid + to), y + 10, to < 0 ? Skin.WAX : Skin.MOSS);
+            g.fill(mid, y + 5, mid + 1, y + 11, Skin.INK);
+            y += 29;
         }
     }
 
@@ -412,6 +564,7 @@ public final class Book extends Screen {
                 case SPELLS -> drawSpells(g);
                 case COMPANY -> drawCompany(g);
                 case JOURNAL -> drawJournal(g);
+                case REALM -> drawRealm(g);
                 case MAP -> Atlas.draw(g, left + 8, top + 8, wide - 16, tall - 16);
             }
         }

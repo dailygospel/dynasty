@@ -6,24 +6,25 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.dynasty.rpg.company.CompanionProfile;
+import dev.dynasty.rpg.story.Audit;
 import dev.dynasty.rpg.story.Check;
 import dev.dynasty.rpg.story.Deed;
 import dev.dynasty.rpg.story.Dialogue;
 import dev.dynasty.rpg.story.Facts;
+import dev.dynasty.rpg.story.Gamble;
 import dev.dynasty.rpg.story.Quest;
 import dev.dynasty.rpg.story.QuestLog;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class StoryTest {
     private static final RpgContent RULES = SheetTest.RULES;
-    /** Things that happen in the world rather than in a conversation. */
-    private static final Set<String> WORLD = Set.of("take:journal", "open:vault", "slay:prelate");
+    private static final Set<String> WORLD = Audit.EVENTS;
 
     @Test
     void checksReadAsWritten() {
@@ -70,9 +71,7 @@ class StoryTest {
         Set<String> said = new HashSet<>(WORLD);
         for (Dialogue d : RULES.dialogues().values()) {
             for (Dialogue.Node n : d.nodes().values()) {
-                List<Deed> deeds = new ArrayList<>(n.deeds());
-                n.choices().forEach(c -> deeds.addAll(c.deeds()));
-                deeds.stream().filter(x -> x.verb().equals("event")).forEach(x -> said.add(x.args().get(0)));
+                Audit.deeds(n).stream().filter(x -> x.verb().equals("event")).forEach(x -> said.add(x.args().get(0)));
             }
         }
         for (Quest q : RULES.quests().values()) {
@@ -83,39 +82,12 @@ class StoryTest {
     /** Nobody is stuck in a conversation, and every line can come up. */
     @Test
     void conversationsHaveNoDeadEndsOrLostLines() {
+        assertEquals(List.of(), Audit.of(RULES).problems());
         for (Dialogue d : RULES.dialogues().values()) {
-            Set<String> seen = new HashSet<>();
-            ArrayDeque<String> open = new ArrayDeque<>();
-            d.greetings().forEach(g -> open.add(g.to()));
-            while (!open.isEmpty()) {
-                String at = open.poll();
-                if (!at.equals(Dialogue.END) && seen.add(at)) {
-                    d.nodes().get(at).choices().forEach(c -> open.add(c.to()));
-                }
-            }
-            assertEquals(d.nodes().keySet(), seen, d.id() + " has lines nobody will hear");
-            for (String from : seen) {
-                assertTrue(reachesEnd(d, from), d.id() + "/" + from + " never ends");
-            }
             // A stranger without skills can always answer something.
             Dialogue.Node first = d.open(s -> 0);
             assertTrue(Dialogue.offered(first, s -> 0).stream().anyMatch(i -> Dialogue.all(first.choices().get(i).needs(), s -> 0)), d.id());
         }
-    }
-
-    private static boolean reachesEnd(Dialogue d, String from) {
-        Set<String> seen = new HashSet<>();
-        ArrayDeque<String> open = new ArrayDeque<>(List.of(from));
-        while (!open.isEmpty()) {
-            String at = open.poll();
-            if (at.equals(Dialogue.END)) {
-                return true;
-            }
-            if (seen.add(at)) {
-                d.nodes().get(at).choices().forEach(c -> open.add(c.to()));
-            }
-        }
-        return false;
     }
 
     @Test
@@ -147,6 +119,102 @@ class StoryTest {
                 assertTrue(d.nodes().get(first.to()).deeds().stream().anyMatch(x -> x.verb().equals("collect")), d.id() + " forgets the pay at stage " + stage);
             }
         }
-        assertEquals(4, payers);
+        assertEquals(5, payers);
+    }
+
+    private static Dialogue.Choice answer(String text, String to) {
+        return new Dialogue.Choice(text, List.of(), List.of(), List.of(), to, Optional.empty());
+    }
+
+    private static Dialogue.Node node(String id, String text, Dialogue.Choice... choices) {
+        return new Dialogue.Node(id, text, List.of(), List.of(choices), "");
+    }
+
+    private static List<String> audit(Dialogue d) {
+        return new Audit(List.of(d), Set.of("bell"), Set.of("isolde"), List.of()).problems();
+    }
+
+    /** The audit is only worth something if it notices each kind of mistake. */
+    @Test
+    void theAuditFindsWhatIsWrong() {
+        Dialogue.Way all = new Dialogue.Way(List.of(), "a");
+        assertEquals(List.of(), audit(new Dialogue("t", List.of(all), Map.of("a", node("a", "Hello {player}.", answer("Bye.", "end"))))));
+        assertProblem("nobody will ever hear", new Dialogue("t", List.of(all), Map.of("a", node("a", "Hi.", answer("Bye.", "end")), "b", node("b", "Lost.", answer("Bye.", "end")))));
+        assertProblem("never ends", new Dialogue("t", List.of(all), Map.of("a", node("a", "Hi.", answer("Again.", "a")))));
+        assertProblem("nobody knows what", new Dialogue("t", List.of(all), Map.of("a", node("a", "Hi {stranger}.", answer("Bye.", "end")))));
+        assertProblem("never gets its turn", new Dialogue("t", List.of(new Dialogue.Way(List.of(Check.parse("night")), "a"),
+                new Dialogue.Way(List.of(Check.parse("night"), Check.parse("coin >= 5")), "a"), all), Map.of("a", node("a", "Hi.", answer("Bye.", "end")))));
+        for (String odd : List.of("flag:never_set", "quest:unheard_of", "companion:nobody", "trait:tall", "wisdom >= 3", "weather:fine")) {
+            assertProblem("can never be so", new Dialogue("t", List.of(new Dialogue.Way(List.of(Check.parse(odd)), "a"), all), Map.of("a", node("a", "Hi.", answer("Bye.", "end")))));
+        }
+        Dialogue.Choice poor = new Dialogue.Choice("Pay.", List.of(), List.of(Check.parse("coin >= 5")), List.of(), "end", Optional.empty());
+        assertProblem("not everybody has an answer", new Dialogue("t", List.of(all), Map.of("a", node("a", "Hi.", poor))));
+        assertProblem("without saying why", new Dialogue("t", List.of(all), Map.of("a", node("a", "Hi.", answer("Bye.", "end"),
+                new Dialogue.Choice("At night.", List.of(), List.of(Check.parse("night")), List.of(), "end", Optional.empty())))));
+        assertProblem("do not fit", new Dialogue("t", List.of(all), Map.of("a", node("a", "x".repeat(500), answer("Bye.", "end")))));
+        assertThrows(IllegalArgumentException.class, () -> new Dialogue("t", List.of(all), Map.of("a", node("a", "Hi.",
+                new Dialogue.Choice("Try.", List.of(), List.of(), List.of(), "end", Optional.of(new Gamble(Gamble.Way.REASON, 5, "nowhere", List.of())))))));
+    }
+
+    private static void assertProblem(String what, Dialogue d) {
+        assertTrue(audit(d).stream().anyMatch(p -> p.contains(what)), () -> "expected '" + what + "' in " + audit(d));
+    }
+
+    @Test
+    void theOddsFollowTalentCharacterAndHonour() {
+        Gamble flattery = new Gamble(Gamble.Way.FLATTERY, 5, "a", List.of());
+        Gamble honesty = new Gamble(Gamble.Way.HONESTY, 5, "a", List.of());
+        assertEquals(50, flattery.odds(s -> s.equals("presence") ? 5 : 0));
+        assertEquals(66, flattery.odds(s -> s.equals("presence") ? 7 : 0));
+        assertEquals(62, flattery.odds(s -> s.equals("presence") ? 5 : s.equals("trait:ambitious") ? 1 : 0));
+        assertEquals(40, flattery.odds(s -> s.equals("presence") ? 5 : s.equals("trait:honourable") ? 1 : 0));
+        assertEquals(75, honesty.odds(s -> s.equals("will") ? 5 : s.equals("honour") ? 40 : s.equals("trait:honourable") ? 1 : 0));
+        assertEquals(Gamble.LEAST, flattery.odds(s -> s.equals("relation") ? -100 : 0));
+        assertEquals(Gamble.MOST, flattery.odds(s -> s.equals("presence") ? 10 : 100));
+    }
+
+    /** A new player can be hired, serve, swear and hold land with what the game lets them earn, whichever way they go about it. */
+    @Test
+    void aLordOffersEveryStepFromSwordForHireToVassal() {
+        Dialogue lord = RULES.dialogues().get("lord");
+        Map<String, Double> f = new java.util.HashMap<>(Map.of("lord:met", 1.0));
+        Facts facts = s -> f.getOrDefault(s, 0.0);
+        assertTrue(can(lord, "hub_hello", facts, "hire"));
+        assertFalse(can(lord, "hire", facts, "signed"), "nobody hires a nobody without being talked into it");
+        f.put("renown", 50.0);
+        assertTrue(can(lord, "hire", facts, "signed"));
+        f.putAll(Map.of("hired", 1.0, "crown:same", 1.0));
+        assertTrue(can(lord, "hub_hello", facts, "landless") && !can(lord, "hub_hello", facts, "oath"), "nobody kneels for land that isn't there");
+        f.put("crown:land", 1.0);
+        assertTrue(can(lord, "hub_hello", facts, "oath") && !can(lord, "hub_hello", facts, "landless"));
+        assertTrue(can(lord, "hub_hello", facts, "service") && !can(lord, "hub_hello", facts, "hire"));
+        assertFalse(can(lord, "oath", facts, "kneel"));
+        f.putAll(Map.of("merit", 20.0, "relation", 10.0));
+        assertTrue(can(lord, "oath", facts, "kneel"));
+        Dialogue.Choice kneel = lord.nodes().get("kneel").choices().get(0);
+        assertEquals(List.of("swear", "fief", "cue", "mood"), kneel.deeds().stream().map(Deed::verb).toList());
+        f.putAll(Map.of("hired", 0.0, "sworn", 1.0));
+        assertTrue(can(lord, "hub_hello", facts, "favour"));
+        f.put("honour", -5.0);
+        f.put("sworn", 0.0);
+        assertTrue(can(lord, "hub_hello", facts, "untrusted") && !can(lord, "hub_hello", facts, "oath"));
+    }
+
+    private static boolean can(Dialogue d, String from, Facts facts, String to) {
+        return d.nodes().get(from).choices().stream().anyMatch(c -> c.to().equals(to) && c.gamble().isEmpty() && Dialogue.all(c.when(), facts) && Dialogue.all(c.needs(), facts));
+    }
+
+    /** Four people with a story each, who agree with nobody about everything. */
+    @Test
+    void companionsHaveAStoryAndAMindOfTheirOwn() {
+        assertEquals(4, RULES.companions().size());
+        assertEquals(4, RULES.companions().values().stream().map(CompanionProfile::quest).distinct().count());
+        Set<String> deeds = new HashSet<>();
+        RULES.dialogues().values().forEach(d -> d.nodes().values().forEach(n -> Audit.deeds(n).stream().filter(x -> x.verb().equals("mood")).forEach(x -> deeds.add(x.args().get(0)))));
+        for (CompanionProfile p : RULES.companions().values()) {
+            assertTrue(RULES.dialogues().containsKey(p.id()), p.id() + " has nothing to say");
+            assertTrue(p.likes().stream().anyMatch(l -> deeds.contains(l.key())) && p.dislikes().stream().anyMatch(l -> deeds.contains(l.key())), p.id());
+            assertTrue(Audit.deeds(RULES.dialogues().get(p.id()).nodes().get("part")).isEmpty());
+        }
     }
 }

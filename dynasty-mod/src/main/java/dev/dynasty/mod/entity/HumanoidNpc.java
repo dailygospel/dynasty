@@ -62,6 +62,8 @@ public final class HumanoidNpc extends PathfinderMob {
 
     /** Trades that men and women follow alike; every other look is a woman. */
     private static final List<String> MIXED = List.of("commoner", "merchant", "innkeeper", "archer");
+    /** Soldiers are named after their people, {@code vaelmark_hunter}; among them, too, every other look is a woman. */
+    private static final List<String> PEOPLES = List.of("ostrane", "vaelmark", "sarith", "druhmar", "celestine", "grael");
     private static final double EARSHOT = 4.5;
 
     private final Role role;
@@ -299,14 +301,18 @@ public final class HumanoidNpc extends PathfinderMob {
      * @param look any number
      */
     public void setLook(boolean woman, int look) {
-        setLook(MIXED.contains(role.id()) ? 2 * Math.floorMod(look, role.looks() / 2) + (woman ? 1 : 0) : look);
+        setLook(isMixed() ? 2 * Math.floorMod(look, role.looks() / 2) + (woman ? 1 : 0) : look);
+    }
+
+    private boolean isMixed() {
+        return MIXED.contains(role.id()) || PEOPLES.contains(role.id().split("_")[0]);
     }
 
     /** @return whether it looks, and sounds, like a woman */
     public boolean isWoman() {
         return switch (role.id()) {
-            case "isolde", "reeve" -> true;
-            default -> MIXED.contains(role.id()) && (look() & 1) == 1;
+            case "isolde", "esmeray", "reeve" -> true;
+            default -> isMixed() && (look() & 1) == 1;
         };
     }
 

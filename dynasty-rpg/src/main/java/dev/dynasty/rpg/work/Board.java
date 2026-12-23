@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.SplittableRandom;
 
 /** Writes the notices on a settlement's board. They change every few days and follow what the world needs. */
@@ -31,22 +32,23 @@ public final class Board {
      * @param sim world
      * @param at settlement
      * @param goods goods that change hands on market day
+     * @param told hideouts that belong to a story; no notice speaks of them
      * @return one offer of each kind that makes sense here
      */
-    public static List<Contract> offers(Simulation sim, SettlementId at, List<Good> goods) {
+    public static List<Contract> offers(Simulation sim, SettlementId at, List<Good> goods, Set<Integer> told) {
         long round = sim.state().day() / LASTS;
         SplittableRandom rng = new RandomStreams(sim.map().settings().seed()).stream("work/" + at.value(), round);
         List<Contract> out = new ArrayList<>();
-        clear(sim, at, rng.split(), round, out);
+        clear(sim, at, told, rng.split(), round, out);
         deliver(sim, at, goods, rng.split(), round, out);
         escort(sim, at, rng.split(), round, out);
         return out;
     }
 
-    private static void clear(Simulation sim, SettlementId at, SplittableRandom rng, long round, List<Contract> out) {
+    private static void clear(Simulation sim, SettlementId at, Set<Integer> told, SplittableRandom rng, long round, List<Contract> out) {
         ContinentMap map = sim.map();
         SettlementSite home = map.site(at);
-        sim.state().outlaws().values().stream().filter(b -> b.strength() >= 3)
+        sim.state().outlaws().values().stream().filter(b -> b.strength() >= 3 && !told.contains(b.hideout()))
                 .map(b -> Map.entry(b, distance(home, map.pointsOfInterest().get(b.hideout()))))
                 .filter(e -> e.getValue() < NEAR * 1.3).min(Map.Entry.comparingByValue()).ifPresent(e -> {
                     OutlawBand b = e.getKey();

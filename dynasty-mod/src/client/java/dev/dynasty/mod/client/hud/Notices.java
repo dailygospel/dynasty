@@ -1,5 +1,6 @@
 package dev.dynasty.mod.client.hud;
 
+import dev.dynasty.mod.client.screen.TalkScreen;
 import dev.dynasty.mod.client.sound.Chimes;
 import dev.dynasty.mod.client.sound.Score;
 import dev.dynasty.mod.client.ui.Lettering;
@@ -10,13 +11,15 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
 
 /** News at the right edge of the screen; the great ones, one at a time, across the top. */
 public final class Notices {
-    private static final Set<String> GREAT = Set.of("quest", "triumph", "level", "place", "perk");
+    private static final Set<String> GREAT = Set.of("quest", "triumph", "level", "place", "perk", "crown");
+    private static final Set<String> BAD = Set.of("lost", "slight", "disapprove", "honour_lost", "unmoved");
     private static final int MOST = 5;
     private static final float STAY = 110;
     private static final float GREAT_STAY = 84;
@@ -85,7 +88,7 @@ public final class Notices {
                 int fade = ARGB.color((int) (255 * k), 0xFFFFFF);
                 Skin.sprite(g, "panel/ribbon", x - 26, y, w + 32, h, fade);
                 Skin.emblem(g, s.what.icon(), x, y + (h - 16) / 2, 16, fade);
-                Skin.text(g, title, x + 20, y + 3, tint(s.what.icon().equals("lost") ? 0xFFE8907A : Skin.PARCHMENT, k));
+                Skin.text(g, title, x + 20, y + 3, tint(BAD.contains(s.what.icon()) ? 0xFFE8907A : Skin.PARCHMENT, k));
                 if (more) {
                     Skin.text(g, text, x + 20, y + 14, tint(Skin.DIM, k));
                 }
@@ -97,8 +100,8 @@ public final class Notices {
 
     private static void banner(GuiGraphicsExtractor g, float ticks) {
         Shown s = BANNERS.peek();
-        // Great news waits until the swords are down, unless it has begun already.
-        if (s == null || Curtain.isShut() || s.age == 0 && Score.isFighting()) {
+        // Great news waits until people have finished speaking and the swords are down, unless the fight came later.
+        if (s == null || Curtain.isShut() || Minecraft.getInstance().gui.screen() instanceof TalkScreen || s.age == 0 && Score.isFighting()) {
             return;
         }
         if (s.age == 0) {

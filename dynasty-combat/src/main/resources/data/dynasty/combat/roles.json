@@ -424,5 +424,570 @@
       "heavy": 0.3,
       "combo": 2
     }
+  },
+  "ostrane_knight": {
+    "weapon": "greatsword",
+    "armour": "plate",
+    "health": 190,
+    "speed": 0.215,
+    "size": 1.04,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 3,
+      "defence": 0.84,
+      "timing": 0.5,
+      "dodging": 0.15,
+      "aggression": 0.28,
+      "heavy": 0.28,
+      "combo": 3
+    }
+  },
+  "ostrane_bowman": {
+    "weapon": "hunting_bow",
+    "armour": "padded",
+    "health": 84,
+    "speed": 0.225,
+    "size": 0.99,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 5,
+      "defence": 0.4,
+      "timing": 0,
+      "dodging": 0.6,
+      "aggression": 0.12,
+      "heavy": 0,
+      "combo": 1
+    }
+  },
+  "ostrane_longbowman": {
+    "weapon": "hunting_bow",
+    "armour": "leather",
+    "health": 112,
+    "speed": 0.23,
+    "size": 1.0,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 4,
+      "defence": 0.5,
+      "timing": 0,
+      "dodging": 0.65,
+      "aggression": 0.14,
+      "heavy": 0,
+      "combo": 1
+    }
+  },
+  "vaelmark_bondi": {
+    "weapon": "falchion",
+    "shield": "round_shield",
+    "armour": "leather",
+    "health": 106,
+    "speed": 0.22,
+    "size": 1.02,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 6,
+      "defence": 0.6,
+      "timing": 0.15,
+      "dodging": 0.15,
+      "aggression": 0.2,
+      "heavy": 0.15,
+      "combo": 2
+    }
+  },
+  "vaelmark_huscarl": {
+    "weapon": "bearded_axe",
+    "armour": "mail",
+    "health": 150,
+    "speed": 0.215,
+    "size": 1.05,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 4,
+      "defence": 0.78,
+      "timing": 0.35,
+      "dodging": 0.12,
+      "aggression": 0.24,
+      "heavy": 0.22,
+      "combo": 3
+    }
+  },
+  "vaelmark_oathsworn": {
+    "weapon": "bearded_axe",
+    "armour": "plate",
+    "health": 205,
+    "speed": 0.21,
+    "size": 1.09,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 3,
+      "defence": 0.84,
+      "timing": 0.5,
+      "dodging": 0.15,
+      "aggression": 0.28,
+      "heavy": 0.28,
+      "combo": 3
+    }
+  },
+  "vaelmark_hunter": {
+    "weapon": "hunting_bow",
+    "armour": "padded",
+    "health": 84,
+    "speed": 0.225,
+    "size": 0.99,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 5,
+      "defence": 0.4,
+      "timing": 0,
+      "dodging": 0.6,
+      "aggression": 0.12,
+      "heavy": 0,
+      "combo": 1
+    }
+  },
+  "vaelmark_wolfbow": {
+    "weapon": "hunting_bow",
+    "armour": "leather",
+    "health": 112,
+    "speed": 0.23,
+    "size": 1.0,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 4,
+      "defence": 0.5,
+      "timing": 0,
+      "dodging": 0.65,
+      "aggression": 0.14,
+      "heavy": 0,
+      "combo": 1
+    }
+  },
+  "sarith_guardsman": {
+    "weapon": "falchion",
+    "shield": "round_shield",
+    "armour": "cloth",
+    "health": 94,
+    "speed": 0.23,
+    "size": 0.99,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 6,
+      "defence": 0.6,
+      "timing": 0.15,
+      "dodging": 0.15,
+      "aggression": 0.2,
+      "heavy": 0.15,
+      "combo": 2
+    }
+  },
+  "sarith_ghulam": {
+    "weapon": "falchion",
+    "shield": "round_shield",
+    "armour": "mail",
+    "health": 138,
+    "speed": 0.225,
+    "size": 1.0,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 4,
+      "defence": 0.78,
+      "timing": 0.35,
+      "dodging": 0.12,
+      "aggression": 0.24,
+      "heavy": 0.22,
+      "combo": 3
+    }
+  },
+  "sarith_immortal": {
+    "weapon": "falchion",
+    "shield": "heater_shield",
+    "armour": "plate",
+    "health": 176,
+    "speed": 0.225,
+    "size": 1.02,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 3,
+      "defence": 0.84,
+      "timing": 0.5,
+      "dodging": 0.15,
+      "aggression": 0.28,
+      "heavy": 0.28,
+      "combo": 3
+    }
+  },
+  "sarith_archer": {
+    "weapon": "hunting_bow",
+    "armour": "padded",
+    "health": 84,
+    "speed": 0.225,
+    "size": 0.99,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 5,
+      "defence": 0.4,
+      "timing": 0,
+      "dodging": 0.6,
+      "aggression": 0.12,
+      "heavy": 0,
+      "combo": 1
+    }
+  },
+  "sarith_sunbow": {
+    "weapon": "hunting_bow",
+    "armour": "leather",
+    "health": 112,
+    "speed": 0.23,
+    "size": 1.0,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 4,
+      "defence": 0.5,
+      "timing": 0,
+      "dodging": 0.65,
+      "aggression": 0.14,
+      "heavy": 0,
+      "combo": 1
+    }
+  },
+  "druhmar_clansman": {
+    "weapon": "bearded_axe",
+    "armour": "leather",
+    "health": 100,
+    "speed": 0.225,
+    "size": 1.0,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 6,
+      "defence": 0.6,
+      "timing": 0.15,
+      "dodging": 0.15,
+      "aggression": 0.2,
+      "heavy": 0.15,
+      "combo": 2
+    }
+  },
+  "druhmar_warrior": {
+    "weapon": "greatsword",
+    "armour": "leather",
+    "health": 142,
+    "speed": 0.225,
+    "size": 1.03,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 4,
+      "defence": 0.78,
+      "timing": 0.35,
+      "dodging": 0.12,
+      "aggression": 0.24,
+      "heavy": 0.22,
+      "combo": 3
+    }
+  },
+  "druhmar_grovewarden": {
+    "weapon": "greatsword",
+    "armour": "mail",
+    "health": 188,
+    "speed": 0.225,
+    "size": 1.06,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 3,
+      "defence": 0.84,
+      "timing": 0.5,
+      "dodging": 0.15,
+      "aggression": 0.28,
+      "heavy": 0.28,
+      "combo": 3
+    }
+  },
+  "druhmar_forester": {
+    "weapon": "hunting_bow",
+    "armour": "padded",
+    "health": 84,
+    "speed": 0.225,
+    "size": 0.99,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 5,
+      "defence": 0.4,
+      "timing": 0,
+      "dodging": 0.6,
+      "aggression": 0.12,
+      "heavy": 0,
+      "combo": 1
+    }
+  },
+  "druhmar_greenbow": {
+    "weapon": "hunting_bow",
+    "armour": "leather",
+    "health": 112,
+    "speed": 0.23,
+    "size": 1.0,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 4,
+      "defence": 0.5,
+      "timing": 0,
+      "dodging": 0.65,
+      "aggression": 0.14,
+      "heavy": 0,
+      "combo": 1
+    }
+  },
+  "celestine_auxiliary": {
+    "weapon": "imperial_sword",
+    "shield": "heater_shield",
+    "armour": "padded",
+    "health": 98,
+    "speed": 0.215,
+    "size": 0.99,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 6,
+      "defence": 0.6,
+      "timing": 0.15,
+      "dodging": 0.15,
+      "aggression": 0.2,
+      "heavy": 0.15,
+      "combo": 2
+    }
+  },
+  "celestine_legionary": {
+    "weapon": "imperial_sword",
+    "shield": "heater_shield",
+    "armour": "mail",
+    "health": 146,
+    "speed": 0.21,
+    "size": 1.0,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 4,
+      "defence": 0.78,
+      "timing": 0.35,
+      "dodging": 0.12,
+      "aggression": 0.24,
+      "heavy": 0.22,
+      "combo": 3
+    }
+  },
+  "celestine_praetorian": {
+    "weapon": "imperial_sword",
+    "shield": "heater_shield",
+    "armour": "plate",
+    "health": 186,
+    "speed": 0.21,
+    "size": 1.03,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 3,
+      "defence": 0.84,
+      "timing": 0.5,
+      "dodging": 0.15,
+      "aggression": 0.28,
+      "heavy": 0.28,
+      "combo": 3
+    }
+  },
+  "celestine_sagittary": {
+    "weapon": "hunting_bow",
+    "armour": "padded",
+    "health": 84,
+    "speed": 0.225,
+    "size": 0.99,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 5,
+      "defence": 0.4,
+      "timing": 0,
+      "dodging": 0.6,
+      "aggression": 0.12,
+      "heavy": 0,
+      "combo": 1
+    }
+  },
+  "celestine_starbow": {
+    "weapon": "hunting_bow",
+    "armour": "mail",
+    "health": 112,
+    "speed": 0.23,
+    "size": 1.0,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 4,
+      "defence": 0.5,
+      "timing": 0,
+      "dodging": 0.65,
+      "aggression": 0.14,
+      "heavy": 0,
+      "combo": 1
+    }
+  },
+  "grael_marcher": {
+    "weapon": "bearded_axe",
+    "armour": "padded",
+    "health": 104,
+    "speed": 0.22,
+    "size": 1.0,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 6,
+      "defence": 0.6,
+      "timing": 0.15,
+      "dodging": 0.15,
+      "aggression": 0.2,
+      "heavy": 0.15,
+      "combo": 2
+    }
+  },
+  "grael_reaver": {
+    "weapon": "greatsword",
+    "armour": "mail",
+    "health": 146,
+    "speed": 0.22,
+    "size": 1.02,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 4,
+      "defence": 0.78,
+      "timing": 0.35,
+      "dodging": 0.12,
+      "aggression": 0.24,
+      "heavy": 0.22,
+      "combo": 3
+    }
+  },
+  "grael_blackguard": {
+    "weapon": "greatsword",
+    "armour": "plate",
+    "health": 200,
+    "speed": 0.21,
+    "size": 1.05,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 3,
+      "defence": 0.84,
+      "timing": 0.5,
+      "dodging": 0.15,
+      "aggression": 0.28,
+      "heavy": 0.28,
+      "combo": 3
+    }
+  },
+  "grael_jaeger": {
+    "weapon": "hunting_bow",
+    "armour": "padded",
+    "health": 84,
+    "speed": 0.225,
+    "size": 0.99,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 5,
+      "defence": 0.4,
+      "timing": 0,
+      "dodging": 0.6,
+      "aggression": 0.12,
+      "heavy": 0,
+      "combo": 1
+    }
+  },
+  "grael_marksman": {
+    "weapon": "hunting_bow",
+    "armour": "leather",
+    "health": 112,
+    "speed": 0.23,
+    "size": 1.0,
+    "side": "crown",
+    "looks": 65536,
+    "temper": {
+      "reaction": 4,
+      "defence": 0.5,
+      "timing": 0,
+      "dodging": 0.65,
+      "aggression": 0.14,
+      "heavy": 0,
+      "combo": 1
+    }
+  },
+  "brannoc": {
+    "weapon": "bearded_axe",
+    "armour": "leather",
+    "health": 215,
+    "speed": 0.215,
+    "size": 1.1,
+    "side": "crown",
+    "looks": 1,
+    "temper": {
+      "reaction": 4,
+      "defence": 0.66,
+      "timing": 0.3,
+      "dodging": 0.08,
+      "aggression": 0.26,
+      "heavy": 0.42,
+      "combo": 3
+    }
+  },
+  "esmeray": {
+    "weapon": "hunting_bow",
+    "armour": "leather",
+    "health": 120,
+    "speed": 0.235,
+    "size": 0.96,
+    "side": "crown",
+    "looks": 1,
+    "temper": {
+      "reaction": 3,
+      "defence": 0.45,
+      "timing": 0,
+      "dodging": 0.75,
+      "aggression": 0.18,
+      "heavy": 0,
+      "combo": 1
+    }
+  },
+  "evander": {
+    "weapon": "crosier",
+    "armour": "padded",
+    "health": 150,
+    "speed": 0.215,
+    "size": 1.0,
+    "side": "crown",
+    "looks": 1,
+    "temper": {
+      "reaction": 5,
+      "defence": 0.74,
+      "timing": 0.3,
+      "dodging": 0.1,
+      "aggression": 0.18,
+      "heavy": 0.2,
+      "combo": 2
+    }
   }
 }

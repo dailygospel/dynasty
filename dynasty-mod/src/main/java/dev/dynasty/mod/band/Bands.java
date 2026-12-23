@@ -225,6 +225,14 @@ public final class Bands {
                 AWAKE.put(b.hideout(), here);
                 here.addAll(spawn(level, fire, count, 7, new Outlaw(c, b.hideout())));
             }
+            if (here.isEmpty()) {
+                // Whoever came to clear it has done so, even if the last of them burnt or fell and nobody struck the blow.
+                for (Hero h : Heroes.all()) {
+                    if (h.isMade() && h.player().position().distanceTo(new Vec3(p.x(), h.player().getY(), p.z())) < WAKE) {
+                        h.beaten(b.hideout(), true);
+                    }
+                }
+            }
             if (led && here.stream().noneMatch(n -> n.purpose() instanceof Master)) {
                 BlockPos fire = Footing.ground(level, p.x(), p.z());
                 Vec3 by = Vec3.atBottomCenterOf(Footing.ground(level, p.x() - 1, p.z() + 2));

@@ -16,6 +16,7 @@ import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.realm.ChronicleEntry;
 import dev.dynasty.strategy.realm.Clan;
 import dev.dynasty.strategy.realm.Houses;
+import dev.dynasty.strategy.realm.Kingdom;
 import dev.dynasty.strategy.realm.Settlement;
 import dev.dynasty.strategy.realm.StateView;
 import dev.dynasty.strategy.realm.WorldState;
@@ -158,6 +159,50 @@ public final class Simulation implements StrategicWorld {
             case StrategicCommand.Sell c -> sell(c);
             case StrategicCommand.Spend c -> pay(c.settlement(), c.pence());
             case StrategicCommand.Reward c -> pay(c.settlement(), Math.negateExact(c.pence()));
+            case StrategicCommand.PaySword c -> {
+                Kingdom k = state.kingdoms().get(c.kingdom());
+                if (k == null || k.fallen() || c.pence() <= 0 || k.treasury() < c.pence()) {
+                    yield new CommandResult.Rejected("The crown cannot pay");
+                }
+                state.put(k.withTreasury(k.treasury() - c.pence()));
+                balance(-c.pence());
+                yield new CommandResult.Accepted();
+            }
+            case StrategicCommand.SwearFealty c -> {
+                Kingdom k = state.kingdoms().get(c.kingdom());
+                if (k == null || k.fallen() || c.name().isBlank() || c.house().isBlank()) {
+                    yield new CommandResult.Rejected("There is nobody to swear to");
+                }
+                houses.swear(c.name(), c.female(), c.house(), content.culture(c.culture()), c.kingdom());
+                yield new CommandResult.Accepted();
+            }
+            case StrategicCommand.ChangeFealty c -> {
+                Clan clan = state.clans().get(c.clan());
+                Kingdom k = state.kingdoms().get(c.kingdom());
+                if (clan == null || !clan.player() || k == null || k.fallen() || clan.kingdom().equals(k.id())) {
+                    yield new CommandResult.Rejected("No oath to change");
+                }
+                houses.defect(clan.id(), k.id());
+                yield new CommandResult.Accepted();
+            }
+            case StrategicCommand.GrantFief c -> {
+                Settlement s = state.settlements().get(c.settlement());
+                Clan to = state.clans().get(c.clan());
+                if (s == null || s.ruined() || to == null || to.extinct() || s.owner().equals(to.id()) || !state.kingdomOf(s).equals(to.kingdom())) {
+                    yield new CommandResult.Rejected("That is not the crown's to give");
+                }
+                houses.enfeoff(s.id(), to.id());
+                yield new CommandResult.Accepted();
+            }
+            case StrategicCommand.DrawIncome c -> {
+                Clan clan = state.clans().get(c.clan());
+                if (clan == null || !clan.player() || c.pence() <= 0 || clan.treasury() < c.pence()) {
+                    yield new CommandResult.Rejected("The chest does not hold that much");
+                }
+                state.put(clan.withTreasury(clan.treasury() - c.pence()));
+                balance(-c.pence());
+                yield new CommandResult.Accepted();
+            }
             case StrategicCommand.StrikeOutlaws c -> {
                 OutlawBand b = state.outlaws().get(c.hideout());
                 if (b == null || c.fallen() <= 0 || b.strength() == 0) {

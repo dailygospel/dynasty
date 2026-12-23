@@ -1,5 +1,6 @@
 package dev.dynasty.mod.entity;
 
+import dev.dynasty.strategy.id.LordId;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -57,6 +58,11 @@ public interface Purpose {
      */
     default String talk(HumanoidNpc who, ServerPlayer player) {
         return "";
+    }
+
+    /** @return which lord of the realm this is; null for everybody else */
+    default LordId lord() {
+        return null;
     }
 
     /**

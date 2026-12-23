@@ -1,67 +1,40 @@
 {
- "greetings": [
-  [
-   "done:bell",
-   "famous"
-  ],
-  [
-   "renown >= 20",
-   "known"
-  ],
-  [
-   "",
-   "hello"
-  ]
- ],
- "nodes": {
-  "hello": {
-   "say": "You may approach. {owner}, of {here}. I am told you can fight. I am told that about a great many people, and most of them are buried here.",
-   "answers": [
-    {
-     "say": "How stands the realm?",
-     "to": "realm"
-    },
-    {
-     "say": "I'll earn a better welcome.",
-     "to": "end"
-    }
-   ]
-  },
-  "known": {
-   "say": "Ah, {player}. Your name has reached my table, which few manage without being poured. Go on as you are. A time may come when I need somebody like you.",
-   "answers": [
-    {
-     "say": "How stands the realm?",
-     "to": "realm"
-    },
-    {
-     "say": "My lord does me honour.",
-     "to": "end"
-    }
-   ]
-  },
-  "famous": {
-   "say": "The one who went below {village} and came up again. My chaplain wants you blessed and my marshal wants you hired. I should like to see what you do next.",
-   "answers": [
-    {
-     "say": "How stands the realm?",
-     "to": "realm"
-    },
-    {
-     "say": "So should I.",
-     "to": "end"
-    }
-   ]
-  },
-  "realm": {
-   "say": "{realm}",
-   "gesture": "talk",
-   "answers": [
-    {
-     "say": "I'll leave you to it.",
-     "to": "end"
-    }
-   ]
+  "greetings": [["work:lord", "report"], ["!lord:met & lord:road", "road"], ["!lord:met & done:bell", "famous"], ["!lord:met & renown >= 20", "known"], ["!lord:met", "first"], ["relation <= -15", "cold"], ["", "hub_hello"]],
+  "nodes": {
+    "report": {"say": "It's done, then. I had it from a shepherd, who had it from a crow, but I prefer to hear it from you. Your pay. And my thanks, which I give out less often.", "do": ["collect"], "answers": [{"say": "Is there more to do?", "to": "need"}, {"say": "My lord.", "to": "end"}]},
+    "road": {"say": "Hold. Let them come closer. I am {self}, of House {house}, and this road belongs to the {crown}. You've the look of somebody who knows which end of a sword is which.", "answers": [{"say": "Is there anything you need done?", "to": "need"}, {"say": "How stands the realm?", "to": "realm"}, {"say": "What sort of lord are you?", "to": "nature"}, {"say": "Does the {crown} pay for swords?", "when": ["!hired", "!sworn"], "to": "hire"}, {"say": "I'll not keep you.", "to": "end"}]},
+    "famous": {"say": "The one who went below {village} and came up again. {self}, of House {house}. My chaplain wants you blessed and my marshal wants you hired. What do you want?", "answers": "hub_hello"},
+    "known": {"say": "Ah, {player}. {self}, of House {house}. Your name has reached my table, which few manage without being poured. What brings it here in person?", "answers": "hub_hello"},
+    "first": {"say": "You may approach. {self}, of House {house}. I am told you can fight. I am told that about a great many people, and most of them are buried here.", "answers": "hub_hello"},
+    "cold": {"say": "{greeting}", "answers": [{"say": "I'd make amends.", "to": "court"}, {"say": "How stands the realm?", "to": "realm"}, {"say": "I am weary of the {liege}.", "when": ["sworn", "!crown:same", "crown:land"], "to": "turncoat"}, {"say": "I am weary of the {liege}.", "when": ["sworn", "!crown:same", "!crown:land"], "to": "landless"}, {"say": "I'm leaving.", "to": "end"}]},
+    "hub_hello": {"say": "{greeting}", "answers": [{"say": "Is there anything you need done?", "to": "need"}, {"say": "How stands the realm?", "to": "realm"}, {"say": "What sort of lord are you?", "to": "nature"}, {"say": "I'd like to earn your good opinion.", "to": "court"}, {"say": "Does the {crown} pay for swords?", "when": ["!hired", "!sworn"], "to": "hire"}, {"say": "About my service.", "when": ["hired", "!sworn", "crown:same"], "to": "service"}, {"say": "I'd sooner fight for the {crown} than for the {liege}.", "when": ["hired", "!sworn", "!crown:same"], "to": "other"}, {"say": "I would swear fealty to the {crown}.", "when": ["!sworn", "honour >= 0", "crown:land"], "to": "oath"}, {"say": "I would swear fealty to the {crown}.", "when": ["!sworn", "honour >= 0", "!crown:land"], "to": "landless"}, {"say": "I would swear fealty to the {crown}.", "when": ["!sworn", "honour < 0"], "to": "untrusted"}, {"say": "I have a favour to ask of the crown.", "when": ["sworn", "crown:same"], "to": "favour"}, {"say": "I am weary of the {liege}.", "when": ["sworn", "!crown:same", "crown:land"], "to": "turncoat"}, {"say": "I am weary of the {liege}.", "when": ["sworn", "!crown:same", "!crown:land"], "to": "landless"}, {"say": "I'll take my leave.", "to": "end"}]},
+    "need": {"say": "{errand}", "gesture": "talk", "answers": [{"say": "I'll see to it.", "when": ["lord:errand"], "do": ["errand"], "to": "agreed"}, {"say": "Not now.", "to": "end"}, {"say": "Let's speak of something else.", "to": "hub_hello"}]},
+    "agreed": {"say": "Good. Come back to me when it's done, wherever I am. I travel, but I'm not hard to find. I make a certain amount of noise.", "answers": [{"say": "I will.", "to": "end"}]},
+    "realm": {"say": "{realm}", "gesture": "talk", "answers": [{"say": "Let's speak of something else.", "to": "hub_hello"}, {"say": "I'll leave you to it.", "to": "end"}]},
+    "nature": {"say": "{nature}", "gesture": "talk", "answers": [{"say": "Let's speak of something else.", "to": "hub_hello"}, {"say": "I'll remember that.", "to": "end"}]},
+    "court": {"say": "Would you? People usually want something else, and mention my good opinion on the way.", "answers": [{"say": "They tell stories about you two valleys away. Good ones.", "try": {"way": "flattery", "hard": 5, "else": "unmoved", "do": ["relation -3"]}, "do": ["relation 7"], "to": "pleased"}, {"say": "Your patrols ride the same road twice and the ford not at all. Shall I show you?", "try": {"way": "reason", "hard": 5, "else": "unmoved", "do": ["relation -2"]}, "do": ["relation 7"], "to": "pleased"}, {"say": "I've made mistakes, and I'll make more. But I don't break my word.", "try": {"way": "honesty", "hard": 5, "else": "unmoved", "do": ["relation -2"]}, "do": ["relation 7", "mood honesty"], "to": "pleased"}, {"say": "You'd rather have me beside you than across from you.", "try": {"way": "threat", "hard": 6, "else": "offended", "do": ["relation -8"]}, "do": ["relation 6"], "to": "pleased"}, {"say": "Words are cheap. This is ten crowns.", "when": ["!lord:gifted"], "needs": ["coin >= 1000"], "do": ["gift 10", "mood guile"], "to": "gift"}, {"say": "A gift, for your house. Fifty crowns.", "when": ["!lord:gifted"], "needs": ["coin >= 5000"], "do": ["gift 50", "mood guile"], "to": "gift"}, {"say": "Never mind.", "to": "hub_hello"}]},
+    "pleased": {"say": "...Hm. I came in here meaning to be bored. Go on, sit. You'll have wine, and you'll tell me the rest of that.", "gesture": "talk", "answers": [{"say": "Gladly.", "to": "hub_hello"}, {"say": "Another day, my lord.", "to": "end"}]},
+    "unmoved": {"say": "I have a man who says that sort of thing to me every morning. I pay him, and he does it better.", "answers": [{"say": "I see.", "to": "hub_hello"}, {"say": "My lord.", "to": "end"}]},
+    "offended": {"say": "Is that so? Look about you, count the spears, and say it again. ...No? Then we understand each other.", "answers": [{"say": "We do.", "to": "end"}]},
+    "gift": {"say": "How thoughtful. My steward will write it down under 'thoughtful', and I shall remember who it came from.", "answers": [{"say": "My lord.", "to": "hub_hello"}, {"say": "My pleasure.", "to": "end"}]},
+    "hire": {"say": "For the right ones. {retainer} a day, for as long as you carry our colours, and you pay your own people out of that. We ask twelve days at the least. Leave sooner and everybody hears of it.", "gesture": "talk", "answers": [{"say": "I'll carry them.", "needs": ["renown >= 50"], "do": ["enlist", "mood loyalty"], "to": "signed"}, {"say": "You haven't heard of me. You will have by spring.", "when": ["renown < 50"], "try": {"way": "honesty", "hard": 5, "else": "unknown"}, "do": ["enlist", "mood courage"], "to": "signed"}, {"say": "I'll think about it.", "to": "hub_hello"}]},
+    "signed": {"say": "Then you serve the {crown} from this hour. Clear its roads, answer its lords, and stay out of its cellars. Do it well and people will start to use your name as if it weighed something.", "answers": [{"say": "I'll begin with the roads.", "to": "end"}, {"say": "Is there anything you need done?", "to": "need"}]},
+    "unknown": {"say": "I admire the confidence. Do something with it that I can hear about from somebody else, and come back.", "answers": [{"say": "I will.", "to": "end"}]},
+    "service": {"say": "You have done well enough that I know your face, and not so well that I fear it. What about your service?", "answers": [{"say": "I want to be released from it.", "when": ["served >= 12"], "do": ["discharge"], "to": "release"}, {"say": "I want to be released from it.", "when": ["served < 12"], "to": "early"}, {"say": "What does the {crown} need?", "to": "need"}, {"say": "Nothing. I serve.", "to": "hub_hello"}]},
+    "release": {"say": "Then you are released, and nobody will say you ran. The door stays open, which is more than I say to most.", "answers": [{"say": "My thanks.", "to": "end"}]},
+    "early": {"say": "You gave your word for twelve days. It has not been twelve days. I can't hold you, but I can remember it, and so will everyone I dine with.", "answers": [{"say": "Then remember it.", "do": ["discharge", "relation -10", "mood freedom"], "to": "released_early"}, {"say": "Then I'll stay.", "do": ["mood honesty"], "to": "end"}]},
+    "released_early": {"say": "So be it. Hand your colours to the captain. He'll want them washed.", "answers": [{"say": "Farewell.", "to": "end"}]},
+    "other": {"say": "I dare say. But you've taken the {liege}'s silver, and I don't care for swords that point wherever the purse is. Be released from it first. Then ask me again.", "answers": [{"say": "I understand.", "to": "end"}]},
+    "untrusted": {"say": "Fealty is a word given, and kept. I have asked about your word. I didn't like the answers. Go and mend that first.", "answers": [{"say": "I will.", "to": "end"}, {"say": "Let's speak of something else.", "to": "hub_hello"}]},
+    "oath": {"say": "An oath isn't a contract, {player}. A contract ends. You'd hold land from the crown, keep its peace, and come when it calls. And somebody has to speak for you. Why should it be me?", "gesture": "talk", "answers": [{"say": "Because everybody here knows what I've done.", "needs": ["renown >= 200"], "to": "kneel"}, {"say": "Because I have served the {crown}, and served it well.", "when": ["hired", "crown:same"], "needs": ["merit >= 20", "relation >= 10"], "to": "kneel"}, {"say": "Because half the court owes me a favour, and I'm calling them in.", "needs": ["renown >= 50", "influence >= 40"], "do": ["influence -40"], "to": "kneel"}, {"say": "Give me time to find an answer.", "to": "hub_hello"}]},
+    "kneel": {"say": "...Yes. That will do. Kneel, then. Put your hands between mine. This is older than the crown, and it only takes a moment. You can still get up and walk away. After this you can't.", "answers": [{"say": "[Kneel] I will be faithful, and keep this land as if it were my own blood.", "do": ["swear", "fief", "cue oath", "mood loyalty"], "to": "risen"}, {"say": "[Stay standing] Not today.", "do": ["mood freedom"], "to": "end"}]},
+    "risen": {"say": "Rise, {player}, of House {myhouse}. The crown gives you {fief} to hold: its fields, its people and its quarrels. Be a better lord to them than you need to be. They'll notice.", "answers": [{"say": "I will.", "to": "end"}, {"say": "What does a lord do first?", "to": "advice"}]},
+    "advice": {"say": "Go there. Speak to the reeve. Taxes gather in the house chest until you fetch them. Ask for little and they'll love you slowly. Ask for much and they'll hate you quickly.", "answers": [{"say": "I'll remember that.", "to": "end"}]},
+    "favour": {"say": "You hold {fief}, you've sworn, and you haven't yet embarrassed anybody. What do you want?", "answers": [{"say": "Another village. I've earned the trust.", "when": ["crown:land"], "needs": ["influence >= 120"], "do": ["influence -120", "fief"], "to": "granted"}, {"say": "Speak well of me at your table.", "needs": ["influence >= 30"], "do": ["influence -30", "relation 12"], "to": "spoken"}, {"say": "Nothing today.", "to": "hub_hello"}]},
+    "landless": {"say": "I'd take your oath tonight, and gladly. But an oath is owed land, and look at the map: every village the {crown} has is somebody's only one. I won't put a neighbour out on the road to welcome you, and I won't promise you what isn't there. Swear to a bigger crown. Or fight for ours, and be paid in silver.", "answers": [{"say": "That was honestly said.", "to": "hub_hello"}, {"say": "Then I'll look elsewhere.", "to": "end"}]},
+    "granted": {"say": "It has been talked over, which is to say I talked and they nodded. Your lands are now {fief}. Try to visit all of it.", "answers": [{"say": "My lord.", "to": "end"}]},
+    "spoken": {"say": "I'll say it as if I'd thought of it myself. That's how it's done.", "answers": [{"say": "I'm grateful.", "to": "end"}]},
+    "turncoat": {"say": "Careful. Say that where the walls are thicker. The {crown} would take you. But you would be breaking an oath, and everybody knows what one of those is worth the second time. And your land would stay with the {liege}.", "answers": [{"say": "I know what it costs. I'll swear.", "needs": ["relation >= 10"], "do": ["swear", "fief", "cue oath"], "to": "turned"}, {"say": "Forget that I spoke.", "to": "end"}, {"say": "Let's speak of something else.", "to": "hub_hello"}]},
+    "turned": {"say": "Done. You are a vassal of the {crown}, and you hold {fief} from it. I'd sleep lightly for a while.", "answers": [{"say": "I always do.", "to": "end"}]}
   }
- }
 }

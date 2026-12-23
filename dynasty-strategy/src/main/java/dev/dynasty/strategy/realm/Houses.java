@@ -54,10 +54,15 @@ public final class Houses {
      */
     public void birthdays(SplittableRandom rng) {
         for (LordId id : List.copyOf(state.living())) {
-            if (Math.floorMod(state.lords().get(id).birthDay() - state.day(), YEAR) == 0) {
+            if (Math.floorMod(state.lords().get(id).birthDay() - state.day(), YEAR) == 0 && !played(id)) {
                 liveYear(id, rng);
             }
         }
+    }
+
+    /** Whoever is played lives by what the player does, not by the dice. */
+    private boolean played(LordId id) {
+        return state.clans().get(state.lords().get(id).clan()).player();
     }
 
     /** One year of one noble's life: they may die, wed or bear a child. */
@@ -104,7 +109,7 @@ public final class Houses {
             int age = o.ageOn(state.day());
             if (o.female() == l.female() || o.clan().equals(l.clan()) || age < Lord.ADULT || age > 45
                     || Math.abs(age - l.ageOn(state.day())) > 12 || married(o) || related(l, o)
-                    || leads(l) && leads(o)) {
+                    || leads(l) && leads(o) || played(oid)) {
                 continue;
             }
             Clan other = state.clans().get(o.clan());
@@ -245,7 +250,7 @@ public final class Houses {
         state.put(clan.ended());
         record(ChronicleKind.CLAN_EXTINCT, clan.name(), k.name());
         if (ruled) {
-            Clan next = state.clansOf(k.id()).stream()
+            Clan next = state.clansOf(k.id()).stream().filter(c -> !c.player())
                     .max(Comparator.comparingInt(Clan::renown).thenComparing(Clan::id, Comparator.reverseOrder()))
                     .orElseGet(() -> raise(k.id(), rng));
             record(ChronicleKind.THRONE_PASSED, next.name(), k.name());
@@ -292,7 +297,7 @@ public final class Houses {
         Lord spouse = founder(spouseId, culture, cid, !female, bride, rng);
         state.put(head.withSpouse(spouseId));
         state.put(spouse.withSpouse(headId));
-        Clan c = new Clan(cid, names.clan(culture, rng), culture.id(), kingdom, headId, 0, renown, false);
+        Clan c = new Clan(cid, names.clan(culture, rng), culture.id(), kingdom, headId, 0, renown, false, false);
         state.put(c);
         long birth = Math.max(head.birthDay(), spouse.birthDay()) + 20L * YEAR;
         for (int i = rng.nextInt(2, 5); i > 0; i--) {
@@ -367,6 +372,53 @@ public final class Houses {
             }
         }
         return out;
+    }
+
+    /**
+     * Somebody without a name founds a house and swears it to a crown.
+     *
+     * @param given their name
+     * @param female sex
+     * @param house name of the house
+     * @param culture where they come from
+     * @param kingdom crown they swear to
+     * @return the new house
+     */
+    public Clan swear(String given, boolean female, String house, Culture culture, KingdomId kingdom) {
+        ClanId cid = state.nextClan();
+        LordId id = state.nextLord();
+        state.put(new Lord(id, given, 0, female, culture.id(), cid, Optional.empty(), Optional.empty(), Optional.empty(), state.day() - 24L * YEAR,
+                OptionalLong.empty(), Set.of(), new Skills(9, 9, 9, 9)));
+        Clan c = new Clan(cid, house, culture.id(), kingdom, id, 0, 10, false, true);
+        state.put(c);
+        record(ChronicleKind.FEALTY_SWORN, given, house, state.kingdoms().get(kingdom).name());
+        return c;
+    }
+
+    /**
+     * A house breaks its oath and swears another. What it held of its old crown goes back to that crown.
+     *
+     * @param id house
+     * @param kingdom new crown
+     */
+    public void defect(ClanId id, KingdomId kingdom) {
+        Clan c = state.clans().get(id);
+        Kingdom old = state.kingdoms().get(c.kingdom());
+        state.holdings(id).forEach(s -> state.put(s.withOwner(old.rulingClan())));
+        record(ChronicleKind.FEALTY_BROKEN, c.name(), old.name());
+        state.put(c.withKingdom(kingdom));
+        record(ChronicleKind.FEALTY_SWORN, state.lords().get(c.head()).name(), c.name(), state.kingdoms().get(kingdom).name());
+    }
+
+    /**
+     * Enfeoffs a house of the same realm.
+     *
+     * @param id settlement
+     * @param to new holder
+     */
+    public void enfeoff(SettlementId id, ClanId to) {
+        transfer(id, to);
+        record(ChronicleKind.FIEF_GRANTED, state.settlements().get(id).name(), state.clans().get(to).name());
     }
 
     /** Total political weight of a set of holdings. */

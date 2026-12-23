@@ -17,6 +17,9 @@ import dev.dynasty.rpg.character.Creation;
 import dev.dynasty.rpg.character.Sheet;
 import dev.dynasty.rpg.character.Skill;
 import dev.dynasty.rpg.magic.Spell;
+import dev.dynasty.rpg.company.CompanionProfile;
+import dev.dynasty.rpg.company.Follower;
+import dev.dynasty.rpg.standing.Rank;
 import dev.dynasty.rpg.story.Facts;
 import dev.dynasty.rpg.story.QuestLog;
 import dev.dynasty.rpg.work.Contract;
@@ -253,6 +256,59 @@ public final class Hero implements Facts {
     }
 
     /**
+     * People hear of the player.
+     *
+     * @param more renown won
+     */
+    public void renown(int more) {
+        Rank before = saga.rank();
+        sheet().renown(more);
+        notice("done", Line.of("dynasty.notice.renown", more), Line.NONE);
+        if (saga.rank() != before) {
+            notice("triumph", Line.of("dynasty.rank." + saga.rank().key()), Line.of("dynasty.notice.rank.text", saga.rank().soldiers()));
+        }
+    }
+
+    /**
+     * The company saw what the player did, and makes up its mind.
+     *
+     * @param deed what it says about them
+     */
+    void seen(CompanionProfile.Leaning deed) {
+        for (Follower f : List.copyOf(saga.company().people())) {
+            if (f.isCompanion()) {
+                approve(f.kind(), Campaign.rules().companions().get(f.kind()).feels(deed));
+            }
+        }
+    }
+
+    /**
+     * @param companion whose mind changes
+     * @param change by how much
+     */
+    void approve(String companion, int change) {
+        if (change == 0) {
+            return;
+        }
+        int before = saga.approval(companion);
+        saga.approve(companion, change);
+        String name = Campaign.rules().companions().get(companion).name();
+        boolean devoted = before < CompanionProfile.DEVOTION && saga.approval(companion) >= CompanionProfile.DEVOTION;
+        boolean trusts = before < CompanionProfile.TRUST && saga.approval(companion) >= CompanionProfile.TRUST;
+        notice(change > 0 ? "approve" : "disapprove", Line.of(change > 0 ? "dynasty.notice.approves" : "dynasty.notice.disapproves", name),
+                devoted ? Line.of("dynasty.notice.devoted") : trusts ? Line.of("dynasty.notice.trusts") : Line.NONE);
+        if (devoted) {
+            retinue.renew(companion);
+        }
+        if (saga.approval(companion) <= CompanionProfile.ENOUGH) {
+            saga.company().people().stream().filter(f -> f.kind().equals(companion)).findFirst().ifPresent(f -> {
+                saga.company().leave(f.id());
+                notice("lost", Line.of("dynasty.notice.enough", name), Line.of("dynasty.notice.enough.text"));
+            });
+        }
+    }
+
+    /**
      * Puts something into the player's hands.
      *
      * @param item item id, optionally with {@code *count}
@@ -298,8 +354,17 @@ public final class Hero implements Facts {
             case "level" -> isMade() ? sheet().level() : 0;
             case "item" -> count("dynasty:" + of, 0);
             case "night" -> campaign.isNight() ? 1 : 0;
-            case "at" -> here != null && here.info().site().id().equals(of.equals("home") ? campaign.homeland().home() : campaign.homeland().town()) ? 1 : 0;
-            case "work" -> of.equals("ready") ? Counters.due(this).size() : saga.contracts().stream().filter(c -> c.kind() == Contract.Kind.ESCORT).count();
+            case "at" -> here != null && of.equals("fief") ? Court.isMine(this, here.info().site().id()) ? 1 : 0 : here != null && here.info().site().id().equals(of.equals("home") ? campaign.homeland().home() : campaign.homeland().town()) ? 1 : 0;
+            case "work" -> of.equals("ready") ? Counters.due(this, null).size() : saga.contracts().stream().filter(c -> c.kind() == Contract.Kind.ESCORT).count();
+            case "honour" -> saga.standing().honour();
+            case "influence" -> saga.standing().influence();
+            case "merit" -> saga.standing().merit();
+            case "served" -> saga.standing().served(campaign.day());
+            case "hired" -> saga.standing().isHired() ? 1 : 0;
+            case "sworn" -> saga.standing().isSworn() ? 1 : 0;
+            case "fiefs" -> Court.fiefs(this).size();
+            case "chest" -> Court.own(this) == null ? 0 : Court.own(this).treasury();
+            case "approval" -> saga.approval(of);
             case "companion" -> saga.company().people().stream().anyMatch(f -> f.kind().equals(of)) ? 1 : 0;
             default -> talent(topic);
         };
@@ -391,6 +456,7 @@ public final class Hero implements Facts {
         List<PointOfInterest> places = campaign.sim().map().pointsOfInterest();
         m.put("camp", places.get(h.camp()).name());
         m.put("den", places.get(h.den()).name());
+        Court.names(this, m);
         m.put("lord", Townsfolk.holder(campaign, campaign.plan(h.castle())).name());
         return m;
     }

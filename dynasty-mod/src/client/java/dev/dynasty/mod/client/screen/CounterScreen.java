@@ -159,6 +159,13 @@ public final class CounterScreen extends Screen {
             long cost = counter.kind().equals("board") ? r.sell() : r.buy();
             Component p = price(cost);
             int room = w - 30 - Skin.width(p);
+            if (counter.kind().equals("hire")) {
+                int tier = Campaign.rules().troops().get(r.id()).tier();
+                for (int i = 0; i < tier; i++) {
+                    Skin.emblem(g, "level", x + w - 9 - Skin.width(p) - (i + 1) * 9, mid - 1, 9);
+                }
+                room -= 30;
+            }
             g.text(font, font.split(Lettering.BOLD.of(r.title().show()), room).getFirst(), x + 21, mid - 1, ink, false);
             Skin.right(g, p, x + w - 6, mid, counter.kind().equals("board") ? Skin.MOSS : ink, false);
         }
@@ -195,7 +202,7 @@ public final class CounterScreen extends Screen {
             g.fakeItem(Hero.stack(id), 0, 0);
             pose.popMatrix();
         } else {
-            Skin.emblem(g, counter.kind().equals("hire") ? "company" : "work", x, y, size);
+            Skin.emblem(g, counter.kind().equals("hire") ? Book.arm(r.id()) : "work", x, y, size);
         }
     }
 
@@ -248,7 +255,7 @@ public final class CounterScreen extends Screen {
             int load = Known.saga().weight(Campaign.rules());
             Skin.ink(g, Lettering.SMALL.key("dynasty.counter.load", load, Known.saga().capacity()), x, y, load >= Known.saga().capacity() ? Skin.WAX : Skin.FADED);
         } else if (counter.kind().equals("hire")) {
-            Skin.ink(g, Lettering.SMALL.key("dynasty.counter.company", Known.saga().company().soldiers(), dev.dynasty.rpg.company.Company.MOST), x, y, Skin.FADED);
+            Skin.ink(g, Lettering.SMALL.key("dynasty.counter.company", Known.saga().company().soldiers(), Known.saga().rank().soldiers()), x, y, Skin.FADED);
         }
     }
 

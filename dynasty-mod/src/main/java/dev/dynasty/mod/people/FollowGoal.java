@@ -12,13 +12,29 @@ import net.minecraft.world.phys.Vec3;
 /** Walks with a leader, each in a place of their own behind them, and catches up when left behind. */
 final class FollowGoal extends Goal {
     private static final double CATCH_UP = 34;
-    private static final double[][] PLACES = {{-1.6, -2.2}, {1.6, -2.2}, {-2.6, -3.8}, {2.6, -3.8}, {0, -4.2}, {0, -5.6}};
+    /** People closer together than this get in each other's way. */
+    private static final double ROOM = 1.5;
+    private static final int SPREAD = 50;
+    private static final int CONTENT = 30;
+    /** Thoughts, one every other tick, without coming any closer after which there is no way: the leader jumped off a wall, or a door fell shut. */
+    private static final int LOST = 50;
+    /** Thoughts on another floor than the leader after which the stairs have taken too long, however close they lead. */
+    private static final int UPSTAIRS = 75;
+    private static final double FLOOR = 3;
+    private static final double[][] PLACES = {{-1.6, -2.2}, {1.6, -2.2}, {-2.6, -3.8}, {2.6, -3.8}, {0, -4.2}, {0, -5.6}, {-1.5, -5.4}, {1.5, -5.4},
+            {-3.4, -5.6}, {3.4, -5.6}, {-0.9, -7}, {0.9, -7}, {-2.5, -7.2}, {2.5, -7.2}, {-4.2, -7.4}, {4.2, -7.4}};
 
     private final HumanoidNpc self;
     private final ServerPlayer leader;
     private final int place;
     private final BooleanSupplier holds;
     private int repath;
+    /** Thoughts left to find some room, and until it is worth looking for it again. */
+    private int spreading;
+    private int content;
+    private double nearest;
+    private int astray;
+    private int upstairs;
 
     FollowGoal(HumanoidNpc self, ServerPlayer leader, int place, BooleanSupplier holds) {
         this.self = self;
@@ -30,22 +46,48 @@ final class FollowGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return leader.isAlive() && !holds.getAsBoolean() && away() > 3.2;
+        if (!leader.isAlive() || holds.getAsBoolean()) {
+            return false;
+        }
+        if (away() > 3.2) {
+            return true;
+        }
+        if (--content <= 0 && isCrowded()) {
+            spreading = SPREAD;
+            return true;
+        }
+        return false;
     }
 
     @Override
     public boolean canContinueToUse() {
-        return leader.isAlive() && !holds.getAsBoolean() && away() > 1.1;
+        if (!leader.isAlive() || holds.getAsBoolean()) {
+            return false;
+        }
+        if (spreading > 0) {
+            return --spreading > 0 && (self.position().distanceTo(spot()) > 0.7 || away() > 3.2);
+        }
+        return away() > 1.1;
     }
 
     @Override
     public void start() {
         repath = 0;
+        nearest = Double.MAX_VALUE;
+        astray = 0;
     }
 
     @Override
     public void stop() {
         self.getNavigation().stop();
+        spreading = 0;
+        content = CONTENT;
+    }
+
+    /** Whether somebody else who follows stands so close that neither can be spoken to. Whoever came later gives way. */
+    private boolean isCrowded() {
+        return !self.level().getEntitiesOfClass(HumanoidNpc.class, self.getBoundingBox().inflate(ROOM), n -> n != self && n.getId() < self.getId()
+                && n.purpose() instanceof Retinue.Comrade c && c.leader() == leader && n.position().distanceTo(self.position()) < ROOM).isEmpty();
     }
 
     private Vec3 spot() {
@@ -61,8 +103,16 @@ final class FollowGoal extends Goal {
     @Override
     public void tick() {
         double d = self.position().distanceTo(leader.position());
-        if (d > CATCH_UP || self.getNavigation().isStuck() && d > 12) {
+        if (d < nearest - 0.5) {
+            nearest = d;
+            astray = 0;
+        }
+        upstairs = Math.abs(self.getY() - leader.getY()) < FLOOR ? 0 : upstairs + 1;
+        if (d > CATCH_UP || upstairs > UPSTAIRS || self.getNavigation().isStuck() && d > 12 || ++astray > LOST && spreading <= 0) {
             appear((ServerLevel) self.level(), self, leader);
+            nearest = Double.MAX_VALUE;
+            astray = 0;
+            upstairs = 0;
             return;
         }
         if (--repath <= 0) {

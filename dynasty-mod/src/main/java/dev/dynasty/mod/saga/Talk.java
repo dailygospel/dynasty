@@ -5,15 +5,20 @@ import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.Topics;
 import dev.dynasty.rpg.story.Check;
+import dev.dynasty.rpg.story.Deed;
 import dev.dynasty.rpg.story.Dialogue;
+import dev.dynasty.rpg.story.Facts;
+import dev.dynasty.rpg.story.Gamble;
+import dev.dynasty.strategy.id.LordId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import net.minecraft.world.phys.Vec3;
 
 /** A conversation under way. */
-final class Talk {
+final class Talk implements Facts {
     private static final double EARSHOT = 7;
 
     private final Hero hero;
@@ -25,6 +30,7 @@ final class Talk {
     private final Runnable gone;
     private final Map<String, String> sayings = new HashMap<>();
     private final List<Runnable> after = new ArrayList<>();
+    private final LordId lord;
     private Dialogue.Node node;
 
     /**
@@ -44,6 +50,18 @@ final class Talk {
         this.name = name;
         this.title = title;
         this.gone = gone;
+        this.lord = who == null ? null : who.purpose().lord();
+    }
+
+    /** @return the lord one speaks to; null if it is anybody else */
+    LordId lord() {
+        return lord;
+    }
+
+    @Override
+    public double value(String subject) {
+        double v = lord == null ? Double.NaN : Court.value(hero, lord, subject);
+        return Double.isNaN(v) ? hero.value(subject) : v;
     }
 
     HumanoidNpc who() {
@@ -69,7 +87,11 @@ final class Talk {
         if (who != null) {
             who.converse(hero.player());
         }
-        enter(dialogue.open(hero));
+        Dialogue.Node first = dialogue.open(this);
+        if (lord != null) {
+            hero.saga().standing().meet(lord.value());
+        }
+        enter(first);
     }
 
     void close() {
@@ -93,18 +115,18 @@ final class Talk {
             who.pose(who.rest() == dev.dynasty.terrain.people.Stop.Rest.STAND ? next.gesture() : who.pastime(), who.rest());
         }
         Map<String, String> names = hero.names();
+        if (lord != null) {
+            Court.names(hero, lord, names);
+        }
         Gossip.fill(hero, names, sayings, next.text());
         String key = "dynasty.talk." + dialogue.id() + "." + next.id();
         List<Topics.Answer> answers = new ArrayList<>();
-        for (int i : Dialogue.offered(next, hero)) {
+        for (int i : Dialogue.offered(next, this)) {
             Dialogue.Choice c = next.choices().get(i);
-            String needs = "";
-            for (Check k : c.needs()) {
-                if (k.talent() != null || k.subject().equals("coin")) {
-                    needs = k.subject() + " " + (int) k.value();
-                }
-            }
-            answers.add(new Topics.Answer(i, Line.fill(key + "." + i, c.text(), names), Dialogue.all(c.needs(), hero), needs));
+            String needs = c.needs().stream().filter(Check::isPrice).map(k -> k.subject() + " " + (int) k.value()).collect(Collectors.joining(","));
+            boolean spent = c.gamble().isPresent() && hero.saga().isSpent(attempt(i), hero.campaign().day());
+            answers.add(new Topics.Answer(i, Line.fill(key + "." + i, c.text(), names), Dialogue.all(c.needs(), this) && !spent, needs,
+                    c.gamble().map(g -> g.way().key()).orElse(""), spent ? 0 : c.gamble().map(g -> g.odds(this)).orElse(0)));
         }
         Topics.tell(hero.player(), new Topics.Say(who == null ? -1 : who.getId(), name, title, Line.fill(key, next.text(), names), answers));
     }
@@ -118,18 +140,39 @@ final class Talk {
             return;
         }
         Dialogue.Choice c = node.choices().get(index);
-        if (!Dialogue.all(c.when(), hero) || !Dialogue.all(c.needs(), hero)) {
+        if (!Dialogue.all(c.when(), this) || !Dialogue.all(c.needs(), this)) {
             return;
         }
-        c.deeds().forEach(d -> Deeds.perform(hero, d, this));
+        List<Deed> deeds = c.deeds();
+        String to = c.to();
+        if (c.gamble().isPresent()) {
+            Gamble g = c.gamble().get();
+            if (hero.saga().isSpent(attempt(index), hero.campaign().day())) {
+                return;
+            }
+            // Whatever comes of it, the same words will not work twice.
+            boolean won = hero.player().getRandom().nextInt(100) < g.odds(this);
+            hero.saga().spend(attempt(index), hero.campaign().day());
+            hero.notice(won ? "won" : "unmoved", Line.of(won ? "dynasty.notice.won" : "dynasty.notice.unmoved", name.nested()), Line.of("dynasty.way.speech." + g.way().key()));
+            if (!won) {
+                deeds = g.cost();
+                to = g.otherwise();
+            }
+        }
+        deeds.forEach(d -> Deeds.perform(hero, d, this));
         if (hero.talk() != this) {
             return;
         }
-        if (c.to().equals(Dialogue.END)) {
+        if (to.equals(Dialogue.END)) {
             hero.hush();
         } else {
-            enter(dialogue.nodes().get(c.to()));
+            enter(dialogue.nodes().get(to));
         }
+    }
+
+    /** Name of an attempt to convince this very person. */
+    private String attempt(int index) {
+        return dialogue.id() + "/" + (lord == null ? "" : lord.value()) + "/" + node.id() + "/" + index;
     }
 
     static Dialogue find(String id) {

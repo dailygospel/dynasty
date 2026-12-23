@@ -105,6 +105,25 @@ class HomelandTest {
         assertTrue(without.isEmpty(), () -> String.join("\n", without));
     }
 
+    /** Those who may join the player, and what their stories need, each wait in a building of their own. */
+    @ParameterizedTest
+    @ValueSource(longs = {1, 2, 3, 4, 5, 6, 7, 8, 11, 27, 58, 101})
+    void companionsHaveAPlaceToWait(long seed) {
+        LandModel land = Worlds.land(seed);
+        SitePlan village = land.plans().get(land.homeland().home().value());
+        SitePlan town = land.plans().get(land.homeland().town().value());
+        for (String[] place : new String[][] {{"village/barn", "bench"}, {"longhouse", "floor"}, {"chapel", "relic"}, {"chapel", "seat"}}) {
+            assertTrue(has(village, place[0], place[1]), () -> "the village has no " + String.join(" with a ", place));
+        }
+        for (String[] place : new String[][] {{"town/inn", "seat"}, {"town/guild_hall", "bench"}, {"town/church", "seat"}}) {
+            assertTrue(has(town, place[0], place[1]), () -> "the town has no " + String.join(" with a ", place));
+        }
+    }
+
+    private static boolean has(SitePlan plan, String building, String anchor) {
+        return plan.pieces().stream().anyMatch(p -> p.blueprint().id().contains(building) && p.blueprint().anchors().stream().anyMatch(a -> a.kind().equals(anchor)));
+    }
+
     @Test
     void aSettlementsPeopleNeverChange() {
         LandModel land = Worlds.land(1);

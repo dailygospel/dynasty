@@ -18,6 +18,7 @@ import dev.dynasty.terrain.SitePlan;
 import dev.dynasty.terrain.people.Folk;
 import dev.dynasty.terrain.people.Resident;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -96,6 +97,18 @@ public final class Campaign {
     /** @return what stories have changed in the world, for everybody */
     public Set<String> marks() {
         return sagas.of(WORLD).flags();
+    }
+
+    /** @return hideouts whose masters still have a part to play; their people keep the peace at first, so that nobody can be sent to clear them */
+    public Set<Integer> told() {
+        Set<Integer> out = new HashSet<>();
+        if (!marks().contains("rook_dead")) {
+            out.add(homeland().camp());
+        }
+        if (!marks().contains("vane_dead")) {
+            out.add(homeland().den());
+        }
+        return out;
     }
 
     /**

@@ -2,24 +2,31 @@ package dev.dynasty.mod.people;
 
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.combat.DynastySounds;
+import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.entity.DynastyEntities;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Purpose;
+import dev.dynasty.mod.magic.Magic;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.saga.Hero;
+import dev.dynasty.rpg.company.CompanionProfile;
 import dev.dynasty.rpg.company.Company;
 import dev.dynasty.rpg.company.Follower;
 import dev.dynasty.rpg.work.Contract;
 import dev.dynasty.terrain.people.Stop.Rest;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
+import java.util.stream.Stream;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.phys.Vec3;
@@ -32,6 +39,13 @@ public final class Retinue {
     /** Checks without a fight before it counts as won. */
     private static final int BREATH = 3;
     private static final String CHEER = "cheer";
+    /** Whoever mends the others, and ticks they need between two spells. */
+    private static final String HEALER = "evander";
+    private static final int PAUSE = 170;
+    /** Share of health below which somebody needs mending. */
+    private static final double HURT = 0.7;
+    /** What a friend's trust adds to a companion's health. */
+    private static final double BOND = 1.15;
 
     private final Hero hero;
     private final Map<Integer, HumanoidNpc> here = new HashMap<>();
@@ -75,6 +89,7 @@ public final class Retinue {
 
     private final class Soldier extends Comrade {
         private final Follower f;
+        private int healed;
 
         Soldier(Follower f) {
             super(hero);
@@ -119,6 +134,9 @@ public final class Retinue {
                     who.pose("", Rest.STAND);
                     who.setHealth(who.getMaxHealth() * 0.4F);
                 }
+            } else if (who.role().id().equals(HEALER) && who.tickCount % 20 == 0 && who.tickCount - healed > PAUSE && worst(12).isPresent()) {
+                healed = who.tickCount;
+                Combat.of(who).fighter().cast(Magic.casting("mend"));
             } else if (who.getTarget() == null && who.tickCount % 20 == 0 && who.getHealth() < who.getMaxHealth()) {
                 who.heal(0.4F);
             }
@@ -187,6 +205,7 @@ public final class Retinue {
             if (npc == null) {
                 npc = join(level, role, f.look(), f.name(), new Soldier(f), place, () -> company.order() == Company.Order.HOLD || down.containsKey(f.id()));
                 if (npc != null) {
+                    bond(npc, f);
                     npc.setHealth((float) Math.max(1, npc.getMaxHealth() * f.health()));
                     npc.setOpen(true);
                     here.put(f.id(), npc);
@@ -219,6 +238,34 @@ public final class Retinue {
             }
             return false;
         });
+    }
+
+    /** Somebody who trusts the player fights on for longer. */
+    private void bond(HumanoidNpc npc, Follower f) {
+        var health = npc.getAttribute(Attributes.MAX_HEALTH);
+        if (health != null) {
+            health.setBaseValue(npc.role().health() / Combat.POINTS * (f.isCompanion() && hero.saga().approval(f.kind()) >= CompanionProfile.DEVOTION ? BOND : 1));
+        }
+    }
+
+    /**
+     * @param distance blocks
+     * @return whoever is hurt the worst near the player, themselves included; empty if all are well enough
+     */
+    public Optional<LivingEntity> worst(double distance) {
+        return Stream.<LivingEntity>concat(Stream.of(hero.player()), near(distance).stream().filter(n -> !n.isPermanentlyInvulnerable()))
+                .filter(e -> e.isAlive() && e.getHealth() < e.getMaxHealth() * HURT).min(Comparator.comparingDouble(e -> e.getHealth() / e.getMaxHealth()));
+    }
+
+    /** Everybody who can stand cheers. */
+    public void hail() {
+        won = true;
+        calm = BREATH - 1;
+    }
+
+    /** @param companion who trusts the player more than before, and stands up straighter at once */
+    public void renew(String companion) {
+        hero.saga().company().people().stream().filter(f -> f.kind().equals(companion) && here.containsKey(f.id())).forEach(f -> bond(here.get(f.id()), f));
     }
 
     private static String role(Follower f) {
@@ -269,9 +316,9 @@ public final class Retinue {
         for (Follower f : hero.saga().company().people()) {
             HumanoidNpc npc = here.get(f.id());
             if (npc != null && npc.distanceTo(hero.player()) < 32) {
-                boolean before = Company.ready(f, Campaign.rules().troops()).isPresent();
+                boolean before = !Company.ready(f, Campaign.rules().troops()).isEmpty();
                 f.learn(12);
-                if (!before && Company.ready(f, Campaign.rules().troops()).isPresent()) {
+                if (!before && !Company.ready(f, Campaign.rules().troops()).isEmpty()) {
                     hero.notice("company", Line.of("dynasty.notice.promotable", f.name()), Line.of("dynasty.notice.promotable.text"));
                 }
             }

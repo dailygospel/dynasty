@@ -725,5 +725,35 @@
       "dynasty:voice/murmur_woman_6",
       "dynasty:voice/murmur_woman_7"
     ]
+  },
+  "ui.oath": {
+    "subtitle": "subtitles.dynasty.ui.oath",
+    "sounds": [
+      "dynasty:ui/oath_1"
+    ]
+  },
+  "ui.won": {
+    "sounds": [
+      "dynasty:ui/won_1",
+      "dynasty:ui/won_2"
+    ]
+  },
+  "ui.unmoved": {
+    "sounds": [
+      "dynasty:ui/unmoved_1",
+      "dynasty:ui/unmoved_2"
+    ]
+  },
+  "ui.warm": {
+    "sounds": [
+      "dynasty:ui/warm_1",
+      "dynasty:ui/warm_2"
+    ]
+  },
+  "ui.cold": {
+    "sounds": [
+      "dynasty:ui/cold_1",
+      "dynasty:ui/cold_2"
+    ]
   }
 }

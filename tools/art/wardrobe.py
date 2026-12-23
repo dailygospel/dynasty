@@ -18,6 +18,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 import people as P  # noqa: E402
+import soldiers  # noqa: E402
 import stuff as S  # noqa: E402
 from figure import BACK, BACK_L, BACK_R, FRONT, FRONT_L, FRONT_R, LEFT, RIGHT, Ring, draw, finish, write  # noqa: E402
 from people import (BROAD, GIANT, LEAN, MAN, MATRON, OUT, STOUT, WOMAN, Body, apron, beard, belt, boots, bracers, cape, coif, face, greaves, hands, hat, helmet,  # noqa: E402
@@ -1488,6 +1489,9 @@ ROLES = {
     "brute": {"men": men({"breaker": 1, "inked": 1, "ironback": 1}, {"": 4, "wolf": 1, "horned": 1, "bucket": 0.5}, {"": 1}, {"": 1}, faces=dict(HARD, painted=2, woad=2), cuts={"crest": 2, "bald": 3, "braids": 2, "mane": 2, "tied": 1},
                          beards={"": 1, "broad": 2, "braided": 3, "forked": 2, "full": 1}, old=0.12, old_faces={"old_grim": 1})},
 }
+
+# Soldiers of the six peoples have a chest of their own.
+soldiers.enlist(sys.modules[__name__])
 
 # What a player may choose from, in the order of the arrows on the screen; a character remembers places in these lists, so only add at the end.
 WANDERER = {

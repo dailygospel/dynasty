@@ -33,7 +33,13 @@ public enum ChronicleKind {
     /** {0} settlement. */
     FAMINE(1),
     /** {0} child, {1} kingdom. */
-    HEIR_BORN(2);
+    HEIR_BORN(2),
+    /** {0} lord, {1} clan, {2} kingdom. */
+    FEALTY_SWORN(3),
+    /** {0} clan, {1} kingdom. */
+    FEALTY_BROKEN(2),
+    /** {0} settlement, {1} clan. */
+    FIEF_GRANTED(2);
 
     private final int arguments;
 

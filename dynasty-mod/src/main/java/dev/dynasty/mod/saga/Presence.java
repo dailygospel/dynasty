@@ -9,6 +9,7 @@ import dev.dynasty.rpg.story.Quest;
 import dev.dynasty.rpg.story.QuestLog;
 import dev.dynasty.rpg.work.Contract;
 import dev.dynasty.strategy.id.SettlementId;
+import dev.dynasty.strategy.realm.Lord;
 import dev.dynasty.strategy.realm.StateView;
 import dev.dynasty.strategy.travel.Party;
 import dev.dynasty.strategy.worldgen.PointOfInterest;
@@ -27,6 +28,8 @@ final class Presence {
     private static final int REALM = 100;
     private static final int CAMP = 34;
     private static final double SIGHT = 900;
+    /** How near a place has to be to draw it. */
+    private static final double SIGHTED = 46;
     /** Ticks between two autosaves, however much happens. */
     private static final int CALM = 2400;
 
@@ -36,6 +39,7 @@ final class Presence {
     private long day = -1;
     private Topics.World told;
     private Topics.Realm realm;
+    private Topics.Court court;
     private int sinceSave;
     private boolean soon;
 
@@ -51,6 +55,7 @@ final class Presence {
     void reset() {
         told = null;
         realm = null;
+        court = null;
         soon = true;
     }
 
@@ -108,12 +113,30 @@ final class Presence {
                 day = c.day();
             }
             Counters.daily(hero);
+            sights(at);
         }
         Topics.World now = new Topics.World(c.day(), c.minute(), name, z, marks(at), hero.names(), hero.company().health(),
                 hero.saga().contracts().stream().map(w -> new Topics.Work(w.id(), Counters.title(hero, w), Counters.text(hero, w), w.isReady())).toList());
         if (!now.equals(told)) {
             told = now;
             Topics.tell(hero.player(), now);
+        }
+    }
+
+    /** Places somebody in the company wanted to see. */
+    private void sights(BlockPos at) {
+        if (hero.value("companion:esmeray") == 0 || hero.value("quest:blank") != 1) {
+            return;
+        }
+        Campaign c = hero.campaign();
+        SitePlan plan = hero.here();
+        if (plan != null && plan.info().site().id().equals(c.homeland().castle())) {
+            hero.hear("visit:castle");
+        }
+        for (String place : List.of("vault", "vane")) {
+            if (Marks.where(c, place).distanceTo(Vec3.atCenterOf(at)) < SIGHTED) {
+                hero.hear(place.equals("vane") ? "visit:den" : "visit:vault");
+            }
         }
     }
 
@@ -143,6 +166,13 @@ final class Presence {
             if (w.kind() == Contract.Kind.CLEAR && !w.isReady()) {
                 x = Counters.hideout(hero, w).x();
                 z = Counters.hideout(hero, w).z();
+            } else if (w.patron() >= 0) {
+                Lord l = Counters.patron(hero, w);
+                Party p = c.sim().state().parties().get(l.id());
+                SettlementSite seat = c.sim().map().site(new SettlementId(w.from()));
+                double[] on = p == null ? new double[] {seat.x(), seat.z()} : p.position(c.sim().map(), 0);
+                x = (int) on[0];
+                z = (int) on[1];
             } else {
                 SettlementSite s = c.sim().map().site(new SettlementId(w.payer()));
                 // From afar the place will do; once there, one looks for a person.
@@ -177,6 +207,11 @@ final class Presence {
         if (!now.equals(realm)) {
             realm = now;
             Topics.tell(hero.player(), now);
+        }
+        Topics.Court place = hero.isMade() ? Court.page(hero) : null;
+        if (place != null && !place.equals(court)) {
+            court = place;
+            Topics.tell(hero.player(), place);
         }
     }
 

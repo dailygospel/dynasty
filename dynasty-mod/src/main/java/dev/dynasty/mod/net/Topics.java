@@ -102,9 +102,52 @@ public final class Topics {
      * @param index position to send back
      * @param text the words
      * @param open whether it can be chosen
-     * @param needs what it takes: a talent such as {@code presence 5}, or {@code coin 1500}; empty if nothing
+     * @param needs what it takes, separated by commas: a talent such as {@code presence 5}, or {@code coin 1500}; empty if nothing
+     * @param way how it tries to convince somebody: flattery, reason, threat, honesty; empty if it does not
+     * @param odds chance of that, in per cent; 0 if it was tried in vain only lately
      */
-    public record Answer(int index, Line text, boolean open, String needs) {
+    public record Answer(int index, Line text, boolean open, String needs, String way, int odds) {
+    }
+
+    /**
+     * The player's place in the realm.
+     *
+     * @param rank what the world takes them for
+     * @param crown kingdom they serve; empty if none
+     * @param ruler who rules it
+     * @param house the player's house; empty before they swore fealty
+     * @param served days in that service
+     * @param retainer pence a crown pays them per day while they are for hire
+     * @param chest pence their land has brought in
+     * @param fiefs land they hold
+     * @param lords lords they have met, best friends first
+     */
+    public record Court(String rank, String crown, String ruler, String house, long served, long retainer, long chest, List<Fief> fiefs, List<Acquaintance> lords) {
+    }
+
+    /**
+     * Land the player holds.
+     *
+     * @param name what it is called
+     * @param kind what it is, as a text key
+     * @param tax how it is taxed: light, standard, heavy
+     * @param loyalty 0 to 100
+     * @param prosperity 0 to 100
+     */
+    public record Fief(String name, String kind, String tax, int loyalty, int prosperity) {
+    }
+
+    /**
+     * A lord the player has met.
+     *
+     * @param name who
+     * @param house their house
+     * @param crown whom they serve
+     * @param opinion what they think of the player, -100 to 100
+     * @param where where they are said to be
+     * @param trait what they are like, as a text key after an at sign
+     */
+    public record Acquaintance(String name, String house, String crown, int opinion, Line where, String trait) {
     }
 
     /** The conversation is over. */
@@ -114,7 +157,8 @@ public final class Topics {
     /**
      * Something to celebrate or to know, shown at the edge of the screen.
      *
-     * @param icon picture: quest, done, skill, level, perk, coin, spell, company, place, work, lost, hint
+     * @param icon picture: quest, done, skill, level, perk, coin, spell, company, place, work, lost, hint, crown,
+     *     favour, slight, honour, honour_lost, influence, approve, disapprove, won, unmoved
      * @param title headline
      * @param text more about it
      */

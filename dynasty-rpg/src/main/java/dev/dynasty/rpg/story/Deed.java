@@ -18,6 +18,11 @@ public record Deed(String verb, List<String> args) {
             // things and people
             Map.entry("give", 2), Map.entry("take", 2), Map.entry("coin", 1), Map.entry("renown", 1), Map.entry("teach", 1),
             Map.entry("join", 1), Map.entry("leave", 1), Map.entry("practise", 2),
+            // standing: with everybody, with whoever is spoken to, and with those who walk along
+            Map.entry("honour", 1), Map.entry("influence", 1), Map.entry("relation", 1), Map.entry("mood", 1), Map.entry("approve", 2), Map.entry("gift", 1),
+            // service to a crown and what it brings
+            Map.entry("errand", 0), Map.entry("enlist", 0), Map.entry("discharge", 0), Map.entry("swear", 0), Map.entry("fief", 0), Map.entry("tithe", 0),
+            Map.entry("tax", 1),
             // what the world does next
             Map.entry("trade", 0), Map.entry("shop", 1), Map.entry("hire", 0), Map.entry("board", 0), Map.entry("rest", 0), Map.entry("heal", 0), Map.entry("fight", 0),
             Map.entry("vanish", 0), Map.entry("collect", 0), Map.entry("cue", 1));

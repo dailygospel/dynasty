@@ -7,6 +7,7 @@ import dev.dynasty.mod.magic.SpellFx;
 import dev.dynasty.mod.net.Topics;
 import dev.dynasty.mod.saga.Hero;
 import dev.dynasty.mod.vault.VaultDirector;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
 /** Moments a conversation asks for that take more than words. */
@@ -35,6 +36,12 @@ public final class Cues {
                 Magic.show(hero.campaign().level(), new SpellFx(SpellFx.Kind.SHARD, cue, hero.player().getId(), at, cue.endsWith("broken") ? 2 : 1));
                 Magic.sound(hero.campaign().level(), at, DynastySounds.SHARD, 1.5F);
                 VaultDirector.settle(hero.campaign());
+            }
+            case "oath" -> {
+                ServerPlayer p = hero.player();
+                Magic.show(hero.campaign().level(), new SpellFx(SpellFx.Kind.OATH, cue, p.getId(), p.position(), 1));
+                Magic.sound(hero.campaign().level(), p.position(), DynastySounds.OATH, 1.2F);
+                Topics.tell(p, new Topics.Scene("oath"));
             }
             case "tome_read" -> VaultDirector.read(hero.campaign());
             default -> throw new IllegalArgumentException("Nobody knows the cue '" + cue + "'");
