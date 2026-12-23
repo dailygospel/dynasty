@@ -15,6 +15,8 @@ import dev.dynasty.rpg.story.Facts;
 import dev.dynasty.rpg.story.Gamble;
 import dev.dynasty.rpg.story.Quest;
 import dev.dynasty.rpg.story.QuestLog;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +27,15 @@ import org.junit.jupiter.api.Test;
 class StoryTest {
     private static final RpgContent RULES = SheetTest.RULES;
     private static final Set<String> WORLD = Audit.EVENTS;
+
+    @Test
+    void everythingThatWasWrittenCanBeSaid() throws Exception {
+        Set<String> written = new HashSet<>();
+        try (var files = Files.list(Path.of(RpgContent.class.getResource("/data/dynasty/rpg/dialogue").toURI()))) {
+            files.forEach(f -> written.add(f.getFileName().toString().replace(".json", "")));
+        }
+        assertEquals(written, RULES.dialogues().keySet());
+    }
 
     @Test
     void checksReadAsWritten() {

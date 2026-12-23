@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import dev.dynasty.combat.DamageType;
+import dev.dynasty.content.TroopKind;
 import dev.dynasty.rpg.character.Attribute;
 import dev.dynasty.rpg.character.Background;
 import dev.dynasty.rpg.character.Boon;
@@ -55,8 +56,8 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
                          Map<String, CompanionProfile> companions, Map<String, Quest> quests, Map<String, Dialogue> dialogues,
                          Map<String, List<Ware>> shops, Map<String, Integer> goods) {
     private static final String ROOT = "/data/dynasty/rpg/";
-    private static final List<String> TALKS = List.of("brannoc", "cael", "captain", "corvane", "esmeray", "evander", "guard", "innkeeper", "isolde", "journal", "lord", "maud", "merchant",
-            "odo", "prelate", "priest", "reeve", "roll", "rook", "seal", "shard", "smith", "soldier", "tome", "vane",
+    private static final List<String> TALKS = List.of("brannoc", "cael", "captain", "corvane", "esmeray", "evander", "guard", "innkeeper", "isolde", "journal", "lord", "marshal", "maud", "merchant",
+            "odo", "prelate", "priest", "reeve", "roll", "rook", "seal", "shard", "smith", "soldier", "tome", "trooper", "vane",
             "villager");
 
     /**
@@ -91,13 +92,14 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
         });
         each("troops.json", (id, e) -> {
             JsonObject o = e.getAsJsonObject();
-            troops.put(id, new Troop(id, text(o, "title"), text(o, "role"), "dynasty:" + text(o, "culture"), o.get("tier").getAsInt(), o.get("bounty").getAsLong(),
+            troops.put(id, new Troop(id, text(o, "title"), text(o, "role"), "dynasty:" + text(o, "culture"), named(TroopKind.class, text(o, "kind")), o.get("tier").getAsInt(), o.get("bounty").getAsLong(),
                     o.get("wage").getAsLong(), strings(o, "next"), o.get("experience").getAsInt(), o.get("promotion").getAsLong()));
         });
         troops.values().forEach(t -> t.next().forEach(n -> {
             require(known(troops, n).culture().equals(t.culture()) && troops.get(n).tier() == t.tier() + 1, n + " does not follow " + t.id());
             require(t.experience() > 0 && t.promotion() > 0, t.id() + " rises for nothing");
         }));
+        troops.values().forEach(t -> require(t.kind().tier() == t.tier(), t.id() + " has the wrong rank for its kind"));
         each("quests.json", (id, e) -> quests.put(id, quest(id, e.getAsJsonObject())));
         each("companions.json", (id, e) -> {
             JsonObject o = e.getAsJsonObject();
@@ -108,7 +110,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
             List<Ware> wares = new ArrayList<>();
             for (JsonElement w : e.getAsJsonArray()) {
                 JsonObject o = w.getAsJsonObject();
-                wares.add(new Ware(o.has("item") ? text(o, "item") : "", o.has("spell") ? known(spells, text(o, "spell")).id() : "",
+                wares.add(new Ware(o.has("item") ? text(o, "item") : "", o.has("spell") ? known(spells, text(o, "spell")).id() : "", o.has("horse") ? text(o, "horse") : "",
                         o.get("price").getAsLong()));
             }
             shops.put(id, List.copyOf(wares));

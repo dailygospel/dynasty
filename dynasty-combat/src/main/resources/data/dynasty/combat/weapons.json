@@ -137,5 +137,32 @@
       "stops_arrows": true
     },
     "moves": "two_handed"
+  },
+  "spear": {
+    "class": "one_handed",
+    "damage": {
+      "pierce": 17
+    },
+    "haft": 1.05,
+    "reach": 1.75,
+    "girth": 0.12,
+    "guard": {
+      "arc": 110,
+      "stability": 0.3,
+      "leak": 0.25,
+      "stops_arrows": false
+    },
+    "moves": "spear"
+  },
+  "lance": {
+    "class": "one_handed",
+    "damage": {
+      "pierce": 22
+    },
+    "haft": 1.9,
+    "reach": 2.9,
+    "girth": 0.12,
+    "moves": "lance",
+    "couched": true
   }
 }

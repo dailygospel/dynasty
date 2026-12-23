@@ -204,5 +204,96 @@
       "guard_damage": 30,
       "lunge": 0.6
     }
+  },
+  "spear": {
+    "stance": "stance_spear",
+    "block": "block_spear",
+    "sweeps": [
+      {
+        "animation": "attack_spear_thrust_1",
+        "stamina": 18,
+        "force": 1,
+        "poise_damage": 13,
+        "guard_damage": 28,
+        "lunge": 0.3,
+        "type": "pierce"
+      },
+      {
+        "animation": "attack_spear_thrust_2",
+        "stamina": 18,
+        "force": 1.05,
+        "poise_damage": 14,
+        "guard_damage": 30,
+        "lunge": 0.35,
+        "type": "pierce"
+      }
+    ],
+    "advance": {
+      "animation": "attack_spear_thrust_1",
+      "stamina": 20,
+      "force": 1.15,
+      "poise_damage": 18,
+      "guard_damage": 34,
+      "lunge": 0.6,
+      "type": "pierce"
+    },
+    "retreat": {
+      "animation": "attack_spear_thrust_1",
+      "stamina": 17,
+      "force": 0.9,
+      "poise_damage": 10,
+      "guard_damage": 24,
+      "lunge": 0.2,
+      "type": "pierce"
+    },
+    "heavy": {
+      "animation": "attack_spear_heavy",
+      "stamina": 27,
+      "force": 1.7,
+      "poise_damage": 44,
+      "guard_damage": 70,
+      "lunge": 0.6
+    }
+  },
+  "lance": {
+    "stance": "stance_spear",
+    "block": "block_spear",
+    "sweeps": [
+      {
+        "animation": "attack_spear_thrust_1",
+        "stamina": 24,
+        "force": 0.7,
+        "poise_damage": 14,
+        "guard_damage": 30,
+        "lunge": 0.2,
+        "type": "pierce"
+      }
+    ],
+    "advance": {
+      "animation": "attack_spear_thrust_1",
+      "stamina": 24,
+      "force": 0.7,
+      "poise_damage": 14,
+      "guard_damage": 30,
+      "lunge": 0.45,
+      "type": "pierce"
+    },
+    "retreat": {
+      "animation": "attack_spear_thrust_1",
+      "stamina": 24,
+      "force": 0.7,
+      "poise_damage": 14,
+      "guard_damage": 30,
+      "lunge": 0.2,
+      "type": "pierce"
+    },
+    "heavy": {
+      "animation": "attack_spear_heavy",
+      "stamina": 27,
+      "force": 0.9,
+      "poise_damage": 48,
+      "guard_damage": 78,
+      "lunge": 0.3
+    }
   }
 }

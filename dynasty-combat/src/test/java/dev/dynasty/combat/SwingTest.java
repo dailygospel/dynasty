@@ -52,7 +52,7 @@ class SwingTest {
                 assertTrue(meets(w, m, SOUTH, Box.standing(0, 0, 1.1, 0.6, 1.8)), what + " misses somebody right in front");
                 assertTrue(meets(w, m, SOUTH, Box.standing(0, 0, 0.75, 0.6, 1.8)), what + " passes through somebody who stands chest to chest");
                 assertTrue(!meets(w, m, SOUTH, Box.standing(0, 0, -1.4, 0.6, 1.8)), what + " strikes behind");
-                assertTrue(!meets(w, m, SOUTH, Box.standing(0, 0, 4, 0.6, 1.8)), what + " reaches four blocks");
+                assertTrue(!meets(w, m, SOUTH, Box.standing(0, 0, w.couched() ? 5.3 : 4, 0.6, 1.8)), what + " reaches too far");
             }
         }
     }

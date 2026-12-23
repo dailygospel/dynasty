@@ -8,6 +8,7 @@ import dev.dynasty.combat.anim.Bone;
 import dev.dynasty.combat.anim.Clip;
 import dev.dynasty.combat.anim.KeyframeAnimation;
 import dev.dynasty.combat.brain.Temper;
+import dev.dynasty.combat.mounted.Steed;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -35,16 +36,30 @@ public final class CombatContent {
     private final Map<String, Weapon> weapons;
     private final Map<String, Guard> shields;
     private final Map<String, Armour> armours;
+    private final Map<String, Steed> steeds;
     private final Map<String, Role> roles;
 
     private CombatContent(FightRules rules, Map<String, Clip> firstPerson, Map<String, Weapon> weapons, Map<String, Guard> shields,
-                          Map<String, Armour> armours, Map<String, Role> roles) {
+                          Map<String, Armour> armours, Map<String, Steed> steeds, Map<String, Role> roles) {
         this.rules = rules;
         this.firstPerson = firstPerson;
         this.weapons = weapons;
         this.shields = shields;
         this.armours = armours;
+        this.steeds = steeds;
         this.roles = roles;
+    }
+
+    /**
+     * For weighing people against each other.
+     *
+     * @param role what somebody shall be like instead
+     * @return the same content but for them
+     */
+    public CombatContent with(Role role) {
+        Map<String, Role> all = new TreeMap<>(roles);
+        all.put(role.id(), role);
+        return new CombatContent(rules, firstPerson, weapons, shields, armours, steeds, Collections.unmodifiableMap(all));
     }
 
     /**
@@ -59,16 +74,19 @@ public final class CombatContent {
         Map<String, Weapon> weapons = new TreeMap<>();
         Map<String, Guard> shields = new TreeMap<>();
         Map<String, Armour> armours = new TreeMap<>();
+        Map<String, Steed> steeds = new TreeMap<>();
         Map<String, Role> roles = new TreeMap<>();
         each("movesets.json", (id, o) -> movesets.put(id, moveset(id, o, clips)));
         each("weapons.json", (id, o) -> {
             JsonObject g = o.getAsJsonObject("guard");
             weapons.put(id, new Weapon(id, WeaponClass.valueOf(text(o, "class").toUpperCase(Locale.ROOT)),
                     new Damage(byType(o.getAsJsonObject("damage"))), num(o, "haft"), num(o, "reach"), num(o, "girth"),
-                    Optional.ofNullable(g).map(CombatContent::guard), known(movesets, text(o, "moves"))));
+                    Optional.ofNullable(g).map(CombatContent::guard), known(movesets, text(o, "moves")),
+                    o.has("couched") && o.get("couched").getAsBoolean()));
         });
         each("shields.json", (id, o) -> shields.put(id, guard(o)));
         each("armours.json", (id, o) -> armours.put(id, new Armour(id, byType(o.getAsJsonObject("resistances")), num(o, "poise"))));
+        each("steeds.json", (id, o) -> steeds.put(id, new Steed(id, num(o, "health"), num(o, "speed"), num(o, "acceleration"), num(o, "weight"), known(armours, text(o, "armour")))));
         each("roles.json", (id, o) -> {
             Optional<String> shield = Optional.ofNullable(o.get("shield")).map(JsonElement::getAsString);
             shield.ifPresent(k -> known(shields, k));
@@ -79,12 +97,14 @@ public final class CombatContent {
             }
             roles.put(id, new Role(id, known(weapons, text(o, "weapon")), shield, known(armours, text(o, "armour")), num(o, "health"),
                     num(o, "speed"), num(o, "size"),
-                    Role.Side.valueOf(text(o, "side").toUpperCase(Locale.ROOT)), (int) num(o, "looks"), spells, new Temper((int) num(t, "reaction"), num(t, "defence"), num(t, "timing"),
+                    Role.Side.valueOf(text(o, "side").toUpperCase(Locale.ROOT)), (int) num(o, "looks"), spells,
+                    Optional.ofNullable(o.get("steed")).map(e -> known(steeds, e.getAsString())),
+                    Optional.ofNullable(o.get("sidearm")).map(e -> known(weapons, e.getAsString())), new Temper((int) num(t, "reaction"), num(t, "defence"), num(t, "timing"),
                     num(t, "dodging"), num(t, "aggression"), num(t, "heavy"), (int) num(t, "combo"))));
         });
         return new CombatContent(new FightRules(clips), clips("first_person.animation.json"), Collections.unmodifiableMap(weapons),
                 Collections.unmodifiableMap(shields), Collections.unmodifiableMap(armours),
-                Collections.unmodifiableMap(roles));
+                Collections.unmodifiableMap(steeds), Collections.unmodifiableMap(roles));
     }
 
     private static Moveset moveset(String id, JsonObject o, Map<String, Clip> clips) {
@@ -214,6 +234,11 @@ public final class CombatContent {
      */
     public Armour armour(String id) {
         return known(armours, id);
+    }
+
+    /** @return horses by id */
+    public Map<String, Steed> steeds() {
+        return steeds;
     }
 
     /** @return kinds of fighters by id */

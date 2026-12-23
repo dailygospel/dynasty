@@ -97,7 +97,22 @@ public final class Pose {
      * @return this
      */
     public Pose blendRightArm(Pose other, float amount) {
-        for (Bone b : new Bone[] {Bone.ARM_R, Bone.FOREARM_R, Bone.HAND_R}) {
+        return blend(other, amount, Bone.ARM_R, Bone.FOREARM_R, Bone.HAND_R);
+    }
+
+    /**
+     * Moves only the left arm towards another pose.
+     *
+     * @param other target
+     * @param amount 0 stays, 1 arrives
+     * @return this
+     */
+    public Pose blendLeftArm(Pose other, float amount) {
+        return blend(other, amount, Bone.ARM_L, Bone.FOREARM_L, Bone.HAND_L);
+    }
+
+    private Pose blend(Pose other, float amount, Bone... which) {
+        for (Bone b : which) {
             turn(b).slerp(other.turn(b), amount);
             shift(b).lerp(other.shift(b), amount);
         }
@@ -116,6 +131,33 @@ public final class Pose {
         turn(Bone.CHEST).rotateLocalX(a * 0.5F);
         turn(Bone.ARM_R).rotateLocalX(a * 0.5F);
         turn(Bone.ARM_L).rotateLocalX(a * 0.5F);
+        return this;
+    }
+
+    /**
+     * Sits down in a saddle. Hips and legs are the rider's; trunk and arms go on with what they do, turned to where the eyes
+     * are.
+     *
+     * @param saddle how a rider sits
+     * @param yawDegrees how far the eyes are turned to the right of the horse's head
+     * @return this
+     */
+    public Pose sit(Pose saddle, float yawDegrees) {
+        Quaternionf trunk = saddle.turn(Bone.HIPS).conjugate(new Quaternionf()).mul(turn(Bone.HIPS)).mul(turn(Bone.TORSO));
+        turn(Bone.TORSO).set(trunk);
+        for (Bone b : new Bone[] {Bone.ROOT, Bone.HIPS}) {
+            turn(b).set(saddle.turn(b));
+            shift(b).set(saddle.shift(b));
+        }
+        for (Bone b : BONES) {
+            if (b.isLeg()) {
+                turn(b).set(saddle.turn(b));
+                shift(b).set(saddle.shift(b));
+            }
+        }
+        float a = (float) Math.toRadians(-yawDegrees);
+        turn(Bone.TORSO).rotateLocalY(a * 0.5F);
+        turn(Bone.CHEST).rotateLocalY(a * 0.5F);
         return this;
     }
 

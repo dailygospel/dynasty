@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.dynasty.content.GameContent;
+import dev.dynasty.content.TroopKind;
 import dev.dynasty.content.Good;
 import dev.dynasty.core.event.SimpleEventBus;
 import dev.dynasty.core.id.DynastyId;
@@ -237,8 +238,8 @@ class SagaTest {
         assertEquals(6, CONTENT.cultures().size());
         for (var c : CONTENT.cultures()) {
             List<Troop> tree = RULES.troops(c.id().toString());
-            assertEquals(5, tree.size(), c.name());
-            assertEquals(List.of(1, 2, 2, 3, 3), tree.stream().map(Troop::tier).toList());
+            assertEquals(java.util.Set.of(TroopKind.values()), tree.stream().map(Troop::kind).collect(java.util.stream.Collectors.toSet()), c.name());
+            assertEquals(List.of(1, 2, 2, 2, 3, 3, 3), tree.stream().map(Troop::tier).toList());
             assertEquals(2, tree.get(0).next().size(), "a recruit can take up shield or bow");
             for (Troop t : tree) {
                 for (String n : t.next()) {
