@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.Entity;
 
 /** Small sounds of paper, wood, wax and coin that answer the player's hand. */
 public final class Chimes {
@@ -50,8 +51,8 @@ public final class Chimes {
      *
      * @param who anybody; everyone has a pitch of their own
      */
-    public static void murmur(int who) {
-        play(DynastySounds.MURMUR, 0.78F + Math.floorMod(who * 37, 40) / 100F + (float) Math.random() * 0.08F, 0.35F);
+    public static void murmur(Entity who) {
+        play(DynastySounds.Voice.MURMUR.of(who), 0.92F + Math.floorMod(who.getId() * 37, 14) / 100F + (float) Math.random() * 0.04F, 0.4F);
     }
 
     /** @param icon emblem of a piece of news */

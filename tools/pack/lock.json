@@ -14,18 +14,6 @@
       }
     },
     {
-      "slug": "geckolib",
-      "version": "5.6",
-      "license": "MIT",
-      "file": "geckolib-fabric-26.4.1-5.6.jar",
-      "url": "https://cdn.modrinth.com/data/8BmcQJ2H/versions/bIvIVKMZ/geckolib-fabric-26.4.1-5.6.jar",
-      "size": 1206035,
-      "hashes": {
-        "sha1": "dd646b437af7328dc3182d40c2b1d04981bd3cef",
-        "sha512": "7706880e877bab118db7dc5bc6ccd959ae6bdbb6e925456796a39a22a4521ebb27fca71e26d3f859f61fd1729f93eace5a03928a675da2629a1bacf1f30e17ec"
-      }
-    },
-    {
       "slug": "sodium",
       "version": "mc26.4-0.9.4-fabric",
       "license": "LicenseRef-Polyform-Shield-1.0.0",

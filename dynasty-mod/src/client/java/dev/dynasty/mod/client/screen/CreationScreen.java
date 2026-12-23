@@ -42,6 +42,8 @@ public final class CreationScreen extends Screen {
     private String name = Minecraft.getInstance().getUser().getName().replaceAll("[^\\p{L} '-]", "").strip();
     private int culture;
     private int past;
+    /** Odd for a woman, even for a man. */
+    private int look;
     private @Nullable OakButton begin;
     private int left;
     private int top;
@@ -107,6 +109,15 @@ public final class CreationScreen extends Screen {
             less.setTooltip(tip);
             more.setTooltip(tip);
         }
+        int half = (column - 4) / 2;
+        for (int i = 0; i < 2; i++) {
+            int n = i;
+            Component who = Component.translatable(KEY + (i == 0 ? "man" : "woman"));
+            addRenderableWidget(new Area(x + i * (half + 4), top + tall - 52, half, 16, who, (g, a, lit) -> {
+                Skin.well(g, a.getX(), a.getY(), a.getWidth(), a.getHeight(), n == look, lit);
+                Skin.centred(g, Lettering.BOLD.of(who), a.getX() + a.getWidth() / 2, a.getY() + 3, Skin.INK, false);
+            }, () -> look = n));
+        }
         begin = addRenderableWidget(new OakButton(left + wide - column - 14, top + tall - 32, column, Component.translatable(KEY + "begin"), this::begin));
         check();
     }
@@ -127,7 +138,7 @@ public final class CreationScreen extends Screen {
     private Creation choice() {
         Map<Attribute, Integer> clean = spent.entrySet().stream().filter(e -> e.getValue() > 0)
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, Integer::sum, () -> new EnumMap<>(Attribute.class)));
-        return new Creation(name, cultures.get(culture).id().toString(), pasts.get(past).id(), 0, clean);
+        return new Creation(name, cultures.get(culture).id().toString(), pasts.get(past).id(), look, clean);
     }
 
     private void check() {

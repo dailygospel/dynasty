@@ -2,7 +2,6 @@
   "minecraft": "26.4.1",
   "mods": [
     {"slug": "fabric-api", "why": "Needed by DYNASTY and most mods here"},
-    {"slug": "geckolib", "why": "Animated creatures"},
     {"slug": "sodium", "why": "Much faster drawing of the world"},
     {"slug": "iris", "why": "Shader packs"},
     {"slug": "lithium", "why": "Faster game logic: creatures, physics, block ticks"},

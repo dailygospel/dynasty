@@ -10,6 +10,7 @@ import dev.dynasty.combat.Fighter;
 import dev.dynasty.combat.Guard;
 import dev.dynasty.combat.Loadout;
 import dev.dynasty.combat.Outcome;
+import dev.dynasty.combat.Role;
 import dev.dynasty.combat.Swing;
 import dev.dynasty.combat.Weapon;
 import dev.dynasty.combat.WeaponClass;
@@ -55,6 +56,7 @@ public final class Combatant {
     private boolean rang;
     private int calm;
     private float lastHealth;
+    private boolean bared;
 
     Combatant(LivingEntity body) {
         this.body = body;
@@ -79,6 +81,9 @@ public final class Combatant {
         }
         if (fighter.isCutting()) {
             cut(level);
+        }
+        if (body instanceof ServerPlayer) {
+            unsheathe(level);
         }
         if (body instanceof ServerPlayer p && CampaignManager.simulation().isPresent()) {
             mend(p);
@@ -143,6 +148,9 @@ public final class Combatant {
             case FightEvent.Swung s -> {
                 boolean big = s.move().heavy() || fighter.loadout().weapon().type() == WeaponClass.TWO_HANDED;
                 sound(level, big ? DynastySounds.SWING_HEAVY : DynastySounds.SWING, 0.8F, pitch);
+                if (isAlive(body) && level.getRandom().nextFloat() < (s.move().heavy() ? 0.9F : 0.3F)) {
+                    sound(level, DynastySounds.Voice.EFFORT.of(body), 0.6F, throat());
+                }
                 if (!(body instanceof Player)) {
                     lunge(body, Math.min(s.move().lunge(), room()));
                 }
@@ -151,6 +159,24 @@ public final class Combatant {
             case FightEvent.Cast c -> Magic.release(level, body, c.casting().id());
             case FightEvent.Exhausted x -> sound(level, DynastySounds.EXHAUSTED, 0.7F, pitch);
         }
+    }
+
+    /** The drowned have no breath left to lose. */
+    private static boolean isAlive(LivingEntity who) {
+        return !(who instanceof HumanoidNpc npc) || npc.role().side() != Role.Side.DROWNED;
+    }
+
+    private float throat() {
+        return body instanceof HumanoidNpc npc ? npc.getVoicePitch() : 0.96F + body.getRandom().nextFloat() * 0.08F;
+    }
+
+    /** A player's blade is heard as it leaves its sheath and as it goes back. */
+    private void unsheathe(ServerLevel level) {
+        boolean blade = fighter.loadout().weapon().isBlade();
+        if (blade != bared && body.tickCount > 40) {
+            sound(level, blade ? DynastySounds.DRAW : DynastySounds.SHEATHE, 0.6F, 1);
+        }
+        bared = blade;
     }
 
     private void sound(ServerLevel level, net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {

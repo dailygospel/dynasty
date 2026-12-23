@@ -6,8 +6,6 @@ minecraft = "26.4.1"
 fabric-loader = "0.20.1"
 fabric-api = "0.170.0+26.4.1"
 fabric-loom = "1.20.2"
-# From dl.cloudsmith.io/public/geckolib3/geckolib/maven (GeckoLib's official repo), 2026-12-20.
-geckolib = "5.6"
 # Shader packs run through Iris. DYNASTY only compiles against its API and runs without it. From api.modrinth.com/maven.
 iris = "1.12.5+26.4.1-fabric"
 
@@ -24,7 +22,6 @@ archunit = "1.5.1"
 
 [libraries]
 fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
-geckolib-fabric = { module = "com.geckolib:geckolib-fabric-26.4", version.ref = "geckolib" }
 iris = { module = "maven.modrinth:iris", version.ref = "iris" }
 fabric-api = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }

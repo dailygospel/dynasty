@@ -6,6 +6,7 @@
 """
 import json
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -14,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import rig  # noqa: E402
 
 OUT = Path("dynasty-combat/src/main/resources/data/dynasty/combat")
-STEP = 0.025
+STEP = 0.0125  # a blade covers half a circle in a tenth of a second
 
 
 def pchip(xs, ys, x):
@@ -91,9 +92,18 @@ def num(v):
     return int(r) if r == int(r) else r
 
 
+class Plain:
+    """Lets a clip from clips.py and a take from takes.py be asked the same things."""
+
+    def __init__(self, clip):
+        keyed = isinstance(clip, dict)
+        self.length, self.loop, self.marks = (clip["length"], clip["loop"], clip.get("marks")) if keyed else (clip.length, clip.loop, clip.marks)
+        self.pose = Track(clip).pose if keyed else clip.pose
+
+
 def bake(name, clip):
-    track = Track(clip)
-    n = round(clip["length"] / STEP)
+    track = Plain(clip)
+    n = round(track.length / STEP)
     times = [round(i * STEP, 4) for i in range(n + 1)]
     poses = [track.pose(t) for t in times]
     bones = {}
@@ -113,11 +123,11 @@ def bake(name, clip):
             entry["position"] = {(f"{times[i]:g}" if times[i] else "0.0"): [num(shifts[i][0]), num(shifts[i][1]), num(-shifts[i][2])] for i in keep}
         if entry:
             bones[bone] = entry
-    out = {"loop": True} if clip["loop"] else {}
-    out["animation_length"] = clip["length"]
+    out = {"loop": True} if track.loop else {}
+    out["animation_length"] = track.length
     out["bones"] = bones
-    if clip.get("marks"):
-        out["timeline"] = {f"{t:g}": m for m, t in sorted(clip["marks"].items(), key=lambda e: e[1])}
+    if track.marks:
+        out["timeline"] = {f"{t:g}": m for m, t in sorted(track.marks.items(), key=lambda e: e[1])}
     return out
 
 
@@ -147,8 +157,9 @@ def report(name, clip):
 
 def write(path, clips):
     lines = []
-    for name, clip in clips.items():
-        baked = bake(name, clip)
+    with ProcessPoolExecutor() as pool:
+        done = list(pool.map(bake, clips.keys(), clips.values()))
+    for name, baked in zip(clips, done):
         bones = ",\n".join(f"        {json.dumps(b)}: {json.dumps(v, separators=(',', ':'))}" for b, v in baked.pop("bones").items())
         head = "".join(f"      {json.dumps(k)}: {json.dumps(v)},\n" for k, v in baked.items())
         lines.append(f"    {json.dumps(name)}: {{\n{head}      \"bones\": {{\n{bones}\n      }}\n    }}")
@@ -158,8 +169,10 @@ def write(path, clips):
 if __name__ == "__main__":
     import clips
     import first_person
-    write(OUT / "humanoid.animation.json", clips.CLIPS)
+    import takes
+    write(OUT / "humanoid.animation.json", {**clips.CLIPS, **takes.TAKES})
     write(OUT / "first_person.animation.json", first_person.CLIPS)
     if "--report" in sys.argv:
         for n, c in clips.CLIPS.items():
-            report(n, c)
+            if n not in takes.TAKES:
+                report(n, c)

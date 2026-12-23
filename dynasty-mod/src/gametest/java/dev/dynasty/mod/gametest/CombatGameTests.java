@@ -340,9 +340,9 @@ public final class CombatGameTests {
         });
     }
 
-    /** Twice as many of those that decide by the fewest duels, so that luck does not. */
+    /** Three times as many of those that decide by the fewest duels, so that luck does not. */
     private static int rounds(Duel d) {
-        return HAMMERING.contains(d) ? 2 * ROUNDS : ROUNDS;
+        return HAMMERING.contains(d) ? 3 * ROUNDS : ROUNDS;
     }
 
     private static double share(List<Bout> bouts, List<Duel> duels) {

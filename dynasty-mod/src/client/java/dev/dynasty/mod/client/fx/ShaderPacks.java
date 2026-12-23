@@ -33,10 +33,20 @@ final class ShaderPacks {
         return pipeline;
     }
 
+    /** @return whether a shader pack draws the world right now */
+    static boolean inUse() {
+        return IRIS && Iris.inUse();
+    }
+
     /** Apart, so that the class loader never looks for Iris when it is missing. */
     private static final class Iris {
+        private static boolean inUse() {
+            return IrisApi.getInstance().isShaderPackInUse();
+        }
+
         private static void assign(boolean light, RenderPipeline pipeline) {
-            // Of the programs that every pack has, the beacon's is the one for light in the air.
+            // Of the programs that every pack has, the beacon's is the one for light in the air. The pack's
+            // own shader replaces ours, also its colours: see Glow.PAINTED_FIRE.
             IrisApi.getInstance().assignPipeline(pipeline, light ? IrisProgram.BEACON_BEAM : IrisProgram.PARTICLES_TRANSLUCENT);
         }
     }

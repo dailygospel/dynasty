@@ -43,29 +43,64 @@ public final class Glow {
         }
     }
 
-    private record Key(boolean light, @Nullable OitStage stage) {
+    /** Pictures that move, filmed by tools/art/fluid.py. */
+    public enum Film {
+        /** A fireball: bursts, rolls up, goes out in smoke. */
+        BURST(0, 32),
+        /** A flame that burns for ever. */
+        FLAME(32, 16),
+        /** A cloud that unfolds. */
+        CLOUD(48, 16);
+
+        private final int first;
+        private final int length;
+
+        Film(int first, int length) {
+            this.first = first;
+            this.length = length;
+        }
+
+        /**
+         * @param share how much of the film has passed, from 0 to 1; what burns for ever starts anew after 1
+         * @return number of the picture on the sheet
+         */
+        int at(float share) {
+            int i = (int) (share * length);
+            return first + (this == FLAME ? Math.floorMod(i, length) : Math.clamp(i, 0, length - 1));
+        }
+    }
+
+    private enum Kind { LIGHT, MIST, FIRE, VAPOUR }
+
+    private record Key(Kind kind, @Nullable OitStage stage) {
     }
 
     /** Light: brightens what is behind it. */
-    public static final RenderType LIGHT = type("dynasty_light", true);
+    public static final RenderType LIGHT = type("dynasty_light", Kind.LIGHT, "magic");
     /** Smoke and mist: covers what is behind it. */
-    public static final RenderType MIST = type("dynasty_mist", false);
+    public static final RenderType MIST = type("dynasty_mist", Kind.MIST, "magic");
+    /** The air a blade has cut: light that is drawn out along its way. */
+    public static final RenderType CUT = type("dynasty_cut", Kind.LIGHT, "cut");
+    /** Burning gas: hides what is behind it, or it would bleach out before a bright sky. */
+    public static final RenderType FIRE = type("dynasty_fire", Kind.FIRE, "flame");
+    /** The same gas gone cold. */
+    public static final RenderType VAPOUR = type("dynasty_vapour", Kind.VAPOUR, "flame");
 
-    /** Where the sheet is plain white, the middle of {@link Cell#STAR}: for shapes that need no picture. */
-    public static final float PLAIN_U = 0.1875F;
-    /** See {@link #PLAIN_U}. */
-    public static final float PLAIN_V = 0.0625F;
+    // A shader pack does not run our own shader, which turns heat into colours: these have their colours painted in.
+    private static final RenderType PAINTED_FIRE = type("dynasty_painted_fire", Kind.FIRE, "flame_fire");
+    private static final RenderType PAINTED_LEY = type("dynasty_painted_ley", Kind.FIRE, "flame_ley");
+    private static final RenderType PAINTED_VAPOUR = type("dynasty_painted_vapour", Kind.VAPOUR, "flame_cold");
 
     private Glow() {
     }
 
-    private static RenderType type(String name, boolean light) {
-        return RenderType.create(name, RenderSetup.builder(stage -> pipeline(new Key(light, stage)))
-                .withTexture("Sampler0", DynastyMod.id("textures/fx/magic.png")).sortOnUpload().createRenderSetup());
+    private static RenderType type(String name, Kind kind, String picture) {
+        return RenderType.create(name, RenderSetup.builder(stage -> pipeline(new Key(kind, stage)))
+                .withTexture("Sampler0", DynastyMod.id("textures/fx/" + picture + ".png")).sortOnUpload().createRenderSetup());
     }
 
     private static RenderPipeline pipeline(Key key) {
-        return ShaderPacks.known(key.light, RenderPipelines.dynamicPipeline(key, "dynasty_magic", k -> {
+        return ShaderPacks.known(key.kind == Kind.LIGHT || key.kind == Kind.FIRE, RenderPipelines.dynamicPipeline(key, "dynasty_magic", k -> {
             RenderPipeline.Builder b = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
                     .withVertexShader(DynastyMod.id("core/magic"))
                     .withFragmentShader(DynastyMod.id("core/magic"))
@@ -74,16 +109,21 @@ public final class Glow {
                     .withPrimitiveTopology(PrimitiveTopology.QUADS)
                     .withCull(false)
                     .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false));
-            if (k.light) {
-                b.withShaderDefine("HOT");
+            boolean light = k.kind == Kind.LIGHT;
+            switch (k.kind) {
+                case LIGHT -> b.withShaderDefine("HOT");
+                case FIRE -> b.withShaderDefine("BURNING");
+                case VAPOUR -> b.withShaderDefine("COLD");
+                case MIST -> {
+                }
             }
             return RenderPipelines.finishDynamicPipeline(b, "dynasty_magic", true, k.stage,
-                    plain -> plain.withColorTargetState(new ColorTargetState(k.light ? BlendFunction.LIGHTNING : BlendFunction.TRANSLUCENT)),
+                    plain -> plain.withColorTargetState(new ColorTargetState(light ? BlendFunction.LIGHTNING : BlendFunction.TRANSLUCENT)),
                     oit -> {
-                        if (k.light) {
+                        if (light) {
                             oit.withShaderDefine("OIT_ADDITIVE");
                         }
-                    }, null, k.light ? "light" : "mist");
+                    }, null, k.kind.name().toLowerCase(java.util.Locale.ROOT));
         }));
     }
 
@@ -108,6 +148,25 @@ public final class Glow {
          * @param argb colour and strength
          */
         public void add(Cell cell, Vector3f c, Vector3f right, Vector3f up, int argb) {
+            add(cell.u(), cell.v(), cell.side(), 0.5F / 512, c, right, up, argb);
+        }
+
+        /**
+         * Adds a picture of a film.
+         *
+         * @param film film
+         * @param share how much of it has passed
+         * @param c its middle
+         * @param right half its width
+         * @param up half its height
+         * @param argb colour and strength
+         */
+        public void add(Film film, float share, Vector3f c, Vector3f right, Vector3f up, int argb) {
+            int i = film.at(share);
+            add(i % 8 / 8F, i / 8 / 8F, 0.125F, 0.5F / 1024, c, right, up, argb);
+        }
+
+        private void add(float u, float v, float side, float inset, Vector3f c, Vector3f right, Vector3f up, int argb) {
             if (argb >>> 24 == 0) {
                 return;
             }
@@ -116,11 +175,10 @@ public final class Glow {
                 colours = Arrays.copyOf(colours, count * 2);
             }
             int i = count * 20;
-            float inset = 0.5F / 512;
-            float u0 = cell.u() + inset;
-            float v0 = cell.v() + inset;
-            float u1 = cell.u() + cell.side() - inset;
-            float v1 = cell.v() + cell.side() - inset;
+            float u0 = u + inset;
+            float v0 = v + inset;
+            float u1 = u + side - inset;
+            float v1 = v + side - inset;
             i = corner(i, c, right, up, -1, 1, u0, v0);
             i = corner(i, c, right, up, -1, -1, u0, v1);
             i = corner(i, c, right, up, 1, -1, u1, v1);
@@ -140,7 +198,7 @@ public final class Glow {
         /**
          * Hands all quads over for drawing and starts anew.
          *
-         * @param type {@link #LIGHT} or {@link #MIST}
+         * @param type one of the kinds above
          * @param stack where the quads are
          * @param out collector
          */
@@ -151,11 +209,45 @@ public final class Glow {
             float[] p = Arrays.copyOf(at, count * 20);
             int[] c = Arrays.copyOf(colours, count);
             count = 0;
-            out.submitCustomGeometry(stack, type, (pose, buffer) -> draw(p, c, pose, buffer));
+            if (type == FIRE && ShaderPacks.inUse()) {
+                painted(PAINTED_FIRE, Hues.FIRE.body(), p, c, stack, out);
+                painted(PAINTED_LEY, Hues.LEY.body(), p, c, stack, out);
+                return;
+            }
+            RenderType kind = type == VAPOUR && ShaderPacks.inUse() ? PAINTED_VAPOUR : type;
+            out.submitCustomGeometry(stack, kind, (pose, buffer) -> draw(p, c, pose, buffer));
+        }
+
+        /** Hands over the flames that are closer to this colour, which their picture already has, than to the other one. */
+        private static void painted(RenderType type, int body, float[] p, int[] c, PoseStack stack, SubmitNodeCollector out) {
+            boolean blue = isBlue(body);
+            int[] left = new int[c.length];
+            boolean any = false;
+            for (int i = 0; i < c.length; i++) {
+                if (isBlue(c[i]) == blue) {
+                    left[i] = c[i] & 0xFF000000 | share(c[i], body, 16) | share(c[i], body, 8) | share(c[i], body, 0);
+                    any = true;
+                }
+            }
+            if (any) {
+                out.submitCustomGeometry(stack, type, (pose, buffer) -> draw(p, left, pose, buffer));
+            }
+        }
+
+        private static boolean isBlue(int rgb) {
+            return (rgb & 255) > (rgb >> 16 & 255);
+        }
+
+        /** What a colour channel has to be multiplied with to get from the painted colour to the wanted one. */
+        private static int share(int wanted, int painted, int shift) {
+            return Math.min(255, (wanted >> shift & 255) * 255 / Math.max(1, painted >> shift & 255)) << shift;
         }
 
         private static void draw(float[] p, int[] c, PoseStack.Pose pose, VertexConsumer buffer) {
             for (int q = 0; q < c.length; q++) {
+                if (c[q] >>> 24 == 0) {
+                    continue;
+                }
                 for (int i = q * 20; i < q * 20 + 20; i += 5) {
                     buffer.addVertex(pose, p[i], p[i + 1], p[i + 2]).setUv(p[i + 3], p[i + 4]).setColor(c[q]);
                 }

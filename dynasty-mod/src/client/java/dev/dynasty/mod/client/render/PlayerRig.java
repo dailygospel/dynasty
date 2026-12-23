@@ -2,25 +2,40 @@ package dev.dynasty.mod.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import dev.dynasty.combat.Act;
 import dev.dynasty.combat.WeaponClass;
 import dev.dynasty.combat.anim.Bone;
 import dev.dynasty.combat.anim.Pose;
 import dev.dynasty.mod.client.combat.Onlooker;
 import dev.dynasty.mod.client.combat.Onlookers;
 import dev.dynasty.mod.combat.WeaponItem;
+import dev.dynasty.mod.entity.Guise;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import org.jspecify.annotations.Nullable;
 
 /** Gives Minecraft's player model joints and puts it into DYNASTY's poses. One per model; armour is a model of its own. */
 public final class PlayerRig {
     /** What a player is to look like; absent when Minecraft's own animation is right. */
     public record Seen(Pose pose, boolean bow, boolean dying) {
+    }
+
+    /** How a player is dressed who has made a character; absent for everybody else, who keep their own skin. */
+    record Dress(String who, int parts, LivingEntity body) {
     }
 
     /** Implemented by the player model through a mixin. */
@@ -30,6 +45,7 @@ public final class PlayerRig {
     }
 
     private static final RenderStateDataKey<Seen> SEEN = RenderStateDataKey.create(() -> "dynasty pose");
+    private static final RenderStateDataKey<Dress> DRESS = RenderStateDataKey.create(() -> "dynasty dress");
     private static final float ELBOW = 5;
     private static final float KNEE = 6;
     private static final float WAIST = 7;
@@ -60,6 +76,11 @@ public final class PlayerRig {
      */
     public static void extract(Avatar who, AvatarRenderState state, float partial) {
         Onlooker o = Onlookers.of(who);
+        String worn = Guise.worn(who);
+        state.setData(DRESS, worn.isEmpty() ? null : new Dress(worn, parts(who, o, state.ageInTicks), who));
+        if (!worn.isEmpty()) {
+            state.showCape = false;
+        }
         if (o == null || !o.isPosed()) {
             state.setData(SEEN, null);
             return;
@@ -71,6 +92,75 @@ public final class PlayerRig {
         state.yRot = Mth.wrapDegrees(head - state.bodyRot);
         // DYNASTY's own fall replaces Minecraft's tipping over.
         state.deathTime = 0;
+    }
+
+    private static int parts(LivingEntity who, @Nullable Onlooker o, float now) {
+        boolean fists = o != null && (o.act() == Act.STRIKE || o.act() == Act.GUARD || o.act() == Act.DRAW);
+        boolean dead = who.isDeadOrDying();
+        return Likeness.parts(fists || !who.getMainHandItem().isEmpty(), fists || !who.getOffhandItem().isEmpty(), dead || Likeness.blinks(now, who.getId()),
+                o != null && o.act() == Act.STAGGER);
+    }
+
+    /**
+     * @param state what is being drawn
+     * @return whether the player looks like the character they made, instead of wearing a skin
+     */
+    public static boolean isDressed(LivingEntityRenderState state) {
+        return state.getData(DRESS) != null;
+    }
+
+    /**
+     * Draws a player as the character they made.
+     *
+     * @param model the model Minecraft would have drawn, already posed
+     * @param state what is being drawn
+     * @param stack in the model's space
+     * @param out collector
+     */
+    static void submit(PlayerModel model, AvatarRenderState state, PoseStack stack, SubmitNodeCollector out) {
+        Dress dress = state.getData(DRESS);
+        if (dress == null || state.isInvisible) {
+            return;
+        }
+        Seen seen = state.getData(SEEN);
+        Matrix4f[] bones;
+        if (seen == null) {
+            bones = Skeleton.of(model);
+        } else {
+            bones = Skeleton.of(seen.pose);
+            if (!seen.dying) {
+                Skeleton.look(bones, seen.pose, state.yRot, state.xRot);
+            }
+        }
+        Cloth.of(dress.body).hang(bones, state.ageInTicks, new Vec3(state.x, state.y, state.z), state.bodyRot, state.id);
+        stack.pushPose();
+        Likeness.fromModel(stack);
+        new Likeness(dress.who, bones, dress.parts, false).submit(stack, out, state.distanceToCameraSq, state.lightCoords,
+                OverlayTexture.pack(OverlayTexture.u(0), OverlayTexture.v(state.hasRedOverlay && (seen == null || !seen.dying))));
+        stack.popPose();
+    }
+
+    /**
+     * Draws one arm of the player at this screen the way Minecraft shows an empty hand.
+     *
+     * @param arm the arm of Minecraft's model, already in place
+     * @param right whether it is the right one
+     * @param stack in the model's space
+     * @param out collector
+     * @param light packed light
+     * @return whether it did; if not, the player has no character
+     */
+    public static boolean submitArm(ModelPart arm, boolean right, PoseStack stack, SubmitNodeCollector out, int light) {
+        LocalPlayer me = Minecraft.getInstance().player;
+        String worn = me == null ? "" : Guise.worn(me);
+        if (worn.isEmpty()) {
+            return false;
+        }
+        stack.pushPose();
+        Likeness.fromModel(stack);
+        new Likeness(worn, Skeleton.ofArm(arm, right), PersonMesh.BODY | (right ? PersonMesh.OPEN_R : PersonMesh.OPEN_L), false).submitArms(stack, out, light);
+        stack.popPose();
+        return true;
     }
 
     /** Puts the model into the pose noted earlier, or straightens the joints for Minecraft's own animation. */
