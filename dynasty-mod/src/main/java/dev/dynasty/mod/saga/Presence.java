@@ -1,10 +1,12 @@
 package dev.dynasty.mod.saga;
 
 import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.Topics;
 import dev.dynasty.mod.people.Townsfolk;
 import dev.dynasty.mod.stage.Marks;
+import dev.dynasty.rpg.chronicle.Chronicle;
 import dev.dynasty.rpg.story.Lead;
 import dev.dynasty.rpg.story.Quest;
 import dev.dynasty.rpg.story.QuestLog;
@@ -76,30 +78,37 @@ final class Presence {
         Campaign c = hero.campaign();
         BlockPos at = hero.player().blockPosition();
         String z = "wild";
+        String known = "";
         Line name = Line.NONE;
         if (c.land().vault().holds(at.getX(), at.getY(), at.getZ())) {
             z = "vault";
+            known = z;
             name = Line.of("dynasty.place.vault");
         } else {
             SitePlan plan = c.planAt(at, 6);
             if (plan != null) {
                 z = Townsfolk.zone(plan);
+                known = Chronicle.settlement(plan.info().site().id().value());
                 name = Line.plain(plan.info().name());
             } else {
-                for (PointOfInterest p : c.sim().map().pointsOfInterest()) {
+                List<PointOfInterest> wilds = c.sim().map().pointsOfInterest();
+                for (int i = 0; i < wilds.size(); i++) {
+                    PointOfInterest p = wilds.get(i);
                     if (p.kind() == PointOfInterest.Kind.BANDIT_HIDEOUT && Math.hypot(p.x() - at.getX(), p.z() - at.getZ()) < CAMP) {
                         z = "camp";
+                        known = Chronicle.wild(i);
                         name = Line.plain(p.name());
                     }
                 }
             }
         }
+        boolean first = !known.isEmpty() && hero.isMade() && hero.saga().chronicle().visit(known);
         String title = name.text().isEmpty() ? name.key() : name.text();
         if (!title.equals(place)) {
             boolean left = !place.isEmpty() && title.isEmpty();
             place = title;
             if (!title.isEmpty() && hero.isMade()) {
-                hero.notice("place", name, Line.of("dynasty.zone." + z));
+                hero.notice("place", name, first ? Line.of("dynasty.zone.first", "@dynasty.zone." + z) : Line.of("dynasty.zone." + z));
             }
             if ((!title.isEmpty() || left) && !zone.isEmpty()) {
                 autosave(false);
@@ -198,6 +207,11 @@ final class Presence {
         }
         if (hero.isMade()) {
             hero.warpath().marks(at, out);
+            Warhorse horse = hero.stable().apart(at);
+            if (horse != null) {
+                out.add(new Topics.Mark("horse", Line.of("dynasty.belongings.horse"), horse.getBlockX(), horse.getBlockY(), horse.getBlockZ()));
+            }
+            hero.saga().chronicle().sought().ifPresent(s -> out.add(new Topics.Mark("stash", Line.of("dynasty.belongings.stash"), s.x(), s.y(), s.z())));
         }
         for (SitePlan p : c.land().plans()) {
             SettlementSite s = p.info().site();
