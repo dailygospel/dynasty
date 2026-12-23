@@ -18,7 +18,7 @@ Principle: **every asset shipped is original and made for DYNASTY.** No ripped, 
 
 | Asset type | Tool | Exported format |
 |---|---|---|
-| People & animations | `tools/art/people.py`, `tools/anim/build.py` | skinned meshes (`people/*.json`), `.animation.json`, PNG textures |
+| People & animations | `tools/art/people.py` (people with a name), `tools/art/wardrobe.py` (everybody else, piece by piece), `tools/anim/build.py` | skinned meshes (`people/*.json`), `.animation.json`, PNG textures |
 | Block & item models | Blockbench (Java Block/Item mode) | Minecraft model JSON + PNG |
 | Textures | Aseprite (or Krita / LibreSprite) | PNG (indexed where possible) |
 | Structures | In-game with DYNASTY dev tools (structure blocks + blueprint tool) | `.nbt` + JSON metadata |
