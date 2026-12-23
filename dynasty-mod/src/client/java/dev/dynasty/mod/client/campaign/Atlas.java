@@ -5,6 +5,8 @@ import dev.dynasty.mod.client.ui.Lettering;
 import dev.dynasty.mod.client.ui.Skin;
 import dev.dynasty.mod.net.Topics;
 import dev.dynasty.mod.worldgen.LiveLand;
+import dev.dynasty.rpg.chronicle.Chronicle;
+import dev.dynasty.rpg.chronicle.Stash;
 import dev.dynasty.strategy.worldgen.CampaignSettings;
 import dev.dynasty.strategy.worldgen.SettlementSite;
 import dev.dynasty.strategy.worldgen.SettlementType;
@@ -147,9 +149,13 @@ public final class Atlas {
                 continue;
             }
             boolean big = site.type() != SettlementType.VILLAGE;
+            boolean been = Known.saga().chronicle().knows(Chronicle.settlement(site.id().value()));
             int size = zoom < 2 ? big ? 9 : 0 : big ? 15 : 12;
             if (size > 0) {
                 Skin.emblem(g, site.type().name().toLowerCase(java.util.Locale.ROOT), px - size / 2, py - size / 2, size);
+                if (been) {
+                    Skin.emblem(g, "done", px + size / 2 - 5, py - size / 2 - 5, 12);
+                }
             }
             if (zoom >= (big ? 2 : 3)) {
                 Component name = (big ? Lettering.BOLD : Lettering.SMALL).plain(p.info().name());
@@ -159,6 +165,9 @@ public final class Atlas {
                 tip.add(Lettering.BOLD.plain(p.info().name()).withColor(Skin.GOLD));
                 String owner = Known.realm().owners().get(site.id().value());
                 tip.add(Lettering.SMALL.key("dynasty.zone." + site.type().name().toLowerCase(java.util.Locale.ROOT)).append(owner == null ? "" : ", " + owner));
+                if (!been) {
+                    tip.add(Lettering.SMALL.key("dynasty.map.unseen").withColor(Skin.DIM));
+                }
             }
         }
         for (Topics.Rider r : Known.realm().parties()) {
@@ -189,8 +198,17 @@ public final class Atlas {
                 }
             }
         }
+        for (Stash t : Known.saga().chronicle().stashes()) {
+            int px = (int) Math.round(sx(pixel(s, t.x())));
+            int py = (int) Math.round(sy(pixel(s, t.z())));
+            Skin.emblem(g, "stash", px - 6, py - 6, 12);
+            if (Math.hypot(g.mouseX() - px, g.mouseY() - py) < 7) {
+                tip.add(Lettering.BOLD.key("dynasty.belongings.stash").withColor(Skin.GOLD));
+                tip.add(Lettering.SMALL.key("dynasty.belongings.things", t.count()));
+            }
+        }
         for (Topics.Mark m : Known.world().marks()) {
-            if (!m.kind().equals("quest") && !m.kind().equals("side") && !m.kind().equals("work")) {
+            if (!m.kind().equals("quest") && !m.kind().equals("side") && !m.kind().equals("work") && !m.kind().equals("horse")) {
                 continue;
             }
             int px = (int) Math.round(sx(pixel(s, m.x())));
