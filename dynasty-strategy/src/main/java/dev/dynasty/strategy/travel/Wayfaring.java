@@ -99,13 +99,18 @@ public final class Wayfaring {
         }
         for (Party p : List.copyOf(state.parties().values())) {
             Clan clan = state.clans().get(state.lords().get(p.leader()).clan());
-            if (!leads(state, clan, p.leader())) {
+            if (!leads(state, clan, p.leader()) && !awaited(state, clan, p.leader())) {
                 state.disband(p.leader());
             } else if (!p.marching() && p.soldiers() < size(clan)) {
                 state.put(p.withSoldiers(p.soldiers() + 1));
             }
         }
         raise(state, tick);
+    }
+
+    /** Whoever a host counts on stays on the road to it, even if there is no more land to come home to. */
+    private static boolean awaited(WorldState state, Clan clan, LordId lord) {
+        return state.lords().get(lord).alive() && !clan.extinct() && state.isCalled(lord);
     }
 
     private static boolean leads(WorldState state, Clan clan, LordId lord) {

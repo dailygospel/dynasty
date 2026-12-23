@@ -93,6 +93,10 @@ The tour `battle` puts up what an army is made of and films it. `-Dtour.scenes=`
 
 `./gradlew :dynasty-simharness:battles --args="fight ostrane:footman=40,bowman=10 grael:levy=60 100"` fights a battle a hundred times, soldier by soldier, in a few seconds, and says what the resolver would have made of it. SYSTEMS.md §8 tells how the resolver is measured.
 
+### Tests that throw dice
+
+No two battles in the game are alike, so `BattleGameTests` must allow for luck. Before setting a limit, fight often enough to know how far apart battles are, and note the numbers beside the limit: it should not fail by chance more than about once in a thousand builds. `battlesGoAsTheyDoOnTheMeadow` fights on when a result looks odd and judges all battles together. `JAVA_TOOL_OPTIONS=-Ddynasty.battle.times=100` makes it fight each match a hundred times.
+
 ## 5. In-Game Verification Procedure
 
 For each milestone, `docs/verification/M<n>.md` contains:

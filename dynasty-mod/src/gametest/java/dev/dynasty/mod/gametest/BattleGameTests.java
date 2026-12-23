@@ -78,75 +78,118 @@ public final class BattleGameTests {
                 trace(b, passed[0]);
             }
         });
-        helper.succeedWhen(() -> {
-            helper.assertTrue(b.stage() == FieldBattle.Stage.OVER, "they still fight");
-            double[] t = times.stream().mapToDouble(d -> d).sorted().toArray();
-            double mean = Arrays.stream(t).average().orElseThrow();
-            DynastyMod.LOG.info("A hundred against a hundred: side {} won after {} s with {} against {} fallen, at most {} at once; {} ms per tick on average, {} at the 95th percentile, {} at worst",
-                    b.field().winner(), b.field().time() / 20, b.fallen(0), b.fallen(1), most[0], "%.2f".formatted(mean), "%.2f".formatted(t[t.length * 95 / 100]), "%.2f".formatted(t[t.length - 1]));
-            Battles.drop(b);
-            // On a bad day a host runs early, but never without a fight.
-            helper.assertTrue(b.fallen(1 - b.field().winner()) > 15, "hardly anybody fell");
-            helper.assertTrue(mean <= 50, "a tick takes " + mean + " ms");
-        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(b.stage() == FieldBattle.Stage.OVER, "they still fight"))
+                .thenExecute(() -> {
+                    double[] t = times.stream().mapToDouble(d -> d).sorted().toArray();
+                    double mean = Arrays.stream(t).average().orElseThrow();
+                    int winner = b.field().winner();
+                    DynastyMod.LOG.info("A hundred against a hundred: side {} won after {} s with {} against {} fallen, at most {} at once; {} ms per tick on average, {} at the 95th percentile, {} at worst",
+                            winner, b.field().time() / 20, b.fallen(0), b.fallen(1), most[0], "%.2f".formatted(mean), "%.2f".formatted(t[t.length * 95 / 100]), "%.2f".formatted(t[t.length - 1]));
+                    Battles.drop(b);
+                    helper.assertTrue(winner >= 0, "nobody won");
+                    // On a bad day a host runs early: in a thousand such battles without the game 5 fell at least, and 55 as a rule.
+                    helper.assertTrue(b.fallen(1 - winner) > 2, "they ran without a fight");
+                    helper.assertTrue(mean <= 50, "a tick takes " + mean + " ms");
+                })
+                .thenSucceed();
     }
 
     /** Guards against peasants, riders against foot, and two small armies of all arms. */
     private static final String MATCHES = "ostrane:footman=18,bowman=6/vaelmark:levy=24,bowman=6;sarith:footman=10,rider=8/grael:footman=22;celestine:levy=8,footman=8,bowman=6/druhmar:levy=8,footman=8,bowman=6";
 
+    /** Places on which every match is fought at the same time, and how often it is fought before one looks at what came of it. */
+    private static final int PLACES = 6;
+    private static final int LOOK = 12;
+    /** How often a match is fought at most, and how often without the game. */
+    private static final int MOST = 48;
+    private static final int REHEARSALS = 300;
+    /** The game may differ from the rules by this share of the battles won, or of a host. */
+    private static final double MARGIN = 0.1;
+
     /**
      * The resolver is measured with battles that are fought without the game, so those had better go as they do in it. Fights a few of
-     * them several times both ways and compares who wins and how many fall. {@code -Ddynasty.battle.lab="ostrane:footman=40/vaelmark:footman=40;..."}
-     * and {@code -Ddynasty.battle.times=20} try others, and more often.
+     * them many times both ways and compares who wins and how many fall. Where the two seem to differ, it may be the dice: then they fight
+     * on, and all their battles are judged together. {@code -Ddynasty.battle.lab="ostrane:footman=40/vaelmark:footman=40;..."} tries
+     * others, and {@code -Ddynasty.battle.times=100} fights each of them that often before it looks.
      */
     @GameTest(maxTicks = PATIENCE, environment = "dynasty-gametest:compared")
     public void battlesGoAsTheyDoOnTheMeadow(GameTestHelper helper) {
-        String lab = System.getProperty("dynasty.battle.lab", MATCHES);
-        int times = Integer.getInteger("dynasty.battle.times", 6);
         ServerLevel level = helper.getLevel();
-        Map<String, List<FieldBattle>> all = new LinkedHashMap<>();
-        int n = 1;
-        for (String match : lab.split(";")) {
-            String[] sides = match.split("/");
-            for (int i = 0; i < times; i++) {
-                all.computeIfAbsent(match, k -> new ArrayList<>()).add(Battles.begin(level, -1, BlockPos.containing(field(level, n++)), 0, i % 2 == 0 ? 1 : -1, army(sides[0]), army(sides[1])));
-            }
-        }
-        int[] passed = new int[1];
+        int look = Integer.getInteger("dynasty.battle.times", LOOK);
+        List<Match> matches = Arrays.stream(System.getProperty("dynasty.battle.lab", MATCHES).split(";")).map(m -> new Match(m, look)).toList();
+        List<BlockPos> places = IntStream.range(0, matches.size() * PLACES).mapToObj(n -> BlockPos.containing(field(level, n + 1))).toList();
+        Map<BlockPos, FieldBattle> now = new HashMap<>();
         helper.onEachTick(() -> {
-            passed[0]++;
-            for (List<FieldBattle> l : all.values()) {
-                for (FieldBattle b : l) {
-                    if (b.stage() == FieldBattle.Stage.FORMING) {
-                        b.sound();
-                    } else if (b.stage() == FieldBattle.Stage.FIGHTING && passed[0] > 3000 && passed[0] % 400 == 0) {
-                        trace(b, passed[0]);
+            for (int n = 0; n < places.size(); n++) {
+                Match match = matches.get(n % matches.size());
+                FieldBattle b = now.get(places.get(n));
+                if (b == null) {
+                    if (match.begun < match.wanted) {
+                        now.put(places.get(n), Battles.begin(level, -1, places.get(n), 0, match.begun++ % 2 == 0 ? 1 : -1, army(match.sides[0]), army(match.sides[1])));
                     }
+                } else if (b.stage() == FieldBattle.Stage.FORMING) {
+                    b.sound();
+                } else if (b.stage() == FieldBattle.Stage.OVER) {
+                    match.fought.add(tally(b.field().winner(), b.fallen(0), b.fallen(1)));
+                    Battles.drop(b);
+                    now.remove(places.get(n));
                 }
             }
         });
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(all.values().stream().allMatch(l -> l.stream().allMatch(b -> b.stage() == FieldBattle.Stage.OVER)), "they still fight"))
-                .thenExecute(() -> {
-                    all.values().forEach(l -> l.forEach(Battles::drop));
-                    all.forEach((match, l) -> compare(helper, match, l));
-                })
+                .thenWaitUntil(() -> helper.assertTrue(matches.stream().filter(m -> !m.decided()).count() == 0, "they still fight"))
+                .thenExecute(() -> matches.forEach(m -> helper.assertTrue(m.odd.isEmpty(), String.join("; ", m.odd))))
                 .thenSucceed();
     }
 
-    /** Whether battles in the game went as the same battles do without it: within three times of what the dice alone make of it. */
-    private static void compare(GameTestHelper helper, String match, List<FieldBattle> fought) {
-        String[] what = {"battles won by the first side", "fallen of the first side", "fallen of the second side"};
-        List<double[]> here = fought.stream().map(b -> tally(b.field().winner(), b.fallen(0), b.fallen(1))).toList();
-        List<double[]> there = meadow(match);
-        for (int i = 0; i < what.length; i++) {
-            double[] game = spread(here, i);
-            double[] rules = spread(there, i);
-            String said = "%s, %s: %.2f in the game and %.2f without it, where they differ by %.2f".formatted(match, what[i], game[0], rules[0], rules[1]);
-            DynastyMod.LOG.info("LabTest {}", said);
-            // Where the rules leave no doubt a battle may still go wrong once in a while.
-            double chance = Math.max(rules[1], i == 0 ? 0.2 : 1.5) / Math.sqrt(here.size());
-            helper.assertTrue(Math.abs(game[0] - rules[0]) <= 3 * chance, said);
+    /** Two armies that fight each other again and again, in the game and without it. */
+    private static final class Match {
+        private static final String[] WHAT = {"battles won by the first side", "fallen of the first side", "fallen of the second side"};
+
+        private final String name;
+        private final String[] sides;
+        private final List<double[]> fought = new ArrayList<>();
+        private List<double[]> rehearsed;
+        private int begun;
+        private int wanted;
+        private boolean decided;
+        /** In what the battles in the game went other than they do without it. */
+        private final List<String> odd = new ArrayList<>();
+
+        Match(String name, int wanted) {
+            this.name = name;
+            this.sides = name.split("/");
+            this.wanted = wanted;
+        }
+
+        /** Once all battles are fought, looks at what came of them, and asks for more if that is odd. @return whether there is no more to do */
+        boolean decided() {
+            if (!decided && fought.size() == wanted) {
+                compare();
+                decided = odd.isEmpty() || wanted >= MOST;
+                wanted += decided ? 0 : LOOK;
+            }
+            return decided;
+        }
+
+        private void compare() {
+            if (rehearsed == null) {
+                rehearsed = meadow(sides);
+            }
+            odd.clear();
+            for (int i = 0; i < WHAT.length; i++) {
+                double[] game = spread(fought, i);
+                double[] rules = spread(rehearsed, i);
+                String said = "%s, %s: %.2f in %d battles in the game and %.2f without it, where they differ by %.2f".formatted(name, WHAT[i], game[0], fought.size(), rules[0], rules[1]);
+                DynastyMod.LOG.info("LabTest {}", said);
+                // Where the rules leave no doubt a battle may still go wrong once in a while.
+                double dice = Math.max(rules[1], i == 0 ? 0.2 : 1.5) * Math.sqrt(1.0 / fought.size() + 1.0 / REHEARSALS);
+                double margin = MARGIN * (i == 0 ? 1 : army(sides[i - 1]).people().size());
+                if (Math.abs(game[0] - rules[0]) > margin + 2.5 * dice) {
+                    odd.add(said);
+                }
+            }
         }
     }
 
@@ -157,11 +200,10 @@ public final class BattleGameTests {
     }
 
     /** The same battle without the game, often enough to know how it goes. */
-    private static List<double[]> meadow(String match) {
-        String[] sides = match.split("/");
+    private static List<double[]> meadow(String[] sides) {
         List<List<Recruit>> hosts = Arrays.stream(sides).map(BattleGameTests::army).map(m -> m.people().men().entrySet().stream()
                 .flatMap(e -> Collections.nCopies(e.getValue(), new Recruit(m.troop(e.getKey()).role(), e.getKey().tier())).stream()).toList()).toList();
-        return IntStream.range(0, 60).parallel().mapToObj(i -> {
+        return IntStream.range(0, REHEARSALS).parallel().mapToObj(i -> {
             Meadow m = new Meadow(Combat.content(), hosts.get(0), hosts.get(1), new int[] {8, 8}, new double[] {0.5, 0.5}, i);
             return tally(m.fight(), m.fallen(0), m.fallen(1));
         }).toList();
