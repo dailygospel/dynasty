@@ -31,8 +31,20 @@ class SimulationTest {
     @Property(tries = 12, shrinking = ShrinkingMode.OFF)
     void invariantsHoldEveryDayUnderRandomCommands(@ForAll long seed,
                                                    @ForAll @Size(40) List<@IntRange(min = 0, max = 100_000) Integer> choices) {
+        invariantsHoldEveryDay(seed, choices);
+    }
+
+    /** A sample from the test above: on day 380 a lord loses the last of their land on the way to a host. */
+    @Test
+    void whoeverLosesTheirLandOnTheWayToAHostStillComes() {
+        invariantsHoldEveryDay(-213, List.of(23334, 44114, 179, 488, 167, 10, 348, 3, 28, 13, 87, 12, 8435, 998, 43, 21, 307, 789, 797, 4,
+                141, 211, 348, 84834, 3668, 27, 37, 127, 276, 44, 1005, 29722, 275, 346, 10207, 13, 819, 25785, 83841, 76435));
+    }
+
+    /** Every tenth day a holding changes hands or its taxes, by the next of the choices. */
+    private static void invariantsHoldEveryDay(long seed, List<Integer> choices) {
         Simulation sim = Worlds.create(Worlds.small(seed));
-        for (int day = 0; day < 400; day++) {
+        for (int day = 0; day < 10 * choices.size(); day++) {
             if (day % 10 == 0) {
                 int c = choices.get(day / 10);
                 SettlementId target = new SettlementId(c % sim.map().sites().size());
