@@ -158,7 +158,11 @@ public final class Orders {
         return order.equals("fire") && Known.battle().bands().stream().filter(Orders::isMeant).anyMatch(b -> b.bows() && b.fire()) ? "cease" : order;
     }
 
-    private static boolean isMeant(Topics.Band b) {
+    /**
+     * @param b a group
+     * @return whether the next order is for it
+     */
+    static boolean isMeant(Topics.Band b) {
         return meant.isEmpty() || b.name().equals(meant) || Known.battle().bands().stream().noneMatch(o -> o.name().equals(meant));
     }
 

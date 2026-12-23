@@ -955,7 +955,7 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitFor(m -> Known.battle().stage().equals("fighting"), 100);
         context.waitTicks(80);
         shoot("m6-drill-send");
-        order(0, 0, -70, null);
+        order(-1, 0, -70, null);
         for (int i = 0; i < 40 && context.computeOnClient(m -> Known.battle().stage().equals("fighting")); i++) {
             heal();
             Guide.onServer(context, (server, player) -> {
@@ -977,12 +977,16 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(10);
     }
 
-    /** Gives an order as a player does: holds the key, turns the wheel to whoever is meant, points and lets go. */
-    private void order(int group, double x, double y, String picture) {
+    /**
+     * Gives an order as a player does: holds the key, turns the wheel to whoever is meant, points and lets go.
+     *
+     * @param turn groups to go on in the list
+     */
+    private void order(int turn, double x, double y, String picture) {
         context.getInput().holdKey(InputConstants.KEY_G);
         context.waitTicks(8);
-        if (group > 0) {
-            context.getInput().scroll(-group);
+        if (turn != 0) {
+            context.getInput().scroll(-turn);
             context.waitTicks(2);
         }
         context.getInput().moveCursor(x, y);

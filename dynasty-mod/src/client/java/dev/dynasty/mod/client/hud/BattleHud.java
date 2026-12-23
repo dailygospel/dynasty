@@ -210,7 +210,11 @@ public final class BattleHud {
     private static int bands(GuiGraphicsExtractor g, List<Topics.Band> bands, int y, float k) {
         int fade = ARGB.color((int) (255 * k), 0xFFFFFF);
         for (Topics.Band b : bands) {
-            Skin.sprite(g, "panel/ribbon", -30, y - 1, 166, 18, ARGB.color((int) (190 * k), 0xFFFFFF));
+            Skin.sprite(g, "panel/ribbon", -30, y - 1, 122, 18, ARGB.color((int) (190 * k), 0xFFFFFF));
+            // Whoever is marked hears the next order.
+            if (Orders.isMeant(b)) {
+                g.fill(0, y - 1, 3, y + 17, Notices.tint(Skin.GOLD, k));
+            }
             Skin.emblem(g, emblem(b), 8, y, 15, b.count() == 0 ? ARGB.color((int) (110 * k), 0x908070) : fade);
             Skin.text(g, Lettering.BOLD.plain(Integer.toString(b.count())), 26, y + 3, Notices.tint(b.count() == 0 ? Skin.DIM : Skin.PARCHMENT, k));
             if (b.count() > 0) {

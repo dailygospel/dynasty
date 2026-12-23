@@ -32,7 +32,7 @@ public final class MarchGameTests {
     private static final double LATE = 0.04;
 
     /** Both sides change places, across fields, woods, roads and the edges of villages. */
-    @GameTest(maxTicks = 40_000, environment = "dynasty-gametest:alone")
+    @GameTest(maxTicks = 40_000, environment = "dynasty-gametest:march")
     public void everybodyGetsThere(GameTestHelper helper) {
         ServerLevel level = helper.getLevel().getServer().getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath("dynasty-gametest", "continent")));
         SplittableRandom random = new SplittableRandom(Integer.getInteger("dynasty.march.seed", 7));
