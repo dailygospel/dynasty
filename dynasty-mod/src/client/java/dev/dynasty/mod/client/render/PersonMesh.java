@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.dynasty.combat.anim.Bone;
 import dev.dynasty.mod.DynastyMod;
+import dev.dynasty.mod.client.fx.ShaderPacks;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.ByteBuffer;
@@ -47,6 +48,44 @@ final class PersonMesh {
     static final int STEEL = 256;
     /** Everything there is when eyes and mouth do nothing in particular. */
     static final int ALWAYS = BODY | CROWN;
+    /**
+     * Where on a sheet its picture lies, as shares of the sheet.
+     *
+     * @param u left edge
+     * @param v top edge
+     * @param wide width
+     * @param high height
+     */
+    record Place(float u, float v, float wide, float high) {
+        static final Place ALL = new Place(0, 0, 1, 1);
+    }
+
+    /** Who looks at it. Faces turned away from there are left out: the graphics card would throw them away as well, but only after they had been written down and sent to it. */
+    enum View {
+        /** Anybody, from anywhere. */
+        ALL,
+        /** The eye, from the origin. */
+        EYE,
+        /** The sun, for the shadows of a shader pack: from far along +Z. */
+        SUN;
+
+        /**
+         * @param world whether it stands in the world, and is not a picture in a book
+         * @return who looks at what is being drawn now
+         */
+        static View now(boolean world) {
+            return ShaderPacks.inShadows() ? SUN : world ? EYE : ALL;
+        }
+
+        private boolean misses(float x, float y, float z, float nx, float ny, float nz) {
+            return switch (this) {
+                case ALL -> false;
+                case EYE -> nx * x + ny * y + nz * z > SWAY;
+                case SUN -> nz < -0.02F;
+            };
+        }
+    }
+
     /** The same person twice: to be looked at closely, and from afar. */
     record Pair(PersonMesh near, PersonMesh far) {
     }
@@ -56,12 +95,14 @@ final class PersonMesh {
     private static final Map<String, Optional<Pair>> ALL = new ConcurrentHashMap<>();
     private static final float CORNER = 1 / 256F;
     private static final float TEXEL = 1 / 64F;
+    /** Blocks by which the eye may be off, when the view sways, before a face that is turned away would show. */
+    private static final float SWAY = 0.15F;
 
     // Only the render thread draws.
     private static float[] moved = new float[8192];
 
     /** Rows of its picture. */
-    private final int high;
+    final int high;
     private final int corners;
     final float[] at;
     final byte[] bones;
@@ -239,6 +280,24 @@ final class PersonMesh {
      * @param overlay packed overlay
      */
     void draw(Matrix4f[] bones, Matrix4fc to, int parts, boolean arms, boolean shining, VertexConsumer out, int light, int overlay) {
+        draw(bones, to, parts, arms, shining, Place.ALL, View.ALL, out, light, overlay);
+    }
+
+    /**
+     * Draws it.
+     *
+     * @param bones where every bone has gone, from its place at rest; see {@link Skeleton}
+     * @param to from body space, in pixels, to wherever the buffer expects corners
+     * @param parts which parts, as the sum of their numbers
+     * @param arms whether nothing but the arms is wanted
+     * @param shining whether only faces are wanted on which something shines
+     * @param place where its picture is
+     * @param view who looks at it
+     * @param out buffer
+     * @param light packed light
+     * @param overlay packed overlay
+     */
+    void draw(Matrix4f[] bones, Matrix4fc to, int parts, boolean arms, boolean shining, Place place, View view, VertexConsumer out, int light, int overlay) {
         move(bones, to);
         float[] p = moved;
         // A screen draws its people mirrored, which turns every face inside out.
@@ -269,9 +328,12 @@ final class PersonMesh {
             nx /= n;
             ny /= n;
             nz /= n;
+            if (view.misses(p[a], p[a + 1], p[a + 2], nx, ny, nz)) {
+                continue;
+            }
             for (int k = 3; k >= 0; k--) {
                 int at = face[f + k] * 3;
-                out.addVertex(p[at], p[at + 1], p[at + 2], -1, uv[i * 8 + 2 * k], uv[i * 8 + 2 * k + 1], overlay, light, nx, ny, nz);
+                out.addVertex(p[at], p[at + 1], p[at + 2], -1, place.u + place.wide * uv[i * 8 + 2 * k], place.v + place.high * uv[i * 8 + 2 * k + 1], overlay, light, nx, ny, nz);
             }
         }
     }

@@ -89,7 +89,9 @@ xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew :dynasty-mod:runClientGameTest
 
 `python3 tools/verify/playthroughs.py` plays all chapters in one go, once in each of five new worlds, and reports crashes and dead ends. Run it alone: `runGameTest`, and so `build`, empties the folder the client plays in. The chapter `reel` films staged scenes tick by tick and writes down every sound the game plays; `python3 tools/verify/reel.py out.mp4` cuts them into a video. `-Dtour.scenes=brawl,bout` films only the scenes named; a full reel takes about 25 minutes without a graphics card.
 
-The tour `battle` puts up what an army is made of and films it. `-Dtour.scenes=` picks from `stable` (horses of all peoples), `riders`, `ride`, `camp`, `field` (a battle from its lines to its end), `inside` (a battle as whoever fights in it sees it, and how the beaten leave), `afar` (the same soldiers in full and as the simple figures one sees from far away) and `pace` (what a frame costs with fifty and with a hundred on each side). `-Dtour.sides=druhmar,grael` says who fights.
+The tour `battle` puts up what an army is made of and films it. `-Dtour.scenes=` picks from `stable` (horses of all peoples), `riders`, `ride`, `camp`, `field` (a battle from its lines to its end), `inside` (a battle as whoever fights in it sees it, and how the beaten leave), `afar` (the same soldiers in full and as the simple figures one sees from far away) and `pace` (what a frame costs on an empty field, before the horn and in the thick of the fight; `-Dtour.side=100` for more than fifty on each side). `-Dtour.sides=druhmar,grael` says who fights. `python3 tools/verify/pace.py dynasty-mod/build/run/clientGameTest` then says what the time went into, apart for the picture and for the shadows of a shader pack.
+
+To run a tour with the modpack's mods and Velumbra, put the mods (without Fabric API) into `dynasty-mod/build/run/clientGameTest/mods`, the packs into `shaderpacks` and `resourcepacks` beside it, and add `-x :dynasty-mod:deleteGameTestRunDir` to the command, which would empty that folder.
 
 ### Battles without the game
 
