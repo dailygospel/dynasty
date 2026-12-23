@@ -9,6 +9,10 @@
    "bell"
   ],
   [
+   "quest:arrival & at:home",
+   "robbed"
+  ],
+  [
    "done:bell & at:home",
    "thanks"
   ],
@@ -76,6 +80,15 @@
    "answers": [
     {
      "say": "Stay close.",
+     "to": "end"
+    }
+   ]
+  },
+  "robbed": {
+   "say": "You're the one who's after our grain? Hob taught me the spear, you know. My ears still ring. Do what he says and don't let him near your ale.",
+   "answers": [
+    {
+     "say": "Thanks for the warning.",
      "to": "end"
     }
    ]

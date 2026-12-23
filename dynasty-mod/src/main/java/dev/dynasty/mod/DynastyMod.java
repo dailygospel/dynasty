@@ -2,6 +2,8 @@ package dev.dynasty.mod;
 
 import dev.dynasty.mod.band.BandCommands;
 import dev.dynasty.mod.band.Bands;
+import dev.dynasty.mod.band.Raid;
+import dev.dynasty.mod.band.Thieves;
 import dev.dynasty.mod.block.DynastyBlocks;
 import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.combat.Combat;
@@ -16,6 +18,7 @@ import dev.dynasty.mod.people.Townsfolk;
 import dev.dynasty.mod.people.Travellers;
 import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.stage.Cast;
+import dev.dynasty.mod.vault.Stones;
 import dev.dynasty.mod.vault.VaultDirector;
 import dev.dynasty.mod.war.Battles;
 import dev.dynasty.mod.war.Hosts;
@@ -53,7 +56,10 @@ public final class DynastyMod implements ModInitializer {
         Travellers.register();
         Cast.register();
         Bands.register();
+        Thieves.register();
+        Raid.register();
         VaultDirector.register();
+        Stones.register();
         BandCommands.register();
         Battles.register();
         Theatre.register();

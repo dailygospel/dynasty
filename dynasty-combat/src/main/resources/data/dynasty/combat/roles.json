@@ -350,17 +350,17 @@
     "weapon": "imperial_sword",
     "shield": "round_shield",
     "armour": "leather",
-    "health": 95,
+    "health": 120,
     "speed": 0.18,
     "size": 1.02,
     "side": "drowned",
     "looks": 2,
     "temper": {
-      "reaction": 8,
-      "defence": 0.4,
+      "reaction": 7,
+      "defence": 0.5,
       "timing": 0.05,
       "dodging": 0.0,
-      "aggression": 0.18,
+      "aggression": 0.22,
       "heavy": 0.25,
       "combo": 2
     }
@@ -368,7 +368,7 @@
   "drowned_acolyte": {
     "weapon": "unarmed",
     "armour": "cloth",
-    "health": 62,
+    "health": 76,
     "speed": 0.18,
     "size": 0.99,
     "side": "drowned",
@@ -389,14 +389,14 @@
   "warden": {
     "weapon": "bell_maul",
     "armour": "plate",
-    "health": 430,
+    "health": 680,
     "speed": 0.2,
     "size": 1.38,
     "side": "drowned",
     "looks": 1,
     "temper": {
       "reaction": 7,
-      "defence": 0.25,
+      "defence": 0.3,
       "timing": 0.05,
       "dodging": 0.0,
       "aggression": 0.3,
@@ -407,7 +407,7 @@
   "prelate": {
     "weapon": "crosier",
     "armour": "mail",
-    "health": 520,
+    "health": 900,
     "speed": 0.19,
     "size": 1.22,
     "side": "drowned",
@@ -417,12 +417,12 @@
       "firebolt"
     ],
     "temper": {
-      "reaction": 6,
-      "defence": 0.3,
-      "timing": 0.1,
+      "reaction": 5,
+      "defence": 0.35,
+      "timing": 0.12,
       "dodging": 0.0,
-      "aggression": 0.2,
-      "heavy": 0.3,
+      "aggression": 0.22,
+      "heavy": 0.35,
       "combo": 2
     }
   },
@@ -1249,5 +1249,60 @@
       "heavy": 0.28,
       "combo": 3
     }
+  },
+  "thief": {
+    "weapon": "falchion",
+    "armour": "cloth",
+    "health": 74,
+    "speed": 0.21,
+    "size": 0.99,
+    "temper": {
+      "reaction": 8,
+      "defence": 0.3,
+      "timing": 0,
+      "dodging": 0.1,
+      "aggression": 0.18,
+      "heavy": 0.12,
+      "combo": 1
+    },
+    "side": "outlaw",
+    "looks": 65536
+  },
+  "hob": {
+    "weapon": "arming_sword",
+    "shield": "round_shield",
+    "armour": "padded",
+    "health": 220,
+    "speed": 0.2,
+    "size": 1.0,
+    "temper": {
+      "reaction": 7,
+      "defence": 0.3,
+      "timing": 0.05,
+      "dodging": 0.0,
+      "aggression": 0.2,
+      "heavy": 0.34,
+      "combo": 1
+    },
+    "side": "outlaw",
+    "looks": 1
+  },
+  "hamo": {
+    "weapon": "bearded_axe",
+    "armour": "mail",
+    "health": 310,
+    "speed": 0.21,
+    "size": 1.12,
+    "temper": {
+      "reaction": 5,
+      "defence": 0.6,
+      "timing": 0.2,
+      "dodging": 0.12,
+      "aggression": 0.26,
+      "heavy": 0.42,
+      "combo": 3
+    },
+    "side": "outlaw",
+    "looks": 1
   }
 }

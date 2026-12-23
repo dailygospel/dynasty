@@ -19,6 +19,7 @@ import dev.dynasty.mod.magic.Magic;
 import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.saga.Hero;
 import dev.dynasty.mod.saga.Heroes;
+import dev.dynasty.mod.stage.Sparring;
 import dev.dynasty.mod.vault.VaultDirector;
 import dev.dynasty.mod.war.Battles;
 import java.util.ArrayList;
@@ -105,6 +106,9 @@ public final class Combatant {
                     sound(level, DynastySounds.gather(fighter.casting().id()), 0.8F, pitch);
                 } else if (act == Act.DODGE) {
                     sound(level, DynastySounds.DODGE, 0.7F, pitch);
+                    if (body instanceof ServerPlayer p) {
+                        Sparring.dodged(p);
+                    }
                 } else if (act == Act.DRAW) {
                     sound(level, DynastySounds.BOW_DRAW, 0.7F, pitch);
                 }
@@ -262,6 +266,9 @@ public final class Combatant {
         Blow blow = Battles.tempered(body, victim, fighter.blow(Combat.angle(victim, body.position())), fighter.loadout().weapon());
         if (body.getVehicle() instanceof Warhorse h) {
             blow = Impact.carried(blow, h.gait());
+        }
+        if (body instanceof HumanoidNpc npc && npc.purpose().restraint() != 1) {
+            blow = new Blow(blow.damage().scaled(npc.purpose().restraint()), blow.poiseDamage(), blow.guardDamage(), blow.heavy(), blow.missile(), blow.angle());
         }
         if (body instanceof Player p) {
             p.setLastHurtMob(victim);

@@ -5,6 +5,14 @@
    "paid"
   ],
   [
+   "quest:road = 1 & at:town",
+   "letter"
+  ],
+  [
+   "quest:road = 3 & at:town",
+   "rider"
+  ],
+  [
    "",
    "hello"
   ]
@@ -130,6 +138,88 @@
    "answers": [
     {
      "say": "Show me.",
+     "to": "end"
+    }
+   ]
+  },
+  "letter": {
+   "say": "From Maud? Let me see. 'Honest, quick, not to be trusted with cups.' Ha! From her that's a love letter. All right, {player}. You want a name in {town}, you earn it like everybody else: off that board behind the bar.",
+   "gesture": "talk",
+   "do": [
+    "event tell:innkeeper"
+   ],
+   "answers": [
+    {
+     "say": "Show me the board.",
+     "to": "work"
+    },
+    {
+     "say": "Any advice?",
+     "to": "advice"
+    },
+    {
+     "say": "I'll look around first.",
+     "to": "end"
+    }
+   ]
+  },
+  "advice": {
+   "say": "Finish two jobs and people will know you're no loafer. Eat before you fight. Wear something thicker than a shirt; our smith sells leather to anybody. And don't go alone if you can help it. The woman in the corner, Isolde, fights better than she smiles.",
+   "answers": [
+    {
+     "say": "Show me the board.",
+     "to": "work"
+    },
+    {
+     "say": "Good advice.",
+     "to": "end"
+    }
+   ]
+  },
+  "rider": {
+   "say": "There you are! A lad rode in from {neighbour} an hour ago, half dead. Outlaws. Red Hamo, he calls himself. They're to hand over half of everything, or he'll take the lot. I told the lad I might know somebody.",
+   "gesture": "talk",
+   "answers": [
+    {
+     "say": "I'll go to {neighbour}.",
+     "to": "rider_go"
+    },
+    {
+     "say": "What do you know about Hamo?",
+     "to": "hamo"
+    },
+    {
+     "say": "Something to eat for the road.",
+     "to": "food"
+    }
+   ]
+  },
+  "hamo": {
+   "say": "Big. Wears a wolf on his head, and it isn't paint that makes him red. Sends his boys in first to tire folk out, then strolls in when everyone's leaning on their spears. Keep something back for him. And bring company, if you've got any.",
+   "answers": [
+    {
+     "say": "I'll go to {neighbour}.",
+     "to": "rider_go"
+    }
+   ]
+  },
+  "rider_go": {
+   "say": "I said you would. The reeve there will be glad of you. Take a tonic, on the house. Don't tell anyone I said that.",
+   "do": [],
+   "answers": [
+    {
+     "say": "I never heard it.",
+     "to": "end",
+     "do": [
+      "give dynasty:tonic 1",
+      "set free_tonic"
+     ],
+     "when": [
+      "!flag:free_tonic"
+     ]
+    },
+    {
+     "say": "Look after yourself.",
      "to": "end"
     }
    ]

@@ -64,7 +64,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
                          Map<String, CompanionProfile> companions, Map<String, Quest> quests, Map<String, Dialogue> dialogues,
                          Map<String, List<Ware>> shops, Smithing smithing, Map<String, Lead> leads, Map<String, Integer> goods, Map<String, Meal> meals) {
     private static final String ROOT = "/data/dynasty/rpg/";
-    private static final List<String> TALKS = List.of("brannoc", "cael", "captain", "corvane", "esmeray", "evander", "guard", "innkeeper", "isolde", "journal", "lord", "marshal", "maud", "merchant",
+    private static final List<String> TALKS = List.of("brannoc", "cael", "captain", "corvane", "esmeray", "evander", "grain", "guard", "hob", "innkeeper", "isolde", "journal", "lord", "marshal", "maud", "merchant",
             "odo", "prelate", "priest", "reeve", "roll", "rook", "seal", "shard", "smith", "soldier", "tome", "trooper", "vane",
             "villager");
 

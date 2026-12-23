@@ -35,6 +35,7 @@ import net.minecraft.world.phys.Vec3;
 public final class Townsfolk {
     private static final int CHECK = 20;
     private static final List<String> PAYING = List.of("reeve", "innkeeper", "captain");
+    private static final List<String> NEEDED = List.of("reeve", "innkeeper", "magister", "smith");
     private static final int COME = 118;
     private static final int GO = 150;
     /** Days until somebody else has taken over a dead person's work. */
@@ -85,6 +86,16 @@ public final class Townsfolk {
         @Override
         public LordId lord() {
             return who.role().equals("lord") ? holder(CampaignManager.campaign(), plan).id() : null;
+        }
+
+        /** Whoever the stories cannot do without goes down on one knee, and gets up again. */
+        @Override
+        public boolean spared(HumanoidNpc npc, LivingEntity by) {
+            if (!NEEDED.contains(who.role())) {
+                return false;
+            }
+            npc.setHealth(npc.getMaxHealth() / 2);
+            return true;
         }
 
         @Override

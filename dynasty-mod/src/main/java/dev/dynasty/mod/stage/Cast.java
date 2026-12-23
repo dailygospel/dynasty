@@ -29,6 +29,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 /** People and things that are only there while a story needs them. */
@@ -57,6 +58,12 @@ public final class Cast {
                 BlockPos g = Footing.ground(c.level(), (int) Math.floor(at.x) + 2, (int) Math.floor(at.z));
                 return thing(c, Vec3.atBottomCenterOf(g), "seal_half", "seal");
             }),
+            new Part("hob", c -> true, c -> Vec3.atBottomCenterOf(Grounds.green(c)), Cast::hob),
+            new Part("grain", c -> any(h -> h.value("quest:arrival") == 5), c -> Marks.where(c, "thieves"), c -> {
+                BlockPos fire = Grounds.thieves(c);
+                Vec3 by = Vec3.atBottomCenterOf(Footing.ground(c.level(), fire.getX() + 1, fire.getZ() + 3));
+                return Keepsake.lay(c.level(), by, null, new ItemStack(Items.BUNDLE), "grain");
+            }),
             new Part("roll", c -> any(h -> h.value("quest:names") == 2 && h.value("quest:bell") != 1), c -> Marks.where(c, "chapel"),
                     c -> thing(c, Marks.where(c, "chapel"), "journal", "roll")),
             companion("isolde", "town", "town/inn", "seat", "sit", Rest.SIT),
@@ -65,7 +72,7 @@ public final class Cast {
             companion("evander", "town", "town/church", "seat", "sit", Rest.SIT),
             new Part("cael", c -> any(h -> h.value("quest:unpaid") == 2 || h.value("flag:cael_comes") > 0 && h.value("done:unpaid") == 0), c -> Marks.where(c, "cael"),
                     c -> person(c, "commoner", "Cael", "cael", Marks.spot(c.plan(c.homeland().home()), "longhouse", "floor").orElseThrow(), "work_sweep", Rest.STAND)),
-            new Part("odo", c -> any(h -> h.value("flag:found_odo") > 0 && (h.value("quest:bell") == 8 || h.value("done:bell") > 0)),
+            new Part("odo", c -> any(h -> h.value("flag:found_odo") > 0 && (h.value("quest:bell") == 10 || h.value("done:bell") > 0)),
                     c -> Marks.where(c, "chapel"), c -> person(c, "odo", "Odo", "odo",
                     Marks.spot(c.plan(c.homeland().home()), "chapel", "seat").orElseThrow(), "sit", Rest.SIT)));
 
@@ -76,6 +83,15 @@ public final class Cast {
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(Cast::tick);
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> HERE.clear());
+    }
+
+    /**
+     * @param name one of the parts
+     * @return who or what plays it just now; null if it is not on
+     */
+    static Entity here(String name) {
+        Entity e = HERE.get(name);
+        return e == null || e.isRemoved() ? null : e;
     }
 
     /**
@@ -128,18 +144,27 @@ public final class Cast {
         return Keepsake.lay(c.level(), at, null, new ItemStack(DynastyItems.get(item)), topic);
     }
 
+    private static HumanoidNpc hob(Campaign c) {
+        BlockPos at = Footing.ground(c.level(), Grounds.green(c).getX(), Grounds.green(c).getZ());
+        return person(c, "hob", "Hob", new Sparring(), new Spot(at.getX(), at.getY(), at.getZ(), 0), "", Rest.STAND);
+    }
+
     private static HumanoidNpc person(Campaign c, String role, String name, String dialogue, Spot at, String clip, Rest rest) {
+        return person(c, role, name, new Purpose() {
+            @Override
+            public String talk(HumanoidNpc who, ServerPlayer player) {
+                return dialogue;
+            }
+        }, at, clip, rest);
+    }
+
+    private static HumanoidNpc person(Campaign c, String role, String name, Purpose why, Spot at, String clip, Rest rest) {
         Stop stop = new Stop(at, Optional.empty(), clip, rest);
         HumanoidNpc npc = stand(c, role, name, Footing.on(c.level(), at), at.yaw());
         npc.pose(clip, rest);
         npc.setOpen(true);
         npc.setPermanentlyInvulnerable(true);
-        npc.give(new Purpose() {
-            @Override
-            public String talk(HumanoidNpc who, ServerPlayer player) {
-                return dialogue;
-            }
-        }, new RoutineGoal(npc, () -> stop));
+        npc.give(why, new RoutineGoal(npc, () -> stop));
         c.level().addFreshEntity(npc);
         return npc;
     }

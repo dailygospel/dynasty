@@ -9,6 +9,7 @@ import dev.dynasty.mod.client.screen.Book;
 import dev.dynasty.mod.client.sound.Score;
 import dev.dynasty.mod.client.ui.Lettering;
 import dev.dynasty.mod.client.ui.Skin;
+import dev.dynasty.mod.combat.DynastyItems;
 import dev.dynasty.mod.combat.ShieldItem;
 import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.mount.Warhorse;
@@ -47,6 +48,7 @@ public final class Hints {
             new Hint("wounds", Lore.HEALING, () -> CLIENT.player.getHealth() < CLIENT.player.getMaxHealth() * 0.7F, List::of),
             new Hint("shield", Lore.GEAR, () -> CLIENT.player.getInventory().contains(s -> s.getItem() instanceof ShieldItem) && !(CLIENT.player.getOffhandItem().getItem() instanceof ShieldItem),
                     () -> List.of(CLIENT.options.keySwapOffhand.getTranslatedKeyMessage())),
+            new Hint("forge", Lore.GEAR, () -> CLIENT.player.getInventory().countItem(DynastyItems.STEEL) >= 2, List::of),
             new Hint("cast", Lore.MAGIC, () -> !Known.sheet().orElseThrow().spells().isEmpty(), () -> List.of(Keys.cast())),
             new Hint("journal", Lore.PATH, () -> !Known.saga().quests().entries().isEmpty(),
                     () -> List.of(Keys.page(Book.Page.JOURNAL), Keys.page(Book.Page.MAP), Keys.page(Book.Page.CHARACTER))),
@@ -64,6 +66,8 @@ public final class Hints {
     private static final Set<String> SEEN = read();
     private static Hint now;
     private static float age;
+    /** Where the words of the present hint end. */
+    private static int right;
     private static float quiet = 60;
 
     private Hints() {
@@ -106,6 +110,19 @@ public final class Hints {
         }
     }
 
+    /**
+     * Where news at the side of the screen finds room, if it is so wide that it would run into a hint.
+     *
+     * @param left left edge of the news
+     * @param y where it would like to be
+     * @param h how high it is
+     * @return where it may be
+     */
+    static int clear(GuiGraphicsExtractor g, int left, int y, int h) {
+        int top = g.guiHeight() / 4 - 9;
+        return now != null && left < right && y < top + 38 && y + h > top ? top + 40 : y;
+    }
+
     static void draw(GuiGraphicsExtractor g, float ticks) {
         if (now == null) {
             quiet -= ticks;
@@ -133,6 +150,7 @@ public final class Hints {
         int w = Math.min(350, Skin.width(text));
         int x = (g.guiWidth() - w) / 2;
         int y = g.guiHeight() / 4;
+        right = x + w + 20;
         Skin.sprite(g, "panel/banner", x - 50, y - 9, w + 100, 38, Notices.tint(0xFFFFFFFF, k));
         var lines = Skin.lines(text, Lettering.BODY, 350);
         y += lines.size() > 1 ? -2 : 3;

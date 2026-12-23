@@ -60,6 +60,11 @@ public interface Purpose {
         return "";
     }
 
+    /** @return how hard their blows land, 1 for in earnest */
+    default double restraint() {
+        return 1;
+    }
+
     /** @return which lord of the realm this is; null for everybody else */
     default LordId lord() {
         return null;

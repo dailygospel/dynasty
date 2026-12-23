@@ -74,7 +74,13 @@ public final class Camp {
         return fire;
     }
 
-    private static void clear(ServerLevel level, BlockPos middle) {
+    /**
+     * Fells whatever stands within ten blocks, whole trees and nothing but trees and plants.
+     *
+     * @param level level
+     * @param middle where room is needed
+     */
+    public static void clear(ServerLevel level, BlockPos middle) {
         Set<BlockPos> felled = new HashSet<>();
         List<BlockPos> gone = new ArrayList<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();

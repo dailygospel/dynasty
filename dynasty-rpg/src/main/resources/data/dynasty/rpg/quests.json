@@ -1,4 +1,42 @@
 {
+  "arrival": {
+    "title": "Mud to the Knees",
+    "stages": [
+      {"id": "hob", "text": "Thieves came to {village} three nights ago and carried off the seed grain. Maud the reeve would pay to have it back, but she sends nobody after thieves who has not first stood up to Hob, her old watchman.",
+       "goals": [{"text": "Speak with Hob the watchman in {village}", "event": "tell:hob", "mark": "hob"}]},
+      {"id": "drill", "text": "Hob has buried better swordsmen than me, he says, and most of them had stopped guarding. He means to see a blow, a guard and a pair of quick feet before he lets me go.",
+       "goals": [{"text": "Land blows on Hob", "event": "spar:hit", "count": 5, "mark": "hob"},
+                 {"text": "Catch Hob's blows on your guard", "event": "spar:block", "count": 3, "mark": "hob"},
+                 {"text": "Dash out of his reach", "event": "spar:dodge", "count": 2, "mark": "hob"}]},
+      {"id": "coat", "text": "Hob is out of breath and in a good mood, which I am told is rare. He has something for me.",
+       "goals": [{"text": "Hear what Hob makes of you", "event": "take:coat", "mark": "hob"}]},
+      {"id": "thieves", "text": "The thieves sleep around a fire in the wilds, not far from {village}. There are three of them, and Hob says to take them one at a time if they let me.",
+       "goals": [{"text": "Deal with the grain thieves", "event": "slay:thief", "count": 3, "mark": "thieves"}]},
+      {"id": "grain", "text": "The thieves will not be back. The seed grain must be somewhere around their fire.",
+       "goals": [{"text": "Take back the seed grain", "event": "take:grain", "mark": "thieves"}]},
+      {"id": "return", "text": "I have the grain on my shoulder. Without it {village} would have had nothing to sow.",
+       "goals": [{"text": "Bring the seed grain to Maud", "event": "tell:grain", "mark": "maud"}]},
+      {"id": "fine", "text": "Maud paid me in coin and good steel. The smith of {village} can work two billets into whatever I carry, and make it a finer piece than it was.",
+       "goals": [{"text": "Have the smith make a piece of your gear Fine", "event": "forge:fine", "mark": "smith"}]}
+    ],
+    "reward": ["renown 8"]
+  },
+  "road": {
+    "title": "A Name Worth Knowing",
+    "stages": [
+      {"id": "letter", "text": "{village} is too small to keep a sword arm fed. Maud has written to the innkeeper of {town}, who knows about every honest job for a day's ride around.",
+       "goals": [{"text": "Bring Maud's letter to the innkeeper of {town}", "event": "tell:innkeeper", "mark": "innkeeper"}]},
+      {"id": "work", "text": "Nobody in {town} knows my name. The notices behind the bar are how that changes: goods to carry, people to see home, outlaws to be rid of.",
+       "goals": [{"text": "Finish work from a notice board", "event": "work:done", "count": 2, "mark": "innkeeper"}]},
+      {"id": "neighbour", "text": "Word has come from {neighbour}. An outlaw called Red Hamo wants half of what they have, and he is coming to fetch it. The reeve there is asking for anybody who can hold a line.",
+       "goals": [{"text": "Speak with the reeve of {neighbour}", "event": "tell:neighbour", "mark": "neighbour"}]},
+      {"id": "raid", "text": "Hamo's people will come at {neighbour} in three waves, the way they always do, and he will come with the last. I should be fed, mended and well armed before I give the word.",
+       "goals": [{"text": "Hold {neighbour} against Red Hamo", "event": "hold:neighbour", "mark": "raid"}]},
+      {"id": "held", "text": "Red Hamo is dead and {neighbour} is still standing. They are saying my name in the street.",
+       "goals": [{"text": "Speak with the reeve of {neighbour}", "event": "tell:held", "mark": "neighbour"}]}
+    ],
+    "reward": ["coin 2500", "renown 24", "give dynasty:leather_helmet 1"]
+  },
   "bell": {
     "title": "The Bell Below",
     "stages": [
@@ -10,7 +48,13 @@
        "goals": [{"text": "Ask Magister Corvane in {town} about the seal", "event": "tell:corvane", "mark": "corvane"}]},
       {"id": "seal", "text": "The door is a vault of the Imperium, and it opens only to a whole seal. The other half was on its way to Corvane when an outlaw they call the Rook took it from his courier. The Rook camps at {camp}. Steel, silver or a good argument should all do.",
        "goals": [{"text": "Get the other half of the seal from the Rook at {camp}", "event": "take:seal", "mark": "rook"}]},
-      {"id": "vault", "text": "The seal is whole. Odo's journal puts the door in the hillside not far from {village}, where the ground hums at night.",
+      {"id": "whole", "text": "Both halves of the seal are mine, and they fit as if they had never been apart. Corvane should see it before I put it in any door.",
+       "goals": [{"text": "Bring the whole seal to Corvane in {town}", "event": "tell:whole", "mark": "corvane"}]},
+      {"id": "stones", "text": "The vault was locked twice. Three watch-stones stand in the hills around it, and until all of them burn again no seal will turn. The last people who went near them did not leave. They are said to be there still.",
+       "goals": [{"text": "Wake the first watch-stone", "event": "wake:stone_1", "mark": "stone_1"},
+                 {"text": "Wake the second watch-stone", "event": "wake:stone_2", "mark": "stone_2"},
+                 {"text": "Wake the third watch-stone", "event": "wake:stone_3", "mark": "stone_3"}]},
+      {"id": "vault", "text": "The watch-stones burn and the seal is whole. Odo's journal puts the door in the hillside not far from {village}, where the ground hums at night.",
        "goals": [{"text": "Open the Vault of the Drowned Bell", "event": "open:vault", "mark": "vault"}]},
       {"id": "below", "text": "The vault is open and something in it is awake. Odo may still be alive down there.",
        "goals": [{"text": "Find Odo the sexton", "event": "find:odo", "mark": "odo"},
@@ -20,7 +64,7 @@
       {"id": "home", "text": "It is done. Somebody should tell {village} that it can sleep again.",
        "goals": [{"text": "Bring the news to Maud", "event": "end:maud", "mark": "maud"}]}
     ],
-    "reward": ["coin 3000", "renown 25"]
+    "reward": ["coin 5000", "renown 25"]
   },
   "iron": {
     "title": "Grey Banner",

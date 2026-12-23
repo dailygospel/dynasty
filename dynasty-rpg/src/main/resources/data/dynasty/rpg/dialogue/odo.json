@@ -1,5 +1,5 @@
 {
-  "greetings": [["quest:bell = 6 & !flag:found_odo", "found"], ["done:bell", "home"], ["quest:bell = 8", "home"], ["", "wait"]],
+  "greetings": [["quest:bell = 8 & !flag:found_odo", "found"], ["done:bell", "home"], ["quest:bell = 10", "home"], ["", "wait"]],
   "nodes": {
     "found": {"say": "Is that a lantern? A real one? Don't... don't stand on the lines. They wake when you stand on the lines. I've been here three days. Or four. He rings, and one forgets.", "do": ["set found_odo", "event find:odo"], "gesture": "talk",
       "answers": [{"say": "Maud sent me. Can you walk?", "to": "walk"}, {"say": "Who rings?", "to": "who"}]},

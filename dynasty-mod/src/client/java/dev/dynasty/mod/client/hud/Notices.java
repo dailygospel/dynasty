@@ -91,6 +91,7 @@ public final class Notices {
                 Component text = Lettering.SMALL.of(s.text);
                 int w = Math.max(Skin.width(title), Skin.width(text)) + 30;
                 int x = g.guiWidth() - Math.round((w + 6) * in);
+                y = Hints.clear(g, g.guiWidth() - w - 32, y, h);
                 int fade = ARGB.color((int) (255 * k), 0xFFFFFF);
                 Skin.sprite(g, "panel/ribbon", x - 26, y, w + 32, h, fade);
                 Skin.emblem(g, s.what.icon(), x, y + (h - 16) / 2, 16, fade);

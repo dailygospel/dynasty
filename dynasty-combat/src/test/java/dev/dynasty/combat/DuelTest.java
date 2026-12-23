@@ -126,4 +126,31 @@ class DuelTest {
         assertTrue(skill >= 0.08 && skill <= 0.8, "three bandits: " + skill);
         assertTrue(mash <= 0.03, "three bandits fall to button mashing: " + mash);
     }
+
+    /** The first people a new player fights, one after the other or, if they are careless, all at once. */
+    @Test
+    void grainThievesForgiveABeginner() {
+        Loadout padded = new Loadout(SWORD.weapon(), SWORD.shield(), Duel.CONTENT.armour("padded"));
+        double one = wins("masher, sword and shield", padded, DuelTest::masher, List.of("thief"));
+        double three = wins("duellist, sword and shield", padded, DuelTest::duellist, List.of("thief", "thief", "thief"));
+        double mash = wins("masher, sword and shield", padded, DuelTest::masher, List.of("thief", "thief", "thief"));
+        assertTrue(one >= 0.5, "a single thief should fall even to a beginner: " + one);
+        assertTrue(three >= 0.55, "three thieves are too much for somebody who listened to Hob: " + three);
+        assertTrue(mash <= 0.4, "three thieves should not fall to somebody who did not: " + mash);
+    }
+
+    /** The guards of the vault are what the first chapters prepare for: not to be beaten in rags, however good one is. */
+    @Test
+    void theVaultAsksForBetterGear() {
+        Loadout mail = new Loadout(SWORD.weapon(), SWORD.shield(), Duel.CONTENT.armour("mail"));
+        for (String guard : List.of("warden", "prelate")) {
+            double rags = wins("duellist, sword and cloth", SWORD, DuelTest::duellist, List.of(guard));
+            assertTrue(rags <= 0.1, guard + " falls to somebody in rags: " + rags);
+        }
+        List<String> hall = List.of("drowned_sentinel", "drowned_sentinel");
+        double rags = wins("duellist, sword and cloth", SWORD, DuelTest::duellist, hall);
+        double steel = wins("duellist, sword and mail", mail, DuelTest::duellist, hall);
+        assertTrue(rags <= 0.6, "two sentinels fall to somebody in rags: " + rags);
+        assertTrue(steel >= 0.6 && steel > rags, "mail does not help enough against two sentinels: " + rags + ", " + steel);
+    }
 }

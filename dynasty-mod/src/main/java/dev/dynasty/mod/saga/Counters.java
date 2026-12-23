@@ -286,6 +286,7 @@ final class Counters {
 
     static void better(Hero hero, String what) {
         if (at(hero, "forge") && Forge.better(hero, what, hero.desk().town)) {
+            hero.hear("forge:fine");
             show(hero);
             hero.sync();
         }
@@ -416,6 +417,7 @@ final class Counters {
             hero.notice("done", title(hero, w), Line.NONE);
             hero.renown(w.renown());
             Court.paid(hero, w);
+            hero.hear("work:done");
         }
     }
 

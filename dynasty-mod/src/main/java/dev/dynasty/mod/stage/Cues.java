@@ -1,5 +1,6 @@
 package dev.dynasty.mod.stage;
 
+import dev.dynasty.mod.band.Raid;
 import dev.dynasty.mod.combat.DynastySounds;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.magic.Magic;
@@ -43,6 +44,7 @@ public final class Cues {
                 Magic.sound(hero.campaign().level(), p.position(), DynastySounds.OATH, 1.2F);
                 Topics.tell(p, new Topics.Scene("oath"));
             }
+            case "raid" -> Raid.begin(hero);
             case "tome_read" -> VaultDirector.read(hero.campaign());
             default -> throw new IllegalArgumentException("Nobody knows the cue '" + cue + "'");
         }

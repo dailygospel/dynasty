@@ -25,13 +25,14 @@ public final class Audit {
     /** Flags the game sets by itself. */
     private static final Set<String> REMEMBERED = Set.of("vane_beaten");
     /** Things that happen in the world rather than in a conversation. */
-    public static final Set<String> EVENTS = Set.of("take:journal", "open:vault", "slay:prelate", "slay:warden", "slay:drowned", "visit:castle", "visit:vault", "visit:den");
+    public static final Set<String> EVENTS = Set.of("take:journal", "open:vault", "slay:prelate", "slay:warden", "slay:drowned", "slay:thief", "spar:hit", "spar:block", "spar:dodge",
+            "forge:fine", "work:done", "hold:neighbour", "wake:stone_1", "wake:stone_2", "wake:stone_3", "visit:castle", "visit:vault", "visit:den");
     private static final Set<String> PLAIN = Set.of("coin", "renown", "level", "night", "honour", "influence", "relation", "merit", "served", "hired", "sworn",
             "fiefs", "chest", "horse", "men");
     /** Topics that are asked about something, and what they can be asked about; null if that depends on the rest of the content. */
     private static final Map<String, Set<String>> TOPICS = topics();
     /** Names that can stand in braces. */
-    private static final Set<String> NAMES = Set.of("player", "village", "town", "castle", "camp", "den", "lord", "here", "owner", "mood", "dear", "gossip", "danger",
+    private static final Set<String> NAMES = Set.of("player", "village", "neighbour", "town", "castle", "camp", "den", "lord", "here", "owner", "mood", "dear", "gossip", "danger",
             "realm", "chat", "greeting", "self", "house", "crown", "ruler", "liege", "myhouse", "fief", "chest", "tax", "nature", "errand", "retainer", "march", "foe", "men", "foemen", "field", "hours", "pay", "spirit");
     private static final Set<String> GESTURES = Set.of("", "talk");
     private static final Pattern GAP = Pattern.compile("\\{([^}]*)}");
@@ -53,7 +54,7 @@ public final class Audit {
         for (String open : List.of("flag", "quest", "done", "failed", "item", "companion", "approval")) {
             m.put(open, null);
         }
-        m.put("at", Set.of("home", "town", "fief"));
+        m.put("at", Set.of("home", "town", "neighbour", "fief"));
         m.put("work", Set.of("ready", "escort", "lord"));
         m.put("trait", Arrays.stream(Trait.values()).map(t -> t.name().toLowerCase(Locale.ROOT)).collect(Collectors.toSet()));
         m.put("lord", Set.of("road", "errand", "met", "gifted"));
