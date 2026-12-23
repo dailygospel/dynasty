@@ -13,7 +13,7 @@ import net.minecraft.world.phys.AABB;
 /** A camp is a place while it stands, and a meadow afterwards. */
 public final class EncampmentGameTests {
     /** Everything that is put up can be found, and all of it goes. */
-    @GameTest(maxTicks = 200)
+    @GameTest(maxTicks = 2000)
     public void aCampLeavesNothingBehind(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         int x = 1600 * 16 + 8;
