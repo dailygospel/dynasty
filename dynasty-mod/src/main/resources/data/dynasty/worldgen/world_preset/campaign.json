@@ -8,7 +8,7 @@
           "type": "dynasty:continent"
         },
         "campaign": {
-          "size": 8192,
+          "size": 12288,
           "kingdoms": 6,
           "history_years": 100,
           "difficulty": "standard"

@@ -329,7 +329,7 @@ def main():
     write(WG / "world_preset" / "campaign.json", {"dimensions": {M + "overworld": {
         "type": M + "overworld",
         "generator": {"type": "dynasty:continent", "biome_source": {"type": "dynasty:continent"},
-                      "campaign": {"size": 8192, "kingdoms": 6, "history_years": 100, "difficulty": "standard"}}}}})
+                      "campaign": {"size": 12288, "kingdoms": 6, "history_years": 100, "difficulty": "standard"}}}}})
     write(ROOT / "tags/block/boulders_rest_on.json", {"values": [
         "#minecraft:dirt", M + "grass_block", M + "moss_block", M + "sand", M + "red_sand", M + "coarse_dirt", M + "gravel", "#minecraft:base_stone_overworld", M + "soul_soil"]})
 

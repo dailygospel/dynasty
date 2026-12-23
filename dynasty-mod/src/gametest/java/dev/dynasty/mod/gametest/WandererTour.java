@@ -40,6 +40,7 @@ import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Keepsake;
 import dev.dynasty.mod.entity.Purpose;
 import dev.dynasty.mod.magic.Magic;
+import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.net.Wish;
 import dev.dynasty.mod.people.Footing;
 import dev.dynasty.mod.people.Retinue;
@@ -52,6 +53,7 @@ import dev.dynasty.mod.war.Battles;
 import dev.dynasty.mod.war.FieldBattle;
 import dev.dynasty.mod.war.Hosts;
 import dev.dynasty.rpg.company.Company;
+import dev.dynasty.rpg.company.Mount;
 import dev.dynasty.rpg.work.Contract;
 import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.war.Battle;
@@ -130,6 +132,7 @@ public final class WandererTour implements FabricClientGameTest {
 
     private void play() {
         chapter("guide", this::guide);
+        chapter("ride", this::ride);
         chapter("arrival", this::arrival);
         chapter("road", this::road);
         chapter("village", this::village);
@@ -436,6 +439,41 @@ public final class WandererTour implements FabricClientGameTest {
             throw new AssertionError("Casting a spell reloads the shaders");
         }
         heal();
+    }
+
+    /** Everybody has a horse from the start. It waits beside them, comes when it is called, and is quicker than their feet and slower than what one can buy. */
+    private void ride() {
+        require("everybody sets out with a horse", h -> h.saga().horse().filter(Mount::isHumble).isPresent());
+        require("nobody is told that they have a horse to be content with", h -> h.value("horse") == 0);
+        context.getInput().pressKey(InputConstants.KEY_H);
+        context.waitFor(m -> !m.level.getEntitiesOfClass(Warhorse.class, m.player.getBoundingBox().inflate(5)).isEmpty(), 400);
+        context.waitTicks(40);
+        shoot("ride-waits");
+        Guide.onServer(context, (server, player) -> {
+            Warhorse mine = player.level().getEntitiesOfClass(Warhorse.class, player.getBoundingBox().inflate(16), h -> h.owner() == player).getFirst();
+            if (!mine.steed().id().equals(Mount.FIRST) || !player.startRiding(mine)) {
+                throw new AssertionError("This is not the horse they set out with, or it will not have them");
+            }
+        });
+        context.waitTicks(10);
+        context.getInput().holdKey(o -> o.keyUp);
+        double best = 0;
+        for (int i = 0; i < 12; i++) {
+            context.waitTicks(10);
+            double now = context.computeOnClient(m -> m.player.getVehicle() instanceof Warhorse h ? h.gait() : 0.0);
+            best = Math.max(best, now);
+            if (i == 6) {
+                shoot("ride");
+            }
+        }
+        context.getInput().releaseKey(o -> o.keyUp);
+        System.out.printf("[tour] the first horse makes %.2f blocks per second%n", best * 20);
+        if (context.computeOnClient(m -> OwnFight.fighter().stamina() < OwnFight.fighter().most())) {
+            throw new AssertionError("Riding takes the rider's breath");
+        }
+        context.waitTicks(30);
+        Guide.onServer(context, (server, player) -> player.stopRiding());
+        context.waitTicks(10);
     }
 
     /** With every story told, there is still something to do next. */

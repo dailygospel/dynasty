@@ -7,6 +7,7 @@ import dev.dynasty.mod.client.ui.OakButton;
 import dev.dynasty.mod.client.ui.Skin;
 import dev.dynasty.mod.client.ui.TextField;
 import dev.dynasty.mod.worldgen.ContinentGenerator;
+import dev.dynasty.strategy.worldgen.CampaignSettings;
 import dev.dynasty.strategy.worldgen.Difficulty;
 import java.io.IOException;
 import java.util.List;
@@ -35,7 +36,7 @@ public final class NewCampaignScreen extends Screen {
     private final Screen parent;
     private String name = Component.translatable(KEY + "default_name").getString();
     private String seedText = Long.toString(WorldOptions.randomSeed());
-    private int size = 8192;
+    private int size = CampaignSettings.DEFAULT_SIZE;
     private int kingdoms = 6;
     private int history = 100;
     private Difficulty difficulty = Difficulty.STANDARD;

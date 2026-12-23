@@ -39,13 +39,14 @@ final class SiteStage {
         for (int i = 0; i < g.count(); i++) {
             base[i] = rng.nextDouble();
         }
-        boolean[] townGround = buildable(d, nearWater, SettlementType.TOWN);
+        boolean[] reachable = reachable(d);
+        boolean[] townGround = buildable(d, nearWater, reachable, SettlementType.TOWN);
         for (int i = 0; i < townGround.length; i++) {
             // Thousands of townsfolk cannot be fed among the peaks. Castles and mines can, so they still may stand there.
             townGround[i] &= d.terrain[i] != Terrain.MOUNTAIN;
         }
-        boolean[] castleGround = buildable(d, nearWater, SettlementType.CASTLE);
-        boolean[] villageGround = buildable(d, nearWater, SettlementType.VILLAGE);
+        boolean[] castleGround = buildable(d, nearWater, reachable, SettlementType.CASTLE);
+        boolean[] villageGround = buildable(d, nearWater, reachable, SettlementType.VILLAGE);
         List<int[]> placed = new ArrayList<>();
         double land = 0;
         for (boolean b : d.mainland) {
@@ -184,11 +185,47 @@ final class SiteStage {
     }
 
     /** Cells whose whole footprint, plus the widest river's half width, stays dry and is not too steep to level. */
-    private static boolean[] buildable(Draft d, double[] nearWater, SettlementType type) {
+    private static boolean[] buildable(Draft d, double[] nearWater, boolean[] reachable, SettlementType type) {
         double clear = (type.radius() + 14.0) / MapGrid.CELL + 1;
         boolean[] out = new boolean[d.grid.count()];
         for (int i = 0; i < out.length; i++) {
-            out[i] = d.mainland[i] && d.coast[i] > clear && nearWater[i] > clear && d.slope(i) < 8;
+            out[i] = reachable[i] && d.coast[i] > clear && nearWater[i] > clear && d.slope(i) < 8;
+        }
+        return out;
+    }
+
+    /** The largest stretch of land that can be walked without a boat. An island in a lake is no place to live: no road leads there. */
+    private static boolean[] reachable(Draft d) {
+        int n = d.grid.count();
+        int[] shore = new int[n];
+        int[] queue = new int[n];
+        int best = 0;
+        int most = 0;
+        for (int start = 0, next = 1; start < n; start++) {
+            if (shore[start] != 0 || !RoadStage.passable(d, start)) {
+                continue;
+            }
+            int size = 0;
+            queue[size++] = start;
+            shore[start] = next;
+            for (int head = 0; head < size; head++) {
+                for (int k = 0; k < 8; k++) {
+                    int j = d.grid.neighbour(queue[head], k);
+                    if (j >= 0 && shore[j] == 0 && RoadStage.passable(d, j)) {
+                        shore[j] = next;
+                        queue[size++] = j;
+                    }
+                }
+            }
+            if (size > most) {
+                most = size;
+                best = next;
+            }
+            next++;
+        }
+        boolean[] out = new boolean[n];
+        for (int i = 0; i < n; i++) {
+            out[i] = best != 0 && shore[i] == best;
         }
         return out;
     }

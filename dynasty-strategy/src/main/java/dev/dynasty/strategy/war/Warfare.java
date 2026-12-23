@@ -337,7 +337,12 @@ public final class Warfare {
     }
 
     private void bury(WorldState state, long tick) {
-        for (Host h : List.copyOf(state.hosts().values())) {
+        for (int id : state.hosts().values().stream().map(Host::id).toList()) {
+            // Read afresh: an enemy who scattered this very night has already sent this host home.
+            Host h = state.hosts().get(id);
+            if (h == null) {
+                continue;
+            }
             List<Contingent> left = h.contingents().stream().filter(c -> {
                 Lord l = state.lords().get(c.lord());
                 Clan clan = state.clans().get(l.clan());

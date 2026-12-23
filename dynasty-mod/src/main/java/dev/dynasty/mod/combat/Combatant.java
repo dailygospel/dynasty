@@ -68,6 +68,7 @@ public final class Combatant {
         if (body instanceof ServerPlayer p && Heroes.of(p) instanceof Hero hero && hero.isMade()) {
             fighter.prowess(hero.prowess(fighter.loadout().weapon().type()).burdened(Kit.effort(body)));
         }
+        fighter.run(body instanceof Player p && runs(p));
         fighter.tick();
         ServerLevel level = (ServerLevel) body.level();
         for (FightEvent e : fighter.drainEvents()) {
@@ -83,6 +84,14 @@ public final class Combatant {
             mend(p);
         }
         tell();
+    }
+
+    /**
+     * @param who a player
+     * @return whether they run or swim on their own legs, so that it costs them breath
+     */
+    public static boolean runs(Player who) {
+        return who.isSprinting() && !who.isPassenger() && !who.getAbilities().flying && !who.isFallFlying();
     }
 
     /** Out of danger, wounds close slowly, and faster after a meal. Hunger has no say in it: DYNASTY has none. */
