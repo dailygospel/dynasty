@@ -1,0 +1,4 @@
+{
+  "ostrane_levy": {"title": "Ostrane Levy", "role": "levy", "tier": 1, "bounty": 450, "wage": 40, "next": "ostrane_footman", "experience": 100, "promotion": 700},
+  "ostrane_footman": {"title": "Ostrane Footman", "role": "footman", "tier": 2, "bounty": 1400, "wage": 90, "next": "", "experience": 0, "promotion": 0}
+}

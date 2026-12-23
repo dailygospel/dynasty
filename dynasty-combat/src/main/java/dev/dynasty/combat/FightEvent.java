@@ -35,6 +35,14 @@ public sealed interface FightEvent {
     record Loosed(double power, double spread) implements FightEvent {
     }
 
+    /**
+     * A spell leaves the hand.
+     *
+     * @param casting which
+     */
+    record Cast(Casting casting) implements FightEvent {
+    }
+
     /** Out of breath. */
     record Exhausted() implements FightEvent {
     }

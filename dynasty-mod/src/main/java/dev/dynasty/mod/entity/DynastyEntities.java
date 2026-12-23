@@ -3,6 +3,7 @@ package dev.dynasty.mod.entity;
 import dev.dynasty.combat.Role;
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.combat.Combat;
+import dev.dynasty.mod.magic.SpellBolt;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
@@ -21,6 +22,13 @@ public final class DynastyEntities {
     public static final EntityType<DynastyArrow> ARROW = register("hunting_arrow",
             EntityType.Builder.<DynastyArrow>of(DynastyArrow::new, MobCategory.MISC).sized(0.4F, 0.4F).eyeHeight(0.13F).clientTrackingRange(5)
                     .updateInterval(10).noLootTable());
+
+    /** A spell in flight. */
+    public static final EntityType<SpellBolt> BOLT = register("spell_bolt",
+            EntityType.Builder.<SpellBolt>of(SpellBolt::new, MobCategory.MISC).sized(0.3F, 0.3F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().noLootTable());
+    /** Something a story left lying there. */
+    public static final EntityType<Keepsake> KEEPSAKE = register("keepsake",
+            EntityType.Builder.<Keepsake>of(Keepsake::new, MobCategory.MISC).sized(0.7F, 0.7F).clientTrackingRange(6).updateInterval(2).noSave().noSummon().noLootTable());
 
     private DynastyEntities() {
     }

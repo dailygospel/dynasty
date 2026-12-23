@@ -1,0 +1,62 @@
+{
+ "greetings": [
+  [
+   "night",
+   "night"
+  ],
+  [
+   "",
+   "hello"
+  ]
+ ],
+ "nodes": {
+  "hello": {
+   "say": "Keep the peace and the peace will keep you.",
+   "answers": [
+    {
+     "say": "Who commands here?",
+     "to": "who"
+    },
+    {
+     "say": "Any trouble on the roads?",
+     "to": "trouble"
+    },
+    {
+     "say": "Carry on.",
+     "to": "end"
+    }
+   ]
+  },
+  "night": {
+   "say": "Late to be about. The inn's warm, if you've coin.",
+   "answers": [
+    {
+     "say": "Any trouble on the roads?",
+     "to": "trouble"
+    },
+    {
+     "say": "Good night.",
+     "to": "end"
+    }
+   ]
+  },
+  "who": {
+   "say": "{here} answers to {owner}. If you want soldiers, ask for the captain at the castle.",
+   "answers": [
+    {
+     "say": "Thank you.",
+     "to": "end"
+    }
+   ]
+  },
+  "trouble": {
+   "say": "{danger}",
+   "answers": [
+    {
+     "say": "I'll be careful.",
+     "to": "end"
+    }
+   ]
+  }
+ }
+}

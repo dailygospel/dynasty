@@ -46,10 +46,16 @@ public final class Fighter {
     private static final double REGEN = 1.35;
     private static final int REGEN_DELAY = 14;
     private static final double RECOVERED = 50;
+    /** Ticks after a perfect block in which the answer counts as one. */
+    private static final int RIPOSTE = 50;
     private static final int POISE_DELAY = 60;
 
     private final FightRules rules;
     private Loadout loadout;
+    private Prowess prowess = Prowess.ORDINARY;
+    private int turned = 1000;
+    private boolean chained;
+    private double drawing;
     private final List<FightEvent> events = new ArrayList<>();
     private final Set<Object> struck = new HashSet<>();
 
@@ -78,6 +84,9 @@ public final class Fighter {
     private int buffered = -1;
     private int bufferedDodge = -1;
     private Direction bufferedDirection = Direction.NONE;
+    private int bufferedCast = -1;
+    private Casting nextCast;
+    private Casting casting;
     private int idle;
     private int serial;
 
@@ -132,6 +141,26 @@ public final class Fighter {
     }
 
     /**
+     * Gives back some breath.
+     *
+     * @param amount points of stamina
+     */
+    public void refresh(double amount) {
+        stamina = Math.min(STAMINA, stamina + amount);
+    }
+
+    /**
+     * Wishes to cast a spell. Whether there is mana for it is the caller's concern.
+     *
+     * @param spell which
+     */
+    public void cast(Casting spell) {
+        nextCast = spell;
+        bufferedCast = BUFFER;
+        buffered = -1;
+    }
+
+    /**
      * Changes equipment. Whatever was going on is dropped.
      *
      * @param next new loadout
@@ -146,8 +175,19 @@ public final class Fighter {
         if (!sameWeapon && act != Act.STAGGER && act != Act.REEL) {
             pressing = false;
             buffered = -1;
+            bufferedCast = -1;
             begin(Act.READY, 0);
         }
+    }
+
+    /** @param next how skill and gifts bend the rules for this fighter */
+    public void prowess(Prowess next) {
+        prowess = next;
+    }
+
+    /** @return how skill and gifts bend the rules for this fighter */
+    public Prowess prowess() {
+        return prowess;
     }
 
     // ---- time
@@ -158,12 +198,15 @@ public final class Fighter {
         idle++;
         buffered--;
         bufferedDodge--;
+        bufferedCast--;
         steadfast--;
+        turned++;
         recover();
         switch (act) {
             case READY, GUARD -> free();
             case STRIKE -> strike();
             case DRAW -> draw();
+            case CAST -> shape();
             case DODGE, LOOSE, STAGGER, REEL -> {
                 if (tick >= length) {
                     begin(Act.READY, 0);
@@ -189,7 +232,7 @@ public final class Fighter {
 
     /** Decides what to do next when nothing else is going on. */
     private void free() {
-        if (tryDodge() || tryAttack()) {
+        if (tryDodge() || tryCast() || tryAttack()) {
             return;
         }
         boolean up = guardWanted && loadout.guard().isPresent();
@@ -210,9 +253,36 @@ public final class Fighter {
             return false;
         }
         bufferedDodge = -1;
-        spend(DODGE_COST);
+        spend(DODGE_COST * prowess.effort());
         begin(Act.DODGE, DODGE);
         return true;
+    }
+
+    private boolean tryCast() {
+        if (bufferedCast < 0) {
+            return false;
+        }
+        bufferedCast = -1;
+        idle = 0;
+        guardDown++;
+        step = 0;
+        casting = nextCast;
+        begin(Act.CAST, casting.length());
+        return true;
+    }
+
+    private void shape() {
+        // Until the spell has left the hand one can still dash away and lose it.
+        if (tick < casting.release() && tryDodge()) {
+            return;
+        }
+        if (tick == casting.release()) {
+            events.add(new FightEvent.Cast(casting));
+        }
+        if (tick >= length || tick > casting.release() + 3 && (guardWanted || buffered >= 0 || bufferedDodge >= 0 || bufferedCast >= 0)) {
+            begin(Act.READY, 0);
+            free();
+        }
     }
 
     private boolean tryAttack() {
@@ -227,6 +297,7 @@ public final class Fighter {
         if (loadout.weapon().type() == WeaponClass.BOW) {
             begin(Act.DRAW, 0);
         } else {
+            chained = step > 0;
             start(loadout.weapon().moves().light(direction, step));
             step++;
         }
@@ -258,11 +329,11 @@ public final class Fighter {
             return;
         }
         if (tick == move.activeStart()) {
-            spend(move.stamina());
+            spend(move.stamina() * prowess.effort() * (chained && !move.heavy() ? prowess.flow() : 1));
             events.add(new FightEvent.Swung(move));
         }
         int free = rebuffed ? length : move.comboTick();
-        if (tick >= free && (tryDodge() || tryAttack())) {
+        if (tick >= free && (tryDodge() || tryCast() || tryAttack())) {
             return;
         }
         if (tick >= length || tick >= free && guardWanted) {
@@ -272,6 +343,7 @@ public final class Fighter {
     }
 
     private void draw() {
+        drawing += prowess.draw();
         if (guardWanted || exhausted) {
             pressing = false;
             begin(Act.READY, 0);
@@ -280,30 +352,31 @@ public final class Fighter {
         if (tick > FULL_DRAW + 10) {
             spend(0.45);
         }
-        if (!pressing && tick >= MIN_DRAW) {
+        if (!pressing && drawing >= MIN_DRAW) {
             double power = drawn();
             events.add(new FightEvent.Loosed(power, spread()));
-            spend(9);
+            spend(9 * prowess.effort());
             begin(Act.LOOSE, LOOSE);
         }
     }
 
     /** @return how far the bow is drawn, 0 to 1 */
     public double drawn() {
-        return act == Act.DRAW ? Math.min(1, tick / (double) FULL_DRAW) : 0;
+        return act == Act.DRAW ? Math.min(1, drawing / FULL_DRAW) : 0;
     }
 
     /** @return degrees an arrow loosed now may stray: best for a moment after the full draw, worse once the arm tires */
     public double spread() {
         double draw = drawn();
         double tired = Math.clamp((tick - STEADY) / 40.0, 0, 1);
-        return 0.35 + 7 * (1 - draw) * (1 - draw) + 3 * tired;
+        return 0.35 + (7 * (1 - draw) * (1 - draw) + 3 * tired) * prowess.stray();
     }
 
     private void begin(Act next, int ticks) {
         act = next;
         serial++;
         tick = 0;
+        drawing = 0;
         length = ticks;
         if (next != Act.STRIKE) {
             move = null;
@@ -344,7 +417,8 @@ public final class Fighter {
             throw new IllegalStateException("The blade is not swinging");
         }
         double charge = 1 + 0.35 * charge();
-        return new Blow(move.damage(loadout.weapon()).scaled(charge), move.poiseDamage() * charge, move.guardDamage() * charge,
+        double harm = charge * prowess.harm() * (move.heavy() ? prowess.heavy() : 1) * (isRiposte() ? 1 + prowess.riposte() : 1);
+        return new Blow(move.damage(loadout.weapon()).scaled(harm), move.poiseDamage() * charge, move.guardDamage() * charge * prowess.sunder(),
                 move.heavy(), false, angle);
     }
 
@@ -371,10 +445,11 @@ public final class Fighter {
 
     private Outcome block(Blow blow, Guard guard) {
         if (guardFresh && tick < PERFECT) {
-            stamina = Math.min(STAMINA, stamina + 15);
+            stamina = Math.min(STAMINA, stamina + 15 + prowess.rebound());
+            turned = 0;
             return new Outcome(Outcome.Result.PERFECT_BLOCK, 0, false);
         }
-        double cost = blow.guardDamage() * (1 - guard.stability());
+        double cost = blow.guardDamage() * (1 - guard.stability()) * prowess.guarding();
         boolean broken = cost >= stamina;
         spend(cost);
         double through = blow.damage().against(loadout.armour());
@@ -471,6 +546,11 @@ public final class Fighter {
         return move;
     }
 
+    /** @return the spell being cast; null outside {@link Act#CAST} */
+    public Casting casting() {
+        return act == Act.CAST ? casting : null;
+    }
+
     /** @return whether the blade is dangerous during this tick */
     public boolean isCutting() {
         return act == Act.STRIKE && tick >= move.activeStart() && tick < move.activeEnd();
@@ -489,6 +569,11 @@ public final class Fighter {
     /** @return whether the guard can turn a strike perfectly at this moment */
     public boolean isPerfectNow() {
         return act == Act.GUARD && guardFresh && tick < PERFECT;
+    }
+
+    /** @return whether a strike now would answer a blow that was just turned */
+    public boolean isRiposte() {
+        return turned < RIPOSTE;
     }
 
     /** @return where the current or last dash goes */
@@ -524,6 +609,7 @@ public final class Fighter {
             case STRIKE -> tick < move.comboTick() ? 0.4 : 0.8;
             case DRAW, LOOSE -> 0.45;
             case DODGE -> 1;
+            case CAST -> casting.pace();
             case STAGGER, REEL -> 0.12;
         };
     }
@@ -538,6 +624,7 @@ public final class Fighter {
             case DODGE -> rules.dodge(dodging);
             case DRAW -> rules.draw();
             case LOOSE -> rules.loose();
+            case CAST -> casting.clip();
             case STAGGER -> rules.stagger();
             case REEL -> rules.reel();
         };
@@ -545,7 +632,7 @@ public final class Fighter {
 
     /** @return seconds into {@link #clip()} */
     public double clipTime() {
-        return tick / (double) Move.TICKS;
+        return (act == Act.DRAW ? drawing : tick) / Move.TICKS;
     }
 
     /** @return everything that happened since the last call */

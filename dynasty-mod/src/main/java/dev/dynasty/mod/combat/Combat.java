@@ -10,7 +10,9 @@ import dev.dynasty.mod.combat.net.CombatFx;
 import dev.dynasty.mod.combat.net.FightIntent;
 import dev.dynasty.mod.combat.net.FighterState;
 import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.saga.Heroes;
 import java.util.Map;
+import java.util.Set;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -38,6 +40,8 @@ public final class Combat {
     /** DYNASTY counts health in hundreds, Minecraft in twenties. */
     public static final double POINTS = 5;
 
+    /** Armour a blow rings on. */
+    private static final Set<String> STEEL = Set.of("mail", "plate");
     private static final CombatContent CONTENT = CombatContent.loadBundled();
     /** Lives as long as the entity is loaded; a fight is not worth saving. */
     private static final AttachmentType<Combatant> COMBATANT = AttachmentRegistry.create(DynastyMod.id("combatant"));
@@ -149,18 +153,37 @@ public final class Combat {
             case BLOCKED -> CombatFx.Kind.BLOCK;
             case PERFECT_BLOCK -> CombatFx.Kind.PERFECT;
             case GUARD_BROKEN -> CombatFx.Kind.BROKEN;
-            default -> CombatFx.Kind.FLESH;
+            default -> type == DamageType.FIRE || type == DamageType.FROST || type == DamageType.ARCANE ? CombatFx.Kind.SEAR : CombatFx.Kind.FLESH;
         };
         show(level, new CombatFx(kind, attacker == null ? -1 : attacker.getId(), victim.getId(), at, blow.heavy(), blow.missile()));
         float pitch = 0.92F + level.getRandom().nextFloat() * 0.16F;
+        boolean steel = fights(victim) && STEEL.contains(of(victim).fighter().loadout().armour().id());
         var sound = switch (kind) {
             case BLOCK -> shield ? DynastySounds.BLOCK_WOOD : DynastySounds.BLOCK_STEEL;
             case PERFECT -> DynastySounds.PERFECT;
             case BROKEN -> DynastySounds.GUARD_BREAK;
-            default -> blow.heavy() ? DynastySounds.HIT_HEAVY : DynastySounds.HIT;
+            default -> blow.heavy() ? DynastySounds.HIT_HEAVY : steel ? DynastySounds.HIT_MAIL : DynastySounds.HIT;
         };
-        level.playSound(null, at.x, at.y, at.z, sound, victim.getSoundSource(), 1, pitch);
+        if (kind != CombatFx.Kind.SEAR) {
+            level.playSound(null, at.x, at.y, at.z, sound, victim.getSoundSource(), 1, pitch);
+        }
+        Heroes.struck(attacker, victim, blow, o);
         return o;
+    }
+
+    /**
+     * @param attacker who strikes
+     * @param victim who is in the way
+     * @return whether a blow may land: comrades and good neighbours are safe from each other's blades
+     */
+    public static boolean mayStrike(LivingEntity attacker, LivingEntity victim) {
+        if (victim == attacker || !victim.isAlive() || victim.isSpectator() || victim.isPassengerOfSameVehicle(attacker)) {
+            return false;
+        }
+        if (attacker instanceof Player a) {
+            return victim instanceof Player b ? a.canHarmPlayer(b) : !(victim instanceof HumanoidNpc npc) || npc.mayBeStruck();
+        }
+        return !(attacker instanceof HumanoidNpc npc) || npc.isEnemy(victim);
     }
 
     private static void push(LivingEntity victim, Entity cause, Blow blow, Outcome o, DamageSource source) {

@@ -33,14 +33,16 @@ final class SettlementBuilder {
             Identifier id = Identifier.fromNamespaceAndPath(DynastyMod.MOD_ID, p.blueprint().id());
             StructureTemplate template = templates.get(id)
                     .orElseThrow(() -> new IllegalStateException("Missing structure template " + id));
-            level(level, pos, p);
+            if (placed.founded()) {
+                level(level, pos, p);
+            }
             BlockPos corner = new BlockPos(p.x(), p.y() - p.blueprint().sink(), p.z());
             BlockPos origin = template.getZeroPositionWithTransform(corner, Mirror.NONE, TURNS[p.turns()]);
             StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(TURNS[p.turns()])
                     .setBoundingBox(new BoundingBox(pos.getMinBlockX(), level.getMinY(), pos.getMinBlockZ(),
                             pos.getMaxBlockX(), level.getMaxY(), pos.getMaxBlockZ()))
                     .setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING).setKnownShape(true);
-            if (placed.settlement().ruined()) {
+            if (placed.ruined()) {
                 settings.addProcessor(RuinProcessor.INSTANCE);
             }
             template.placeInWorld(level, origin, new BlockPos(p.x(), p.y(), p.z()), settings,

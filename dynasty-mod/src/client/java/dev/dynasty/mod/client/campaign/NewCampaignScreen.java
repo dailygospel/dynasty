@@ -2,6 +2,7 @@ package dev.dynasty.mod.client.campaign;
 
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.client.ui.ChoiceSlider;
+import dev.dynasty.mod.client.ui.Lettering;
 import dev.dynasty.mod.client.ui.OakButton;
 import dev.dynasty.mod.client.ui.Skin;
 import dev.dynasty.mod.client.ui.TextField;
@@ -163,7 +164,7 @@ public final class NewCampaignScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
         super.extractRenderState(g);
-        g.text(font, title, left, 12, Skin.GOLD);
+        Skin.text(g, Lettering.TITLE.of(title), left, 9, Skin.GOLD);
         g.fill(left, 23, mapX + mapSize, 24, 0xFF6B5330);
         g.text(font, Component.translatable(KEY + "name"), left, TOP, Skin.DIM);
         g.text(font, Component.translatable(KEY + "seed"), left, TOP + LABEL + ROW + GAP, Skin.DIM);

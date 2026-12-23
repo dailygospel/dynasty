@@ -18,7 +18,7 @@ Principle: **every asset shipped is original and made for DYNASTY.** No ripped, 
 
 | Asset type | Tool | Exported format |
 |---|---|---|
-| Entity models & animations | **Blockbench** (GeckoLib plugin) | `.geo.json`, `.animation.json`, PNG textures |
+| People & animations | `tools/art/people.py` (people with a name), `tools/art/wardrobe.py` (everybody else, piece by piece), `tools/anim/build.py` | skinned meshes (`people/*.json`), `.animation.json`, PNG textures |
 | Block & item models | Blockbench (Java Block/Item mode) | Minecraft model JSON + PNG |
 | Textures | Aseprite (or Krita / LibreSprite) | PNG (indexed where possible) |
 | Structures | In-game with DYNASTY dev tools (structure blocks + blueprint tool) | `.nbt` + JSON metadata |
@@ -60,7 +60,7 @@ data/dynasty/
 ## 5. Textures
 
 - PNG, no alpha unless needed; power-of-two sheets for entities.
-- Emissive parts in a separate `_e` texture (GeckoLib glow layer), used sparingly (runes, magic, eyes).
+- Emissive parts in a separate `_e` texture, used sparingly (runes, magic, eyes).
 - Each texture reviewed at 100% and at gameplay distance.
 
 ## 6. Structures and Blueprints
@@ -85,7 +85,7 @@ data/dynasty/
 
 - Visual language: parchment panels, iron frames, wax-seal accents, culture-tinted headers.
 - 9-slice frames defined in JSON skins; one UI atlas per screen family.
-- Fonts: one display font (titles) and one body font, both original or OFL-licensed, converted to Minecraft bitmap or TTF providers.
+- Fonts: one display font (titles) and one body font, both original or OFL-licensed, converted to Minecraft bitmap or TTF providers. Chosen in M4: Cinzel for titles and Alegreya for text, both under the SIL Open Font License; the licences ship in the jar under `licenses/`.
 - Minimum readable text at GUI scale 2 on 1080p; colour-blind-safe status colours (shape + colour, never colour alone).
 - Every screen has a mock-up (PNG) approved before implementation.
 

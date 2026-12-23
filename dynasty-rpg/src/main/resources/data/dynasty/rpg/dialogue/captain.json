@@ -1,0 +1,88 @@
+{
+ "greetings": [
+  [
+   "work:ready",
+   "paid"
+  ],
+  [
+   "",
+   "hello"
+  ]
+ ],
+ "nodes": {
+  "hello": {
+   "say": "You've the walk of somebody with enemies. I've lads here with nothing to do but polish. For the right bounty some of them might polish somewhere else.",
+   "answers": [
+    {
+     "say": "I'm hiring.",
+     "to": "hire"
+    },
+    {
+     "say": "Is there work for a free blade?",
+     "to": "work"
+    },
+    {
+     "say": "What makes a good soldier?",
+     "to": "good"
+    },
+    {
+     "say": "Farewell.",
+     "to": "end"
+    }
+   ]
+  },
+  "hire": {
+   "say": "You pay the bounty now and their wages every dawn. Miss three dawns and they walk, and I'll not blame them.",
+   "do": [
+    "hire"
+   ],
+   "answers": [
+    {
+     "say": "Let me see them.",
+     "to": "end"
+    }
+   ]
+  },
+  "good": {
+   "say": "One who's still there. A levy's a farmer with a spear. Keep him alive through a few fights and pay for his mail, and you'll have a footman. That's all the secret there is.",
+   "answers": [
+    {
+     "say": "I'm hiring.",
+     "to": "hire"
+    },
+    {
+     "say": "Thank you.",
+     "to": "end"
+    }
+   ]
+  },
+  "work": {
+   "say": "His lordship pays by the head and I keep the list. Bring me results, not stories.",
+   "do": [
+    "board"
+   ],
+   "answers": [
+    {
+     "say": "Show me the list.",
+     "to": "end"
+    }
+   ]
+  },
+  "paid": {
+   "say": "So it's true. I'd put money on you being dead by now. Here's yours, and there goes mine.",
+   "do": [
+    "collect"
+   ],
+   "answers": [
+    {
+     "say": "Better luck next time.",
+     "to": "end"
+    },
+    {
+     "say": "I'm hiring, too.",
+     "to": "hire"
+    }
+   ]
+  }
+ }
+}

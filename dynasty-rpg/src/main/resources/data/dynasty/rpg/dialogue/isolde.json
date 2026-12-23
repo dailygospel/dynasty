@@ -1,0 +1,36 @@
+{
+  "greetings": [["quest:iron = 2", "judged"], ["companion:isolde & quest:iron", "marching"], ["companion:isolde & done:iron", "friend"], ["companion:isolde", "company"], ["flag:met_isolde", "again"], ["", "hello"]],
+  "nodes": {
+    "hello": {"say": "That chair is taken. So is that one. ...You're standing like somebody who's been hit from behind before. Fine. Sit.", "do": ["set met_isolde"],
+      "answers": [{"say": "Who are you expecting?", "to": "who"}, {"say": "You look like you can use that sword.", "to": "sword"}, {"say": "I'll stand.", "to": "end"}]},
+    "again": {"say": "Back again. The ale hasn't improved.", "answers": [{"say": "Come with me. I could use another sword.", "to": "offer"}, {"say": "What happened to your company?", "to": "who"}, {"say": "Enjoy it anyway.", "to": "end"}]},
+    "who": {"say": "Nobody. That's the trouble. There were forty of us in the Grey Banner. We held the fords for two days. On the third morning somebody had opened the camp gate, and there was one of us.", "gesture": "talk",
+      "answers": [{"say": "Come with me. I could use another sword.", "to": "offer"}, {"say": "I'm sorry.", "to": "sorry"}]},
+    "sorry": {"say": "Don't be sorry. Be useful, or be quiet.", "answers": [{"say": "Then come with me.", "to": "offer"}, {"say": "Quiet it is.", "to": "end"}]},
+    "sword": {"say": "I can. It's the paying that's hard to come by. Lords want a banner, and mine's a rag.", "answers": [{"say": "Come with me.", "to": "offer"}, {"say": "What happened to your company?", "to": "who"}]},
+    "offer": {"say": "What for?", "answers": [
+        {"say": "Something rings under {village}, and I'm going down to stop it.", "when": ["quest:bell"], "to": "bell"},
+        {"say": "A fair share and a straight road.", "to": "share"},
+        {"say": "Forget it.", "to": "end"}]},
+    "bell": {"say": "...That's either the worst lie I've heard this month or the first thing worth standing up for. I don't take wages. I take a share, and I take the watch before dawn. I don't sleep then anyway.", "do": ["join isolde"], "answers": [{"say": "Welcome, Isolde.", "to": "end"}]},
+    "share": {"say": "Straight roads are rare. All right. I don't take wages, I take a share. And if I tell you to duck, you duck.", "do": ["join isolde"], "answers": [{"say": "Welcome, Isolde.", "to": "end"}]},
+    "company": {"say": "Something on your mind?", "answers": [
+        {"say": "Who opened the gate at the fords?", "to": "gate"},
+        {"say": "How are you holding up?", "to": "holding"},
+        {"say": "We should part ways for now.", "do": ["leave isolde"], "to": "part"},
+        {"say": "Let's go.", "to": "end"}]},
+    "holding": {"say": "Better than the last lot I walked with. You look back when you cross a river. Most don't.", "answers": [{"say": "Let's go.", "to": "end"}]},
+    "gate": {"say": "Our captain. Gerard Vane. He taught me to hold a sword, and he sold us for a saddlebag of silver. I heard he's gone to robbing carts, at {den}. I've known for a month. I've been sitting in that inn for a month.", "gesture": "talk",
+      "answers": [{"say": "Then let's go and see him.", "do": ["start iron"], "to": "go"}, {"say": "Leave it be. It won't bring them back.", "to": "leave"}]},
+    "go": {"say": "...Thank you. I don't know what I'll do when I see him. I'd like you to know that beforehand.", "answers": [{"say": "We'll find out.", "to": "end"}]},
+    "leave": {"say": "No. But I'd still like to ask him.", "answers": [{"say": "Then let's go and see him.", "do": ["start iron"], "to": "go"}, {"say": "Not now.", "to": "end"}]},
+    "marching": {"say": "Vane's at {den}. He always camps with the wind at his back. He taught us that.", "answers": [{"say": "Let's go.", "to": "end"}, {"say": "We should part ways for now.", "do": ["leave isolde"], "to": "part"}]},
+    "judged": {"say": "I used to lie awake and plan what I'd say. In the end you just stand there, don't you. He looked so small.", "do": ["event tell:isolde"], "gesture": "talk",
+      "answers": [{"say": "You let him live. That was harder.", "when": ["flag:vane_spared"], "do": ["set isolde_peace"], "to": "peace"}, {"say": "He had it coming.", "when": ["flag:vane_dead"], "do": ["set isolde_iron"], "to": "ironed"}, {"say": "Are you all right?", "to": "right"}]},
+    "peace": {"say": "It was, wasn't it. I think I slept last night. The whole of it. You'll have to find somebody else for the watch before dawn.", "answers": [{"say": "Gladly.", "to": "end"}]},
+    "ironed": {"say": "He did. I keep waiting for it to weigh less. ...Come on. I'd rather walk.", "answers": [{"say": "Come on, then.", "to": "end"}]},
+    "right": {"say": "Ask me in a year. But I'm here, and I'd not have got this far alone. That's something.", "answers": [{"say": "It is.", "to": "end"}]},
+    "friend": {"say": "The Grey Banner had forty people in it. Now it has two. It's a start.", "answers": [{"say": "It's a start.", "to": "end"}, {"say": "We should part ways for now.", "do": ["leave isolde"], "to": "part"}]},
+    "part": {"say": "I'll be at the inn in {town}. Same chair.", "answers": [{"say": "Until then.", "to": "end"}]}
+  }
+}

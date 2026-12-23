@@ -40,7 +40,7 @@ final class FightGoal extends Goal {
     @Override
     public boolean canUse() {
         LivingEntity t = self.getTarget();
-        return t != null && t.isAlive();
+        return t != null && t.isAlive() && !self.isPermanentlyInvulnerable() && !(t instanceof HumanoidNpc n && n.isPermanentlyInvulnerable());
     }
 
     @Override
@@ -54,6 +54,7 @@ final class FightGoal extends Goal {
             brain = new Brain(fighter(), self.role().temper(), RandomGenerator.of("L64X128MixRandom"));
         }
         self.setAggressive(true);
+        self.cry();
         sight = 0;
     }
 
@@ -97,7 +98,9 @@ final class FightGoal extends Goal {
         }
         self.getNavigation().stop();
         Fighter other = Combat.fights(foe) ? Combat.of(foe).fighter() : null;
-        Steps steps = brain.think(new Senses(distance, other, Combat.angle(foe, self.position()), clear, turn));
+        // A giant's arms are longer than the brain, which thinks in weapons, would believe.
+        double gap = distance - self.berth();
+        Steps steps = brain.think(new Senses(gap, other, Combat.angle(foe, self.position()), clear, turn));
         if (me.act() == Act.DODGE) {
             dash(me, dx / Math.max(distance, 0.01), dz / Math.max(distance, 0.01));
             return;
@@ -108,10 +111,20 @@ final class FightGoal extends Goal {
             left = 0;
         }
         double forward = steps.forward() < 0 && !safe(steps.forward(), 0) ? 0 : steps.forward();
+        if (self.berth() > 0 && crowded() && safe(-1, 0)) {
+            forward = -1;
+        }
         ((Footwork) self.getMoveControl()).step(forward, left, speed);
         if (self.horizontalCollision && forward > 0 && self.onGround()) {
             self.getJumpControl().jump();
         }
+    }
+
+    /** Whether anybody it fights, not only the one it looks at, stands under its chin. */
+    private boolean crowded() {
+        double near = 1.2 + self.berth();
+        return !self.level().getEntitiesOfClass(LivingEntity.class, self.getBoundingBox().inflate(near),
+                e -> e != self && e.isAlive() && self.isEnemy(e) && Math.hypot(e.getX() - self.getX(), e.getZ() - self.getZ()) < near).isEmpty();
     }
 
     private void face(Fighter me, LivingEntity foe, double distance, boolean bow) {

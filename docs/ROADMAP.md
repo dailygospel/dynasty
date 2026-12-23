@@ -114,6 +114,8 @@ Automated tests: all previous + quest engine tests, save-kill test, GameTest smo
 In-game verification: full scripted playthrough checklist (`docs/verification/M4.md`), recorded video.
 Performance: ≥ 60 FPS in town, MSPT ≤ 35 ms avg; load ≤ 30 s.
 
+Status: built; every automated criterion met. The playthrough by a new tester and the frame rate on the reference PC are open. See [verification/M4.md](verification/M4.md).
+
 ---
 
 ## M5 — Party, Companions, Dialogue, Factions

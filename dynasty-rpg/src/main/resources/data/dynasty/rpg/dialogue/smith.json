@@ -1,0 +1,52 @@
+{
+ "greetings": [
+  [
+   "",
+   "hello"
+  ]
+ ],
+ "nodes": {
+  "hello": {
+   "say": "Mind the sparks. If it's bent I'll beat it, if it's blunt I'll grind it, and if it's broken I'll sell you another.",
+   "answers": [
+    {
+     "say": "Show me what you have.",
+     "to": "shop"
+    },
+    {
+     "say": "How's trade?",
+     "to": "trade"
+    },
+    {
+     "say": "Farewell.",
+     "to": "end"
+    }
+   ]
+  },
+  "shop": {
+   "say": "Everything on that wall cuts. Coin first.",
+   "do": [
+    "shop arms"
+   ],
+   "answers": [
+    {
+     "say": "Let me see.",
+     "to": "end"
+    }
+   ]
+  },
+  "trade": {
+   "say": "{mood}",
+   "answers": [
+    {
+     "say": "Show me what you have.",
+     "to": "shop"
+    },
+    {
+     "say": "Farewell.",
+     "to": "end"
+    }
+   ]
+  }
+ }
+}

@@ -175,7 +175,7 @@ def over(base, *decals):
     def f(p, side, box):
         c = base(p, side, box)
         for test, colour in decals:
-            m = test(p, side, box)
+            m = np.broadcast_to(test(p, side, box), c.shape[:-1])
             c = np.where(m[..., None], colour if not callable(colour) else colour(p, side, box), c)
         return c
     return f

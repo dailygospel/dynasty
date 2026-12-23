@@ -12,9 +12,11 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
@@ -30,6 +32,39 @@ public final class DynastyBlocks {
     public static final Block PLASTER = register("plaster", Block::new,
             BlockBehaviour.Properties.ofFullCopy(Blocks.CALCITE).mapColor(MapColor.QUARTZ));
 
+    /** Dressed marble of the fallen Imperium. */
+    public static final Block IMPERIAL_BRICKS = register("imperial_bricks", Block::new, marble());
+    /** The same after a thousand years. */
+    public static final Block CRACKED_IMPERIAL_BRICKS = register("cracked_imperial_bricks", Block::new, marble());
+    /** The same where water got in. */
+    public static final Block MOSSY_IMPERIAL_BRICKS = register("mossy_imperial_bricks", Block::new, marble());
+    /** Paving. */
+    public static final Block IMPERIAL_TILES = register("imperial_tiles", Block::new, marble());
+    /** Carved with the sign of the drowned chapter. */
+    public static final Block IMPERIAL_RELIEF = register("imperial_relief", Block::new, marble());
+    /** Fluted shaft. */
+    public static final Block IMPERIAL_COLUMN = register("imperial_column", RotatedPillarBlock::new, marble());
+    /** Steps. */
+    public static final Block IMPERIAL_STAIRS = register("imperial_stairs", p -> new StairBlock(IMPERIAL_BRICKS.defaultBlockState(), p), marble());
+    /** Slab. */
+    public static final Block IMPERIAL_SLAB = register("imperial_slab", SlabBlock::new, marble());
+    /** What the drowned bell is cast from. */
+    public static final Block BELL_BRONZE = register("bell_bronze", Block::new, marble().sound(BlockSoundSets.COPPER).mapColor(MapColor.COLOR_BROWN));
+    /** Solid ley. */
+    public static final Block LEY_CRYSTAL = register("ley_crystal", Block::new,
+            marble().sound(BlockSoundSets.AMETHYST_BLOCK).mapColor(MapColor.WARPED_WART_BLOCK).lightLevel(s -> 12));
+    /** Paving with a rune that can wake. */
+    public static final Block RUNE_TILE = register("rune_tile", Lightable::new, marble().lightLevel(Lightable.light(9)));
+    /** A stone bowl that burns with ley. */
+    public static final Block LEY_SCONCE = register("ley_sconce", LeySconce::new,
+            marble().noOcclusion().lightLevel(Lightable.light(14)));
+    /** One of the twelve parts of a vault's door. */
+    public static final Block VAULT_SEAL = register("vault_seal", VaultSeal::new,
+            marble().strength(-1, 3_600_000).noOcclusion().sound(BlockSoundSets.COPPER).lightLevel(s -> 5));
+    /** Imperial chest. What is inside belongs to whoever opens it first. */
+    public static final Block STRONGBOX = register("strongbox", Strongbox::new,
+            marble().strength(-1, 3_600_000).noOcclusion().sound(BlockSoundSets.COPPER));
+
     private DynastyBlocks() {
     }
 
@@ -40,11 +75,20 @@ public final class DynastyBlocks {
             tab.accept(THATCH_STAIRS);
             tab.accept(THATCH_SLAB);
             tab.accept(PLASTER);
+            for (Block b : new Block[] {IMPERIAL_BRICKS, CRACKED_IMPERIAL_BRICKS, MOSSY_IMPERIAL_BRICKS, IMPERIAL_TILES, IMPERIAL_RELIEF,
+                IMPERIAL_COLUMN, IMPERIAL_STAIRS, IMPERIAL_SLAB, BELL_BRONZE, LEY_CRYSTAL, RUNE_TILE, LEY_SCONCE}) {
+                tab.accept(b);
+            }
         });
     }
 
     private static BlockBehaviour.Properties thatch() {
         return BlockBehaviour.Properties.ofFullCopy(Blocks.HAY_BLOCK).mapColor(MapColor.WOOD).strength(0.8F).ignitedByLava();
+    }
+
+    /** Too hard for the tools of the age: the vault is walked, not dug. */
+    private static BlockBehaviour.Properties marble() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(60, 1200).requiresCorrectToolForDrops().sound(BlockSoundSets.DEEPSLATE_TILES);
     }
 
     private static Block register(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {

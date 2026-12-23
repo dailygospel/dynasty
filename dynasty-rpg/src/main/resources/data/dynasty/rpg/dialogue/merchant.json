@@ -1,0 +1,53 @@
+{
+ "greetings": [
+  [
+   "",
+   "hello"
+  ]
+ ],
+ "nodes": {
+  "hello": {
+   "say": "Fresh from the road, are we? Buy low, sell in the next town, that's the whole secret. I tell everyone and nobody listens.",
+   "answers": [
+    {
+     "say": "Let's trade.",
+     "to": "trade"
+    },
+    {
+     "say": "What's dear at the moment?",
+     "to": "dear"
+    },
+    {
+     "say": "Just looking.",
+     "to": "end"
+    }
+   ]
+  },
+  "dear": {
+   "say": "{dear}",
+   "gesture": "talk",
+   "answers": [
+    {
+     "say": "Let's trade.",
+     "to": "trade"
+    },
+    {
+     "say": "Good to know.",
+     "to": "end"
+    }
+   ]
+  },
+  "trade": {
+   "say": "Hands where I can see them, prices where you can.",
+   "do": [
+    "trade"
+   ],
+   "answers": [
+    {
+     "say": "Let me see.",
+     "to": "end"
+    }
+   ]
+  }
+ }
+}

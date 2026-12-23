@@ -1,0 +1,6 @@
+{
+  "arms": [{"item": "dynasty:falchion", "price": 900}, {"item": "dynasty:arming_sword", "price": 1500}, {"item": "dynasty:greatsword", "price": 2600},
+           {"item": "dynasty:hunting_bow", "price": 1100}, {"item": "dynasty:round_shield", "price": 800}, {"item": "dynasty:hunting_arrow*16", "price": 160}],
+  "tomes": [{"spell": "firebolt", "price": 1500}, {"spell": "frost_lance", "price": 2400}, {"item": "dynasty:tonic", "price": 240}],
+  "inn": [{"item": "minecraft:bread*3", "price": 45}, {"item": "minecraft:cooked_beef*2", "price": 110}, {"item": "dynasty:tonic", "price": 220}]
+}

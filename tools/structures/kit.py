@@ -34,6 +34,7 @@ class Build:
         self.w, self.d = width, depth
         self.cells = {}
         self.rng = random.Random(seed)
+        self.chairs = set()
 
     # --- primitives ---
 
@@ -113,6 +114,7 @@ class Build:
 
     def chair(self, x, y, z, back, wood="spruce"):
         self.stair(x, y, z, wood + "_stairs", back)
+        self.chairs.add((x, y, z))
 
     def hang(self, x, top, z, length=1, light="lantern"):
         for i in range(length):

@@ -1,0 +1,35 @@
+{
+  "bell": {
+    "title": "The Bell Below",
+    "stages": [
+      {"id": "journal", "text": "Every night since the new moon a bell has tolled beneath {village}, where no bell hangs. Odo the sexton went to find it and has not come back. Maud the reeve asked me to look for his journal in the chapel.",
+       "goals": [{"text": "Find the sexton's journal in the chapel of {village}", "event": "take:journal", "mark": "chapel"}]},
+      {"id": "reeve", "text": "Odo's journal speaks of a door in the hill, sealed with the mark of the old Imperium, and of half a seal that lay beneath the chapel floor. I have the half seal now. Maud should hear of this.",
+       "goals": [{"text": "Show the journal to Maud the reeve", "event": "tell:maud", "mark": "maud"}]},
+      {"id": "magister", "text": "Maud knows nobody who can read imperial signs, except a magister who keeps to the guild hall in {town}. His name is Corvane.",
+       "goals": [{"text": "Ask Magister Corvane in {town} about the seal", "event": "tell:corvane", "mark": "corvane"}]},
+      {"id": "seal", "text": "The door is a vault of the Imperium, and it opens only to a whole seal. The other half was on its way to Corvane when an outlaw they call the Rook took it from his courier. The Rook camps at {camp}. Steel, silver or a good argument should all do.",
+       "goals": [{"text": "Get the other half of the seal from the Rook at {camp}", "event": "take:seal", "mark": "rook"}]},
+      {"id": "vault", "text": "The seal is whole. Odo's journal puts the door in the hillside not far from {village}, where the ground hums at night.",
+       "goals": [{"text": "Open the Vault of the Drowned Bell", "event": "open:vault", "mark": "vault"}]},
+      {"id": "below", "text": "The vault is open and something in it is awake. Odo may still be alive down there.",
+       "goals": [{"text": "Find Odo the sexton", "event": "find:odo", "mark": "odo"},
+                 {"text": "Silence whoever rings the bell", "event": "slay:prelate", "mark": "bell"}]},
+      {"id": "shard", "text": "The Drowned Prelate is still at last. What he guarded hangs in the bell's place: a shard of the Crown of Ley, broken when the last emperor died. It hums when I come near.",
+       "goals": [{"text": "Decide what becomes of the crown shard", "event": "choose:shard", "mark": "bell"}]},
+      {"id": "home", "text": "It is done. Somebody should tell {village} that it can sleep again.",
+       "goals": [{"text": "Bring the news to Maud", "event": "end:maud", "mark": "maud"}]}
+    ],
+    "reward": ["coin 3000", "renown 25"]
+  },
+  "iron": {
+    "title": "Grey Banner",
+    "stages": [
+      {"id": "vane", "text": "Isolde's company did not lose the battle at the fords. It was sold. The man who took the silver was their own captain, Gerard Vane, and he leads outlaws now at {den}. She wants to look him in the eye.",
+       "goals": [{"text": "Take Isolde to Gerard Vane at {den}", "event": "judge:vane", "mark": "vane"}]},
+      {"id": "after", "text": "Vane has had his answer. Isolde has been quiet since.",
+       "goals": [{"text": "Talk to Isolde", "event": "tell:isolde", "mark": ""}]}
+    ],
+    "reward": ["renown 10"]
+  }
+}

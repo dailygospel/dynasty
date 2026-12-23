@@ -5,6 +5,8 @@ import dev.dynasty.strategy.id.ClanId;
 import dev.dynasty.strategy.id.KingdomId;
 import dev.dynasty.strategy.id.LordId;
 import dev.dynasty.strategy.id.SettlementId;
+import dev.dynasty.strategy.travel.OutlawBand;
+import dev.dynasty.strategy.travel.Party;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -26,6 +28,8 @@ public final class WorldState implements StateView {
     private final TreeSet<LordId> living = new TreeSet<>();
     private final TreeMap<SettlementId, Settlement> settlements = new TreeMap<>();
     private final TreeMap<KingdomPair, Double> relations = new TreeMap<>();
+    private final TreeMap<LordId, Party> parties = new TreeMap<>();
+    private final TreeMap<Integer, OutlawBand> outlaws = new TreeMap<>();
     private final List<ChronicleEntry> chronicle = new ArrayList<>();
     private MoneySupply money = new MoneySupply(0, 0);
 
@@ -45,6 +49,8 @@ public final class WorldState implements StateView {
         c.living.addAll(living);
         c.settlements.putAll(settlements);
         c.relations.putAll(relations);
+        c.parties.putAll(parties);
+        c.outlaws.putAll(outlaws);
         c.chronicle.addAll(chronicle);
         c.money = money;
         return c;
@@ -91,6 +97,16 @@ public final class WorldState implements StateView {
     }
 
     @Override
+    public SortedMap<LordId, Party> parties() {
+        return Collections.unmodifiableSortedMap(parties);
+    }
+
+    @Override
+    public SortedMap<Integer, OutlawBand> outlaws() {
+        return Collections.unmodifiableSortedMap(outlaws);
+    }
+
+    @Override
     public MoneySupply money() {
         return money;
     }
@@ -123,6 +139,21 @@ public final class WorldState implements StateView {
     /** @param s settlement to add or replace */
     public void put(Settlement s) {
         settlements.put(s.id(), s);
+    }
+
+    /** @param p party to add or replace */
+    public void put(Party p) {
+        parties.put(p.leader(), p);
+    }
+
+    /** @param leader whose party goes home for good */
+    public void disband(LordId leader) {
+        parties.remove(leader);
+    }
+
+    /** @param b band to add or replace */
+    public void put(OutlawBand b) {
+        outlaws.put(b.hideout(), b);
     }
 
     /** @param m new ledger */

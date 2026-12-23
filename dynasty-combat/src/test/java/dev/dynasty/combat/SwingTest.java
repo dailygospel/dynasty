@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.dynasty.combat.anim.Pose;
 import java.util.ArrayList;
 import java.util.List;
 import org.joml.Vector3d;
@@ -28,7 +29,8 @@ class SwingTest {
     private static boolean meets(Weapon w, Move m, Swing.Stand stand, Box box) {
         Swing.Blade last = null;
         for (int i = m.activeStart() * Swing.STEPS; i <= m.activeEnd() * Swing.STEPS; i++) {
-            Swing.Blade b = Swing.blade(m, i / (double) Swing.STEPS / Move.TICKS, w, stand);
+            Pose pose = m.clip().sample(i / (double) Swing.STEPS / Move.TICKS, new Pose()).aim((float) stand.pitch());
+            Swing.Blade b = Swing.striking(pose, m.hand(), w, stand);
             if (last != null && Swing.contact(last, b, box, w.girth()) != null) {
                 return true;
             }
@@ -48,6 +50,7 @@ class SwingTest {
             for (Move m : all) {
                 String what = w.id() + " " + m.id();
                 assertTrue(meets(w, m, SOUTH, Box.standing(0, 0, 1.1, 0.6, 1.8)), what + " misses somebody right in front");
+                assertTrue(meets(w, m, SOUTH, Box.standing(0, 0, 0.75, 0.6, 1.8)), what + " passes through somebody who stands chest to chest");
                 assertTrue(!meets(w, m, SOUTH, Box.standing(0, 0, -1.4, 0.6, 1.8)), what + " strikes behind");
                 assertTrue(!meets(w, m, SOUTH, Box.standing(0, 0, 4, 0.6, 1.8)), what + " reaches four blocks");
             }

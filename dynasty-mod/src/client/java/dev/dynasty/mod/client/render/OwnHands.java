@@ -12,6 +12,7 @@ import dev.dynasty.mod.client.combat.Onlookers;
 import dev.dynasty.mod.client.combat.OwnFight;
 import dev.dynasty.mod.combat.ShieldItem;
 import dev.dynasty.mod.combat.WeaponItem;
+import dev.dynasty.mod.entity.Guise;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
@@ -23,7 +24,6 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
 import net.minecraft.client.renderer.state.level.PlayerRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.item.Item;
 
@@ -73,11 +73,7 @@ public final class OwnHands {
             held = main;
             since = now;
         }
-        PlayerModel model = model(player.avatarRenderState.skin.model() == PlayerModelType.SLIM);
         Pose pose = self.firstPerson(partial);
-        ((PlayerRig.Rigged) model).dynasty$rig().arms(pose);
-        model.rightSleeve.visible = player.avatarRenderState.showRightSleeve;
-        model.leftSleeve.visible = player.avatarRenderState.showLeftSleeve;
         int light = player.avatarRenderState.lightCoords;
 
         stack.pushPose();
@@ -89,21 +85,38 @@ public final class OwnHands {
         stack.scale(SCALE, SCALE, SCALE);
         stack.translate(0, (UP - EYES + 24 - low) / 16, -AHEAD / 16);
         stack.scale(-1, -1, 1);
-        var skin = RenderTypes.entityTranslucent(player.avatarRenderState.skin.body().texturePath());
-        for (ModelPart arm : new ModelPart[] {model.rightArm, model.leftArm}) {
-            out.submitModelPart(arm, stack, skin, light, OverlayTexture.NO_OVERLAY, null);
-        }
         boolean bow = armed && fighter.loadout().weapon().type() == WeaponClass.BOW;
+        arms(me, self, pose, player, stack, out, light);
         if (armed) {
             item(state.mainHandRenderState, stack, out, pose, bow ? Bone.HAND_L : Bone.HAND_R, light);
         }
-        if (!bow && (shield || !(me.getOffhandItem().getItem() instanceof ShieldItem)) && !me.getOffhandItem().isEmpty()
+        if (!bow && self.act() != Act.CAST && (shield || !(me.getOffhandItem().getItem() instanceof ShieldItem)) && !me.getOffhandItem().isEmpty()
                 && fighter.loadout().weapon().type() != WeaponClass.TWO_HANDED) {
             item(state.offHandRenderState, stack, out, pose, Bone.HAND_L, light);
         }
         Trail.ownBlade(self, partial, stack, out);
         stack.popPose();
         return true;
+    }
+
+    private static void arms(LocalPlayer me, Onlooker self, Pose pose, PlayerRenderState player,
+                             PoseStack stack, SubmitNodeCollector out, int light) {
+        String worn = Guise.worn(me);
+        if (!worn.isEmpty()) {
+            stack.pushPose();
+            Likeness.fromModel(stack);
+            new Likeness(worn, Skeleton.of(pose), PersonMesh.ALWAYS, false).submitArms(stack, out, light);
+            stack.popPose();
+            return;
+        }
+        PlayerModel model = model(player.avatarRenderState.skin.model() == PlayerModelType.SLIM);
+        ((PlayerRig.Rigged) model).dynasty$rig().arms(pose);
+        model.rightSleeve.visible = player.avatarRenderState.showRightSleeve;
+        model.leftSleeve.visible = player.avatarRenderState.showLeftSleeve;
+        var skin = RenderTypes.entityTranslucent(player.avatarRenderState.skin.body().texturePath());
+        for (ModelPart arm : new ModelPart[] {model.rightArm, model.leftArm}) {
+            out.submitModelPart(arm, stack, skin, light, OverlayTexture.NO_OVERLAY, null);
+        }
     }
 
     private static void item(ItemStackRenderState item, PoseStack stack, SubmitNodeCollector out, Pose pose, Bone hand, int light) {

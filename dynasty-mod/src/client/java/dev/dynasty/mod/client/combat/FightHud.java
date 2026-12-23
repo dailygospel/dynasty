@@ -4,6 +4,7 @@ import dev.dynasty.combat.Act;
 import dev.dynasty.combat.Fighter;
 import dev.dynasty.combat.WeaponClass;
 import dev.dynasty.mod.DynastyMod;
+import dev.dynasty.mod.client.hud.Overlay;
 import dev.dynasty.mod.client.ui.Skin;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.WeaponItem;
@@ -141,7 +142,7 @@ public final class FightHud {
         var camera = client.gameRenderer.mainCamera();
         Matrix4f view = camera.getViewRotationProjectionMatrix(new Matrix4f());
         for (Onlooker o : Onlookers.all()) {
-            if (!(o.body() instanceof HumanoidNpc npc) || npc.isInvisible() || npc.distanceTo(me) > FAR
+            if (!(o.body() instanceof HumanoidNpc npc) || npc.isInvisible() || Overlay.GREAT.contains(npc.role().id()) && npc.isAggressive() || npc.distanceTo(me) > FAR
                     || !npc.isAggressive() && npc.getHealth() >= npc.getMaxHealth() && !npc.isDeadOrDying()) {
                 continue;
             }

@@ -20,11 +20,15 @@ import dev.dynasty.strategy.realm.Lord;
 import dev.dynasty.strategy.realm.Settlement;
 import dev.dynasty.strategy.realm.WorldState;
 import dev.dynasty.strategy.sim.Simulation;
+import dev.dynasty.strategy.travel.OutlawBand;
+import dev.dynasty.strategy.travel.Party;
 import dev.dynasty.strategy.worldgen.ContinentMap;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Supplier;
 
 /** Saves and loads whole strategic campaigns through the crash-safe {@link CampaignStore}. */
 public final class CampaignSaves {
@@ -38,6 +42,8 @@ public final class CampaignSaves {
     private final SectionCodec<MoneySupply> economy;
     private final SectionCodec<Diplomacy> diplomacy;
     private final SectionCodec<Chronicle> chronicle;
+    private final SectionCodec<Travel> travel;
+    private final List<SectionCodec<?>> extras;
 
     record Clock(long tick) {
     }
@@ -60,6 +66,24 @@ public final class CampaignSaves {
     record Chronicle(List<ChronicleEntry> entries) {
     }
 
+    record Travel(List<Party> parties, List<OutlawBand> outlaws) {
+    }
+
+    /**
+     * A campaign read back.
+     *
+     * @param simulation the world, ready to continue
+     * @param extras state of the additional sections by id
+     * @param problems newer saves that were damaged and passed over
+     */
+    public record Loaded(Simulation simulation, Map<String, Object> extras, List<String> problems) {
+        /** Defensive copies. */
+        public Loaded {
+            problems = List.copyOf(problems);
+            extras = Map.copyOf(extras);
+        }
+    }
+
     /**
      * Everything to be written, taken at one tick boundary. Immutable, so it can be handed to a save thread.
      *
@@ -78,6 +102,16 @@ public final class CampaignSaves {
      * @param gameVersion DYNASTY version recorded in each save
      */
     public CampaignSaves(CampaignStore store, GameContent content, String gameVersion) {
+        this(store, content, gameVersion, List.of());
+    }
+
+    /**
+     * @param store where saves live
+     * @param content content the campaign was made with
+     * @param gameVersion DYNASTY version recorded in each save
+     * @param extras sections other modules keep in the same save, so that all of a campaign is always from the same moment
+     */
+    public CampaignSaves(CampaignStore store, GameContent content, String gameVersion, List<SectionCodec<?>> extras) {
         this.content = content;
         Gson gson = Json.create(content);
         clock = new RecordCodec<>("clock", 1, Clock.class, gson);
@@ -88,8 +122,11 @@ public final class CampaignSaves {
         economy = new RecordCodec<>("economy", 1, MoneySupply.class, gson);
         diplomacy = new RecordCodec<>("diplomacy", 1, Diplomacy.class, gson);
         chronicle = new RecordCodec<>("chronicle", 1, Chronicle.class, gson);
+        travel = new RecordCodec<>("travel", 1, Travel.class, gson, () -> new Travel(List.of(), List.of()));
+        this.extras = List.copyOf(extras);
         persistence = new CampaignPersistence(store, new MigrationRegistry(), gameVersion);
-        List.of(clock, continent, realms, lords, settlements, economy, diplomacy, chronicle).forEach(persistence::register);
+        List.of(clock, continent, realms, lords, settlements, economy, diplomacy, chronicle, travel).forEach(persistence::register);
+        extras.forEach(persistence::register);
     }
 
     /**
@@ -99,6 +136,17 @@ public final class CampaignSaves {
      * @return snapshot
      */
     public Snapshot snapshot(Simulation sim) {
+        return snapshot(sim, Map.of());
+    }
+
+    /**
+     * Captures a campaign together with the state of the additional sections.
+     *
+     * @param sim campaign
+     * @param more immutable state by section id, one for each additional section
+     * @return snapshot
+     */
+    public Snapshot snapshot(Simulation sim, Map<String, ?> more) {
         WorldState s = sim.snapshot();
         Map<String, Object> out = new LinkedHashMap<>();
         out.put(clock.sectionId(), new Clock(sim.clock().tick()));
@@ -110,6 +158,8 @@ public final class CampaignSaves {
         out.put(diplomacy.sectionId(), new Diplomacy(s.relations().entrySet().stream()
                 .map(e -> new Relation(e.getKey(), e.getValue())).toList()));
         out.put(chronicle.sectionId(), new Chronicle(List.copyOf(s.chronicle())));
+        out.put(travel.sectionId(), new Travel(List.copyOf(s.parties().values()), List.copyOf(s.outlaws().values())));
+        out.putAll(more);
         return new Snapshot(out);
     }
 
@@ -133,6 +183,18 @@ public final class CampaignSaves {
      * @throws IOException on IO failure
      */
     public Simulation load(EventBus events) throws PersistenceException, IOException {
+        return loadAll(events).simulation();
+    }
+
+    /**
+     * Loads the newest valid save with everything in it.
+     *
+     * @param events event bus for the resumed simulation
+     * @return the campaign
+     * @throws PersistenceException if no valid save exists or it cannot be read by this version
+     * @throws IOException on IO failure
+     */
+    public Loaded loadAll(EventBus events) throws PersistenceException, IOException {
         CampaignPersistence.LoadedCampaign c = persistence.load();
         long tick = c.get(clock).tick();
         WorldState s = new WorldState(tick / CampaignDate.HOURS_PER_DAY);
@@ -143,11 +205,24 @@ public final class CampaignSaves {
         c.get(diplomacy).relations().forEach(r -> s.changeRelation(r.pair(), r.value()));
         s.setMoney(c.get(economy));
         s.recordAll(c.get(chronicle).entries());
-        return new Simulation(content, c.get(continent), s, tick, events);
+        c.get(travel).parties().forEach(s::put);
+        c.get(travel).outlaws().forEach(s::put);
+        Map<String, Object> more = new LinkedHashMap<>();
+        extras.forEach(x -> more.put(x.sectionId(), c.sections().get(x.sectionId())));
+        return new Loaded(new Simulation(content, c.get(continent), s, tick, events), more, c.problems());
     }
 
     /** Maps one record type straight to JSON. */
-    private record RecordCodec<T>(String sectionId, int currentVersion, Class<T> type, Gson gson) implements SectionCodec<T> {
+    private record RecordCodec<T>(String sectionId, int currentVersion, Class<T> type, Gson gson, Supplier<T> absent) implements SectionCodec<T> {
+        RecordCodec(String sectionId, int currentVersion, Class<T> type, Gson gson) {
+            this(sectionId, currentVersion, type, gson, () -> null);
+        }
+
+        @Override
+        public Optional<T> whenMissing() {
+            return Optional.ofNullable(absent.get());
+        }
+
         @Override
         public JsonElement encode(T value) {
             return gson.toJsonTree(value, type);
@@ -210,7 +285,7 @@ public final class CampaignSaves {
      */
     public Map<String, String> fingerprint(Snapshot snapshot) {
         Map<String, String> out = new LinkedHashMap<>();
-        for (SectionCodec<?> c : List.of(clock, continent, realms, lords, settlements, economy, diplomacy, chronicle)) {
+        for (SectionCodec<?> c : List.of(clock, continent, realms, lords, settlements, economy, diplomacy, chronicle, travel)) {
             out.put(c.sectionId(), hash(encode(c, snapshot.sections().get(c.sectionId()))));
         }
         return out;

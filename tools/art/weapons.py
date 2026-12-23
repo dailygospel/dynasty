@@ -18,9 +18,10 @@ import paint as P  # noqa: E402
 from model import SIDES, Box, Sheet, draw, dump, num, texels  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / "dynasty-mod/src/main/resources/assets/dynasty"
-DENSITY = 32          # texels per block
+DENSITY = 64          # texels per block
 T = 1 / DENSITY
 SCALE = 8             # units of the item model per block; the display doubles it, because models end at 24 units from the grip
+ZOOM = 1              # of the preview
 DRAWN = 0.9375        # everybody is drawn at this scale, so that reach in the data and length here differ by it
 
 
@@ -29,19 +30,73 @@ def b(x, y, z, paint, **k):
     return Box((x[0], y[0], z[0]), (x[1], y[1], z[1]), paint, **k)
 
 
-def blade(colours, bright, edges, fuller=0.0, seed=0, top=1.0):
-    """Steel ground to an edge: a dark fuller in the middle, light along the edges."""
+def edge_between(points, y):
+    """Half the width of a blade at a height, from a list of (height, half width)."""
+    ys, ws = zip(*points)
+    return np.interp(y, ys, ws)
+
+
+def ground(colours, front, back, middle=0.0, groove=0.0, groove_to=9.0, seed=0, lit=None):
+    """Forged and ground steel. front and back are lists of (height, distance of the edge): towards each of them runs a bevel that
+    catches the light, and down the middle a groove with a dark and a bright lip."""
     def f(p, side, box):
         z, y = p[..., 2], p[..., 1]
-        v = 0.52 + 0.24 * (P.noise(p, (0.3, 0.16, 0.3), seed) - 0.5) + 0.1 * (P.grain(p, seed, T) - 0.5)
-        if side in ("east", "west"):
-            v = np.where(np.abs(z) < fuller, v - 0.22, v)
-            for e in edges:
-                v = np.where((z - e(y)) * np.sign(e(y)) > -T * 1.05, v + bright, v)
-        else:
-            v = v + 0.3
-        return P.ramp(colours, v)
+        flat = side in ("east", "west")
+        v = 0.5 + 0.12 * (P.noise(p, (0.3, 0.22, 0.012), seed) - 0.5) + 0.16 * (P.noise(p, (0.3, 0.12, 0.2), seed + 3) - 0.5) + 0.05 * (P.grain(p, seed, T) - 0.5)
+        if not flat:
+            return P.ramp(colours, v + (0.38 if side in ("north", "south") else 0.2))
+        f_, b_ = edge_between(front, y), edge_between(back, y)
+        half = (f_ - b_) / 2
+        bevel = np.minimum(0.42 * half, 0.026)
+        # One side of the ridge is turned to the light and the other away from it.
+        v = v + np.where(z > (f_ + b_) / 2 + middle, 0.07, -0.07)
+        for d, sharp in ((f_ - z, 1.0), (z - b_, 0.85)):
+            v = np.where(d < bevel, v + 0.13 * sharp, v)
+            v = np.where((d >= bevel) & (d < bevel + T), v - 0.13, v)
+            v = np.where(d < T * 1.05, v + 0.24 * sharp, v)
+            nick = (P.noise(p, (0.3, 0.02, 0.3), seed + 11) > 0.9) & (d < T * 1.05)
+            v = np.where(nick, v - 0.4, v)
+        if groove:
+            g = z - (f_ + b_) / 2
+            inside = (np.abs(g) < groove) & (y < groove_to)
+            v = np.where(inside, v - 0.24, v)
+            v = np.where((g > groove) & (g < groove + T) & (y < groove_to), v + 0.16, v)
+        c = P.ramp(colours, v)
+        if lit is not None:
+            glows = (np.abs(z - (f_ + b_) / 2) < T) & (y < groove_to) & (P.noise(p, (0.3, 0.05, 0.3), seed + 5) > 0.3)
+            c = np.where(glows[..., None], lit, c)
+        return c
     return f
+
+
+def steel(low, high, front, back, thick, paint, ridge=0.5, step=0.05):
+    """A blade cut into slices: thin at the edges, thicker along the ridge, narrowing without visible steps."""
+    out = []
+    y = low
+    while y < high - 1e-6:
+        near = high - y
+        n = min(near, step if near > 0.22 else T * 2)
+        mid = y + n / 2
+        f, b_ = float(edge_between(front, mid)), float(edge_between(back, mid))
+        taper = 1 - 0.35 * (mid - low) / (high - low)
+        out.append(b((-thick * 0.42 * taper, thick * 0.42 * taper), (y, y + n), (b_, f), paint))
+        c, h = (f + b_) / 2, (f - b_) / 2 * ridge
+        if h > T:
+            out.append(b((-thick * taper, thick * taper), (y, y + n), (c - h, c + h), paint))
+        y += n
+    return out
+
+
+def even(points):
+    return points, [(y, -w) for y, w in points]
+
+
+def wheel(y, r, half, paint, z=0.0):
+    """A round pommel."""
+    out = []
+    for k, (w, h) in enumerate(((1, 0.42), (0.82, 0.72), (0.42, 1))):
+        out.append(b((-half * (1 - 0.06 * k), half * (1 - 0.06 * k)), (y - r * h, y + r * h), (z - r * w, z + r * w), paint))
+    return out
 
 
 def wrap(colours, seed=0):
@@ -56,64 +111,47 @@ def wrap(colours, seed=0):
 
 def arming_sword():
     end = 1.15 / DRAWN
-    steel = lambda w, s: blade(P.STEEL, 0.3, [lambda y: w, lambda y: -w], T * 0.6, s)  # noqa: E731
-    brass = P.metal(P.BRASS, 3, 0.55, T)
-    t = 0.018
-    return [
-        b((-t, t), (0.13, 0.62), (-0.047, 0.047), steel(0.047, 1)),
-        b((-t * 0.9, t * 0.9), (0.62, end - 0.12), (-0.04, 0.04), steel(0.04, 1)),
-        b((-t * 0.8, t * 0.8), (end - 0.12, end - 0.05), (-0.03, 0.03), steel(0.03, 2)),
-        b((-t * 0.7, t * 0.7), (end - 0.05, end), (-0.0157, 0.0157), steel(0.02, 3)),
-        b((-0.03, 0.03), (0.085, 0.13), (-0.145, 0.145), brass),
-        b((-0.036, 0.036), (0.075, 0.12), (-0.175, -0.135), brass), b((-0.036, 0.036), (0.075, 0.12), (0.135, 0.175), brass),
-        b((-0.024, 0.024), (-0.1, 0.085), (-0.03, 0.03), wrap(P.HIDE, 4)),
-        b((-0.032, 0.032), (-0.17, -0.1), (-0.05, 0.05), brass), b((-0.04, 0.04), (-0.155, -0.115), (-0.032, 0.032), P.metal(P.MADDER, 5, 0.6, T)),
+    brass, dark = P.metal(P.BRASS, 3, 0.55, T), P.metal(P.BRASS, 9, 0.34, T)
+    front, back = even([(0.1, 0.05), (end - 0.2, 0.037), (end - 0.07, 0.026), (end, 0.003)])
+    return steel(0.13, end, front, back, 0.016, ground(P.STEEL, front, back, groove=0.011, groove_to=0.72, seed=1)) + [
+        b((-0.022, 0.022), (0.128, 0.165), (-0.03, 0.03), dark),
+        b((-0.028, 0.028), (0.088, 0.13), (-0.07, 0.07), brass),
+        b((-0.024, 0.024), (0.094, 0.128), (-0.125, -0.07), brass), b((-0.024, 0.024), (0.094, 0.128), (0.07, 0.125), brass),
+        b((-0.028, 0.028), (0.1, 0.14), (-0.165, -0.125), brass), b((-0.028, 0.028), (0.1, 0.14), (0.125, 0.165), brass),
+        b((-0.022, 0.022), (0.132, 0.156), (-0.176, -0.15), brass), b((-0.022, 0.022), (0.132, 0.156), (0.15, 0.176), brass),
+        b((-0.022, 0.022), (-0.1, 0.09), (-0.028, 0.028), wrap(P.HIDE, 4)), b((-0.026, 0.026), (0.07, 0.09), (-0.032, 0.032), dark), b((-0.026, 0.026), (-0.108, -0.09), (-0.032, 0.032), dark),
+        *wheel(-0.15, 0.052, 0.027, brass), b((-0.034, 0.034), (-0.168, -0.132), (-0.018, 0.018), P.metal(P.MADDER, 5, 0.6, T)),
     ]
 
 
 def falchion():
     end = 1.05 / DRAWN
-    iron = lambda s: blade(P.IRON, 0.42, [lambda y: np.full_like(y, 0.1) if hasattr(y, "shape") else 0.1], 0, s)  # noqa: E731
     dull = P.metal(P.IRON, 8, 0.45, T, rust=0.35)
-    t = 0.018
-
-    def body(lo, hi, front, back, s):
-        def f(p, side, box):
-            v = 0.56 + 0.4 * (P.noise(p, (0.3, 0.09, 0.06), s) - 0.5) + 0.12 * (P.grain(p, s, T) - 0.5)
-            if side in ("east", "west"):
-                v = np.where(p[..., 2] > front - T * 1.05, v + 0.42, v)
-                v = np.where(p[..., 2] < back + T * 1.05, v - 0.2, v)
-            c = P.ramp(P.IRON, v)
-            rust = P.noise(p, (0.2, 0.05, 0.05), s + 7) > 0.8
-            return np.where(rust[..., None], P.ramp(P.RUST, v), c)
-        return b((-t, t), (lo, hi), (back, front), f)
-
-    return [
-        body(0.11, 0.45, 0.045, -0.04, 1), body(0.45, 0.72, 0.062, -0.042, 2), body(0.72, 0.94, 0.082, -0.042, 3),
-        body(0.94, end - 0.06, 0.082, -0.012, 4), body(end - 0.06, end, 0.074, 0.03, 5),
-        b((-0.03, 0.03), (0.07, 0.11), (-0.1, 0.125), dull), b((-0.03, 0.03), (0.03, 0.07), (0.095, 0.125), dull),
-        b((-0.024, 0.024), (-0.1, 0.07), (-0.03, 0.03), wrap(P.DARKHIDE, 6)),
-        b((-0.03, 0.03), (-0.145, -0.1), (-0.04, 0.05), dull),
+    front = [(0.1, 0.045), (0.45, 0.052), (0.75, 0.082), (0.92, 0.094), (1.02, 0.088), (end - 0.03, 0.07), (end, 0.045)]
+    back = [(0.1, -0.04), (0.9, -0.042), (1.0, -0.018), (end, 0.036)]
+    forged = ground(P.IRON, front, [(y, z - 0.2) for y, z in back], seed=2)
+    rusty = P.over(forged, (lambda p, s, x: P.noise(p, (0.2, 0.05, 0.05), 7) > 0.84, lambda p, s, x: P.metal(P.RUST, 9, 0.5, T)(p, s, x)))
+    return steel(0.11, end, front, back, 0.018, rusty, ridge=0.62) + [
+        b((-0.028, 0.028), (0.072, 0.11), (-0.095, 0.12), dull), b((-0.024, 0.024), (0.03, 0.074), (0.098, 0.124), dull), b((-0.024, 0.024), (0.1, 0.13), (-0.105, -0.08), dull),
+        b((-0.022, 0.022), (-0.1, 0.075), (-0.028, 0.028), wrap(P.DARKHIDE, 6)), b((-0.026, 0.026), (0.055, 0.075), (-0.032, 0.032), dull),
+        b((-0.028, 0.028), (-0.135, -0.1), (-0.036, 0.046), dull), b((-0.024, 0.024), (-0.15, -0.13), (-0.02, 0.058), dull),
     ]
 
 
 def greatsword():
     end = 1.65 / DRAWN
-    steel = lambda w, s: blade(P.STEEL, 0.28, [lambda y: w, lambda y: -w], 0.02, s)  # noqa: E731
-    iron = P.metal(P.IRON, 3, 0.62, T)
-    brass = P.metal(P.BRASS, 5, 0.55, T)
-    t = 0.022
-    return [
-        b((-0.026, 0.026), (0.14, 0.32), (-0.04, 0.04), P.leather(P.HIDE, 2, 0.45, unit=T)),
-        b((-t, t), (0.32, 1.1), (-0.06, 0.06), steel(0.06, 1)), b((-0.024, 0.024), (0.3, 0.37), (-0.1, 0.1), iron),
-        b((-t * 0.9, t * 0.9), (1.1, end - 0.14), (-0.052, 0.052), steel(0.052, 2)),
-        b((-t * 0.8, t * 0.8), (end - 0.14, end - 0.05), (-0.038, 0.038), steel(0.038, 3)),
-        b((-t * 0.7, t * 0.7), (end - 0.05, end), (-0.018, 0.018), steel(0.02, 4)),
-        b((-0.032, 0.032), (0.09, 0.14), (-0.22, 0.22), iron), b((-0.04, 0.04), (0.08, 0.15), (-0.265, -0.21), brass),
-        b((-0.04, 0.04), (0.08, 0.15), (0.21, 0.265), brass), b((-0.045, 0.045), (0.075, 0.155), (-0.05, 0.05), brass),
-        b((-0.026, 0.026), (-0.12, 0.09), (-0.032, 0.032), wrap(P.MADDER, 4)), b((-0.032, 0.032), (-0.15, -0.12), (-0.038, 0.038), brass),
-        b((-0.026, 0.026), (-0.36, -0.15), (-0.032, 0.032), wrap(P.MADDER, 7)),
-        b((-0.045, 0.045), (-0.44, -0.36), (-0.05, 0.05), brass), b((-0.03, 0.03), (-0.465, -0.44), (-0.03, 0.03), iron),
+    iron, brass, dark = P.metal(P.IRON, 3, 0.62, T), P.metal(P.BRASS, 5, 0.55, T), P.metal(P.BRASS, 9, 0.34, T)
+    front, back = even([(0.3, 0.062), (end - 0.3, 0.049), (end - 0.1, 0.036), (end, 0.004)])
+    return steel(0.32, end, front, back, 0.02, ground(P.STEEL, front, back, groove=0.014, groove_to=1.05, seed=1)) + [
+        b((-0.024, 0.024), (0.14, 0.32), (-0.038, 0.038), P.leather(P.HIDE, 2, 0.45, unit=T)),
+        b((-0.022, 0.022), (0.3, 0.335), (-0.098, 0.098), iron), b((-0.018, 0.018), (0.33, 0.37), (-0.112, -0.076), iron), b((-0.018, 0.018), (0.33, 0.37), (0.076, 0.112), iron),
+        b((-0.03, 0.03), (0.092, 0.138), (-0.11, 0.11), iron), b((-0.026, 0.026), (0.098, 0.136), (-0.2, 0.2), iron),
+        b((-0.03, 0.03), (0.104, 0.146), (-0.235, -0.195), iron), b((-0.03, 0.03), (0.104, 0.146), (0.195, 0.235), iron),
+        *wheel(0.134, 0.034, 0.034, brass, -0.25), *wheel(0.134, 0.034, 0.034, brass, 0.25),
+        b((-0.04, 0.04), (0.078, 0.152), (-0.046, 0.046), brass), b((-0.045, 0.045), (0.1, 0.13), (-0.02, 0.02), P.metal(P.MADDER, 5, 0.6, T)),
+        b((-0.024, 0.024), (-0.12, 0.09), (-0.03, 0.03), wrap(P.MADDER, 4)), b((-0.03, 0.03), (-0.15, -0.12), (-0.036, 0.036), brass),
+        b((-0.024, 0.024), (-0.36, -0.15), (-0.03, 0.03), wrap(P.MADDER, 7)), b((-0.028, 0.028), (-0.37, -0.35), (-0.034, 0.034), dark),
+        *wheel(-0.41, 0.05, 0.036, brass), b((-0.018, 0.018), (-0.475, -0.455), (-0.018, 0.018), iron),
     ]
 
 
@@ -121,27 +159,83 @@ def bearded_axe():
     top = 1.45 / DRAWN
     haft = P.wood(P.ASH, 1, 2, 0.42, T)
     iron = P.metal(P.IRON, 4, 0.5, T, rust=0.2)
+    # The outline of the head, from the eye to the edge: how far it reaches up and down.
+    upper = [(0.05, top - 0.12), (0.12, top - 0.1), (0.22, top - 0.05), (0.33, top)]
+    lower = [(0.05, top - 0.26), (0.12, top - 0.28), (0.18, top - 0.34), (0.23, top - 0.43), (0.28, top - 0.5), (0.33, top - 0.53)]
 
-    def head(front, s):
-        def f(p, side, box):
-            v = 0.42 + 0.35 * (P.noise(p, (0.3, 0.1, 0.1), s) - 0.5) + 0.1 * (P.grain(p, s, T) - 0.5)
-            if side in ("east", "west"):
-                v = np.where(p[..., 2] > front - 2 * T, v + 0.28, v)
-                v = np.where(p[..., 2] > front - T, v + 0.25, v)
-            elif side == "north":
-                v = v + 0.45
-            return P.ramp(P.STEEL if side == "north" else P.IRON, v)
-        return f
+    def forged(p, side, box):
+        z, y = p[..., 2], p[..., 1]
+        v = 0.44 + 0.34 * (P.noise(p, (0.3, 0.1, 0.1), 1) - 0.5) + 0.1 * (P.grain(p, 1, T) - 0.5)
+        if side in ("east", "west"):
+            hi, lo = edge_between(upper, z), edge_between(lower, z)
+            d = 0.33 - z
+            v = np.where(d < 0.05, v + 0.2, v)
+            v = np.where((d >= 0.05) & (d < 0.05 + T), v - 0.14, v)
+            v = np.where(d < T * 1.05, v + 0.25, v)
+            v = np.where((hi - y < T * 1.5) | (y - lo < T * 1.5), v + 0.12, v)
+            line = (np.abs(z - 0.2) < T) & (P.noise(p, (0.3, 0.03, 0.3), 5) > 0.2)  # a scratched line, the smith's only vanity
+            v = np.where(line, v - 0.25, v)
+        edge = side == "north" and box.hi[2] > 0.329
+        return P.ramp(P.STEEL if edge else P.IRON, v + 0.45 if edge else v)
 
+    head = []
+    z = 0.05
+    while z < 0.33 - 1e-6:
+        n = min(0.33 - z, T * 1.5)
+        thick = 0.032 - 0.024 * (z - 0.05) / 0.28
+        head.append(b((-thick, thick), (float(edge_between(lower, z + n / 2)), float(edge_between(upper, z + n / 2))), (z, z + n), forged))
+        z += n
+    return head + [
+        b((-0.024, 0.024), (-0.5, top - 0.1), (-0.03, 0.03), haft),
+        b((-0.031, 0.031), (-0.12, 0.1), (-0.037, 0.037), wrap(P.DARKHIDE, 3)), b((-0.031, 0.031), (-0.42, -0.3), (-0.037, 0.037), wrap(P.DARKHIDE, 5)),
+        b((-0.032, 0.032), (-0.53, -0.5), (-0.04, 0.04), iron), b((-0.026, 0.026), (-0.545, -0.53), (-0.034, 0.034), iron),
+        b((-0.044, 0.044), (top - 0.3, top - 0.09), (-0.054, 0.054), iron), b((-0.038, 0.038), (top - 0.33, top - 0.06), (-0.04, 0.04), iron),
+        b((-0.034, 0.034), (top - 0.26, top - 0.13), (-0.1, -0.05), iron), b((-0.04, 0.04), (top - 0.245, top - 0.145), (-0.12, -0.1), iron),
+        b((-0.026, 0.026), (top - 0.08, top - 0.035), (-0.032, 0.032), haft),
+    ]
+
+
+VERDIGRIS = P.hexes("1e2e2b", "2f4a43", "47695e", "658a7b", "8aac9b")
+LEY = np.array([132, 255, 240.0])
+
+
+def imperial_sword():
+    """A legionary's straight blade. A line of ley still runs down the groove."""
+    end = 1.1 / DRAWN
+    old = P.metal(VERDIGRIS, 21, 0.56, T, rust=0.12)
+    front, back = even([(0.08, 0.05), (0.4, 0.046), (end - 0.28, 0.056), (end - 0.1, 0.034), (end, 0.003)])
+    return steel(0.1, end, front, back, 0.019, ground(VERDIGRIS, front, back, groove=0.016, groove_to=end - 0.16, seed=22, lit=LEY)) + [
+        b((-0.032, 0.032), (0.052, 0.1), (-0.1, 0.1), old), b((-0.028, 0.028), (0.058, 0.108), (-0.135, 0.135), old), *wheel(0.085, 0.03, 0.036, old, -0.145), *wheel(0.085, 0.03, 0.036, old, 0.145),
+        b((-0.036, 0.036), (0.06, 0.092), (-0.014, 0.014), P.flat(LEY)),
+        b((-0.022, 0.022), (-0.12, 0.055), (-0.028, 0.028), wrap(P.DARKHIDE, 24)), b((-0.028, 0.028), (-0.14, -0.118), (-0.034, 0.034), old), *wheel(-0.17, 0.042, 0.032, old),
+    ]
+
+
+def bell_maul():
+    """A temple bell on a beam. The warden rang in more than the hours."""
+    top = 1.62 / DRAWN
+    haft = P.wood(P.OAK, 1, 31, 0.36, T)
+    bronze = P.metal(P.hexes("2c2413", "4a3d1f", "6f5d31", "8f7d49", "b5a56e"), 32, 0.5, T, rust=0.0)
+    green = P.over(bronze, (lambda p, s, x: P.noise(p, (0.09, 0.16, 0.09), 33) > 0.58, lambda p, s, x: P.metal(VERDIGRIS, 34, 0.55, T)(p, s, x)))
+    ring = P.over(green, (lambda p, s, x: np.abs(((p[..., 1] * DENSITY) % 6) - 2.5) < 0.6, LEY))
     return [
-        b((-0.026, 0.026), (-0.5, top - 0.1), (-0.032, 0.032), haft),
-        b((-0.034, 0.034), (-0.12, 0.1), (-0.04, 0.04), wrap(P.DARKHIDE, 3)), b((-0.034, 0.034), (-0.42, -0.3), (-0.04, 0.04), wrap(P.DARKHIDE, 5)),
-        b((-0.034, 0.034), (-0.54, -0.5), (-0.042, 0.042), iron),
-        b((-0.05, 0.05), (top - 0.32, top - 0.08), (-0.06, 0.06), iron), b((-0.034, 0.034), (top - 0.26, top - 0.14), (-0.115, -0.06), iron),
-        b((-0.026, 0.026), (top - 0.3, top - 0.09), (0.06, 0.16), head(9, 1)),
-        b((-0.022, 0.022), (top - 0.4, top - 0.04), (0.16, 0.25), head(9, 2)),
-        b((-0.017, 0.017), (top - 0.5, top), (0.25, 0.33), head(0.33, 3)),
-        b((-0.03, 0.03), (top - 0.1, top - 0.04), (-0.035, 0.035), haft),
+        b((-0.034, 0.034), (-0.55, top - 0.02), (-0.04, 0.04), haft), b((-0.042, 0.042), (-0.14, 0.12), (-0.048, 0.048), wrap(P.DARKHIDE, 35)),
+        b((-0.042, 0.042), (-0.5, -0.34), (-0.048, 0.048), wrap(P.DARKHIDE, 36)), b((-0.05, 0.05), (-0.6, -0.55), (-0.056, 0.056), green),
+        b((-0.09, 0.09), (top - 0.5, top - 0.4), (-0.1, 0.1), ring), b((-0.13, 0.13), (top - 0.4, top - 0.22), (-0.14, 0.14), green),
+        b((-0.16, 0.16), (top - 0.22, top - 0.1), (-0.17, 0.17), ring), b((-0.2, 0.2), (top - 0.1, top - 0.02), (-0.21, 0.21), green),
+        b((-0.06, 0.06), (top - 0.02, top + 0.06), (-0.06, 0.06), bronze),
+    ]
+
+
+def crosier():
+    """A staff that ends in a drowned crescent around a light."""
+    top = 1.5 / DRAWN
+    haft = P.metal(P.hexes("3f3a1c", "655c2c", "8d8242", "b3a860", "d8cf8c"), 41, 0.5, T, rust=0.1)
+    return [
+        b((-0.024, 0.024), (-0.62, top - 0.3), (-0.026, 0.026), haft), b((-0.036, 0.036), (-0.1, 0.1), (-0.038, 0.038), wrap(P.DARKHIDE, 42)),
+        b((-0.04, 0.04), (top - 0.34, top - 0.28), (-0.05, 0.05), haft), b((-0.026, 0.026), (top - 0.28, top - 0.22), (-0.14, 0.14), haft),
+        b((-0.026, 0.026), (top - 0.26, top), (0.12, 0.17), haft), b((-0.026, 0.026), (top - 0.26, top - 0.06), (-0.17, -0.12), haft),
+        b((-0.026, 0.026), (top - 0.03, top + 0.02), (-0.02, 0.14), haft), b((-0.045, 0.045), (top - 0.17, top - 0.08), (-0.045, 0.045), P.flat(LEY)),
     ]
 
 
@@ -260,7 +354,7 @@ def round_shield():
 
     iron = P.metal(P.IRON, 6, 0.5, T, rust=0.25)
     hide = P.leather(P.HIDE, 9, 0.4, unit=T)
-    out = shield_rows(Round(0.375), 0.0625, 0.045, face, planks, hide)
+    out = shield_rows(Round(0.375), 0.03125, 0.045, face, planks, hide)
     out += [b((-0.1, 0.1), (-0.0625, 0.0625), (0.115, 0.15), iron), b((-0.0625, 0.0625), (-0.1, 0.1), (0.115, 0.15), iron),
             b((-0.0625, 0.0625), (-0.0625, 0.0625), (0.15, 0.19), P.metal(P.IRON, 7, 0.68, T)),
             b((-0.32, 0.32), (-0.03, 0.03), (0.045, 0.07), P.wood(P.OAK, 0, 4, 0.35, T)), b((-0.03, 0.03), (-0.09, 0.09), (0.0, 0.05), hide)]
@@ -285,11 +379,12 @@ def heater_shield():
 
     steel = P.metal(P.STEEL, 6, 0.42, T)
     oak, hide = P.wood(P.OAK, 1, 4, 0.45, T, boards=(0, 0.15)), P.leather(P.HIDE, 9, 0.45, unit=T)
-    out = shield_rows(Heater(), 0.0625, 0.045, face, oak, steel)
+    out = shield_rows(Heater(), 0.03125, 0.045, face, oak, steel)
     return out + [b((-0.2, 0.2), (0.1, 0.15), (0.035, 0.07), hide), b((-0.03, 0.03), (-0.09, 0.09), (0.0, 0.05), hide), b((-0.2, 0.2), (-0.15, -0.1), (0.035, 0.07), hide)]
 
 
 WEAPONS = {
+    "imperial_sword": (imperial_sword(), "blade"), "bell_maul": (bell_maul(), "blade"), "crosier": (crosier(), "blade"),
     "arming_sword": (arming_sword(), "blade"), "falchion": (falchion(), "blade"), "greatsword": (greatsword(), "blade"), "bearded_axe": (bearded_axe(), "blade"),
     "round_shield": (held_out(round_shield()), "shield"), "heater_shield": (held_out(heater_shield()), "shield"), "hunting_arrow": (arrow(), "blade"),
     "hunting_bow": (bow(0, False), "blade"), "hunting_bow_1": (bow(0.35, True), "blade"), "hunting_bow_2": (bow(0.7, True), "blade"), "hunting_bow_3": (bow(1, True), "blade"),
@@ -334,7 +429,7 @@ def build(name, parts, kind):
             if side not in q.skip:
                 faces[side] = texels(q, side, DENSITY)
         painted.append(faces)
-    for w, h in ((32, 32), (64, 32), (64, 64), (128, 64), (128, 128)):
+    for w, h in ((32, 32), (64, 32), (64, 64), (128, 64), (128, 128), (256, 128), (256, 256)):
         sheet = Sheet(w, h)
         # Equal sides share their place on the sheet.
         keys, index = {}, []
@@ -390,13 +485,13 @@ def main():
                     {"threshold": t, "model": {"type": "minecraft:model", "model": f"dynasty:item/{name}_{i}"}} for i, t in ((1, 0.08), (2, 0.45), (3, 0.92))]}
             dump(OUT / f"items/{name}.json", {"model": model})
         if len(sys.argv) > 1:
-            kw = dict(size=(230, 420), zoom=200, back=(92, 98, 104))
+            kw = dict(size=(230 * ZOOM, 420 * ZOOM), zoom=200 * ZOOM, back=(92, 98, 104))
             if kind == "shield":
                 shots += [draw(seen, pic, yaw=25, centre=(0, 0, 0), **kw), draw(seen, pic, yaw=200, centre=(0, 0, 0), **kw)]
             else:
                 shots.append(draw(seen, pic, yaw=68, pitch=8, centre=(0, 0.55 if "bow" not in name and "arrow" not in name else 0, -0.1), **kw))
     if shots:
-        im = Image.new("RGB", (sum(s.width for s in shots), 420))
+        im = Image.new("RGB", (sum(s.width for s in shots), 420 * ZOOM))
         x = 0
         for s in shots:
             im.paste(s, (x, 0))

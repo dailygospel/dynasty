@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public record CombatFx(Kind kind, int attacker, int victim, Vec3 at, boolean heavy, boolean missile) implements CustomPacketPayload {
     /** Ways to meet a blow. */
-    public enum Kind { FLESH, BLOCK, PERFECT, BROKEN, WALL, WARNING }
+    public enum Kind { FLESH, SEAR, BLOCK, PERFECT, BROKEN, WALL, WARNING }
 
     /** Payload type. */
     public static final Type<CombatFx> TYPE = new Type<>(DynastyMod.id("combat_fx"));

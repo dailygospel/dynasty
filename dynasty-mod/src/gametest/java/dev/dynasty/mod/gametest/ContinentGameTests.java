@@ -204,7 +204,7 @@ public final class ContinentGameTests {
         return (System.nanoTime() - begin) / 1e6 / (SPEED_CHUNKS * SPEED_CHUNKS);
     }
 
-    private static ServerLevel level(GameTestHelper helper, String name) {
+    static ServerLevel level(GameTestHelper helper, String name) {
         ServerLevel level = helper.getLevel().getServer().getLevel(
                 ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath("dynasty-gametest", name)));
         helper.assertTrue(level != null, "test dimension " + name + " is missing");
@@ -224,7 +224,7 @@ public final class ContinentGameTests {
     }
 
     /** Whether a walker's body fits: air, plants, slabs underfoot, and doors and gates, which open. */
-    private static boolean passable(ServerLevel level, BlockPos pos) {
+    static boolean passable(ServerLevel level, BlockPos pos) {
         BlockState s = level.getBlockState(pos);
         if (s.is(BlockTags.DOORS) || s.getBlock() instanceof DoorBlock || s.getBlock() instanceof FenceGateBlock) {
             return true;

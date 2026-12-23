@@ -1,0 +1,317 @@
+package dev.dynasty.mod.people;
+
+import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.mod.combat.DynastySounds;
+import dev.dynasty.mod.entity.DynastyEntities;
+import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.entity.Purpose;
+import dev.dynasty.mod.net.Line;
+import dev.dynasty.mod.saga.Hero;
+import dev.dynasty.rpg.company.Company;
+import dev.dynasty.rpg.company.Follower;
+import dev.dynasty.rpg.work.Contract;
+import dev.dynasty.terrain.people.Stop.Rest;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.phys.Vec3;
+
+/** The bodies of a player's company, and of whoever travels under their protection. */
+public final class Retinue {
+    private static final int CHECK = 10;
+    /** Ticks somebody who was knocked down needs to get up again. */
+    private static final int DAZED = 360;
+    /** Checks without a fight before it counts as won. */
+    private static final int BREATH = 3;
+    private static final String CHEER = "cheer";
+
+    private final Hero hero;
+    private final Map<Integer, HumanoidNpc> here = new HashMap<>();
+    private final Map<String, HumanoidNpc> guests = new HashMap<>();
+    private final Map<Integer, Integer> down = new HashMap<>();
+    /** Whether an enemy fell since the last cheer. */
+    private boolean won;
+    /** Checks since anybody last fought, and checks the cheer still lasts. */
+    private int calm;
+    private int cheering;
+
+    /** @param hero whose company */
+    public Retinue(Hero hero) {
+        this.hero = hero;
+    }
+
+    /** Somebody who walks with a player. */
+    public static class Comrade implements Purpose {
+        private final Hero hero;
+
+        Comrade(Hero hero) {
+            this.hero = hero;
+        }
+
+        /** @return the player they walk with */
+        public ServerPlayer leader() {
+            return hero.player();
+        }
+
+        /** @return the hero they walk with */
+        public Hero hero() {
+            return hero;
+        }
+
+        @Override
+        public boolean truce(HumanoidNpc who, LivingEntity other) {
+            // They keep whatever truce their leader keeps.
+            return other instanceof HumanoidNpc npc && npc.purpose().truce(npc, hero.player());
+        }
+    }
+
+    private final class Soldier extends Comrade {
+        private final Follower f;
+
+        Soldier(Follower f) {
+            super(hero);
+            this.f = f;
+        }
+
+        @Override
+        public String talk(HumanoidNpc who, ServerPlayer player) {
+            return player != hero.player() ? "" : f.isCompanion() ? f.kind() : "soldier";
+        }
+
+        @Override
+        public boolean spared(HumanoidNpc who, LivingEntity by) {
+            if (!f.isCompanion()) {
+                return false;
+            }
+            who.setHealth(1);
+            who.setPermanentlyInvulnerable(true);
+            who.setTarget(null);
+            who.pose("hurt_sit", Rest.STAND);
+            down.put(f.id(), DAZED);
+            hero.notice("lost", Line.of("dynasty.notice.down", f.name()), Line.of("dynasty.notice.down.text"));
+            return true;
+        }
+
+        @Override
+        public void fallen(HumanoidNpc who, LivingEntity by) {
+            hero.saga().company().leave(f.id());
+            hero.notice("lost", Line.of("dynasty.notice.fallen", f.name()), Line.of("dynasty.notice.fallen.text"));
+        }
+
+        @Override
+        public void tick(HumanoidNpc who) {
+            f.setHealth(who.getHealth() / who.getMaxHealth());
+            Integer left = down.get(f.id());
+            if (left != null) {
+                if (left > 0) {
+                    down.put(f.id(), left - 1);
+                } else {
+                    down.remove(f.id());
+                    who.setPermanentlyInvulnerable(false);
+                    who.pose("", Rest.STAND);
+                    who.setHealth(who.getMaxHealth() * 0.4F);
+                }
+            } else if (who.getTarget() == null && who.tickCount % 20 == 0 && who.getHealth() < who.getMaxHealth()) {
+                who.heal(0.4F);
+            }
+        }
+    }
+
+    private final class Guest extends Comrade {
+        private final Contract work;
+
+        Guest(Contract work) {
+            super(hero);
+            this.work = work;
+        }
+
+        @Override
+        public void fallen(HumanoidNpc who, LivingEntity by) {
+            hero.saga().close(work);
+            hero.notice("lost", Line.of("dynasty.notice.work_lost"), Line.of("dynasty.notice.escort_died", work.who()));
+        }
+    }
+
+    /** Brings back whoever is missing, sends home whoever left. */
+    public void tick() {
+        ServerPlayer p = hero.player();
+        if (p.tickCount % CHECK == 0 && p.isAlive() && !p.isSpectator() && p.level() == hero.campaign().level()) {
+            gather();
+            cheer();
+        }
+    }
+
+    /** Whoever is still standing when a fight is won lets the hills know. */
+    private void cheer() {
+        boolean fighting = here.values().stream().anyMatch(HumanoidNpc::isAggressive);
+        calm = fighting ? 0 : calm + 1;
+        if (cheering > 0 && (--cheering == 0 || fighting)) {
+            cheering = 0;
+            here.values().stream().filter(n -> n.pastime().equals(CHEER)).forEach(n -> n.pose("", Rest.STAND));
+        } else if (won && calm == BREATH) {
+            won = false;
+            cheering = 6;
+            List<HumanoidNpc> up = near(32).stream().filter(n -> !n.isPermanentlyInvulnerable() && n.partner() == null && n.pastime().isEmpty()).toList();
+            up.forEach(n -> n.pose(CHEER, Rest.STAND));
+            up.stream().limit(2).forEach(n -> n.playSound(DynastySounds.Voice.CRY.of(n), 0.8F, n.getVoicePitch()));
+        }
+    }
+
+    private void gather() {
+        ServerPlayer p = hero.player();
+        ServerLevel level = hero.campaign().level();
+        Company company = hero.saga().company();
+        here.entrySet().removeIf(e -> {
+            if (company.find(e.getKey()).isEmpty() && e.getValue().isAlive()) {
+                e.getValue().discard();
+            }
+            return e.getValue().isRemoved() || company.find(e.getKey()).isEmpty();
+        });
+        int place = 0;
+        for (Follower f : List.copyOf(company.people())) {
+            HumanoidNpc npc = here.get(f.id());
+            String role = role(f);
+            if (npc != null && !npc.role().id().equals(role)) {
+                npc.discard();
+                here.remove(f.id());
+                npc = null;
+            }
+            if (npc == null) {
+                npc = join(level, role, f.look(), f.name(), new Soldier(f), place, () -> company.order() == Company.Order.HOLD || down.containsKey(f.id()));
+                if (npc != null) {
+                    npc.setHealth((float) Math.max(1, npc.getMaxHealth() * f.health()));
+                    npc.setOpen(true);
+                    here.put(f.id(), npc);
+                }
+            } else if (npc.level() != level) {
+                npc.discard();
+            } else if (npc.position().distanceTo(p.position()) > 60 && !down.containsKey(f.id()) && company.order() != Company.Order.HOLD) {
+                FollowGoal.appear(level, npc, p);
+            }
+            place++;
+        }
+        guests.values().removeIf(HumanoidNpc::isRemoved);
+        List<String> wanted = new ArrayList<>();
+        for (Contract c : hero.saga().contracts()) {
+            if (c.kind() == Contract.Kind.ESCORT && !c.isReady()) {
+                wanted.add(c.id());
+                if (!guests.containsKey(c.id())) {
+                    HumanoidNpc npc = join(level, "commoner", c.who().hashCode() >>> 3, c.who(), new Guest(c), 4, () -> false);
+                    if (npc != null) {
+                        guests.put(c.id(), npc);
+                    }
+                }
+            }
+        }
+        guests.entrySet().removeIf(e -> {
+            if (!wanted.contains(e.getKey()) && e.getValue().isAlive()) {
+                // Safe at last: they go their own way.
+                e.getValue().give(Purpose.NONE, new LeaveGoal(e.getValue(), p));
+                return true;
+            }
+            return false;
+        });
+    }
+
+    private static String role(Follower f) {
+        return f.isCompanion() ? Campaign.rules().companions().get(f.kind()).role() : Campaign.rules().troops().get(f.kind()).role();
+    }
+
+    private HumanoidNpc join(ServerLevel level, String role, int look, String name, Comrade purpose, int place, BooleanSupplier holds) {
+        ServerPlayer p = hero.player();
+        HumanoidNpc npc = DynastyEntities.person(role).create(level, EntitySpawnReason.EVENT);
+        npc.setLook(look);
+        npc.setName(name);
+        if (!FollowGoal.appear(level, npc, p)) {
+            npc.discard();
+            return null;
+        }
+        npc.give(purpose, new FollowGoal(npc, p, place, holds));
+        if (!role.equals("commoner")) {
+            npc.targets(2, new NearestAttackableTargetGoal<>(npc, net.minecraft.world.entity.Mob.class, 8, true, false,
+                    (t, l) -> menaces(npc, t)));
+        }
+        level.addFreshEntity(npc);
+        return npc;
+    }
+
+    /** Whom the company goes for: whoever threatens one of them, or anybody hostile in sight if they were told to charge. */
+    private boolean menaces(HumanoidNpc npc, LivingEntity t) {
+        boolean foe = t instanceof HumanoidNpc other ? npc.isEnemy(other) : t instanceof Enemy;
+        if (!foe) {
+            return false;
+        }
+        double reach = hero.saga().company().order() == Company.Order.CHARGE ? 24 : hero.saga().company().order() == Company.Order.HOLD ? 7 : 14;
+        LivingEntity aim = t instanceof net.minecraft.world.entity.Mob m ? m.getTarget() : null;
+        boolean threat = aim == hero.player() || aim instanceof HumanoidNpc friend && friend.purpose() instanceof Comrade || hero.player().getLastHurtMob() == t;
+        return t.distanceTo(hero.player()) < reach && (threat || hero.saga().company().order() == Company.Order.CHARGE);
+    }
+
+    /**
+     * @param distance blocks
+     * @return comrades that near to the player and on their feet
+     */
+    public List<HumanoidNpc> near(double distance) {
+        return here.values().stream().filter(n -> n.isAlive() && n.distanceTo(hero.player()) < distance).toList();
+    }
+
+    /** An enemy fell: everybody who was there has learnt something. */
+    public void learn() {
+        won = true;
+        for (Follower f : hero.saga().company().people()) {
+            HumanoidNpc npc = here.get(f.id());
+            if (npc != null && npc.distanceTo(hero.player()) < 32) {
+                boolean before = Company.ready(f, Campaign.rules().troops()).isPresent();
+                f.learn(12);
+                if (!before && Company.ready(f, Campaign.rules().troops()).isPresent()) {
+                    hero.notice("company", Line.of("dynasty.notice.promotable", f.name()), Line.of("dynasty.notice.promotable.text"));
+                }
+            }
+        }
+    }
+
+    /** @return health of everybody in per cent, by number; -1 while knocked down */
+    public Map<Integer, Integer> health() {
+        Map<Integer, Integer> out = new HashMap<>();
+        for (Follower f : hero.saga().company().people()) {
+            out.put(f.id(), down.containsKey(f.id()) ? -1 : (int) Math.ceil(f.health() * 100));
+        }
+        return out;
+    }
+
+    /** Takes a body over, so that somebody who joins does not vanish and reappear. */
+    public void adopt(HumanoidNpc from) {
+        Vec3 at = from.position();
+        float yaw = from.getYRot();
+        from.discard();
+        gather();
+        here.values().stream().filter(n -> n.role().id().equals(from.role().id())).findFirst().ifPresent(n -> n.snapTo(at.x, at.y, at.z, yaw, 0));
+    }
+
+    /** Lets everybody go when the player leaves the world. */
+    public void disband() {
+        here.values().forEach(HumanoidNpc::discard);
+        guests.values().forEach(HumanoidNpc::discard);
+        here.clear();
+        guests.clear();
+    }
+
+    /** Heals everybody, after a night's rest. */
+    public void rest() {
+        down.clear();
+        hero.saga().company().people().forEach(f -> f.setHealth(1));
+        for (HumanoidNpc n : here.values()) {
+            n.setPermanentlyInvulnerable(false);
+            n.pose("", Rest.STAND);
+            n.setHealth(n.getMaxHealth());
+        }
+    }
+}

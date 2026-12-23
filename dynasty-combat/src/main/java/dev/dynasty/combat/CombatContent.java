@@ -73,8 +73,13 @@ public final class CombatContent {
             Optional<String> shield = Optional.ofNullable(o.get("shield")).map(JsonElement::getAsString);
             shield.ifPresent(k -> known(shields, k));
             JsonObject t = o.getAsJsonObject("temper");
+            List<String> spells = new ArrayList<>();
+            if (o.has("spells")) {
+                o.getAsJsonArray("spells").forEach(e -> spells.add(e.getAsString()));
+            }
             roles.put(id, new Role(id, known(weapons, text(o, "weapon")), shield, known(armours, text(o, "armour")), num(o, "health"),
-                    num(o, "speed"), num(o, "size"), new Temper((int) num(t, "reaction"), num(t, "defence"), num(t, "timing"),
+                    num(o, "speed"), num(o, "size"),
+                    Role.Side.valueOf(text(o, "side").toUpperCase(Locale.ROOT)), (int) num(o, "looks"), spells, new Temper((int) num(t, "reaction"), num(t, "defence"), num(t, "timing"),
                     num(t, "dodging"), num(t, "aggression"), num(t, "heavy"), (int) num(t, "combo"))));
         });
         return new CombatContent(new FightRules(clips), clips("first_person.animation.json"), Collections.unmodifiableMap(weapons),

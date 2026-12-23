@@ -1,0 +1,20 @@
+{
+  "greetings": [["flag:rook_friend", "friend"], ["quest:bell = 4", "seal"], ["", "hello"]],
+  "nodes": {
+    "hello": {"say": "Far enough. This is a toll road, friend, and you've wandered off it into the toll house. State your business or empty your boots.",
+      "answers": [{"say": "I was just leaving.", "to": "end"}, {"say": "My business is with your head.", "do": ["fight"], "to": "end"}]},
+    "seal": {"say": "Far enough. You've got the look of somebody who wants something in particular. That's good. People who want something in particular can be reasonable.",
+      "answers": [{"say": "You have half a seal with an eagle on it.", "to": "have"}, {"say": "I want your head.", "do": ["fight"], "to": "end"}]},
+    "have": {"say": "This? Took it off a courier who cried. I like it. It's the only eagle I ever caught. What's it to you?", "gesture": "talk",
+      "answers": [{"say": "I'll buy it. Fifteen crowns.", "needs": ["coin >= 1500"], "do": ["coin -1500", "give dynasty:seal_half 1", "event take:seal", "set rook_paid", "set rook_friend"], "to": "sold"},
+                  {"say": "It opens the thing that rings at night. You've heard it too.", "needs": ["presence >= 5"], "to": "heard"},
+                  {"say": "Your camp is open to the east and your sentry is drunk. I'd rather not prove it.", "needs": ["finesse >= 6"], "do": ["give dynasty:seal_half 1", "event take:seal", "set rook_friend", "renown 3"], "to": "scared"},
+                  {"say": "It's to me that you're in my way.", "do": ["fight"], "to": "end"}]},
+    "heard": {"say": "...Every night. Thirteen. Two of mine walked off into the hills last week with their eyes open. Didn't so much as take their coats. You can stop that?",
+      "answers": [{"say": "I can try. With the seal.", "do": ["give dynasty:seal_half 1", "event take:seal", "set rook_friend", "renown 5"], "to": "given"}]},
+    "sold": {"say": "A pleasure to meet somebody civilised. If anyone asks, you wept.", "answers": [{"say": "Bitterly.", "to": "end"}]},
+    "scared": {"say": "Hah! He is, isn't he. Take the bird, then, and take the long way round, so the lads think I threatened you.", "answers": [{"say": "I'm terrified.", "to": "end"}]},
+    "given": {"say": "Then take it. And if you see a lad with a red scarf down there... well. Tell him he's still on watch.", "answers": [{"say": "I'll look for him.", "to": "end"}]},
+    "friend": {"say": "The eagle-buyer. Sit, if you like. Nobody here will rob you. Today.", "answers": [{"say": "Another time.", "to": "end"}]}
+  }
+}

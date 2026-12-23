@@ -5,6 +5,8 @@ import dev.dynasty.strategy.id.ClanId;
 import dev.dynasty.strategy.id.KingdomId;
 import dev.dynasty.strategy.id.LordId;
 import dev.dynasty.strategy.id.SettlementId;
+import dev.dynasty.strategy.travel.OutlawBand;
+import dev.dynasty.strategy.travel.Party;
 import java.util.List;
 import java.util.SortedMap;
 import java.util.SortedSet;
@@ -34,6 +36,12 @@ public interface StateView {
 
     /** @return the money ledger */
     MoneySupply money();
+
+    /** @return lords on the move, by who leads them */
+    SortedMap<LordId, Party> parties();
+
+    /** @return outlaw bands by the position of their hideout in {@code ContinentMap.pointsOfInterest()} */
+    SortedMap<Integer, OutlawBand> outlaws();
 
     /** @return recorded events, oldest first */
     List<ChronicleEntry> chronicle();

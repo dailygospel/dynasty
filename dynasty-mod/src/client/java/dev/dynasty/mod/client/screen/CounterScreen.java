@@ -1,0 +1,259 @@
+package dev.dynasty.mod.client.screen;
+
+import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.mod.client.saga.Known;
+import dev.dynasty.mod.client.sound.Chimes;
+import dev.dynasty.mod.client.ui.Area;
+import dev.dynasty.mod.client.ui.Coins;
+import dev.dynasty.mod.client.ui.Lettering;
+import dev.dynasty.mod.client.ui.OakButton;
+import dev.dynasty.mod.client.ui.Skin;
+import dev.dynasty.mod.net.Topics;
+import dev.dynasty.mod.net.Wish;
+import dev.dynasty.mod.saga.Hero;
+import dev.dynasty.rpg.character.Sheet;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+/** A market stall, a shop, a recruiting table or a board of work: always a list on the left and the chosen thing on the right. */
+public final class CounterScreen extends Screen {
+    /** Nanoseconds within which the server has answered a deal. */
+    private static final long ANSWER = 1_500_000_000L;
+    private static long since;
+    private static boolean leftEarly;
+
+    private static final int HEAD = 46;
+    private static final int SIDE = 142;
+
+    private Topics.Counter counter;
+    private String chosen = "";
+    private int left;
+    private int top;
+    private int wide;
+    private int tall;
+    private int row;
+
+    private CounterScreen(Topics.Counter counter) {
+        super(counter.title().show());
+        this.counter = counter;
+    }
+
+    /** Opens a counter, or shows what has changed on it. */
+    public static void show(Minecraft client, Topics.Counter counter) {
+        boolean late = leftEarly && System.nanoTime() - since < ANSWER;
+        leftEarly = false;
+        if (client.gui.screen() instanceof CounterScreen s && s.counter.kind().equals(counter.kind())) {
+            s.counter = counter;
+            s.rebuildWidgets();
+        } else if (!late) {
+            client.gui.setScreen(new CounterScreen(counter));
+            Chimes.page();
+        }
+    }
+
+    /** The answer to the last deal may still be on its way; it must not open the counter again. */
+    @Override
+    public void onClose() {
+        leftEarly = System.nanoTime() - since < ANSWER;
+        since = System.nanoTime();
+        Known.wish(Wish.Kind.DONE, "", 0);
+        super.onClose();
+    }
+
+    private static void ask(Wish.Kind kind, String what, int count) {
+        since = System.nanoTime();
+        Known.wish(kind, what, count);
+    }
+
+    private boolean isMarket() {
+        return counter.kind().equals("market");
+    }
+
+    private String verb() {
+        return switch (counter.kind()) {
+            case "hire" -> "hire";
+            case "board" -> "accept";
+            default -> "buy";
+        };
+    }
+
+    @Override
+    protected void init() {
+        wide = Math.min(440, width - 20);
+        tall = Math.min(228, height - 20);
+        left = (width - wide) / 2;
+        top = (height - tall) / 2;
+        List<Topics.Row> rows = counter.rows();
+        row = Math.clamp((tall - HEAD - 14) / Math.max(1, rows.size()), 15, 26);
+        if (rows.stream().noneMatch(r -> r.id().equals(chosen))) {
+            chosen = rows.isEmpty() ? "" : rows.getFirst().id();
+        }
+        int y = top + HEAD;
+        int w = wide - SIDE - 26;
+        for (Topics.Row r : rows) {
+            addRenderableWidget(new Area(left + 10, y, w, row - 1, r.title().show(), (g, a, lit) -> line(g, a, r, lit), () -> {
+                chosen = r.id();
+                rebuildWidgets();
+            }));
+            y += row;
+        }
+        rows.stream().filter(r -> r.id().equals(chosen)).findFirst().ifPresent(this::offers);
+        addRenderableWidget(new OakButton(left + wide - SIDE - 4, top + tall - 28, SIDE - 6, Component.translatable("dynasty.counter.leave"), this::onClose));
+    }
+
+    private void offers(Topics.Row r) {
+        int x = left + wide - SIDE - 4;
+        int w = SIDE - 6;
+        int y = top + tall - 52;
+        Sheet sheet = Known.sheet().orElse(null);
+        if (sheet == null) {
+            return;
+        }
+        if (isMarket()) {
+            int half = (w - 4) / 2;
+            int mine = Known.saga().pack().getOrDefault(r.id(), 0);
+            deal(x, y - 24, half, "buy", 1, Wish.Kind.BUY, r.id(), r.stock() >= 1 && sheet.purse() >= r.buy());
+            deal(x + half + 4, y - 24, half, "buy", 5, Wish.Kind.BUY, r.id(), r.stock() >= 5 && sheet.purse() >= 5 * r.buy());
+            deal(x, y, half, "sell", 1, Wish.Kind.SELL, r.id(), mine >= 1);
+            deal(x + half + 4, y, half, "sell", 5, Wish.Kind.SELL, r.id(), mine >= 5);
+            return;
+        }
+        Wish.Kind kind = switch (counter.kind()) {
+            case "hire" -> Wish.Kind.HIRE;
+            case "board" -> Wish.Kind.ACCEPT;
+            default -> Wish.Kind.SHOP;
+        };
+        OakButton b = addRenderableWidget(new OakButton(x, y, w, Component.translatable("dynasty.counter.do." + verb()), () -> ask(kind, r.id(), 1)));
+        b.active = r.open() && sheet.purse() >= r.buy();
+    }
+
+    private void deal(int x, int y, int w, String verb, int count, Wish.Kind kind, String what, boolean can) {
+        OakButton b = addRenderableWidget(new OakButton(x, y, w, Component.translatable("dynasty.counter." + verb + ".count", count), () -> ask(kind, what, count)));
+        b.active = can;
+    }
+
+    // ---- drawing
+
+    private void line(GuiGraphicsExtractor g, Area a, Topics.Row r, boolean lit) {
+        int x = a.getX();
+        int y = a.getY();
+        int w = a.getWidth();
+        int mid = y + (a.getHeight() - 9) / 2;
+        Skin.well(g, x, y, w, a.getHeight(), r.id().equals(chosen), lit);
+        picture(g, r, x + 3, y + (a.getHeight() - 14) / 2, 14);
+        int ink = r.open() ? Skin.INK : 0xFF9A8768;
+        if (isMarket()) {
+            Skin.ink(g, Lettering.BOLD.of(r.title().show()), x + 21, mid - 1, ink);
+            Skin.right(g, Lettering.SMALL.plain(Integer.toString(r.stock())), x + w - 134, mid + 1, Skin.FADED, false);
+            Skin.right(g, r.buy() > 0 ? price(r.buy()) : Lettering.SMALL.plain("-"), x + w - 66, mid, ink, false);
+            Skin.right(g, price(r.sell()), x + w - 22, mid, ink, false);
+            int mine = Known.saga().pack().getOrDefault(r.id(), 0);
+            if (mine > 0) {
+                Skin.right(g, Lettering.BOLD.plain(Integer.toString(mine)), x + w - 5, mid - 1, Skin.MOSS, false);
+            }
+            trend(g, x + w - 129, mid + 1, r.trend());
+        } else {
+            long cost = counter.kind().equals("board") ? r.sell() : r.buy();
+            Component p = price(cost);
+            int room = w - 30 - Skin.width(p);
+            g.text(font, font.split(Lettering.BOLD.of(r.title().show()), room).getFirst(), x + 21, mid - 1, ink, false);
+            Skin.right(g, p, x + w - 6, mid, counter.kind().equals("board") ? Skin.MOSS : ink, false);
+        }
+    }
+
+    /** Dearer than usual points up in red, cheaper points down in green. */
+    private static void trend(GuiGraphicsExtractor g, int x, int y, int percent) {
+        int steps = percent > 145 ? 3 : percent > 118 ? 2 : percent > 106 ? 1 : percent < 62 ? -3 : percent < 82 ? -2 : percent < 94 ? -1 : 0;
+        int c = steps > 0 ? Skin.WAX : Skin.MOSS;
+        for (int i = 0; i < Math.abs(steps); i++) {
+            int bx = x + i * 5;
+            for (int k = 0; k < 3; k++) {
+                int row = steps > 0 ? y + 1 + k : y + 5 - k;
+                g.fill(bx + 2 - k, row, bx + 3 + k, row + 1, c);
+            }
+        }
+    }
+
+    private static Component price(long pence) {
+        return Lettering.SMALL.of(Coins.of(pence));
+    }
+
+    private void picture(GuiGraphicsExtractor g, Topics.Row r, int x, int y, int size) {
+        String id = r.id();
+        if (isMarket()) {
+            Skin.emblem(g, id, x, y, size);
+        } else if (id.startsWith("spell:")) {
+            Skin.emblem(g, id.substring(6), x, y, size);
+        } else if (counter.kind().startsWith("shop")) {
+            var pose = g.pose();
+            pose.pushMatrix();
+            pose.translate(x, y);
+            pose.scale(size / 16F);
+            g.fakeItem(Hero.stack(id), 0, 0);
+            pose.popMatrix();
+        } else {
+            Skin.emblem(g, counter.kind().equals("hire") ? "company" : "work", x, y, size);
+        }
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor g) {
+        Skin.veil(g, width, height);
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        Skin.parchment(g, left, top, wide, tall);
+        Skin.ink(g, Lettering.TITLE.of(title), left + 14, top + 11, Skin.WAX);
+        Sheet sheet = Known.sheet().orElse(null);
+        if (sheet != null) {
+            Component purse = Lettering.BOLD.of(Coins.of(sheet.purse()));
+            Skin.right(g, purse, left + wide - 14, top + 13, Skin.INK, false);
+            Skin.emblem(g, "purse", left + wide - 30 - Skin.width(purse), top + 10, 14);
+        }
+        Skin.rule(g, left + 10, top + 29, wide - 20, 0xFFA8752A);
+        if (isMarket()) {
+            int w = left + 10 + wide - SIDE - 26;
+            head(g, "stock", w - 134);
+            head(g, "price", w - 66);
+            head(g, "offer", w - 22);
+            head(g, "own", w - 3);
+        }
+        if (counter.rows().isEmpty()) {
+            Skin.paragraph(g, Component.translatable("dynasty.counter.nothing"), Lettering.ITALIC, left + 16, top + HEAD + 6, wide - SIDE - 40, Skin.FADED, false);
+        }
+        counter.rows().stream().filter(r -> r.id().equals(chosen)).findFirst().ifPresent(r -> about(g, r));
+        super.extractRenderState(g);
+    }
+
+    private void head(GuiGraphicsExtractor g, String key, int x) {
+        Skin.right(g, Lettering.SMALL.key("dynasty.counter.head." + key), x, top + 34, Skin.FADED, false);
+    }
+
+    private void about(GuiGraphicsExtractor g, Topics.Row r) {
+        int x = left + wide - SIDE - 4;
+        int w = SIDE - 6;
+        g.fill(x - 7, top + 36, x - 6, top + tall - 10, 0x60A8752A);
+        picture(g, r, x + w / 2 - 16, top + 36, 32);
+        int y = top + 71;
+        for (var line : Skin.lines(r.title().show(), Lettering.BOLD, w)) {
+            g.text(font, line, x + (w - font.width(line)) / 2, y, Skin.INK, false);
+            y += Lettering.BOLD.line();
+        }
+        y = Skin.paragraph(g, r.text().show(), Lettering.SMALL, x, y + 3, w, Skin.FADED, false) + 3;
+        if (isMarket()) {
+            int load = Known.saga().weight(Campaign.rules());
+            Skin.ink(g, Lettering.SMALL.key("dynasty.counter.load", load, Known.saga().capacity()), x, y, load >= Known.saga().capacity() ? Skin.WAX : Skin.FADED);
+        } else if (counter.kind().equals("hire")) {
+            Skin.ink(g, Lettering.SMALL.key("dynasty.counter.company", Known.saga().company().soldiers(), dev.dynasty.rpg.company.Company.MOST), x, y, Skin.FADED);
+        }
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+}

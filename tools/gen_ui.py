@@ -4,6 +4,7 @@
     python3 tools/gen_ui.py
 """
 import json
+import math
 import random
 from pathlib import Path
 
@@ -92,15 +93,18 @@ def handle(name, metal):
 
 def parchment():
     rng = random.Random(5)
-    n = 96
-    coarse = [[rng.uniform(-1, 1) for _ in range(9)] for _ in range(9)]
+    # Large enough that hardly a screen shows it twice; where it does repeat, the clouds meet themselves again.
+    n = 300
+    cells, wide = 16, (n - 28) / 16
+    coarse = [[rng.uniform(-1, 1) for _ in range(cells)] for _ in range(cells)]
     im = Image.new("RGBA", (n, n))
     for y in range(n):
         for x in range(n):
-            gx, gy = x / 12, y / 12
-            i, j = int(gx), int(gy)
-            fx, fy = gx - i, gy - j
-            v = (coarse[j][i] * (1 - fx) + coarse[j][i + 1] * fx) * (1 - fy) + (coarse[j + 1][i] * (1 - fx) + coarse[j + 1][i + 1] * fx) * fy
+            gx, gy = (x - 14) / wide, (y - 14) / wide
+            i, j = math.floor(gx), math.floor(gy)
+            fx, fy = (t * t * (3 - 2 * t) for t in (gx - i, gy - j))
+            a, b, c, d = (coarse[v % cells][u % cells] for v in (j, j + 1) for u in (i, i + 1))
+            v = (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
             edge = min(x, y, n - 1 - x, n - 1 - y)
             k = 1 + 0.03 * v + rng.uniform(-0.012, 0.012) - 0.22 * max(0, (12 - edge) / 12) ** 2
             im.putpixel((x, y), shade((226, 208, 170), k) + (255,))
@@ -186,8 +190,80 @@ def hud():
     emblem("hud/breath", ["....####.", "...#BBB#.", "..#BBb#..", ".#BBb###.", "#BBBBBb#.", "###Bbb#..", "..#Bb#...", ".#Bb#....", ".###....."], k)
 
 
+def board():
+    """Dark oak planks in an iron frame, for things said and offered over the world."""
+    n = 64
+    im = boards(n, n, (46, 33, 24), 11)
+    for y in range(n):
+        for x in range(n):
+            if y % 16 == 15:
+                im.putpixel((x, y), (22, 15, 11, 255))
+            elif y % 16 == 0:
+                im.putpixel((x, y), shade(im.getpixel((x, y))[:3], 1.22) + (255,))
+            r, g, b, _ = im.getpixel((x, y))
+            im.putpixel((x, y), (r, g, b, 238))
+    ring(im, 0, IRON[0] + (255,), IRON[0] + (255,))
+    ring(im, 1, IRON[3] + (255,), IRON[2] + (255,))
+    ring(im, 2, IRON[2] + (255,), IRON[1] + (255,))
+    ring(im, 3, (14, 10, 8, 255), (14, 10, 8, 255))
+    for x in (1, n - 3):
+        for y in (1, n - 3):
+            rivet(im, x, y, GOLD)
+    save("panel/board", im, 8)
+
+
+def soft(name, w, h, value):
+    """A picture given by a function of x and y from -1 to 1 that returns RGBA."""
+    im = Image.new("RGBA", (w, h))
+    im.putdata([tuple(max(0, min(255, round(c))) for c in value((x + 0.5) / w * 2 - 1, (y + 0.5) / h * 2 - 1)) for y in range(h) for x in range(w)])
+    plain(name, im)
+
+
+def step(a, b, v):
+    t = max(0.0, min(1.0, (v - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def ribbons():
+    """Soft things: the darkening at the edge of the screen, the band behind a notice, the tape of the compass, the wheel of spells."""
+    soft("panel/vignette", 128, 72, lambda x, y: (10, 6, 4, 190 * step(0.55, 1.45, math.hypot(x, y))))
+    soft("panel/ribbon", 128, 24, lambda x, y: (18, 12, 9, 225 * step(-1, -0.2, x) * (1 - step(0.86, 1, abs(y)) * 0.8)))
+    soft("panel/banner", 256, 48, lambda x, y: (14, 9, 7, 215 * (1 - step(0.25, 1, abs(x))) * (1 - step(0.55, 1, abs(y)))))
+    soft("hud/tape", 256, 16, lambda x, y: (16, 11, 8, 205 * (1 - step(0.6, 1, abs(x))) * (1 - 0.35 * abs(y))))
+
+    def wheel(x, y):
+        r, a = math.hypot(x, y), math.degrees(math.atan2(y, x))
+        gap = min(abs((a - 45 + 45) % 90 - 45), 45)
+        inside = step(0.36, 0.38, r) * (1 - step(0.965, 0.985, r))
+        rim = max(1 - abs(r - 0.955) / 0.02, 1 - abs(r - 0.39) / 0.015, 0)
+        spoke = max(0, 1 - gap * r / 1.3) * inside
+        k = max(rim, spoke)
+        base = (26 + 14 * r, 19 + 10 * r, 14 + 7 * r)
+        return tuple(b * (1 - k) + c * k for b, c in zip(base, (176, 134, 66))) + (228 * inside,)
+
+    soft("hud/wheel", 320, 320, wheel)
+
+    def sector(x, y):
+        r, a = math.hypot(x, y), abs(math.degrees(math.atan2(x, -y)))
+        k = step(0.38, 0.42, r) * (1 - step(0.92, 0.95, r)) * (1 - step(43, 44.4, a))
+        return (226, 178, 86, k * (60 + 120 * r))
+
+    soft("hud/sector", 320, 320, sector)
+    soft("hud/mana", 176, 5, lambda x, y: (70 + 90 * (y < -0.3) - 24 * (y > 0.5), 140 + 70 * (y < -0.3) - 40 * (y > 0.5), 226 - 40 * (y > 0.5), 255))
+    im = Image.new("RGBA", (182, 7), (18, 14, 12, 235))
+    ring(im, 0, IRON[0] + (255,), IRON[0] + (255,))
+    ring(im, 1, IRON[2] + (255,), IRON[1] + (255,))
+    save("hud/trough", im, 3)
+    key = Image.new("RGBA", (13, 13), (206, 190, 156, 255))
+    ring(key, 0, (24, 17, 12, 255), (24, 17, 12, 255))
+    ring(key, 1, (238, 226, 196, 255), (150, 130, 96, 255))
+    save("hud/key", key, 4)
+
+
 def main():
     hud()
+    board()
+    ribbons()
     button("widget/button", OAK, IRON)
     button("widget/button_highlighted", shade(OAK, 1.35), GOLD)
     button("widget/button_disabled", (52, 46, 42), IRON[:2] + [(70, 66, 64), (84, 80, 77)])
@@ -199,4 +275,5 @@ def main():
     frame()
 
 
-main()
+if __name__ == "__main__":
+    main()

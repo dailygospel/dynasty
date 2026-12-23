@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "dynasty:block/ley_sconce"
+    },
+    "lit=true": {
+      "model": "dynasty:block/ley_sconce_lit"
+    }
+  }
+}

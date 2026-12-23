@@ -1,0 +1,122 @@
+{
+ "greetings": [
+  [
+   "work:ready",
+   "paid"
+  ],
+  [
+   "",
+   "hello"
+  ]
+ ],
+ "nodes": {
+  "hello": {
+   "say": "Come in, come in, shut the door, you're letting the warm out. Bed, bowl or gossip?",
+   "answers": [
+    {
+     "say": "A bed for the night. Three crowns, is it?",
+     "needs": [
+      "coin >= 300"
+     ],
+     "do": [
+      "coin -300",
+      "rest"
+     ],
+     "to": "rest"
+    },
+    {
+     "say": "Something to eat for the road.",
+     "to": "food"
+    },
+    {
+     "say": "Gossip.",
+     "to": "gossip"
+    },
+    {
+     "say": "Is there work in {here}?",
+     "to": "work"
+    },
+    {
+     "say": "Nothing, thank you.",
+     "to": "end"
+    }
+   ]
+  },
+  "rest": {
+   "say": "Up the stairs, mind the third step. I'll knock when the sun's up.",
+   "answers": [
+    {
+     "say": "Good night.",
+     "to": "end"
+    }
+   ]
+  },
+  "food": {
+   "say": "Bread, meat, and something I call stew because the law makes me.",
+   "do": [
+    "shop inn"
+   ],
+   "answers": [
+    {
+     "say": "Let me see.",
+     "to": "end"
+    }
+   ]
+  },
+  "gossip": {
+   "say": "{gossip}",
+   "gesture": "talk",
+   "answers": [
+    {
+     "say": "Tell me another.",
+     "to": "gossip2",
+     "when": [
+      "at:town",
+      "!companion:isolde"
+     ]
+    },
+    {
+     "say": "Interesting.",
+     "to": "end"
+    }
+   ]
+  },
+  "gossip2": {
+   "say": "There's a woman in the corner who hasn't turned her back on the door in a month. Pays on time, though. Marrek, she's called.",
+   "answers": [
+    {
+     "say": "I'll say hello.",
+     "to": "end"
+    }
+   ]
+  },
+  "work": {
+   "say": "There's always work. The guild pins its notices behind the bar, because that's where people look.",
+   "do": [
+    "board"
+   ],
+   "answers": [
+    {
+     "say": "I'll have a look.",
+     "to": "end"
+    }
+   ]
+  },
+  "paid": {
+   "say": "You're the one! They left this with me. I've counted it twice and taken nothing, which I'd like you to remember.",
+   "do": [
+    "collect"
+   ],
+   "answers": [
+    {
+     "say": "I'll remember.",
+     "to": "end"
+    },
+    {
+     "say": "And a bed, while I'm here.",
+     "to": "hello"
+    }
+   ]
+  }
+ }
+}

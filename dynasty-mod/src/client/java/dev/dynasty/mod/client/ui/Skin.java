@@ -1,11 +1,17 @@
 package dev.dynasty.mod.client.ui;
 
 import dev.dynasty.mod.DynastyMod;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.FormattedCharSequence;
 
-/** Colours and sprites every DYNASTY screen shares. */
+/** Colours, sprites and ways of writing every DYNASTY screen shares. */
 public final class Skin {
     /** Headings and accents. */
     public static final int GOLD = 0xFFD9B25F;
@@ -15,21 +21,37 @@ public final class Skin {
     public static final int DIM = 0xFFA8946F;
     /** Text on parchment. */
     public static final int INK = 0xFF3A2A1C;
-
-    private static final int BACK_TOP = 0xFF1B1410;
-    private static final int BACK_BOTTOM = 0xFF3A2A1C;
+    /** Quiet text on parchment. */
+    public static final int FADED = 0xFF7A6243;
+    /** Headings on parchment, and warnings. */
+    public static final int WAX = 0xFF8E1F1C;
+    /** Good news on parchment. */
+    public static final int MOSS = 0xFF3F6B2A;
 
     private Skin() {
     }
 
     /** The backdrop behind menus. */
     public static void backdrop(GuiGraphicsExtractor g, int width, int height) {
-        g.fillGradient(0, 0, width, height, BACK_TOP, BACK_BOTTOM);
+        Backdrop.draw(g, width, height);
+        g.fill(0, 0, width, height, 0x960E0808);
+    }
+
+    /** Dims the world behind a screen, more towards the edges. */
+    public static void veil(GuiGraphicsExtractor g, int width, int height) {
+        g.fill(0, 0, width, height, 0x8C120C08);
+        sprite(g, "panel/vignette", 0, 0, width, height);
     }
 
     /** A sheet of parchment with a gilded edge. */
     public static void parchment(GuiGraphicsExtractor g, int x, int y, int width, int height) {
+        g.fill(x + 3, y + 4, x + width + 3, y + height + 4, 0x60000000);
         sprite(g, "panel/parchment", x, y, width, height);
+    }
+
+    /** A dark oak board in an iron frame. */
+    public static void board(GuiGraphicsExtractor g, int x, int y, int width, int height) {
+        sprite(g, "panel/board", x, y, width, height);
     }
 
     /** An iron frame, 4 pixels thick, drawn over whatever it holds. */
@@ -37,7 +59,96 @@ public final class Skin {
         sprite(g, "panel/frame", x, y, width, height);
     }
 
-    static void sprite(GuiGraphicsExtractor g, String name, int x, int y, int width, int height) {
-        g.blitSprite(GuiPipeline.TEXTURED, Identifier.fromNamespaceAndPath(DynastyMod.MOD_ID, name), x, y, width, height);
+    /** A sunken place on parchment, for something that is chosen or pointed at. */
+    public static void well(GuiGraphicsExtractor g, int x, int y, int width, int height, boolean chosen, boolean lit) {
+        g.fill(x, y, x + width, y + height, chosen ? 0x50A8752A : lit ? 0x30A8752A : 0x14A8752A);
+        g.outline(x, y, width, height, chosen ? 0xFFA8752A : lit ? 0xC0A8752A : 0x60A8752A);
+    }
+
+    /** A thin line that ends in points, with a diamond in the middle. */
+    public static void rule(GuiGraphicsExtractor g, int x, int y, int width, int colour) {
+        int clear = colour & 0xFFFFFF;
+        int half = width / 2;
+        for (int i = 0; i < 12; i++) {
+            int a = i * width / 24;
+            int c = ARGB.color((int) ((colour >>> 24) * (i + 1) / 12F), clear);
+            g.fill(x + a, y, x + (i + 1) * width / 24, y + 1, c);
+            g.fill(x + width - (i + 1) * width / 24, y, x + width - a, y + 1, c);
+        }
+        g.fill(x + half - 1, y - 1, x + half + 1, y + 2, colour);
+        g.fill(x + half - 2, y, x + half + 2, y + 1, colour);
+    }
+
+    /** One of the engraved emblems from {@code tools/gen_icons.py}. */
+    public static void emblem(GuiGraphicsExtractor g, String name, int x, int y, int size) {
+        emblem(g, name, x, y, size, -1);
+    }
+
+    /** One of the engraved emblems, tinted. */
+    public static void emblem(GuiGraphicsExtractor g, String name, int x, int y, int size, int tint) {
+        g.blitSprite(GuiPipeline.TEXTURED, id("emblem/" + name), x, y, size, size, tint);
+    }
+
+    /** Any sprite. */
+    public static void sprite(GuiGraphicsExtractor g, String name, int x, int y, int width, int height) {
+        g.blitSprite(GuiPipeline.TEXTURED, id(name), x, y, width, height);
+    }
+
+    /** Any sprite, tinted. */
+    public static void sprite(GuiGraphicsExtractor g, String name, int x, int y, int width, int height, int tint) {
+        g.blitSprite(GuiPipeline.TEXTURED, id(name), x, y, width, height, tint);
+    }
+
+    private static Identifier id(String name) {
+        return Identifier.fromNamespaceAndPath(DynastyMod.MOD_ID, name);
+    }
+
+    // ---- writing
+
+    private static Font font() {
+        return Minecraft.getInstance().font;
+    }
+
+    /** Writes on parchment, without a shadow. */
+    public static void ink(GuiGraphicsExtractor g, Component text, int x, int y, int colour) {
+        g.text(font(), text, x, y, colour, false);
+    }
+
+    /** Writes on dark ground, with a shadow. */
+    public static void text(GuiGraphicsExtractor g, Component text, int x, int y, int colour) {
+        g.text(font(), text, x, y, colour, true);
+    }
+
+    /** Writes in the middle. */
+    public static void centred(GuiGraphicsExtractor g, Component text, int x, int y, int colour, boolean shadow) {
+        g.text(font(), text, x - font().width(text) / 2, y, colour, shadow);
+    }
+
+    /** Writes so that the text ends at a place. */
+    public static void right(GuiGraphicsExtractor g, Component text, int x, int y, int colour, boolean shadow) {
+        g.text(font(), text, x - font().width(text), y, colour, shadow);
+    }
+
+    /**
+     * Writes a paragraph.
+     *
+     * @return where the next line would go
+     */
+    public static int paragraph(GuiGraphicsExtractor g, Component text, Lettering type, int x, int y, int width, int colour, boolean shadow) {
+        for (FormattedCharSequence line : lines(text, type, width)) {
+            g.text(font(), line, x, y, colour, shadow);
+            y += type.line();
+        }
+        return y;
+    }
+
+    /** Breaks a paragraph into lines. */
+    public static List<FormattedCharSequence> lines(Component text, Lettering type, int width) {
+        return font().split(type.of(text), width);
+    }
+
+    /** Width of a text. */
+    public static int width(Component text) {
+        return font().width(text);
     }
 }

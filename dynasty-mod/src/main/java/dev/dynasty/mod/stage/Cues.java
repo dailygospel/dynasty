@@ -1,0 +1,43 @@
+package dev.dynasty.mod.stage;
+
+import dev.dynasty.mod.combat.DynastySounds;
+import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.magic.Magic;
+import dev.dynasty.mod.magic.SpellFx;
+import dev.dynasty.mod.net.Topics;
+import dev.dynasty.mod.saga.Hero;
+import dev.dynasty.mod.vault.VaultDirector;
+import net.minecraft.world.phys.Vec3;
+
+/** Moments a conversation asks for that take more than words. */
+public final class Cues {
+    private Cues() {
+    }
+
+    /**
+     * @param hero who brought it about
+     * @param cue which moment
+     * @param who who was spoken to; may be null
+     */
+    public static void play(Hero hero, String cue, HumanoidNpc who) {
+        switch (cue) {
+            case "vane_dies" -> {
+                Topics.tell(hero.player(), new Topics.Scene("dark"));
+                if (who != null) {
+                    who.setPermanentlyInvulnerable(false);
+                    who.setOpen(false);
+                    Magic.sound(hero.campaign().level(), who.position(), DynastySounds.HIT_HEAVY, 1);
+                    who.kill(hero.campaign().level());
+                }
+            }
+            case "shard_taken", "shard_broken" -> {
+                Vec3 at = hero.player().position().add(hero.player().getLookAngle().scale(1.4)).add(0, 1.2, 0);
+                Magic.show(hero.campaign().level(), new SpellFx(SpellFx.Kind.SHARD, cue, hero.player().getId(), at, cue.endsWith("broken") ? 2 : 1));
+                Magic.sound(hero.campaign().level(), at, DynastySounds.SHARD, 1.5F);
+                VaultDirector.settle(hero.campaign());
+            }
+            case "tome_read" -> VaultDirector.read(hero.campaign());
+            default -> throw new IllegalArgumentException("Nobody knows the cue '" + cue + "'");
+        }
+    }
+}

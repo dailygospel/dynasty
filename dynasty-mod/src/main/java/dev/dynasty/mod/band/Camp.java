@@ -1,6 +1,7 @@
 package dev.dynasty.mod.band;
 
 import dev.dynasty.mod.block.DynastyBlocks;
+import dev.dynasty.mod.people.Footing;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -41,12 +42,12 @@ final class Camp {
         // Trodden earth.
         for (BlockPos p : BlockPos.betweenClosed(middle.offset(-4, 0, -4), middle.offset(4, 0, 4))) {
             double d = Math.hypot(p.getX() - middle.getX(), p.getZ() - middle.getZ());
-            BlockPos g = Bands.ground(level, p.getX(), p.getZ()).below();
+            BlockPos g = Footing.ground(level, p.getX(), p.getZ()).below();
             if (d < 4.3 - random.nextDouble() * 1.6 && level.getBlockState(g).is(BlockTags.SUBSTRATE_OVERWORLD)) {
                 set(level, g, random.nextInt(4) == 0 ? Blocks.PODZOL.defaultBlockState() : Blocks.COARSE_DIRT.defaultBlockState());
             }
         }
-        BlockPos fire = Bands.ground(level, middle.getX(), middle.getZ());
+        BlockPos fire = Footing.ground(level, middle.getX(), middle.getZ());
         set(level, fire, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, true));
         int turn = random.nextInt(4);
         for (int i = 0; i < 4; i++) {
@@ -136,13 +137,13 @@ final class Camp {
         BlockState log = Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, out.getClockWise().getAxis());
         for (int i = -1; i <= 1; i++) {
             BlockPos p = at.relative(out.getClockWise(), i);
-            set(level, Bands.ground(level, p.getX(), p.getZ()), log);
+            set(level, Footing.ground(level, p.getX(), p.getZ()), log);
         }
     }
 
     /** Open towards the fire, its thatch falling to the ground behind. */
     private static void shelter(ServerLevel level, BlockPos at, Direction out) {
-        int y = Bands.ground(level, at.getX(), at.getZ()).getY();
+        int y = Footing.ground(level, at.getX(), at.getZ()).getY();
         Direction side = out.getClockWise();
         BlockState thatch = DynastyBlocks.THATCH_STAIRS.defaultBlockState().setValue(StairBlock.FACING, out.getOpposite());
         for (int i = -2; i <= 2; i++) {
@@ -169,7 +170,7 @@ final class Camp {
         Direction side = out.getClockWise();
         for (int i = -1; i <= 1; i++) {
             BlockPos p = at.relative(side, i);
-            BlockPos g = Bands.ground(level, p.getX(), p.getZ());
+            BlockPos g = Footing.ground(level, p.getX(), p.getZ());
             set(level, g, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, i == 0 ? out.getOpposite() : Direction.UP));
             if (i == 0 || random.nextBoolean()) {
                 set(level, g.above(), i == 0 ? Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP)

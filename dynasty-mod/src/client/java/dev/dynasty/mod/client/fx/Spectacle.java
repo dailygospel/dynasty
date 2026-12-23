@@ -1,0 +1,636 @@
+package dev.dynasty.mod.client.fx;
+
+import dev.dynasty.combat.Act;
+import dev.dynasty.combat.Swing;
+import dev.dynasty.combat.anim.Bone;
+import dev.dynasty.mod.block.DynastyBlocks;
+import dev.dynasty.mod.client.combat.Feel;
+import dev.dynasty.mod.client.combat.Onlooker;
+import dev.dynasty.mod.client.combat.Onlookers;
+import dev.dynasty.mod.client.fx.Glow.Cell;
+import dev.dynasty.mod.client.fx.Glow.Film;
+import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.entity.Keepsake;
+import dev.dynasty.mod.magic.SpellBolt;
+import dev.dynasty.mod.magic.SpellFx;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3d;
+
+/** Stages everything magical out of {@link Motes}: spells from the first gleam in the hand to the last ember, wards, bells and ghosts. */
+public final class Spectacle {
+    /** Blocks around the eye in which lamps and runes smoulder. */
+    private static final int NEAR = 18;
+    /** How many ticks before a body goes its dust rises, so that nobody sees it go. */
+    private static final int SETTLE = 9;
+    /** How many blocks are looked at each tick to find lamps and runes. */
+    private static final int LOOKS = 420;
+
+    private static ClientLevel level;
+
+    private Spectacle() {
+    }
+
+    /** Registers everything. */
+    public static void register() {
+        ClientPlayNetworking.registerGlobalReceiver(SpellFx.TYPE, (fx, context) -> show(context.client(), fx));
+        ClientTickEvents.END_CLIENT_TICK.register(Spectacle::tick);
+        LevelRenderEvents.COLLECT_SUBMITS.register(Motes::submit);
+    }
+
+    private static RandomSource r() {
+        return Motes.random();
+    }
+
+    private static Vec3 ball(double radius) {
+        RandomSource r = r();
+        return new Vec3(r.nextGaussian(), r.nextGaussian(), r.nextGaussian()).normalize().scale(radius);
+    }
+
+    private static Vec3 around(Vec3 c, double radius) {
+        return c.add(ball(radius * Math.cbrt(r().nextDouble())));
+    }
+
+    private static double angle() {
+        return r().nextDouble() * Math.TAU;
+    }
+
+    /** The ground below, if it is near. */
+    private static double ground(Vec3 at) {
+        BlockPos.MutableBlockPos p = BlockPos.containing(at).mutable();
+        for (int i = 0; i < 5; i++, p.move(0, -1, 0)) {
+            var shape = level.getBlockState(p).getCollisionShape(level, p);
+            if (!shape.isEmpty()) {
+                return p.getY() + shape.max(net.minecraft.core.Direction.Axis.Y) + 0.02;
+            }
+        }
+        return Double.NEGATIVE_INFINITY;
+    }
+
+    private static void tick(Minecraft client) {
+        if (client.level != level) {
+            level = client.level;
+            Motes.clear();
+        }
+        if (level == null || client.player == null || client.isPaused()) {
+            return;
+        }
+        Motes.tick();
+        for (Onlooker o : Onlookers.all()) {
+            if (o.act() == Act.CAST) {
+                gather(client, o);
+            }
+        }
+        for (Entity e : level.entitiesForRendering()) {
+            switch (e) {
+                case SpellBolt b -> wake(b);
+                case Keepsake k -> invite(k);
+                case HumanoidNpc n when n.deathTime == n.lies() - SETTLE -> settle(n);
+                case HumanoidNpc n when n.isShielded() -> ward(n);
+                case HumanoidNpc n when n.role().side() == dev.dynasty.combat.Role.Side.DROWNED && n.isAlive() -> drip(n);
+                default -> {
+                }
+            }
+        }
+        smoulder(client.gameRenderer.mainCamera().blockPosition());
+    }
+
+    // ---- casting
+
+    /** Where a fighter's casting hand is right now. */
+    private static Vec3 hand(Minecraft client, Onlooker o) {
+        LivingEntity who = o.body();
+        if (who == client.player && client.options.getCameraType().isFirstPerson()) {
+            Vec3 look = who.getLookAngle();
+            Vec3 left = new Vec3(0, 1, 0).cross(look).normalize();
+            return who.getEyePosition().add(look.scale(0.85)).add(left.scale(0.3)).subtract(0, 0.2, 0);
+        }
+        double size = who instanceof HumanoidNpc n ? n.role().size() : 1;
+        Vector3d p = Swing.hand(o.pose(1), Bone.HAND_L, new Swing.Stand(who.getX(), who.getY(), who.getZ(), o.facing(1), who.getXRot(), size));
+        return new Vec3(p.x, p.y, p.z);
+    }
+
+    private static void gather(Minecraft client, Onlooker o) {
+        double done = o.untilRelease();
+        if (done < 0 || done > 1) {
+            return;
+        }
+        Hues h = Hues.gesture(o.clip().name());
+        LivingEntity who = o.body();
+        boolean own = who == client.player && client.options.getCameraType().isFirstPerson();
+        double k = (own ? 0.55 : 1) * (who instanceof HumanoidNpc n ? n.role().size() : 1);
+        Vec3 at = hand(client, o);
+        Motes.light(Cell.GLOW, at).with(who).size((own ? 0.4 : 0.5) * k * (0.4 + done), 0.5 * k).tint(h.body(), h.ember()).strength((own ? 0.6 : 1) * (0.4 + 0.4 * done), 0.3).life(3);
+        Motes.light(Cell.EMBER, at).with(who).size((0.05 + 0.1 * done) * k, 0.03 * k).tint(h.core(), h.body()).strength(0.95, 0.2).life(3);
+        if (!own || r().nextInt(3) == 0) {
+            Motes.light(Cell.STAR, at).with(who).size((0.1 + 0.3 * done) * k, 0).tint(h.core(), h.body()).roll(angle(), 0.2).strength(0.7, 0.4).life(5);
+        }
+        // Light is drawn out of the air into the palm.
+        for (int i = Motes.share(own ? 2.5 : 4); i > 0; i--) {
+            Vec3 from = around(at, (own ? 0.42 : 0.9) * k);
+            Cell c = h == Hues.FIRE ? Cell.EMBER : h == Hues.FROST ? Cell.FLAKE : h == Hues.LIGHT ? Cell.MOTE : Cell.WISP;
+            Motes.light(c, from).with(who).size((c == Cell.FLAKE || c == Cell.WISP ? 0.07 : 0.035) * k, 0.01).tint(h.body(), h.core()).pull(at, 0.05, 0.05)
+                    .drag(0.86).roll(angle(), 0.15).strength(0.9, 0.35).life(9);
+        }
+        if (h == Hues.FIRE) {
+            // A flame stands in the palm and grows; sparks circle it.
+            double tall = (0.2 + 0.34 * done) * k;
+            Motes.fire(Film.FLAME, at.add(0, tall * 0.62, 0)).with(who).upright(1).size(tall, tall).tint(h.body(), h.body()).play(0.19, who.tickCount * 0.0625)
+                    .strength(0.95, 0.01).life(2);
+            double a = who.tickCount * 0.9;
+            for (int i = 0; i < 2; i++, a += Math.PI) {
+                Vec3 p = at.add(Math.cos(a) * 0.3 * k * (1.1 - done), 0.1 * k * Math.sin(a * 0.7), Math.sin(a) * 0.3 * k * (1.1 - done));
+                Motes.light(Cell.EMBER, p).with(who).size(0.045 * k, 0.01).tint(h.core(), h.ember()).fly(0, 0.012 * k, 0).strength(1, 0.05).life(8);
+            }
+        } else if (h == Hues.FROST) {
+            // Splinters of ice gather around the hand and turn ever faster.
+            Motes.cloud(at).with(who).size(0.16 * k, 0.42 * k).tint(0xDDF2FF, 0xBFE2FF).fly(0, -0.012, 0).roll(angle(), 0.02).strength(0.3, 0.2).life(12);
+            double a = who.tickCount * (0.35 + 0.5 * done);
+            for (int i = 0; i < 4; i++, a += Math.PI / 2) {
+                Vec3 p = at.add(Math.cos(a) * 0.26 * k, 0.06 * k * Math.sin(a * 2), Math.sin(a) * 0.26 * k);
+                Motes.light(Cell.SHARD, p).with(who).size((0.05 + 0.11 * done) * k, 0.02 * k).tint(h.core(), h.body()).roll(-a, 0).strength(1, 0.05).life(3);
+            }
+        } else if (h == Hues.LEY && !own) {
+            Motes.light(Cell.ARC, around(at, 0.5 * k)).with(who).size(0.35 * k, 0.3 * k).tint(h.core(), h.ember()).roll(angle(), 0).strength(0.8, 0.1).life(3);
+        }
+        if (h == Hues.LIGHT || h == Hues.LEY) {
+            if (who.tickCount % 6 == 0) {
+                double g = who.getY() + 0.03;
+                Motes.light(Cell.SIGNS, new Vec3(who.getX(), g, who.getZ())).with(who).flat().size(1.05 * k, 1.15 * k).tint(h.body(), h.ember())
+                        .roll(who.tickCount * 0.02, 0.02).strength(0.5, 0.5).life(12);
+            }
+        }
+    }
+
+    private static void show(Minecraft client, SpellFx fx) {
+        if (client.level == null || client.level != level) {
+            return;
+        }
+        Hues h = Hues.of(fx.spell());
+        Entity who = level.getEntity(fx.entity());
+        Vec3 at = fx.at();
+        double near = client.player == null ? 99 : client.player.position().distanceTo(at);
+        switch (fx.kind()) {
+            case RELEASE -> release(client, who, h, at);
+            case IMPACT -> {
+                if (h == Hues.FROST) {
+                    shatter(at, fx.size());
+                } else {
+                    explode(h, at, fx.size());
+                }
+                Feel.shake((float) (2.2 * fx.size() / Math.max(2, near)));
+            }
+            case HEAL -> heal(who, at, fx.size());
+            case WAVE -> {
+                wave(at, fx.size());
+                Feel.shake((float) (7 / Math.max(3, near)));
+            }
+            case TOLL -> {
+                toll(at, fx.size());
+                Feel.shake((float) (fx.size() * 3 / Math.max(6, near)));
+            }
+            case WAKE -> awake(at, fx.size());
+            case WARD -> wardBlow(at, fx.size());
+            case SEAL -> {
+                seal(at);
+                Feel.shake(2.5F);
+            }
+            case FADE -> fade(who, at, fx.size());
+            case SHARD -> {
+                shard(at, fx.size());
+                Feel.shake(fx.size() * 2);
+            }
+            case RISE -> rise(at, fx.size());
+        }
+    }
+
+    private static void release(Minecraft client, Entity who, Hues h, Vec3 at) {
+        boolean own = who == client.player && client.options.getCameraType().isFirstPerson();
+        double k = own ? 0.3 : 1;
+        Vec3 look = who == null ? new Vec3(0, 1, 0) : who.getLookAngle();
+        if (h != Hues.LIGHT) {
+            Motes.light(Cell.GLOW, at).size(0.6 * k, 1.1 * k).tint(h.body(), h.ember()).strength(0.55, 0.05).life(6);
+            if (h == Hues.FROST) {
+                Motes.cloud(at.add(look.scale(0.4))).fly(look.scale(0.12)).drag(0.85).size(0.3 * k, 0.9 * k).ease(2).roll(angle(), 0.01).tint(0xE6F6FF, 0xC4E4FF).strength(0.5, 0.05).life(16);
+            } else {
+                Motes.fire(Film.BURST, at.add(look.scale(0.45))).fly(look.scale(0.16)).drag(0.84).size(0.4 * k, 0.75 * k).ease(2).roll(angle(), 0.02).tint(h.body(), h.body())
+                        .play(0.92, 0.08).strength(own ? 0.75 : 0.95, 0.03).life(13);
+            }
+            Motes.light(Cell.RING, at).size(0.1, 0.8 * k).ease(2.4).tint(h.core(), h.body()).strength(0.6, 0.1).life(8);
+            for (int i = Motes.share(16); i > 0; i--) {
+                Vec3 v = look.scale(0.25 + 0.3 * r().nextDouble()).add(ball(0.12));
+                Motes.light(Cell.EMBER, at).fly(v).drag(0.82).size(0.05 * k, 0.01).streak(0.8).tint(h.core(), h.ember()).strength(1, 0.05).life(6 + r().nextInt(8));
+            }
+            if (own) {
+                Feel.shake(0.7F);
+            }
+        }
+    }
+
+    // ---- in flight
+
+    private static void wake(SpellBolt b) {
+        if (b.spell().isEmpty()) {
+            return;
+        }
+        Hues h = Hues.of(b.spell());
+        Vec3 v = b.position().subtract(b.xo, b.yo, b.zo);
+        Vec3 back = v.scale(-1);
+        int steps = Math.max(2, (int) (v.length() / 0.4));
+        for (int i = 0; i < steps; i++) {
+            Vec3 at = b.position().add(back.scale(i / (double) steps));
+            if (h == Hues.FROST) {
+                Motes.light(Cell.GLOW, at).size(0.2, 0.02).tint(h.body(), h.ember()).strength(0.6, 0.02).life(9);
+                if (r().nextInt(2) == 0) {
+                    Motes.light(Cell.FLAKE, around(at, 0.14)).fly(ball(0.015)).lift(-0.0025).size(0.08, 0.02).roll(angle(), 0.1).tint(h.core(), h.body())
+                            .strength(0.9, 0.1).life(14 + r().nextInt(16));
+                }
+                if (i % 2 == 0) {
+                    Motes.cloud(at).fly(ball(0.008)).size(0.2, 0.62).roll(angle(), 0.015).tint(0xE6F6FF, 0xC4E4FF).strength(0.42, 0.05).life(20);
+                }
+            } else {
+                double size = 0.26 + 0.1 * r().nextDouble();
+                Motes.fire(Film.BURST, around(at, 0.05)).fly(ball(0.012)).lift(0.002).size(size, size * 1.7).roll(angle(), 0.05).tint(h.body(), h.body())
+                        .play(0.86, 0.14).strength(0.92, 0.02).life(11 + r().nextInt(6));
+                if (r().nextInt(2) == 0) {
+                    Motes.light(Cell.EMBER, at).fly(ball(0.05).add(v.scale(0.2))).lift(-0.004).drag(0.96).size(0.035, 0.01).streak(0.5).tint(h.core(), h.ember()).strength(1, 0.02)
+                            .life(14 + r().nextInt(18));
+                }
+            }
+        }
+        double g = ground(b.position());
+        if (b.getY() - g < 3) {
+            Motes.light(Cell.GLOW, new Vec3(b.getX(), g, b.getZ())).flat().size(1.5, 1.2).tint(h.body(), h.ember()).strength(0.3 * (1 - (b.getY() - g) / 3), 0.1).life(4);
+        }
+    }
+
+    // ---- where it lands
+
+    private static void explode(Hues h, Vec3 at, double size) {
+        double g = ground(at);
+        double k = Math.clamp(size, 0.6, 3);
+        // One bright moment, then it is the fire that is seen and not the light.
+        Motes.light(Cell.STAR, at).size(1.5 * k, 0.3).tint(0xFFFFFF, h.body()).roll(angle(), 0.05).strength(1, 0.02).life(4);
+        Motes.light(Cell.GLOW, at).size(1.6 * k, 2.4 * k).tint(h.body(), h.ember()).strength(0.55, 0.02).life(8);
+        Motes.light(Cell.RING, at).size(0.3, 2 * k).ease(3).tint(h.core(), h.ember()).strength(0.4, 0.02).life(8);
+        Motes.fire(Film.BURST, at).size(1.05 * k, 1.75 * k).ease(2.2).roll(angle(), 0.012).lift(0.0015).tint(h.body(), h.body()).strength(1, 0.01).life(24);
+        for (int i = Motes.share(6 * Math.min(k, 1.6)); i > 0; i--) {
+            Vec3 d = ball(1);
+            Vec3 out = new Vec3(d.x, Math.abs(d.y) * 0.7, d.z);
+            double s = (0.45 + 0.4 * r().nextDouble()) * k;
+            Motes.fire(Film.BURST, at.add(out.scale(0.35 * k))).fly(out.scale(0.075 * k)).drag(0.88).after(r().nextInt(4)).size(s * 0.7, s * 1.35).ease(2).roll(angle(), 0.02)
+                    .tint(h.body(), h.body()).strength(1, 0.02).life(18 + r().nextInt(12));
+        }
+        if (at.y - g < 1.6) {
+            Vec3 floor = new Vec3(at.x, g, at.z);
+            Motes.light(Cell.SURGE, floor).flat().size(0.2, 2.1 * k).ease(2.6).roll(angle(), 0).tint(h.core(), h.ember()).strength(0.55, 0.02).life(10);
+            Motes.light(Cell.GLOW, floor).flat().size(1.7 * k, 1.3 * k).tint(h.body(), h.ember()).strength(0.45, 0.02).life(30);
+            // What was burnt stays black for a while, and small flames linger on it.
+            Motes.mist(Cell.CLOUD, floor.add(0, 0.004, 0)).flat().size(1.1 * k, 1.15 * k).roll(angle(), 0).tint(0x14100E, 0x1C1816).strength(0.8, 0.03).life(120);
+            for (int i = Motes.share(5 * k); i > 0; i--) {
+                double a = angle();
+                double d = (0.25 + 0.75 * r().nextDouble()) * k;
+                double tall = 0.16 + 0.2 * r().nextDouble();
+                Vec3 p = floor.add(Math.cos(a) * d, tall * 0.62, Math.sin(a) * d);
+                if (Math.abs(ground(p.add(0, 0.3, 0)) - g) < 0.2) {
+                    Motes.fire(Film.FLAME, p).upright(1).size(tall, tall * 0.45).tint(h.body(), h.ember()).play(3.2, r().nextDouble()).after(3).strength(0.95, 0.08).life(34 + r().nextInt(34));
+                }
+            }
+        }
+        for (int i = Motes.share(34 * k); i > 0; i--) {
+            Vec3 v = ball(0.12 + 0.3 * r().nextDouble()).add(0, 0.12, 0);
+            Motes.light(Cell.EMBER, at).fly(v).drag(0.93).lift(-0.018).floor(g).size(0.04, 0.01).streak(0.8).tint(h.core(), h.ember()).strength(1, 0.02)
+                    .life(16 + r().nextInt(28));
+        }
+        for (int i = Motes.share(5 * k); i > 0; i--) {
+            Motes.cloud(around(at, 0.4 * k)).fly(ball(0.02).add(0, 0.03, 0)).drag(0.95).lift(0.0012).after(6 + r().nextInt(6)).size(0.6 * k, 1.5 * k).ease(1.8).roll(angle(), 0.01)
+                    .tint(0x3E3632, 0x6E6864).strength(0.5, 0.2).life(36 + r().nextInt(22));
+        }
+        for (int i = Motes.share(9); i > 0; i--) {
+            Motes.light(Cell.EMBER, around(at, 0.7 * k)).fly(ball(0.01)).lift(0.0012).shake(0.004).drag(0.96).after(6).size(0.026, 0.01).tint(h.body(), h.ember())
+                    .strength(0.9, 0.2).life(40 + r().nextInt(40));
+        }
+    }
+
+    private static void shatter(Vec3 at, double size) {
+        Hues h = Hues.FROST;
+        double g = ground(at);
+        double k = Math.clamp(size, 1.1, 2);
+        Motes.light(Cell.GLOW, at).size(1.1 * k, 1.7 * k).tint(h.body(), h.ember()).strength(0.6, 0.02).life(8);
+        crown(at, k, g);
+        Motes.light(Cell.STAR, at).size(1.4 * k, 0.3).tint(0xFFFFFF, h.body()).roll(0.3, 0).strength(1, 0.02).life(6);
+        Motes.light(Cell.RING, at).size(0.1, 1.3 * k).ease(3).tint(h.core(), h.ember()).strength(0.7, 0.02).life(9);
+        if (at.y - g < 1.8) {
+            Motes.light(Cell.FLAKE, new Vec3(at.x, g, at.z)).flat().size(0.4, 1.5 * k).ease(3).roll(angle(), 0).tint(h.core(), h.ember()).strength(0.55, 0.05).life(60);
+            Motes.light(Cell.GLOW, new Vec3(at.x, g, at.z)).flat().size(1.6 * k, 1.4 * k).tint(h.body(), h.ember()).strength(0.4, 0.02).life(40);
+        }
+        for (int i = Motes.share(24 * k); i > 0; i--) {
+            Vec3 v = ball(0.12 + 0.24 * r().nextDouble()).add(0, 0.1, 0);
+            Motes.light(Cell.SHARD, at).fly(v).drag(0.9).lift(-0.024).floor(g).size(0.1 + 0.12 * r().nextDouble(), 0.05).roll(angle(), (r().nextFloat() - 0.5) * 0.7)
+                    .tint(h.core(), h.body()).strength(1, 0.02).life(18 + r().nextInt(24));
+        }
+        for (int i = Motes.share(26 * k); i > 0; i--) {
+            Motes.light(Cell.FLAKE, around(at, 0.5 * k)).fly(ball(0.05)).drag(0.92).lift(-0.0018).shake(0.003).size(0.1, 0.03).roll(angle(), 0.06)
+                    .tint(h.core(), h.body()).strength(0.9, 0.1).life(24 + r().nextInt(34));
+        }
+        for (int i = Motes.share(8 * k); i > 0; i--) {
+            Motes.cloud(around(at, 0.3 * k)).fly(ball(0.05)).drag(0.92).lift(-0.0008).size(0.4 * k, 1.2 * k).ease(2).roll(angle(), 0.015)
+                    .tint(0xEAF7FF, 0xC9E6FA).strength(0.5, 0.05).life(22 + r().nextInt(18));
+        }
+    }
+
+    /** Ice grows where the lance struck: a ring of spikes from the ground, leaning outwards. */
+    private static void crown(Vec3 at, double k, double g) {
+        if (at.y - g > 2) {
+            return;
+        }
+        int n = Motes.share(11);
+        for (int i = 0; i < n; i++) {
+            double a = i * Math.TAU / Math.max(1, n) + r().nextDouble() * 0.3;
+            double d = (0.45 + 0.35 * r().nextDouble()) * k;
+            double tall = (0.5 + 0.5 * r().nextDouble()) * k;
+            Vec3 p = new Vec3(at.x + Math.cos(a) * d, g + tall * 0.42, at.z + Math.sin(a) * d);
+            Motes.light(Cell.SHARD, p).size(tall * 0.12, tall * 0.62).ease(9).roll((r().nextDouble() - 0.5) * 0.7, 0).tint(Hues.FROST.core(), Hues.FROST.body())
+                    .after(r().nextInt(3)).strength(1, 0.04).life(34 + r().nextInt(16));
+        }
+    }
+
+    private static void heal(Entity who, Vec3 at, double size) {
+        Hues h = Hues.LIGHT;
+        double tall = who == null ? 1.8 : who.getBbHeight();
+        double k = Math.clamp(size, 0.6, 2);
+        boolean own = who == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson();
+        Vec3 floor = at.add(0, 0.04, 0);
+        Motes.light(Cell.SIGNS, floor).with(who).flat().size(0.3, 1.5 * k).ease(3).roll(angle(), 0.03).tint(h.core(), h.ember()).strength(0.85, 0.1).life(34);
+        Motes.light(Cell.SURGE, floor).with(who).flat().size(0.2, 2.1 * k).ease(2.4).roll(angle(), 0).tint(h.core(), h.ember()).strength(0.55, 0.05).life(16);
+        Motes.light(Cell.GLOW, floor).with(who).flat().size(1.6 * k, 2 * k).tint(h.body(), h.ember()).strength(0.55, 0.15).life(30);
+        if (!own) {
+            Motes.light(Cell.GLOW, at.add(0, tall * 0.55, 0)).with(who).size(1.1 * k, 1.5 * k).tint(h.core(), h.ember()).strength(0.6, 0.2).life(22);
+        }
+        for (int i = Motes.share(36 * k); i > 0; i--) {
+            double a = angle();
+            double d = (own ? 0.75 : 0.45) + 0.35 * r().nextDouble();
+            Vec3 p = at.add(Math.cos(a) * d, r().nextDouble() * 0.5, Math.sin(a) * d);
+            Motes.light(i % 3 == 0 ? Cell.STAR : Cell.MOTE, p).with(who).fly(-Math.sin(a) * 0.05, 0.05 + 0.05 * r().nextDouble(), Math.cos(a) * 0.05)
+                    .drag(0.97).after(r().nextInt(12)).size(i % 3 == 0 ? 0.12 : 0.07, 0.01).roll(angle(), 0.05).tint(h.core(), h.body()).strength(0.95, 0.15)
+                    .life(18 + r().nextInt(18));
+        }
+        for (int i = 0; i < 7; i++) {
+            // Shafts of light rise out of the circle.
+            double a = i * Math.TAU / 7 + 0.3;
+            double wide = 0.1 + 0.08 * r().nextDouble();
+            Motes.light(Cell.GLOW, at.add(Math.cos(a) * 0.95 * k, 0.9, Math.sin(a) * 0.95 * k)).with(who).upright(8 + 5 * r().nextDouble()).fly(0, 0.012, 0).after(i % 4 * 2)
+                    .size(wide, wide * 0.6).tint(h.core(), h.ember()).strength(own ? 0.3 : 0.55, 0.25).life(24 + r().nextInt(12));
+        }
+        for (int i = Motes.share(8 * k); i > 0; i--) {
+            double a = angle();
+            Motes.light(Cell.WISP, at.add(Math.cos(a) * 0.6, 0.2 + r().nextDouble() * tall * 0.7, Math.sin(a) * 0.6)).with(who)
+                    .fly(-Math.sin(a) * 0.07, 0.04, Math.cos(a) * 0.07).after(r().nextInt(8)).size(0.32, 0.5).tint(h.body(), h.ember()).strength(0.6, 0.3).life(16);
+        }
+    }
+
+    // ---- the bell and its servants
+
+    /** Blocks per tick at which the ring runs outwards, as the server has it. */
+    private static final double PACE = 0.5;
+    private static final double START = 1.2;
+
+    private static void wave(Vec3 at, double reach) {
+        Hues h = Hues.LEY;
+        int life = (int) ((reach - START) / PACE);
+        Vec3 floor = at.add(0, 0.12, 0);
+        Motes.light(Cell.SURGE, floor).flat().size(START / 0.92, reach / 0.92).tint(h.core(), h.body()).roll(angle(), 0.004).strength(1, 0.02).life(life);
+        Motes.light(Cell.SURGE, floor.add(0, 0.25, 0)).flat().size(START / 0.92, reach / 0.92).tint(h.body(), h.ember()).roll(angle(), -0.004).strength(0.6, 0.02).life(life);
+        Motes.light(Cell.GLOW, at.add(0, 1, 0)).size(2, 3.4).tint(h.body(), h.ember()).strength(0.6, 0.02).life(10);
+        // A crest of light and spray that can be seen from the side, and so be jumped.
+        int n = Motes.share(110);
+        for (int i = 0; i < n; i++) {
+            double a = i * Math.TAU / n + r().nextDouble() * 0.05;
+            double v = PACE * (0.985 + 0.03 * r().nextDouble());
+            Cell c = i % 4 == 0 ? Cell.ARC : i % 4 == 1 ? Cell.DROP : Cell.GLOW;
+            Motes.light(c, floor.add(Math.cos(a) * START, 0.12 + 0.25 * r().nextDouble(), Math.sin(a) * START)).fly(Math.cos(a) * v, 0, Math.sin(a) * v)
+                    .upright(1.2).size(0.18, c == Cell.GLOW ? 0.75 : 0.4).tint(h.core(), h.body()).strength(0.75, 0.03).life(life);
+        }
+        int flames = Motes.share(44);
+        for (int i = 0; i < flames; i++) {
+            double a = i * Math.TAU / flames;
+            Motes.fire(Film.FLAME, floor.add(Math.cos(a) * START, 0.3, Math.sin(a) * START)).fly(Math.cos(a) * PACE, 0, Math.sin(a) * PACE).upright(0.8)
+                    .size(0.35, 0.95).tint(h.body(), h.body()).play(life / 14.0, r().nextDouble()).strength(0.8, 0.04).life(life);
+        }
+        for (int i = Motes.share(26); i > 0; i--) {
+            double a = angle();
+            double v = 0.1 + 0.2 * r().nextDouble();
+            Motes.mist(Cell.CLOUD, floor).fly(Math.cos(a) * v, 0.03, Math.sin(a) * v).drag(0.93).size(0.4, 1.4).roll(angle(), 0.02).tint(0x8FA0AC, 0x5E6C78)
+                    .strength(0.4, 0.05).life(26 + r().nextInt(14));
+        }
+    }
+
+    private static void toll(Vec3 at, double size) {
+        Hues h = Hues.LEY;
+        for (int i = 0; i < 3; i++) {
+            Motes.light(Cell.RING, at).after(i * 5).size(0.5, 5 * size).ease(1.5).tint(h.core(), h.ember()).strength(0.42 - 0.1 * i, 0.04).life(26);
+            Motes.light(Cell.SURGE, at.subtract(0, 1.2 + i * 0.4, 0)).after(i * 5).flat().size(0.5, 6 * size).ease(1.4).roll(angle(), 0.005).tint(h.body(), h.ember())
+                    .strength(0.5 - 0.1 * i, 0.04).life(30);
+        }
+        Motes.light(Cell.GLOW, at).size(1.6 * size, 3 * size).tint(h.core(), h.ember()).strength(0.7, 0.03).life(16);
+        for (int i = Motes.share(30); i > 0; i--) {
+            Motes.light(Cell.MOTE, around(at, 1.5)).fly(ball(0.12)).drag(0.95).lift(-0.001).size(0.09, 0.02).tint(h.core(), h.ember()).strength(0.8, 0.05)
+                    .life(30 + r().nextInt(30));
+        }
+        // Dust is shaken from the vault above.
+        for (int i = Motes.share(26); i > 0; i--) {
+            Vec3 p = at.add((r().nextDouble() - 0.5) * 16, 2 + r().nextDouble() * 2, (r().nextDouble() - 0.5) * 16);
+            Motes.mist(Cell.SMOKE, p).fly(0, -0.03, 0).lift(-0.0015).after(r().nextInt(12)).size(0.15, 0.55).roll(angle(), 0.01).tint(0x9A968E, 0x77736C)
+                    .strength(0.3, 0.2).life(50 + r().nextInt(30));
+        }
+    }
+
+    private static void awake(Vec3 at, double size) {
+        Hues h = Hues.LEY;
+        Motes.light(Cell.GLOW, at).size(0.4 * size, 1.9 * size).ease(2).tint(h.core(), h.ember()).strength(0.95, 0.05).life(18);
+        Motes.light(Cell.STAR, at).size(1.2 * size, 0.2).tint(h.core(), h.body()).strength(0.9, 0.05).life(10);
+        for (int i = Motes.share(18 * size); i > 0; i--) {
+            double a = angle();
+            Motes.light(i % 2 == 0 ? Cell.WISP : Cell.MOTE, at.add(Math.cos(a) * 0.3, 0, Math.sin(a) * 0.3)).fly(Math.cos(a) * 0.03, 0.06 + 0.06 * r().nextDouble(), Math.sin(a) * 0.03)
+                    .drag(0.95).size(i % 2 == 0 ? 0.25 : 0.08, 0.02).roll(angle(), 0.05).tint(h.core(), h.ember()).strength(0.9, 0.1).life(18 + r().nextInt(18));
+        }
+    }
+
+    private static void ward(HumanoidNpc n) {
+        Hues h = Hues.LEY;
+        double k = n.role().size();
+        Vec3 mid = n.position().add(0, n.getBbHeight() * 0.5, 0);
+        double a = angle();
+        double y = r().nextDouble() * n.getBbHeight();
+        for (int i = Motes.share(2.5); i > 0; i--) {
+            Motes.light(Cell.WISP, n.position().add(Math.cos(a + i) * 0.95 * k, y, Math.sin(a + i) * 0.95 * k)).with(n).fly(-Math.sin(a + i) * 0.06, 0.02, Math.cos(a + i) * 0.06)
+                    .size(0.4 * k, 0.5 * k).tint(h.core(), h.ember()).strength(0.55, 0.3).life(14);
+        }
+        if (n.tickCount % 8 == 0) {
+            Motes.light(Cell.RING, mid).with(n).size(1.25 * k, 1.35 * k).tint(h.body(), h.ember()).strength(0.42, 0.5).life(16);
+            Motes.light(Cell.SIGNS, n.position().add(0, 0.05, 0)).with(n).flat().size(1.6 * k, 1.6 * k).roll(n.tickCount * 0.03, 0.03).tint(h.core(), h.ember())
+                    .strength(0.6, 0.5).life(16);
+        }
+    }
+
+    private static void wardBlow(Vec3 at, double size) {
+        Hues h = Hues.LEY;
+        boolean broken = size > 1.5;
+        Motes.light(Cell.RING, at).size(0.2, 1.3 * size).ease(2.5).tint(h.core(), h.ember()).strength(0.85, 0.04).life(broken ? 16 : 9);
+        Motes.light(Cell.GLOW, at).size(0.8 * size, 1.3 * size).tint(h.core(), h.ember()).strength(0.8, 0.04).life(10);
+        for (int i = Motes.share(broken ? 50 : 12); i > 0; i--) {
+            Vec3 d = ball(1);
+            Motes.light(i % 2 == 0 ? Cell.SHARD : Cell.ARC, at.add(d.scale(0.5 * size))).fly(d.scale(broken ? 0.2 : 0.09)).drag(0.92).lift(broken ? -0.01 : 0)
+                    .size(broken ? 0.24 : 0.14, 0.04).roll(angle(), 0.2).tint(h.core(), h.body()).strength(0.95, 0.03).life(12 + r().nextInt(broken ? 24 : 8));
+        }
+        if (broken) {
+            Feel.shake(3);
+        }
+    }
+
+    private static void seal(Vec3 at) {
+        Hues h = Hues.LEY;
+        Motes.light(Cell.GLOW, at).size(1.5, 4.5).tint(h.core(), h.ember()).strength(0.7, 0.05).life(50);
+        for (int i = 0; i < 4; i++) {
+            Motes.light(Cell.RING, at).after(i * 7).size(0.6, 5).ease(1.8).tint(h.core(), h.ember()).strength(0.6, 0.05).life(28);
+            Motes.light(Cell.SIGNS, at).after(i * 4).size(1.5 + i * 0.5, 2.4 + i * 0.6).roll(i, i % 2 == 0 ? 0.03 : -0.03).tint(h.core(), h.ember()).strength(0.7, 0.15).life(46);
+        }
+        for (int i = Motes.share(90); i > 0; i--) {
+            Vec3 d = ball(1);
+            Motes.light(i % 3 == 0 ? Cell.STAR : Cell.MOTE, at.add(d.scale(1.6))).fly(d.scale(0.05 + 0.1 * r().nextDouble())).drag(0.96).after(r().nextInt(22))
+                    .size(0.12, 0.02).tint(h.core(), h.ember()).strength(0.95, 0.1).life(24 + r().nextInt(30));
+        }
+        for (int i = Motes.share(30); i > 0; i--) {
+            Motes.mist(Cell.CLOUD, at.add((r().nextDouble() - 0.5) * 4, -1.6 + r().nextDouble(), (r().nextDouble() - 0.5) * 4)).fly(ball(0.04)).drag(0.95)
+                    .after(r().nextInt(20)).size(0.5, 1.8).roll(angle(), 0.01).tint(0xA39C90, 0x7C766C).strength(0.45, 0.1).life(50 + r().nextInt(30));
+        }
+    }
+
+    private static void fade(Entity who, Vec3 at, double size) {
+        Hues h = Hues.LEY;
+        double tall = who == null ? 2 : who.getBbHeight();
+        Motes.light(Cell.GLOW, at.add(0, tall / 2, 0)).size(size, 1.8 * size).tint(h.core(), h.ember()).strength(0.8, 0.2).life(40);
+        Motes.light(Cell.SURGE, at.add(0, 0.06, 0)).flat().size(0.3, 3 * size).ease(2).tint(h.core(), h.ember()).strength(0.8, 0.04).life(30);
+        for (int i = Motes.share(70 * Math.min(2, size)); i > 0; i--) {
+            Vec3 p = at.add((r().nextDouble() - 0.5) * size, r().nextDouble() * tall, (r().nextDouble() - 0.5) * size);
+            Cell c = i % 3 == 0 ? Cell.WISP : i % 3 == 1 ? Cell.MOTE : Cell.DROP;
+            Motes.light(c, p).fly(ball(0.02).add(0, 0.03 + 0.05 * r().nextDouble(), 0)).shake(0.004).drag(0.97).after(r().nextInt(26)).size(c == Cell.WISP ? 0.35 : 0.1, 0.02)
+                    .roll(c == Cell.DROP ? Math.PI : angle(), c == Cell.DROP ? 0 : 0.04).tint(h.core(), h.ember()).strength(0.9, 0.2).life(30 + r().nextInt(40));
+        }
+    }
+
+    private static void shard(Vec3 at, double size) {
+        toll(at, size * 1.4);
+        seal(at);
+        for (int i = Motes.share(60 * size); i > 0; i--) {
+            Vec3 d = ball(1);
+            Motes.light(Cell.SHARD, at).fly(d.scale(0.1 + 0.25 * r().nextDouble())).drag(0.95).lift(-0.006).size(0.22, 0.05).roll(angle(), 0.2)
+                    .tint(0xFFFFFF, Hues.LEY.body()).strength(1, 0.02).life(30 + r().nextInt(40));
+        }
+    }
+
+    private static void rise(Vec3 at, double size) {
+        double g = at.y + 0.05;
+        Motes.light(Cell.SURGE, new Vec3(at.x, g, at.z)).flat().size(0.2, 1.8 * size).ease(2).tint(0x9FD8F0, 0x1E4A6A).strength(0.7, 0.05).life(26);
+        Motes.light(Cell.GLOW, new Vec3(at.x, g, at.z)).flat().size(1.4 * size, 1.8 * size).tint(Hues.LEY.body(), Hues.LEY.ember()).strength(0.6, 0.2).life(40);
+        for (int i = Motes.share(34 * size); i > 0; i--) {
+            double a = angle();
+            double d = 0.6 * r().nextDouble() * size;
+            Motes.light(Cell.DROP, at.add(Math.cos(a) * d, 0.1, Math.sin(a) * d)).fly(Math.cos(a) * 0.05, 0.16 + 0.14 * r().nextDouble(), Math.sin(a) * 0.05)
+                    .lift(-0.018).floor(g).after(r().nextInt(6)).size(0.07, 0.03).tint(0xBFE6F6, 0x3F7C9C).strength(0.8, 0.05).life(20 + r().nextInt(10));
+        }
+        for (int i = Motes.share(10); i > 0; i--) {
+            Motes.mist(Cell.CLOUD, at.add(ball(0.5))).fly(ball(0.02)).size(0.4, 1.2).roll(angle(), 0.01).tint(0x7F98A4, 0x4A5C68).strength(0.4, 0.15).life(40);
+        }
+    }
+
+    // ---- quiet things
+
+    private static void drip(HumanoidNpc n) {
+        if (r().nextInt(3) == 0) {
+            Vec3 p = n.position().add((r().nextDouble() - 0.5) * 0.7, 0.6 + r().nextDouble() * 1.1, (r().nextDouble() - 0.5) * 0.7);
+            Motes.light(Cell.DROP, p).lift(-0.012).floor(n.getY() + 0.04).size(0.035, 0.03).tint(0xA8D8EA, 0x3F7C9C).strength(0.55, 0.1).life(18);
+        }
+        if (n.tickCount % 5 == 0) {
+            Motes.mist(Cell.SMOKE, n.position().add(0, 0.15, 0)).fly(ball(0.012)).size(0.4, 0.9).roll(angle(), 0.01).tint(0x7A96A6, 0x506470).strength(0.2, 0.3).life(34);
+        }
+    }
+
+    /** A body goes: the living leave a breath of dust, the drowned run away as the water they are made of. */
+    private static void settle(HumanoidNpc n) {
+        boolean wet = n.role().side() == dev.dynasty.combat.Role.Side.DROWNED;
+        double wide = n.getBbHeight() * 0.45;
+        for (int i = Motes.share(wet ? 14 : 22); i > 0; i--) {
+            Vec3 p = n.position().add((r().nextDouble() - 0.5) * 2 * wide, 0.1 + 0.25 * r().nextDouble(), (r().nextDouble() - 0.5) * 2 * wide);
+            Motes.mist(r().nextBoolean() ? Cell.SMOKE : Cell.CLOUD, p).fly(ball(0.018).add(0, 0.012, 0)).drag(0.95).after(r().nextInt(5)).size(0.45, 1.25).roll(angle(), 0.012)
+                    .tint(wet ? 0x86A4B2 : 0xA49A8A, wet ? 0x4E6674 : 0x7A7266).strength(0.62, 0.15).life(26 + r().nextInt(18));
+        }
+        if (!wet) {
+            return;
+        }
+        Motes.light(Cell.GLOW, n.position().add(0, 0.1, 0)).flat().size(1.2 * wide, 2.4 * wide).tint(Hues.LEY.body(), Hues.LEY.ember()).strength(0.45, 0.1).life(30);
+        for (int i = Motes.share(26); i > 0; i--) {
+            Vec3 p = n.position().add((r().nextDouble() - 0.5) * 2 * wide, 0.2 + 0.3 * r().nextDouble(), (r().nextDouble() - 0.5) * 2 * wide);
+            boolean soul = i % 4 == 0;
+            Motes.light(soul ? Cell.WISP : Cell.DROP, p).fly(ball(0.03).add(0, soul ? 0.05 : 0.09, 0)).lift(soul ? 0 : -0.014).floor(n.getY() + 0.04).after(r().nextInt(6))
+                    .size(soul ? 0.3 : 0.06, 0.03).roll(soul ? angle() : 0, 0).tint(0xBFE6F6, 0x3F7C9C).strength(0.7, 0.1).life(22 + r().nextInt(14));
+        }
+    }
+
+    private static void invite(Keepsake k) {
+        Hues h = k.topic().equals("shard") ? Hues.LEY : Hues.LIGHT;
+        Vec3 at = k.position().add(0, 0.35, 0);
+        if (k.tickCount % 10 == 0) {
+            Motes.light(Cell.GLOW, at).with(k).size(0.7, 0.8).tint(h.body(), h.ember()).strength(0.3, 0.5).life(20);
+        }
+        if (r().nextInt(4) == 0) {
+            Motes.light(Cell.MOTE, around(at, 0.45)).fly(0, 0.012, 0).size(0.05, 0.01).tint(h.core(), h.body()).strength(0.9, 0.3).life(26);
+        }
+        if (h == Hues.LEY) {
+            Motes.light(Cell.WISP, around(at, 0.5)).fly(ball(0.02)).pull(at, 0.004, 0.02).drag(0.97).size(0.35, 0.1).tint(h.core(), h.ember()).strength(0.6, 0.3).life(24);
+            if (k.tickCount % 14 == 0) {
+                Motes.light(Cell.RING, at).size(0.3, 1.6).ease(1.5).tint(h.core(), h.ember()).strength(0.35, 0.1).life(26);
+            }
+        }
+    }
+
+    /** Lamps, runes and crystals near the eye give off light and sparks. */
+    private static void smoulder(BlockPos eye) {
+        RandomSource r = r();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int i = Motes.share(LOOKS); i > 0; i--) {
+            p.set(eye.getX() + r.nextInt(2 * NEAR) - NEAR, eye.getY() + r.nextInt(16) - 8, eye.getZ() + r.nextInt(2 * NEAR) - NEAR);
+            BlockState s = level.getBlockState(p);
+            if (s.isAir()) {
+                continue;
+            }
+            Vec3 at = Vec3.atCenterOf(p);
+            Hues h = Hues.LEY;
+            if (s.is(DynastyBlocks.LEY_SCONCE) && s.getValue(BlockStateProperties.LIT)) {
+                Motes.light(Cell.GLOW, at.add(0, 0.5, 0)).size(1.6, 1.9).tint(h.body(), h.ember()).strength(0.34, 0.5).life(50);
+                Motes.fire(Film.FLAME, at.add(0, 0.62, 0)).upright(1.25).size(0.26, 0.26).tint(h.body(), h.body()).play(50 / 15.0, r.nextDouble()).strength(0.85, 0.2).life(50);
+                for (int n = 0; n < 5; n++) {
+                    Motes.light(n % 2 == 0 ? Cell.MOTE : Cell.WISP, at.add((r.nextDouble() - 0.5) * 0.5, 0.45, (r.nextDouble() - 0.5) * 0.5)).after(n * 9)
+                            .fly(0, 0.02 + 0.02 * r.nextDouble(), 0).shake(0.002).size(n % 2 == 0 ? 0.05 : 0.18, 0.01).tint(h.core(), h.ember()).strength(0.8, 0.2).life(30 + r.nextInt(24));
+                }
+            } else if (s.is(DynastyBlocks.RUNE_TILE) && s.getValue(BlockStateProperties.LIT)) {
+                Motes.light(Cell.GLOW, at.add(0, 0.53, 0)).flat().size(0.8, 0.9).tint(h.body(), h.ember()).strength(0.5, 0.5).life(40);
+                Motes.light(Cell.WISP, at.add((r.nextDouble() - 0.5) * 0.7, 0.55, (r.nextDouble() - 0.5) * 0.7)).fly(0, 0.014, 0).size(0.2, 0.05).tint(h.core(), h.ember())
+                        .strength(0.7, 0.3).life(32);
+            } else if (s.is(DynastyBlocks.LEY_CRYSTAL)) {
+                Motes.light(Cell.GLOW, at).size(1.2, 1.4).tint(h.body(), h.ember()).strength(0.25, 0.5).life(44);
+                Motes.light(Cell.STAR, around(at, 0.5)).size(0.16, 0).tint(h.core(), h.body()).strength(0.9, 0.3).life(14);
+            }
+        }
+    }
+}

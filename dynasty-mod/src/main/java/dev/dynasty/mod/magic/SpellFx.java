@@ -1,0 +1,60 @@
+package dev.dynasty.mod.magic;
+
+import dev.dynasty.mod.DynastyMod;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Something magical happened: the cue for light, embers and frost.
+ *
+ * @param kind what
+ * @param spell spell id, or empty
+ * @param entity whom it happened to or who did it; -1 if nobody
+ * @param at where
+ * @param size how large, in blocks
+ */
+public record SpellFx(Kind kind, String spell, int entity, Vec3 at, float size) implements CustomPacketPayload {
+    /** What can happen. */
+    public enum Kind {
+        /** A spell leaves the hand. */
+        RELEASE,
+        /** A missile bursts. */
+        IMPACT,
+        /** A wound closes. */
+        HEAL,
+        /** A ring of force runs along the ground. */
+        WAVE,
+        /** A bell strikes, seen as a trembling of the air. */
+        TOLL,
+        /** Lights wake up. */
+        WAKE,
+        /** A ward takes a blow, or bursts if the size is above one. */
+        WARD,
+        /** A great seal opens. */
+        SEAL,
+        /** Somebody dissolves into light or water. */
+        FADE,
+        /** The crown shard is taken or broken. */
+        SHARD,
+        /** Somebody rises out of black water. */
+        RISE
+    }
+
+    /** Payload type. */
+    public static final Type<SpellFx> TYPE = new Type<>(DynastyMod.id("spell_fx"));
+    /** Codec. */
+    public static final StreamCodec<RegistryFriendlyByteBuf, SpellFx> CODEC = StreamCodec.of((b, f) -> {
+        b.writeEnum(f.kind);
+        b.writeUtf(f.spell);
+        b.writeInt(f.entity);
+        Vec3.STREAM_CODEC.encode(b, f.at);
+        b.writeFloat(f.size);
+    }, b -> new SpellFx(b.readEnum(Kind.class), b.readUtf(), b.readInt(), Vec3.STREAM_CODEC.decode(b), b.readFloat()));
+
+    @Override
+    public Type<SpellFx> type() {
+        return TYPE;
+    }
+}

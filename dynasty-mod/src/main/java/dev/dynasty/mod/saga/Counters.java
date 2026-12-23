@@ -1,0 +1,362 @@
+package dev.dynasty.mod.saga;
+
+import dev.dynasty.content.Good;
+import dev.dynasty.core.id.DynastyId;
+import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.mod.combat.DynastySounds;
+import dev.dynasty.mod.net.Line;
+import dev.dynasty.mod.net.Topics;
+import dev.dynasty.mod.people.Townsfolk;
+import dev.dynasty.rpg.company.Follower;
+import dev.dynasty.rpg.company.Troop;
+import dev.dynasty.rpg.work.Board;
+import dev.dynasty.rpg.work.Contract;
+import dev.dynasty.rpg.work.Ware;
+import dev.dynasty.strategy.economy.Counter;
+import dev.dynasty.strategy.id.SettlementId;
+import dev.dynasty.strategy.realm.Settlement;
+import dev.dynasty.strategy.sim.StrategicCommand;
+import dev.dynasty.strategy.worldgen.PointOfInterest;
+import dev.dynasty.terrain.SitePlan;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
+
+/** Markets, shops, the captain's table and the notice board. Prices are the server's; the player only says how much of what. */
+final class Counters {
+    /**
+     * Where the player is standing and what is on offer.
+     *
+     * @param kind market, shop, hire or board
+     * @param shop which shop
+     * @param town whose
+     * @param at where, so that nobody buys from afar
+     */
+    record Desk(String kind, String shop, SettlementId town, Vec3 at) {
+    }
+
+    /** Soldiers a castle must have before its captain lets a trained one go. */
+    private static final int SPARE = 8;
+
+    private Counters() {
+    }
+
+    private static Desk open(Hero hero, String kind, String shop) {
+        SitePlan here = hero.here();
+        if (here == null) {
+            return null;
+        }
+        Desk d = new Desk(kind, shop, here.info().site().id(), hero.player().position());
+        hero.desk(d);
+        return d;
+    }
+
+    static void market(Hero hero) {
+        if (open(hero, "market", "") != null) {
+            show(hero);
+        }
+    }
+
+    static void shop(Hero hero, String shop) {
+        if (open(hero, "shop", shop) != null) {
+            show(hero);
+        }
+    }
+
+    static void hire(Hero hero) {
+        if (open(hero, "hire", "") != null) {
+            show(hero);
+        }
+    }
+
+    static void board(Hero hero) {
+        if (open(hero, "board", "") != null) {
+            show(hero);
+        }
+    }
+
+    private static long charmed(Hero hero, long price) {
+        return Math.round(price * (1 - hero.sheet().charm()));
+    }
+
+    /** What a good costs on average across the land just now. */
+    private static double usual(Campaign c, Good g) {
+        return c.sim().state().settlements().values().stream().mapToLong(s -> s.market().price().get(g)).average().orElse(g.basePrice());
+    }
+
+    static void show(Hero hero) {
+        Desk d = hero.desk();
+        Campaign c = hero.campaign();
+        Settlement s = c.settlement(d.town);
+        List<Topics.Row> rows = new ArrayList<>();
+        switch (d.kind) {
+            case "market" -> {
+                for (Good g : c.goods()) {
+                    Counter.Deal buy = Counter.buy(s, g, 1);
+                    Counter.Deal sell = Counter.sell(s, g, 1);
+                    int stock = Counter.buy(s, g, 999).units();
+                    long price = s.market().price().get(g);
+                    rows.add(new Topics.Row(g.id().path(), Line.of("dynasty.good." + g.id().path()), Line.of("dynasty.good." + g.id().path() + ".text"),
+                            stock, buy.units() == 0 ? 0 : buy.pence(), sell.pence(), (int) Math.round(100.0 * price / usual(c, g)), stock > 0));
+                }
+            }
+            case "shop" -> {
+                for (Ware w : Campaign.rules().shops().get(d.shop)) {
+                    long price = charmed(hero, w.price());
+                    if (w.spell().isEmpty()) {
+                        var stack = Hero.stack(w.item());
+                        rows.add(new Topics.Row(w.item(), Line.of(stack.getItem().getDescriptionId()), Line.NONE, -1, price, 0, 100, true));
+                    } else {
+                        var spell = Campaign.rules().spells().get(w.spell());
+                        rows.add(new Topics.Row("spell:" + w.spell(), Line.of("dynasty.shop.tome", "@dynasty.spell." + w.spell()),
+                                hero.sheet().spells().contains(w.spell()) ? Line.of("dynasty.shop.known") : Line.fill("dynasty.spell." + w.spell() + ".text", spell.text(), Map.of()), 1, price, 0, 100,
+                                !hero.sheet().spells().contains(w.spell())));
+                    }
+                }
+            }
+            case "hire" -> {
+                boolean room = hero.saga().company().soldiers() < dev.dynasty.rpg.company.Company.MOST;
+                for (Troop t : Campaign.rules().troops().values()) {
+                    // There is always a farmer's son with a spear; a trained man has to be spared from the walls.
+                    boolean spare = t.id().equals(Campaign.rules().troops().keySet().iterator().next()) || s.garrison() >= SPARE;
+                    rows.add(new Topics.Row(t.id(), Line.of("dynasty.troop." + t.id()), !room ? Line.of("dynasty.shop.company_full") : !spare
+                            ? Line.of("dynasty.shop.none_spare", s.name()) : Line.of("dynasty.shop.wage", Gossip.money(t.wage())), 1,
+                            charmed(hero, t.bounty()), 0, 100, room && spare));
+                }
+            }
+            default -> {
+                for (Contract w : offers(hero, d.town)) {
+                    rows.add(new Topics.Row(w.id(), title(hero, w), text(hero, w), 1, 0, w.pay(), 100, !hero.saga().took(w.id())
+                            && hero.saga().contracts().size() < dev.dynasty.rpg.Saga.CONTRACTS));
+                }
+            }
+        }
+        Topics.tell(hero.player(), new Topics.Counter(d.kind.equals("shop") ? "shop/" + d.shop : d.kind, Line.of("dynasty.counter." + d.kind
+                + (d.shop.isEmpty() ? "" : "." + d.shop), s.name()), rows));
+    }
+
+    // ---- deals
+
+    private static boolean at(Hero hero, String kind) {
+        return hero.desk() != null && hero.desk().kind.equals(kind);
+    }
+
+    private static void ring(Hero hero) {
+        hero.campaign().level().playSound(null, hero.player(), DynastySounds.COIN, SoundSource.PLAYERS, 0.8F, 0.95F + hero.player().getRandom().nextFloat() * 0.1F);
+        show(hero);
+        hero.sync();
+    }
+
+    static void buy(Hero hero, String what, int units) {
+        if (!at(hero, "market") || units < 1 || units > 99) {
+            return;
+        }
+        Campaign c = hero.campaign();
+        c.goods().stream().filter(g -> g.id().path().equals(what)).findFirst().ifPresent(g -> {
+            Counter.Deal deal = Counter.buy(c.settlement(hero.desk().town), g, units);
+            if (deal.units() == 0 || deal.pence() > hero.sheet().purse()) {
+                return;
+            }
+            int each = Campaign.rules().goods().get(what);
+            if (hero.saga().weight(Campaign.rules()) + each * deal.units() > hero.saga().capacity()) {
+                hero.notice("lost", Line.of("dynasty.notice.heavy"), Line.NONE);
+                return;
+            }
+            if (c.sim().apply(new StrategicCommand.Buy(hero.desk().town, g.id(), deal.units(), deal.pence())).accepted()) {
+                hero.sheet().pay(-deal.pence());
+                hero.saga().load(what, deal.units());
+                ring(hero);
+            }
+        });
+    }
+
+    static void sell(Hero hero, String what, int units) {
+        if (!at(hero, "market") || units < 1) {
+            return;
+        }
+        Campaign c = hero.campaign();
+        int have = hero.saga().pack().getOrDefault(what, 0);
+        c.goods().stream().filter(g -> g.id().path().equals(what)).findFirst().ifPresent(g -> {
+            Counter.Deal deal = Counter.sell(c.settlement(hero.desk().town), g, Math.min(have, units));
+            if (deal.units() > 0 && c.sim().apply(new StrategicCommand.Sell(hero.desk().town, g.id(), deal.units(), deal.pence())).accepted()) {
+                hero.saga().load(what, -deal.units());
+                hero.sheet().pay(deal.pence());
+                ring(hero);
+            }
+        });
+    }
+
+    static void ware(Hero hero, String what) {
+        if (!at(hero, "shop")) {
+            return;
+        }
+        for (Ware w : Campaign.rules().shops().get(hero.desk().shop)) {
+            boolean spell = !w.spell().isEmpty();
+            if (!(spell ? "spell:" + w.spell() : w.item()).equals(what) || spell && hero.sheet().spells().contains(w.spell())) {
+                continue;
+            }
+            long price = charmed(hero, w.price());
+            if (hero.sheet().pay(-price)) {
+                hero.campaign().sim().apply(new StrategicCommand.Spend(hero.desk().town, price));
+                if (spell) {
+                    Deeds.teach(hero, w.spell());
+                } else {
+                    hero.give(w.item());
+                }
+                ring(hero);
+            }
+            return;
+        }
+    }
+
+    static void recruit(Hero hero, String what) {
+        Troop t = Campaign.rules().troops().get(what);
+        if (!at(hero, "hire") || t == null) {
+            return;
+        }
+        Campaign c = hero.campaign();
+        Settlement s = c.settlement(hero.desk().town);
+        if (s.garrison() < SPARE && !t.id().equals(Campaign.rules().troops().keySet().iterator().next())) {
+            return;
+        }
+        var random = hero.player().getRandom();
+        List<String> names = c.sim().content().culture(s.culture()).names().male();
+        long price = charmed(hero, t.bounty());
+        hero.saga().company().hire(t, names.get(random.nextInt(names.size())), random.nextInt(8), price, hero.sheet()).ifPresent(f -> {
+            c.sim().apply(new StrategicCommand.Spend(hero.desk().town, price));
+            hero.notice("company", Line.of("dynasty.notice.hired", f.name()), Line.of("dynasty.troop." + t.id()));
+            ring(hero);
+        });
+    }
+
+    static void promote(Hero hero, int id) {
+        hero.saga().company().find(id).ifPresent(f -> {
+            if (hero.saga().company().promote(f, Campaign.rules().troops(), hero.sheet())) {
+                hero.notice("company", Line.of("dynasty.notice.promoted", f.name()), Line.of("dynasty.troop." + f.kind()));
+            }
+        });
+    }
+
+    // ---- work
+
+    private static List<Contract> offers(Hero hero, SettlementId at) {
+        return Board.offers(hero.campaign().sim(), at, hero.campaign().goods());
+    }
+
+    static void accept(Hero hero, String id) {
+        if (at(hero, "board")) {
+            offers(hero, hero.desk().town).stream().filter(w -> w.id().equals(id)).findFirst().ifPresent(w -> {
+                if (hero.saga().accept(w)) {
+                    hero.notice("work", title(hero, w), text(hero, w));
+                    show(hero);
+                }
+            });
+        }
+    }
+
+    static void abandon(Hero hero, String id) {
+        hero.saga().contracts().stream().filter(w -> w.id().equals(id)).findFirst().ifPresent(hero.saga()::close);
+    }
+
+    static Line title(Hero hero, Contract w) {
+        return switch (w.kind()) {
+            case CLEAR -> Line.of("dynasty.work.clear", hideout(hero, w).name());
+            case DELIVER -> Line.of("dynasty.work.deliver", w.units(), "@dynasty.good." + DynastyId.parse(w.good()).path(), hero.name(new SettlementId(w.to())));
+            case ESCORT -> Line.of("dynasty.work.escort", w.who(), hero.name(new SettlementId(w.to())));
+        };
+    }
+
+    static Line text(Hero hero, Contract w) {
+        long days = Math.max(0, w.due() - hero.campaign().sim().state().day());
+        return switch (w.kind()) {
+            case CLEAR -> w.isReady() ? pay(hero, w) : Line.of("dynasty.work.clear.text", w.left(), hero.name(new SettlementId(w.from())), days, Gossip.money(w.pay()));
+            case DELIVER -> Line.of("dynasty.work.deliver.text", paymaster(hero, w).name(), hero.name(new SettlementId(w.to())), days, Gossip.money(w.pay()));
+            case ESCORT -> w.isReady() ? pay(hero, w) : Line.of("dynasty.work.escort.text", w.who(), hero.name(new SettlementId(w.to())), days, Gossip.money(w.pay()));
+        };
+    }
+
+    static Townsfolk.Paymaster paymaster(Hero hero, Contract w) {
+        return Townsfolk.paymaster(hero.campaign(), new SettlementId(w.payer()));
+    }
+
+    /** Where the pay waits, and with whom. */
+    private static Line pay(Hero hero, Contract w) {
+        Townsfolk.Paymaster p = paymaster(hero, w);
+        return Line.of("dynasty.work.pay", p.name(), "@dynasty.role." + p.role(), hero.name(new SettlementId(w.payer())), Gossip.money(w.pay()));
+    }
+
+    static PointOfInterest hideout(Hero hero, Contract w) {
+        return hero.campaign().sim().map().pointsOfInterest().get(w.to());
+    }
+
+    /** Work whose pay waits here. Goods have arrived when they are in the pack of somebody who has. */
+    static List<Contract> due(Hero hero) {
+        SitePlan here = hero.here();
+        if (here == null) {
+            return List.of();
+        }
+        return hero.saga().contracts().stream().filter(w -> w.payer() == here.info().site().id().value()).filter(w -> w.isReady()
+                || w.kind() == Contract.Kind.DELIVER && hero.saga().pack().getOrDefault(DynastyId.parse(w.good()).path(), 0) >= w.units()).toList();
+    }
+
+    static void collect(Hero hero) {
+        for (Contract w : due(hero)) {
+            if (w.kind() == Contract.Kind.DELIVER) {
+                hero.saga().load(DynastyId.parse(w.good()).path(), -w.units());
+            }
+            hero.saga().close(w);
+            // A village that is broke pays all the same: people dig up what they buried.
+            hero.campaign().sim().apply(new StrategicCommand.Reward(new SettlementId(w.payer()), w.pay()));
+            hero.coin(w.pay());
+            hero.sheet().renown(w.renown());
+            hero.notice("done", title(hero, w), Line.of("dynasty.notice.renown", w.renown()));
+        }
+    }
+
+    /** Looks after deadlines and arrivals. */
+    static void daily(Hero hero) {
+        long today = hero.campaign().sim().state().day();
+        for (Contract w : List.copyOf(hero.saga().contracts())) {
+            if (!w.isReady() && w.due() < today) {
+                hero.saga().close(w);
+                hero.notice("lost", Line.of("dynasty.notice.work_late"), title(hero, w));
+            }
+        }
+        SitePlan here = hero.here();
+        if (here != null) {
+            for (Contract w : hero.saga().contracts()) {
+                if (w.kind() == Contract.Kind.ESCORT && !w.isReady() && w.to() == here.info().site().id().value()) {
+                    w.done();
+                    hero.notice("work", Line.of("dynasty.notice.arrived", w.who()), pay(hero, w));
+                }
+            }
+        }
+        if (hero.isMade() && hero.saga().payday(today)) {
+            var troops = Campaign.rules().troops();
+            long wages = hero.saga().company().wages(troops);
+            List<Follower> gone = hero.saga().company().payday(troops, hero.sheet());
+            if (wages > 0) {
+                hero.notice("coin", Line.of("dynasty.notice.wages", Gossip.money(wages)), Line.NONE);
+            }
+            gone.forEach(f -> hero.notice("lost", Line.of("dynasty.notice.deserted", f.name()), Line.of("dynasty.notice.deserted.text")));
+        }
+    }
+
+    /** Work for the captain: a band lost one of its people. */
+    static void struck(Hero hero, int band, boolean last) {
+        for (Contract w : hero.saga().contracts()) {
+            if (w.kind() != Contract.Kind.CLEAR || w.to() != band || w.isReady()) {
+                continue;
+            }
+            boolean done = w.fallen();
+            if (last) {
+                w.done();
+            }
+            if (done || last) {
+                hero.notice("work", title(hero, w), pay(hero, w));
+            }
+        }
+    }
+}

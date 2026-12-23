@@ -1,0 +1,15 @@
+{
+  "greetings": [["quest:bell = 6 & !flag:found_odo", "found"], ["done:bell", "home"], ["quest:bell = 8", "home"], ["", "wait"]],
+  "nodes": {
+    "found": {"say": "Is that a lantern? A real one? Don't... don't stand on the lines. They wake when you stand on the lines. I've been here three days. Or four. He rings, and one forgets.", "do": ["set found_odo", "event find:odo"], "gesture": "talk",
+      "answers": [{"say": "Maud sent me. Can you walk?", "to": "walk"}, {"say": "Who rings?", "to": "who"}]},
+    "who": {"say": "The Prelate. He thinks it's still that night. He thinks the water is still rising, poor man, and that if he stops they'll all drown. He's very polite until you come near the bell.",
+      "answers": [{"say": "How do I stop him?", "to": "stop"}]},
+    "stop": {"say": "He draws on the sconces, the blue ones by the bell. When they burn he can't be hurt. When they're broken he's only a man. And there's a knight in front of his door. The knight has a key and no manners.", "do": ["set knows_sconces"], "gesture": "talk",
+      "answers": [{"say": "Can you walk?", "to": "walk"}]},
+    "walk": {"say": "I can run, if it's that way. Here: I found this before they found me. It kept the cold off. Mend yourself before you go in. And if he speaks to you, answer him. Nobody has, for so long.", "do": ["teach mend", "give dynasty:tonic 2"],
+      "answers": [{"say": "Go home, Odo. The way is clear.", "do": ["vanish"], "to": "end"}]},
+    "wait": {"say": "Go on. I'll find my way up.", "answers": [{"say": "Take care.", "to": "end"}]},
+    "home": {"say": "I slept nine hours. Nine! I'm writing it all down, you know. You're in it. I've made you a little taller.", "answers": [{"say": "Good of you, Odo.", "to": "end"}]}
+  }
+}

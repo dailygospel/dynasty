@@ -1,5 +1,17 @@
 {
   "values": [
-    "dynasty:plaster"
+    "dynasty:plaster",
+    "dynasty:imperial_bricks",
+    "dynasty:cracked_imperial_bricks",
+    "dynasty:mossy_imperial_bricks",
+    "dynasty:imperial_tiles",
+    "dynasty:imperial_relief",
+    "dynasty:imperial_stairs",
+    "dynasty:imperial_slab",
+    "dynasty:imperial_column",
+    "dynasty:bell_bronze",
+    "dynasty:ley_crystal",
+    "dynasty:rune_tile",
+    "dynasty:ley_sconce"
   ]
 }

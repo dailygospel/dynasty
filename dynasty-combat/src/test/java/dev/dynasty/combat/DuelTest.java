@@ -25,11 +25,11 @@ class DuelTest {
         return (self, foe, d) -> {
             t[0]++;
             if (t[0] % 3 == 0 && d < 3.5) {
-                self.fighter.press(d > 1.4 ? Direction.FORWARD : r.nextBoolean() ? Direction.LEFT : Direction.NONE);
+                self.fighter.press(d > 1.9 ? Direction.FORWARD : r.nextBoolean() ? Direction.LEFT : Direction.NONE);
             } else if (t[0] % 3 == 1) {
                 self.fighter.release();
             }
-            return new Steps(d > 1.2 ? 1 : 0, 0, d > 4);
+            return new Steps(d > 1.5 ? 1 : 0, 0, d > 4);
         };
     }
 

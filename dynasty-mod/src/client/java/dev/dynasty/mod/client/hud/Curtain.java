@@ -1,0 +1,98 @@
+package dev.dynasty.mod.client.hud;
+
+import dev.dynasty.mod.client.sound.Chimes;
+import dev.dynasty.mod.client.ui.Lettering;
+import dev.dynasty.mod.client.ui.Skin;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.util.ARGB;
+
+/** Darkness between scenes: sleep, defeat, waking up and the first step into the world. */
+public final class Curtain {
+    private static float shut;
+    private static float want;
+    private static float pace = 0.05F;
+    private static float hold;
+    private static String words = "";
+    private static float saved = -1;
+
+    private Curtain() {
+    }
+
+    /** Opens it at once. */
+    public static void clear() {
+        shut = 0;
+        want = 0;
+        words = "";
+        saved = -1;
+    }
+
+    /** @return whether nothing of the world can be seen */
+    public static boolean isShut() {
+        return shut > 0.7F;
+    }
+
+    /** @param name what happens: dark, wake, rest, begin or saved */
+    public static void scene(String name) {
+        switch (name) {
+            case "dark" -> close("dark", 0.09F, 46);
+            case "rest" -> close("rest", 0.05F, 40);
+            case "wake" -> {
+                hold = Math.min(hold, 14);
+                pace = 0.028F;
+            }
+            case "begin" -> {
+                shut = 1;
+                close("begin", 1, 70);
+                pace = 0.02F;
+                Chimes.begin();
+            }
+            case "saved" -> saved = 0;
+            default -> {
+            }
+        }
+    }
+
+    private static void close(String say, float speed, float ticks) {
+        want = 1;
+        pace = speed;
+        hold = ticks;
+        words = say;
+    }
+
+    static void draw(GuiGraphicsExtractor g, float ticks) {
+        if (want > 0 && shut >= 1) {
+            hold -= ticks;
+            if (hold <= 0) {
+                want = 0;
+                pace = Math.min(pace, 0.035F);
+            }
+        }
+        shut = want > shut ? Math.min(want, shut + pace * ticks) : Math.max(want, shut - pace * ticks);
+        if (shut > 0.003F) {
+            float k = Notices.smooth(shut);
+            g.fill(0, 0, g.guiWidth(), g.guiHeight(), ARGB.color((int) (255 * k), 0x080504));
+            float say = Notices.smooth((shut - 0.55F) / 0.45F);
+            if (say > 0.02F && !words.isEmpty()) {
+                int mid = g.guiWidth() / 2;
+                int y = g.guiHeight() / 2 - 14;
+                if (words.equals("begin")) {
+                    Skin.centred(g, Lettering.CAPTION.key("dynasty.curtain.begin.over"), mid, y - 20, Notices.tint(Skin.DIM, say), false);
+                    Skin.centred(g, Lettering.TITLE.key("dynasty.curtain.begin"), mid, y - 4, Notices.tint(Skin.GOLD, say), false);
+                    Skin.rule(g, mid - 100, y + 16, 200, Notices.tint(0xFFB08A44, say));
+                    Skin.centred(g, Lettering.ITALIC.key("dynasty.curtain.begin.under"), mid, y + 24, Notices.tint(Skin.PARCHMENT, say), false);
+                } else {
+                    Skin.centred(g, Lettering.ITALIC.key("dynasty.curtain." + words), mid, y, Notices.tint(Skin.PARCHMENT, say), false);
+                }
+            }
+        }
+        if (saved >= 0) {
+            saved += ticks;
+            float k = Math.min(Notices.smooth(saved / 8), Notices.smooth((60 - saved) / 20));
+            if (saved > 60) {
+                saved = -1;
+            } else if (k > 0.02F) {
+                Skin.right(g, Lettering.SMALL.key("dynasty.hud.saved"), g.guiWidth() - 8, g.guiHeight() - 14, Notices.tint(Skin.DIM, k), true);
+            }
+        }
+    }
+}

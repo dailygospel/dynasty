@@ -1,0 +1,303 @@
+#!/usr/bin/env python3
+"""Draws DYNASTY's emblems: engraved gold for deeds and skills, enamel for spells, painted goods for the market.
+
+Every emblem is a silhouette cut large, lit from the top left like a struck coin, and scaled down.
+
+    python3 tools/gen_icons.py [contact-sheet.png]
+"""
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+ROOT = Path(__file__).resolve().parents[1] / "dynasty-mod/src/main/resources/assets/dynasty/textures"
+S = 256
+SIZE = 32
+
+GOLD = ((70, 44, 16), (178, 128, 52), (250, 224, 150))
+STEEL = ((38, 40, 46), (128, 132, 140), (232, 236, 240))
+WAX = ((60, 8, 10), (164, 34, 30), (236, 110, 84))
+FIRE = ((96, 18, 4), (240, 110, 24), (255, 232, 140))
+ICE = ((20, 52, 104), (96, 176, 232), (236, 252, 255))
+LIGHT = ((120, 78, 16), (248, 204, 92), (255, 252, 226))
+LEY = ((14, 44, 92), (56, 140, 214), (196, 240, 255))
+WOOD = ((44, 26, 14), (126, 82, 46), (196, 146, 92))
+LEAF = ((20, 44, 18), (74, 124, 52), (170, 206, 110))
+BREAD = ((92, 56, 14), (214, 160, 62), (252, 226, 150))
+CHEESE = ((130, 84, 12), (238, 188, 66), (255, 238, 158))
+WHITE = ((110, 108, 112), (214, 212, 208), (255, 255, 252))
+WINE = ((44, 6, 22), (126, 24, 58), (214, 96, 124))
+CLOTH = ((22, 34, 74), (66, 92, 164), (158, 184, 232))
+HIDE = ((60, 32, 14), (150, 92, 48), (216, 160, 104))
+SPICE = ((92, 28, 6), (206, 84, 26), (252, 176, 78))
+ASH = ((30, 28, 28), (104, 98, 94), (184, 178, 170))
+
+
+class Plate:
+    """A silhouette under the graver."""
+
+    def __init__(self):
+        self.im = Image.new("L", (S, S))
+        self.d = ImageDraw.Draw(self.im)
+
+    def poly(self, *points, fill=255):
+        self.d.polygon([(x * S / 32, y * S / 32) for x, y in points], fill=fill)
+        return self
+
+    def oval(self, x, y, rx, ry=None, fill=255):
+        ry = rx if ry is None else ry
+        k = S / 32
+        self.d.ellipse([(x - rx) * k, (y - ry) * k, (x + rx) * k, (y + ry) * k], fill=fill)
+        return self
+
+    def box(self, x0, y0, x1, y1, r=0, fill=255):
+        k = S / 32
+        self.d.rounded_rectangle([x0 * k, y0 * k, x1 * k, y1 * k], r * k, fill=fill)
+        return self
+
+    def line(self, width, *points, fill=255):
+        k = S / 32
+        p = [(x * k, y * k) for x, y in points]
+        self.d.line(p, fill=fill, width=round(width * k), joint="curve")
+        for x, y in p:
+            r = width * k / 2
+            self.d.ellipse([x - r, y - r, x + r, y + r], fill=fill)
+        return self
+
+    def arc(self, x, y, r, a, b, width, fill=255):
+        n = 24
+        return self.line(width, *[(x + r * math.cos(math.radians(a + (b - a) * i / n)), y + r * math.sin(math.radians(a + (b - a) * i / n)))
+                                  for i in range(n + 1)], fill=fill)
+
+    def turn(self, degrees):
+        self.im = self.im.rotate(-degrees, Image.BICUBIC)
+        self.d = ImageDraw.Draw(self.im)
+        return self
+
+
+def strike(plate, metal, depth=5):
+    """Gives a silhouette a rounded relief in three tones and a dark rim."""
+    m = plate.im
+    dark, mid, bright = (np.array(c, float) for c in metal)
+    soft = np.asarray(m.filter(ImageFilter.GaussianBlur(depth)), float) / 255
+    gy, gx = np.gradient(soft)
+    light = np.clip(0.5 - (gx + gy * 1.25) * depth * 2.2, 0, 1)
+    yy = np.linspace(0.1, -0.12, S)[:, None]
+    k = np.clip(light + yy, 0, 1)[..., None]
+    rgb = np.where(k < 0.5, dark + (mid - dark) * k * 2, mid + (bright - mid) * (k - 0.5) * 2)
+    body = np.dstack([rgb, np.asarray(m, float)]).astype(np.uint8)
+    rim = m.filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.GaussianBlur(1.5))
+    out = Image.new("RGBA", (S, S), tuple(int(c * 0.42) for c in dark) + (0,))
+    out.putalpha(rim)
+    return Image.alpha_composite(out, Image.fromarray(body, "RGBA"))
+
+
+def stack(*layers):
+    out = Image.new("RGBA", (S, S))
+    for plate, metal in layers:
+        out = Image.alpha_composite(out, strike(plate, metal))
+    return out
+
+
+def P():
+    return Plate()
+
+
+def star(x, y, r, inner, n=4, turn=0):
+    return [(x + (r if i % 2 == 0 else inner) * math.sin(math.radians(turn + i * 180 / n)),
+             y - (r if i % 2 == 0 else inner) * math.cos(math.radians(turn + i * 180 / n))) for i in range(2 * n)]
+
+
+def sword(turn, wide=1.0, long=1.0):
+    b = P().poly((16 - 1.7 * wide, 21), (16 - 1.5 * wide, 6 - 3 * long), (16, 3 - 3 * long), (16 + 1.5 * wide, 6 - 3 * long), (16 + 1.7 * wide, 21))
+    h = P().box(10 - wide, 20.6, 22 + wide, 22.8, 1).box(14.9, 22, 17.1, 27.5, 0.6).oval(16, 28.4, 1.9)
+    return (b.turn(turn), STEEL), (h.turn(turn), GOLD)
+
+
+def flame(x=16, y=29, k=1.0):
+    pts = [(0, -26), (3.2, -19), (7.6, -15), (9.4, -8), (7, -2), (2.6, 0), (-3, 0), (-7.4, -2.4), (-9, -8), (-6.6, -13), (-4.4, -11), (-3.6, -17.5)]
+    return [(x + a * k, y + b * k) for a, b in pts]
+
+
+def smooth(plate, r=5):
+    plate.im = plate.im.filter(ImageFilter.GaussianBlur(r)).point(lambda v: max(0, min(255, (v - 104) * 5)))
+    plate.d = ImageDraw.Draw(plate.im)
+    return plate
+
+
+def crown(y=0):
+    return P().poly((5, 24 + y), (4, 10 + y), (10.4, 16 + y), (16, 6 + y), (21.6, 16 + y), (28, 10 + y), (27, 24 + y)).oval(4, 9 + y, 1.8).oval(16, 5.4 + y, 2) \
+        .oval(28, 9 + y, 1.8).box(5, 25 + y, 27, 27.6 + y, 0.8)
+
+
+def tower(p, x, y, w, h):
+    p.box(x, y, x + w, y + h)
+    n = 3
+    for i in range(n):
+        p.box(x - 0.6 + i * (w + 1.2) / n, y - 2.6, x - 0.6 + (i + 0.62) * (w + 1.2) / n, y + 1)
+    return p
+
+
+def person(p, x, y, k):
+    p.oval(x, y - 7 * k, 3.3 * k)
+    return p.poly((x - 6 * k, y + 5 * k), (x - 5 * k, y - 1.6 * k), (x - 2 * k, y - 3.2 * k), (x + 2 * k, y - 3.2 * k), (x + 5 * k, y - 1.6 * k), (x + 6 * k, y + 5 * k))
+
+
+def shield():
+    return smooth(P().poly((5, 5), (16, 3), (27, 5), (26.4, 16), (22, 23.6), (16, 29), (10, 23.6), (5.6, 16)), 4)
+
+
+def leaf(x, y, r, a):
+    p = []
+    for i in range(13):
+        t = i / 12
+        p.append((t * r, math.sin(math.pi * t) * r * 0.26))
+    p += [(q[0], -q[1]) for q in reversed(p)]
+    c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+    return [(x + u * c - v * s, y + u * s + v * c) for u, v in p]
+
+
+def wreath():
+    p = P()
+    for side in (-1, 1):
+        for i in range(8):
+            a = math.radians(90 - side * (12 + i * 20))
+            x, y = 16 + 11 * math.cos(a), 16 + 11 * math.sin(a)
+            for lean in (-38, 38):
+                p.poly(*leaf(x, y, 5.4, math.degrees(a) - side * 90 + lean))
+    return p
+
+
+EMBLEMS = {
+    # ---- deeds and news
+    "quest": lambda: stack((P().poly((16, 2), (24, 16), (16, 30), (8, 16)), GOLD), (P().poly((16, 8), (20.6, 16), (16, 24), (11.4, 16)), WAX)),
+    "side": lambda: stack((P().poly((16, 3), (23, 16), (16, 29), (9, 16)), STEEL), (P().poly((16, 9), (19.8, 16), (16, 23), (12.2, 16)), LEY)),
+    "done": lambda: stack((P().oval(16, 16, 12.4), WAX), (P().line(3.4, (9.6, 16.4), (14.2, 21), (22.6, 11)), LIGHT)),
+    "skill": lambda: stack((P().poly((16, 3), (27, 15), (20.4, 15), (20.4, 28), (11.6, 28), (11.6, 15), (5, 15)), GOLD)),
+    "triumph": lambda: stack((wreath(), GOLD), (P().poly((16, 7), (21, 16), (16, 25), (11, 16)), WAX)),
+    "level": lambda: stack((P().poly(*star(16, 16, 14, 5.4, 5)), GOLD)),
+    "perk": lambda: stack((P().poly(*star(16, 16, 14.4, 4, 4)), LEY), (P().poly(*star(16, 16, 8, 3.4, 4, 45)), LIGHT)),
+    "coin": lambda: stack((P().oval(12, 20, 8.6), GOLD), (P().oval(20, 12.4, 8.8), GOLD),
+                          (P().poly((15.6, 15.6), (15, 9.4), (17.8, 12), (20, 8.4), (22.2, 12), (25, 9.4), (24.4, 15.6)), ((92, 58, 20), (130, 88, 32), (226, 186, 100)))),
+    "spell": lambda: stack((smooth(P().poly(*flame())), LEY), (smooth(P().poly(*flame(16, 28.6, 0.5))), LIGHT)),
+    "company": lambda: stack((person(person(P(), 9, 21, 0.95), 23, 21, 0.95), STEEL), (person(P(), 16, 23, 1.2), GOLD)),
+    "place": lambda: stack((tower(tower(P(), 11.6, 9, 8.8, 19), 4, 17, 6, 11), GOLD), (tower(P(), 22, 17, 6, 11), GOLD), (P().box(13.8, 20, 18.2, 28, 2.2), ((30, 18, 8), (60, 38, 18), (90, 60, 30)))),
+    "work": lambda: stack((P().box(6, 5, 26, 27, 1), BREAD), (P().line(1.4, (10, 11), (22, 11)).line(1.4, (10, 15), (22, 15)).line(1.4, (10, 19), (17, 19)), WOOD), (P().oval(21.6, 23.4, 4), WAX)),
+    "lost": lambda: stack((P().oval(16, 13, 9.4, 9).box(11.4, 19, 20.6, 27, 1.4), WHITE), (P().oval(12.2, 13.6, 2.7).oval(19.8, 13.6, 2.7).poly((16, 16.4), (17.6, 19.6), (14.4, 19.6)).box(13.4, 22.6, 14.4, 27).box(17.4, 22.6, 18.4, 27), ((18, 12, 12), (34, 24, 22), (50, 36, 32)))),
+    "hint": lambda: stack((P().oval(16, 16, 12.4), LEY), (P().oval(16, 9.4, 2).box(14.3, 13, 17.7, 23.4, 1.4), WHITE)),
+    "order": lambda: stack((P().box(8, 3, 10.4, 30, 1), WOOD), (smooth(P().poly((10, 5), (27, 6), (22.4, 11.6), (27, 18), (10, 18)), 3), WAX)),
+    # ---- places
+    "village": lambda: stack((P().box(8, 15, 24, 27), BREAD), (P().poly((4.6, 17), (16, 5), (27.4, 17)), WOOD), (P().box(13.6, 19, 18.4, 27, 0.5), WOOD)),
+    "town": lambda: stack((P().box(4, 16, 14, 27).box(18, 14, 28, 27), BREAD), (P().poly((2.6, 17.6), (9, 9), (15.4, 17.6)).poly((16.6, 15.6), (23, 7), (29.4, 15.6)), WAX), (tower(P(), 12.4, 12, 7.2, 15), GOLD)),
+    "castle": lambda: stack((tower(tower(P(), 5, 11, 6.6, 17), 20.4, 11, 6.6, 17), STEEL), (tower(P(), 10.8, 15, 10.4, 13), STEEL), (P().box(13.6, 21, 18.4, 28, 2.4), ((20, 18, 20), (40, 38, 42), (66, 62, 66)))),
+    "contract": lambda: stack((P().box(7, 5, 25, 27, 1), BREAD), (P().oval(16, 19, 5), WAX), (P().line(1.4, (10.4, 10), (21.6, 10)), WOOD)),
+    "camp": lambda: stack((P().poly((16, 6), (28, 27), (4, 27)), HIDE), (P().poly((16, 14), (20.4, 27), (11.6, 27)), ((22, 12, 8), (44, 26, 16), (70, 44, 28)))),
+    "vault": lambda: stack((P().oval(16, 16, 12.6), ASH), (P().poly((9.4, 22), (11, 11.4), (13.6, 8.6), (18.4, 8.6), (21, 11.4), (22.6, 22)).oval(16, 23.4, 2), LEY)),
+    "rider": lambda: stack((P().box(10, 4, 12, 29, 0.8), WOOD), (P().poly((12, 5), (26, 7), (21, 11.6), (26, 17), (12, 18)), CLOTH)),
+    "you": lambda: stack((P().poly((16, 3), (26, 27), (16, 21), (6, 27)), WHITE)),
+    # ---- skills
+    "one_handed": lambda: stack(*sword(45)),
+    "two_handed": lambda: stack(*sword(0, 1.5, 0.9)),
+    "shield": lambda: stack((shield(), STEEL), (P().box(14.4, 5, 17.6, 26, 0.6).box(8, 12, 24, 15, 0.6), GOLD)),
+    "archery": lambda: stack((P().arc(7, 16, 15, -62, 62, 2.6), WOOD), (P().line(0.8, (14, 3), (14, 29)), WHITE), (P().line(1.5, (5, 16), (27, 16)).poly((30.6, 16), (25.4, 12.6), (25.4, 19.4)), STEEL)),
+    "evocation": lambda: stack((smooth(P().poly(*flame())), FIRE), (smooth(P().poly(*flame(16, 28.6, 0.5))), LIGHT)),
+    "restoration": lambda: stack((P().poly(*star(16, 13, 12.6, 3.4, 4)), LIGHT), (smooth(P().poly((4, 21), (9, 20), (16, 24), (23, 20), (28, 21), (22, 29), (10, 29))), GOLD)),
+    # ---- attributes
+    "might": lambda: stack((P().box(14.4, 12, 17.6, 30, 1), WOOD), (P().box(6, 4, 26, 14, 1.6), STEEL)),
+    "finesse": lambda: stack((P().poly(*leaf(6, 27, 27, -48)), WHITE), (P().line(1.2, (4, 29), (22, 9)), GOLD)),
+    "endurance": lambda: stack((P().box(13.6, 16, 18.4, 30, 0.8), WOOD), (smooth(P().oval(16, 10, 8.4).oval(9.4, 14, 6).oval(22.6, 14, 6)), LEAF)),
+    "intellect": lambda: stack((P().poly((3, 7), (15.4, 9.6), (15.4, 27), (3, 24)).poly((29, 7), (16.6, 9.6), (16.6, 27), (29, 24)), BREAD), (P().line(1, (6, 12), (12.6, 13.4)).line(1, (6, 16), (12.6, 17.4)).line(1, (26, 12), (19.4, 13.4)).line(1, (26, 16), (19.4, 17.4)), WOOD)),
+    "will": lambda: stack((smooth(P().poly((2, 16), (9, 9), (16, 7), (23, 9), (30, 16), (23, 23), (16, 25), (9, 23)), 3), WHITE), (P().oval(16, 16, 6), LEY), (P().oval(16, 16, 2.6), ASH)),
+    "presence": lambda: stack((crown(), GOLD), (P().oval(16, 21, 1.8).oval(9.6, 21, 1.3).oval(22.4, 21, 1.3), WAX)),
+    # ---- spells
+    "firebolt": lambda: stack((smooth(P().poly((30, 2), (26, 13), (27.4, 19), (22, 28), (12, 30), (4, 24), (3.4, 15), (9, 8.6), (13, 9.6), (20, 5))), FIRE), (P().oval(12.4, 20, 5.6), LIGHT)),
+    "frost_lance": lambda: stack((P().poly((29.6, 2.4), (25, 12.4), (8, 28), (4, 28), (4, 24), (19.6, 7)), ICE), (P().poly((13, 8), (14.6, 13), (9.4, 15.6)).poly((24, 19), (19, 17.4), (16.4, 22.6)), ICE)),
+    "mend": lambda: stack((P().poly(*star(16, 16, 14.6, 4.4, 4)), LIGHT), (P().box(14, 9, 18, 23, 1).box(9, 14, 23, 18, 1), GOLD)),
+    # ---- goods
+    "grain": lambda: stack((P().line(1.4, (16, 30), (16, 8)), BREAD), (np_ears(), BREAD)),
+    "cheese": lambda: stack((P().poly((3, 21), (24, 8), (29, 14), (29, 25), (3, 27)), CHEESE), (P().oval(12, 22.6, 2.2, 1.8).oval(21, 19.6, 2.6, 2.2).oval(25, 13, 1.4), ((120, 74, 10), (170, 116, 26), (214, 160, 52)))),
+    "ale": lambda: stack((P().arc(23, 17.6, 5.4, -90, 90, 2.6), WOOD), (P().box(7, 9, 23, 28, 1.6), WOOD), (P().box(6.4, 13, 23.6, 15).box(6.4, 23, 23.6, 25), STEEL), (smooth(P().oval(10, 8, 3.6).oval(15, 6.6, 4).oval(20.4, 8, 3.6)), WHITE)),
+    "salt": lambda: stack((P().poly((4, 27), (10, 17), (16, 12), (23, 18), (28, 27)), WHITE), (P().poly(*star(23, 8, 5, 1.6, 4)), WHITE)),
+    "wine": lambda: stack((P().poly((13.6, 3), (18.4, 3), (18.4, 10), (22.6, 14.6), (22.6, 29), (9.4, 29), (9.4, 14.6), (13.6, 10)), WINE), (P().box(9.4, 18, 22.6, 25), BREAD), (P().box(13, 2, 19, 5, 0.8), WAX)),
+    "cloth": lambda: stack((P().box(4, 8, 28, 16, 3.6), CLOTH), (P().box(4, 17, 28, 26, 3.6), WINE), (P().oval(6.6, 12, 2, 3).oval(6.6, 21.4, 2, 3.4), BREAD)),
+    "leather": lambda: stack((smooth(P().poly((9, 3), (12.4, 7), (19.6, 7), (23, 3), (28, 8), (24.4, 13), (24.4, 21), (28.6, 26), (23.4, 29.6), (19, 25.6), (13, 25.6), (8.6, 29.6), (3.4, 26), (7.6, 21), (7.6, 13), (4, 8)), 3), HIDE)),
+    "tools": lambda: stack((P().box(14.6, 9, 17.4, 30, 1).turn(38), WOOD), (P().poly((8, 5), (24, 5), (24, 11.6), (13, 11.6), (8, 8)).turn(38), STEEL)),
+    "herbs": lambda: stack((P().line(1.6, (16, 30), (16, 8)), LEAF), (P().poly(*leaf(16, 25, 12, -150)).poly(*leaf(16, 25, 12, -30)).poly(*leaf(16, 18, 11, -146)).poly(*leaf(16, 18, 11, -34)).poly(*leaf(16, 12, 10, -90)), LEAF)),
+    "spices": lambda: stack((smooth(P().oval(16, 16, 9.6, 6)), SPICE), (P().poly((3.6, 17), (28.4, 17), (24, 26), (19, 28), (13, 28), (8, 26)), WOOD)),
+    # ---- odds and ends
+    "purse": lambda: stack((smooth(P().poly((11, 10), (21, 10), (27, 20), (25, 28), (16, 30), (7, 28), (5, 20))), HIDE), (smooth(P().poly((9, 3), (16, 6), (23, 3), (20.6, 9.6), (11.4, 9.6)), 3), HIDE), (P().box(10.4, 9, 21.6, 11.4, 1), GOLD)),
+    "mana": lambda: stack((P().poly((16, 1.6), (23, 11), (21, 25), (16, 30.4), (11, 25), (9, 11)), LEY)),
+    "heart": lambda: stack((smooth(P().oval(10.4, 11.6, 6.6).oval(21.6, 11.6, 6.6).poly((4.4, 14), (27.6, 14), (16, 29)), 4), WAX)),
+    "breath": lambda: stack((P().arc(18, 11, 5, -200, 60, 2.8).line(2.8, (3, 16.4), (20, 16.4)).arc(13, 23.6, 3.6, -60, 130, 2.6).line(2.6, (6, 20.8), (14.4, 20.4)), LEAF)),
+    "talk": lambda: stack((smooth(P().oval(16, 13.6, 13, 9.4).poly((8, 18), (17, 21), (6, 29))), BREAD), (P().oval(10.4, 13.6, 1.6).oval(16, 13.6, 1.6).oval(21.6, 13.6, 1.6), WOOD)),
+    "look": lambda: stack((P().line(4, (20, 20), (28, 28)), WOOD), (P().oval(13, 13, 10), GOLD), (P().oval(13, 13, 7), LEY)),
+    "pack": lambda: stack((P().arc(16, 9, 5, 180, 360, 2.2), HIDE), (smooth(P().box(6, 9, 26, 28, 4), 3), HIDE), (P().box(9, 18, 23, 26, 2), HIDE), (P().box(14.6, 16, 17.4, 21, 0.8), GOLD)),
+}
+
+
+def np_ears():
+    p = P()
+    for i in range(5):
+        y = 24 - i * 3.8
+        p.poly(*leaf(16, y, 7.6, -50)).poly(*leaf(16, y, 7.6, -130))
+    return p.poly(*leaf(16, 9, 8, -90))
+
+
+def seal_half():
+    """Half a bronze wheel with an eagle's wing, broken down the middle."""
+    disc = P().oval(18, 16, 13.4)
+    disc.poly((0, 0), (17, 0), (15, 6), (18, 10), (14.6, 15), (17.6, 20), (15.2, 25), (17, 32), (0, 32), fill=0)
+    wing = P().poly((18.6, 8), (28, 10), (26, 13.4), (28, 15), (25, 17), (26, 20), (20, 22), (19, 16))
+    rim = ImageChops.subtract(disc.im, P().oval(18, 16, 11).im)
+    r = P()
+    r.im = rim
+    bronze = ((44, 28, 14), (142, 98, 48), (222, 178, 104))
+    return stack((disc, ((40, 26, 16), (104, 70, 36), (160, 116, 64))), (r, bronze), (wing, bronze))
+
+
+def crown_shard():
+    p = P().poly((9, 28), (6, 17), (11, 13), (12.6, 3), (18, 11), (23, 8), (26, 19), (22, 27), (15, 30))
+    lines = P().line(1.2, (12.6, 5), (14, 17), (22, 26)).line(1.2, (14, 17), (8, 22)).line(1.2, (14, 17), (22, 10))
+    return stack((p, LEY), (P().poly((7.4, 27), (23.6, 25.6), (22.4, 29), (15, 31), (9, 30)), GOLD), (lines, ICE))
+
+
+def journal():
+    return stack((P().box(6, 4, 26, 29, 1.4), HIDE), (P().box(23, 6, 26.6, 27, 0.6), BREAD), (P().box(6, 4, 9.6, 29, 1), WOOD),
+                 (P().box(6, 14.6, 27, 17.8), WOOD), (P().oval(18, 16.2, 2.6), GOLD))
+
+
+def tonic():
+    glass = ((26, 60, 44), (76, 150, 96), (206, 246, 196))
+    return stack((P().box(13, 3, 19, 12, 1).oval(16, 20.6, 9.4), ((70, 86, 84), (166, 186, 180), (240, 250, 246))), (smooth(P().oval(16, 21.4, 7.6, 7)), glass),
+                 (P().box(12.6, 1.6, 19.4, 5.6, 1), WOOD), (P().oval(12.6, 18, 1.6, 2.4), WHITE))
+
+
+ITEMS = {"seal_half": seal_half, "crown_shard": crown_shard, "journal": journal, "tonic": tonic}
+
+
+def reduce(im):
+    # Premultiplied, so that dark rims do not turn grey at the edge.
+    a = np.asarray(im, float) / 255
+    a[..., :3] *= a[..., 3:]
+    f = S // SIZE
+    a = a.reshape(SIZE, f, SIZE, f, 4).mean(axis=(1, 3))
+    a[..., :3] = np.divide(a[..., :3], a[..., 3:], out=np.zeros_like(a[..., :3]), where=a[..., 3:] > 0)
+    return Image.fromarray((a * 255).round().astype(np.uint8), "RGBA")
+
+
+if __name__ == "__main__":
+    done = []
+    for folder, table in (("gui/sprites/emblem", EMBLEMS), ("item", ITEMS)):
+        (ROOT / folder).mkdir(parents=True, exist_ok=True)
+        for name, draw in table.items():
+            im = reduce(draw())
+            im.save(ROOT / folder / f"{name}.png")
+            done.append(im)
+    if len(sys.argv) > 1:
+        sheet = Image.new("RGBA", (12 * 100, (len(done) + 11) // 12 * 100), (46, 34, 26, 255))
+        for i, im in enumerate(done):
+            big = im.resize((96, 96), Image.NEAREST)
+            sheet.alpha_composite(big, (i % 12 * 100 + 2, i // 12 * 100 + 2))
+        sheet.save(sys.argv[1])

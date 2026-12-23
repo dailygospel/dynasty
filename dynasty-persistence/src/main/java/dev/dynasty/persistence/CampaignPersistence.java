@@ -62,7 +62,7 @@ public final class CampaignPersistence {
      * Loads, migrates and decodes all registered sections.
      *
      * @return decoded campaign
-     * @throws PersistenceException if no valid save exists, a section is missing, newer, or un-migratable
+     * @throws PersistenceException if no valid save exists, a section that must be there is missing, newer, or un-migratable
      * @throws IOException if the store cannot be read
      */
     public LoadedCampaign load() throws PersistenceException, IOException {
@@ -71,7 +71,12 @@ public final class CampaignPersistence {
         for (SectionCodec<?> c : codecs.values()) {
             SectionData d = r.sections().get(c.sectionId());
             if (d == null) {
-                throw new PersistenceException("Save is missing section '" + c.sectionId() + "'");
+                Object fresh = c.whenMissing().orElse(null);
+                if (fresh == null) {
+                    throw new PersistenceException("Save is missing section '" + c.sectionId() + "'");
+                }
+                out.put(c.sectionId(), fresh);
+                continue;
             }
             SectionData migrated = migrations.migrate(c.sectionId(), d, c.currentVersion());
             try {

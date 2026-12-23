@@ -3,6 +3,7 @@ package dev.dynasty.mod.client.combat;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.dynasty.combat.Act;
 import dev.dynasty.combat.Armour;
+import dev.dynasty.combat.Casting;
 import dev.dynasty.combat.Direction;
 import dev.dynasty.combat.FightEvent;
 import dev.dynasty.combat.Fighter;
@@ -11,6 +12,8 @@ import dev.dynasty.combat.Loadout;
 import dev.dynasty.combat.Weapon;
 import dev.dynasty.combat.WeaponClass;
 import dev.dynasty.mod.DynastyMod;
+import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.Combatant;
 import dev.dynasty.mod.combat.DynastyItems;
@@ -19,11 +22,13 @@ import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.combat.net.CombatFx;
 import dev.dynasty.mod.combat.net.FightIntent;
 import dev.dynasty.mod.combat.net.FighterState;
+import dev.dynasty.mod.net.Wish;
+import dev.dynasty.mod.saga.Hero;
 import java.util.Map;
 import java.util.Optional;
-import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -73,6 +78,19 @@ public final class OwnFight {
     /** @return the player's fighter; null outside a world */
     public static Fighter fighter() {
         return fighter;
+    }
+
+    /**
+     * Begins to cast. The server is asked at the same time.
+     *
+     * @param slot slot of the wheel
+     * @param casting gesture and timing
+     */
+    public static void cast(int slot, Casting casting) {
+        if (fighter != null && player.isAlive() && !player.isPassenger()) {
+            fighter.cast(casting);
+            ClientPlayNetworking.send(new Wish(Wish.Kind.CAST, "", slot));
+        }
     }
 
     private static boolean needsArrow(LocalPlayer who) {
@@ -127,6 +145,7 @@ public final class OwnFight {
             tell(FightIntent.Wish.RELEASE);
         }
         fighter.equip(loadout());
+        Known.sheet().ifPresent(s -> fighter.prowess(s.prowess(Campaign.rules(), Hero.skill(fighter.loadout().weapon().type()))));
         fighter.tick();
         for (FightEvent e : fighter.drainEvents()) {
             if (e instanceof FightEvent.Swung(var move)) {

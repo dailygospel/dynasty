@@ -1,41 +1,154 @@
 package dev.dynasty.mod.band;
 
-import dev.dynasty.mod.DynastyMod;
+import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.entity.DynastyEntities;
 import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.entity.Purpose;
+import dev.dynasty.mod.people.Footing;
+import dev.dynasty.mod.people.Retinue.Comrade;
+import dev.dynasty.mod.saga.Hero;
+import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.worldgen.LiveLand;
+import dev.dynasty.strategy.sim.StrategicCommand;
+import dev.dynasty.strategy.travel.OutlawBand;
 import dev.dynasty.strategy.worldgen.PointOfInterest;
 import dev.dynasty.strategy.worldgen.SettlementType;
 import dev.dynasty.terrain.LandChunk;
 import dev.dynasty.terrain.SitePlan;
+import dev.dynasty.terrain.people.Stop.Rest;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.level.block.LeavesBlock;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 /**
- * Puts outlaws into the world. Every hideout on the map has a camp with a band of its own, which stays beaten for some days
- * once it is beaten; and now and then a few of them wait beside a road.
+ * Puts outlaws into the world. Every hideout on the map has a camp, manned by as many as the strategic world says; and now
+ * and then a few of them wait beside a road. Two camps have a master with a name, who would rather talk first.
  */
 public final class Bands {
     /** Blocks at which a camp comes to life: well before anybody can see it. */
     private static final int WAKE = 104;
+    private static final int SLEEP = 150;
     private static final int CHECK = 40;
+    /** More than this never stand in one camp at once. */
+    private static final int CROWD = 7;
+    private static final int GUARDS = 4;
     /** Ticks between two thoughts of robbing a traveller. */
     private static final int AMBUSH_CHECK = 1200;
     private static final int AMBUSH_CHANCE = 7;
     private static final int SETTLED = 150;
+    private static final String ROOK = "rook";
+    private static final String VANE = "vane";
+
+    /** Camps that are awake, by hideout. */
+    private static final Map<Integer, List<HumanoidNpc>> AWAKE = new HashMap<>();
+
+    private static class Outlaw implements Purpose {
+        private final Campaign c;
+        private final int hideout;
+
+        Outlaw(Campaign c, int hideout) {
+            this.c = c;
+            this.hideout = hideout;
+        }
+
+        String master() {
+            return hideout == c.homeland().camp() ? ROOK : hideout == c.homeland().den() ? VANE : "";
+        }
+
+        /** While their master still talks, they let guests come and go. */
+        boolean peace() {
+            return master().equals(ROOK) && !c.marks().contains("rook_war") || master().equals(VANE) && !c.marks().contains("vane_war") && wanted(VANE, c);
+        }
+
+        @Override
+        public boolean truce(HumanoidNpc who, LivingEntity other) {
+            return (other instanceof Player || other instanceof HumanoidNpc npc && npc.purpose() instanceof Comrade) && peace();
+        }
+
+        @Override
+        public void provoked(HumanoidNpc who, LivingEntity by) {
+            if (peace()) {
+                c.marks().add(master() + "_war");
+                for (HumanoidNpc mate : AWAKE.getOrDefault(hideout, List.of())) {
+                    mate.setTarget(by);
+                }
+            }
+        }
+
+        @Override
+        public void fallen(HumanoidNpc who, LivingEntity by) {
+            c.sim().apply(new StrategicCommand.StrikeOutlaws(hideout, 1));
+            OutlawBand left = c.sim().state().outlaws().get(hideout);
+            Hero h = Heroes.victor(who, by);
+            if (h != null) {
+                h.beaten(hideout, left == null || left.strength() == 0 || AWAKE.getOrDefault(hideout, List.of()).stream().noneMatch(n -> n != who && n.isAlive()));
+            }
+        }
+    }
+
+    /** The one who leads. */
+    private static final class Master extends Outlaw {
+        private final String name;
+
+        Master(Campaign c, int hideout, String name) {
+            super(c, hideout);
+            this.name = name;
+        }
+
+        @Override
+        public String talk(HumanoidNpc who, ServerPlayer player) {
+            return name;
+        }
+
+        @Override
+        public boolean spared(HumanoidNpc who, LivingEntity by) {
+            if (!name.equals(VANE)) {
+                return false;
+            }
+            // He has somebody to answer to before he dies.
+            Hero h = Heroes.victor(who, by);
+            if (h == null) {
+                who.setHealth(who.getMaxHealth() * 0.3F);
+                return true;
+            }
+            who.setHealth(1);
+            who.setPermanentlyInvulnerable(true);
+            who.setTarget(null);
+            who.pose("yield", Rest.STAND);
+            who.give(this, new net.minecraft.world.entity.ai.goal.Goal() {
+                {
+                    setFlags(java.util.EnumSet.of(Flag.MOVE));
+                }
+
+                @Override
+                public boolean canUse() {
+                    return true;
+                }
+            });
+            h.saga().flags().add("vane_beaten");
+            return true;
+        }
+
+        @Override
+        public void fallen(HumanoidNpc who, LivingEntity by) {
+            super.fallen(who, by);
+            CampaignManager.campaign().marks().add(name + "_dead");
+        }
+    }
 
     private Bands() {
     }
@@ -43,16 +156,18 @@ public final class Bands {
     /** Hooks into the server. */
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(Bands::tick);
+        ServerLifecycleEvents.SERVER_STOPPED.register(s -> AWAKE.clear());
     }
 
     private static void tick(MinecraftServer server) {
-        if (CampaignManager.simulation().isEmpty() || !server.tickRateManager().runsNormally()) {
+        Campaign c = CampaignManager.campaign();
+        if (c == null || !server.tickRateManager().runsNormally()) {
             return;
         }
-        ServerLevel level = server.overworld();
-        long now = level.getGameTime();
+        ServerLevel level = c.level();
+        long now = server.getTickCount();
         if (now % CHECK == 0) {
-            hideouts(level, now);
+            hideouts(c, level);
         }
         if (now % AMBUSH_CHECK == 0 && level.getDifficulty() != Difficulty.PEACEFUL) {
             for (ServerPlayer p : level.players()) {
@@ -65,41 +180,77 @@ public final class Bands {
 
     // ---- hideouts
 
-    private static void hideouts(ServerLevel level, long now) {
-        List<PointOfInterest> places = LiveLand.model().map().pointsOfInterest();
-        BandLedger ledger = BandLedger.of(level);
-        for (int i = 0; i < places.size(); i++) {
-            PointOfInterest p = places.get(i);
-            if (p.kind() != PointOfInterest.Kind.BANDIT_HIDEOUT || !ledger.isDue(i, now)
-                    || level.players().stream().noneMatch(q -> Math.hypot(q.getX() - p.x(), q.getZ() - p.z()) < WAKE)) {
+    private static boolean wanted(String master, Campaign c) {
+        if (c.marks().contains(master + "_dead")) {
+            return false;
+        }
+        if (master.equals(ROOK)) {
+            return true;
+        }
+        for (Hero h : Heroes.all()) {
+            if (h.isMade() && h.value("quest:iron") == 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void hideouts(Campaign c, ServerLevel level) {
+        List<PointOfInterest> places = c.sim().map().pointsOfInterest();
+        AWAKE.entrySet().removeIf(e -> {
+            PointOfInterest p = places.get(e.getKey());
+            e.getValue().removeIf(n -> n.isRemoved());
+            if (Footing.near(level, new Vec3(p.x(), 0, p.z()), SLEEP)) {
+                return false;
+            }
+            e.getValue().forEach(HumanoidNpc::discard);
+            return true;
+        });
+        for (OutlawBand b : c.sim().state().outlaws().values()) {
+            PointOfInterest p = places.get(b.hideout());
+            if (!Footing.near(level, new Vec3(p.x(), 0, p.z()), WAKE)) {
                 continue;
             }
+            String master = b.hideout() == c.homeland().camp() ? ROOK : b.hideout() == c.homeland().den() ? VANE : "";
+            boolean led = !master.isEmpty() && wanted(master, c);
+            List<HumanoidNpc> here = AWAKE.get(b.hideout());
             BlockPos at = new BlockPos(p.x(), level.getSeaLevel(), p.z());
-            if (!level.hasChunksAt(at.offset(-16, 0, -16), at.offset(16, 0, 16))) {
+            if (!level.hasChunksAt(at.offset(-16, 0, -16), at.offset(16, 0, 16)) || !level.isPositionEntityTicking(at)) {
                 continue;
             }
-            RandomSource random = RandomSource.create(level.getSeed() ^ i * 341873128712L);
-            BlockPos fire = ledger.knows(i) ? ground(level, p.x(), p.z()) : Camp.build(level, ground(level, p.x(), p.z()), random);
-            int count = spawn(level, fire, 4 + random.nextInt(3), 7, i).size();
-            ledger.settle(i, count, now);
-            DynastyMod.LOG.info("{} outlaws camp at {}, {}", count, p.name(), fire.toShortString());
+            if (here == null) {
+                here = new ArrayList<>();
+                BlockPos fire = fire(c, level, b.hideout(), p);
+                int count = led ? GUARDS : Math.min(CROWD, b.strength());
+                AWAKE.put(b.hideout(), here);
+                here.addAll(spawn(level, fire, count, 7, new Outlaw(c, b.hideout())));
+            }
+            if (led && here.stream().noneMatch(n -> n.purpose() instanceof Master)) {
+                BlockPos fire = Footing.ground(level, p.x(), p.z());
+                Vec3 by = Vec3.atBottomCenterOf(Footing.ground(level, p.x() - 1, p.z() + 2));
+                HumanoidNpc boss = dev.dynasty.mod.stage.Cast.stand(c, master, master.equals(ROOK) ? "The Rook" : "Gerard Vane", by, 0);
+                boss.setOpen(true);
+                boss.give(new Master(c, b.hideout(), master), null);
+                boss.setHomeTo(fire, 6);
+                level.addFreshEntity(boss);
+                here.add(boss);
+            }
         }
     }
 
-    /**
-     * One of a band has died.
-     *
-     * @param level level
-     * @param band its number
-     */
-    public static void fallen(ServerLevel level, int band) {
-        BandLedger.of(level.getServer().overworld()).fallen(band, level.getServer().overworld().getGameTime());
+    /** Every camp is built once, when somebody first comes near. */
+    private static BlockPos fire(Campaign c, ServerLevel level, int hideout, PointOfInterest p) {
+        BlockPos ground = Footing.ground(level, p.x(), p.z());
+        return c.marks().add("camp/" + hideout) ? Camp.build(level, ground, RandomSource.create(level.getSeed() ^ hideout * 341873128712L)) : ground;
     }
 
     // ---- ambushes
 
     private static void ambush(ServerLevel level, ServerPlayer player) {
         RandomSource random = level.getRandom();
+        if (LiveLand.model().vault().holds(player.getBlockX(), player.getBlockY(), player.getBlockZ())) {
+            return;
+        }
         for (SitePlan s : LiveLand.model().plans()) {
             int far = s.info().site().type() == SettlementType.VILLAGE ? SETTLED : SETTLED * 2;
             if (Math.hypot(s.info().site().x() - player.getX(), s.info().site().z() - player.getZ()) < far && !s.info().ruined()) {
@@ -113,7 +264,7 @@ public final class Bands {
             int z = (int) (player.getZ() + Math.sin(a) * d);
             LandChunk land = LiveLand.chunk(x >> 4, z >> 4);
             if (land.cover(LiveLand.column(x, z)).isRoad() && level.hasChunksAt(x - 8, 64, z - 8, x + 8, 64, z + 8)) {
-                spawn(level, ground(level, x, z), 2 + random.nextInt(2), 5, -1);
+                spawn(level, Footing.ground(level, x, z), 2 + random.nextInt(2), 5, Purpose.NONE);
                 return;
             }
         }
@@ -128,10 +279,10 @@ public final class Bands {
      * @param middle where
      * @param size how many
      * @param radius how far apart they stand
-     * @param band their number in the ledger; -1 for wanderers
+     * @param why what they are there for; {@link Purpose#NONE} for wanderers
      * @return who found a place to stand
      */
-    public static List<HumanoidNpc> spawn(ServerLevel level, BlockPos middle, int size, int radius, int band) {
+    public static List<HumanoidNpc> spawn(ServerLevel level, BlockPos middle, int size, int radius, Purpose why) {
         List<HumanoidNpc> out = new ArrayList<>();
         RandomSource random = level.getRandom();
         for (int i = 0; i < size; i++) {
@@ -140,7 +291,7 @@ public final class Bands {
             for (int tries = 0; tries < 12; tries++) {
                 double a = (i + random.nextDouble() * 0.6) / size * Math.PI * 2;
                 double d = 2 + random.nextDouble() * (radius - 2);
-                BlockPos at = ground(level, (int) Math.round(middle.getX() + Math.cos(a) * d), (int) Math.round(middle.getZ() + Math.sin(a) * d));
+                BlockPos at = Footing.ground(level, (int) Math.round(middle.getX() + Math.cos(a) * d), (int) Math.round(middle.getZ() + Math.sin(a) * d));
                 if (Math.abs(at.getY() - middle.getY()) > 6 || !level.getFluidState(at).isEmpty()) {
                     continue;
                 }
@@ -151,8 +302,8 @@ public final class Bands {
                     continue;
                 }
                 npc.setLook(i + random.nextInt(2));
-                if (band >= 0) {
-                    npc.join(band);
+                if (why != Purpose.NONE) {
+                    npc.give(why, null);
                     npc.setHomeTo(middle, 14);
                 }
                 level.addFreshEntity(npc);
@@ -161,18 +312,5 @@ public final class Bands {
             }
         }
         return out;
-    }
-
-    /** The first free block above the ground, looking through treetops and roofs. */
-    static BlockPos ground(ServerLevel level, int x, int z) {
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
-        while (p.getY() > level.getMinY() + 1) {
-            BlockState below = level.getBlockState(p.below());
-            if (below.isSolid() && !(below.getBlock() instanceof LeavesBlock) && !below.is(BlockTags.LOGS) && !below.is(BlockTags.STAIRS)) {
-                break;
-            }
-            p.move(0, -1, 0);
-        }
-        return p.immutable();
     }
 }

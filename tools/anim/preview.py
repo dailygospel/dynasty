@@ -15,6 +15,7 @@ import build  # noqa: E402
 import clips  # noqa: E402
 import first_person  # noqa: E402
 import rig  # noqa: E402
+import takes  # noqa: E402
 
 SKIN, TUNIC, SLEEVE, HOSE, BOOT, STEEL, WOOD, GOLD = (205, 160, 125), (120, 60, 50), (140, 74, 60), (74, 68, 62), (60, 44, 34), (188, 196, 206), (122, 88, 54), (190, 150, 70)
 # bone: boxes in rest coordinates (x0, y0, z0, x1, y1, z1, colour)
@@ -104,19 +105,18 @@ EYE = np.array([0, 27.4, 0.0])  # through the fighter's own eyes
 FP_SHIFT = np.array(first_person.SHIFT, float) if hasattr(first_person, "SHIFT") else np.zeros(3)
 
 
-def sheet(names, fp, side, frames=9):
+def sheet(names, fp, side, frames=12):
     w, h = (300, 200) if fp else (190, 210)
     im = Image.new("RGB", (w * frames, h * len(names)), (30, 30, 34))
     for row, name in enumerate(names):
-        clip = (first_person if fp else clips).CLIPS[name]
-        t = build.Track(clip)
-        kind = "great" if "two_handed" in name else "bow" if "bow" in name else "" if "unarmed" in name or name in ("idle", "walk", "run", "strafe") else "sword"
+        t = build.Plain(first_person.CLIPS[name] if fp else takes.TAKES.get(name) or clips.CLIPS[name])
+        kind = "great" if "two_handed" in name else "bow" if "bow" in name else "sword" if name.startswith(("stance_o", "attack", "block", "cast", "dodge")) else ""
         for i in range(frames):
-            sec = clip["length"] * i / (frames - 1)
+            sec = t.length * i / (frames - 1)
             p = t.pose(sec)
             faces = quads(p, kind, kind == "sword", ("arm_r", "forearm_r", "hand_r", "arm_l", "forearm_l", "hand_l") if fp else None)
-            m = clip.get("marks", {})
-            hot = m and m["active_start"] - 1e-6 <= sec <= m["active_end"] + 1e-6
+            m = t.marks or {}
+            hot = "active_start" in m and m["active_start"] - 1e-6 <= sec <= m["active_end"] + 1e-6
             bg = (96, 60, 56) if hot else (58, 66, 74)
             if fp:
                 faces = [(q + FP_SHIFT, n, c) for q, n, c in faces]

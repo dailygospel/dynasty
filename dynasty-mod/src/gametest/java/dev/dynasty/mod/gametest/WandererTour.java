@@ -1,0 +1,1240 @@
+package dev.dynasty.mod.gametest;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.dynasty.combat.Act;
+import dev.dynasty.combat.Fighter;
+import dev.dynasty.core.id.DynastyId;
+import dev.dynasty.mod.band.Bands;
+import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.mod.campaign.CampaignManager;
+import dev.dynasty.mod.client.campaign.NewCampaignScreen;
+import dev.dynasty.mod.client.combat.OwnFight;
+import dev.dynasty.mod.client.saga.Known;
+import dev.dynasty.mod.client.screen.Book;
+import dev.dynasty.mod.client.screen.CounterScreen;
+import dev.dynasty.mod.client.screen.CreationScreen;
+import dev.dynasty.mod.client.screen.DefeatScreen;
+import dev.dynasty.mod.client.screen.DynastyTitleScreen;
+import dev.dynasty.mod.client.screen.LoadScreen;
+import dev.dynasty.mod.client.screen.PauseMenu;
+import dev.dynasty.mod.client.screen.TalkScreen;
+import dev.dynasty.mod.client.ui.Area;
+import dev.dynasty.mod.client.ui.OakButton;
+import dev.dynasty.mod.client.ui.TextField;
+import dev.dynasty.mod.combat.Combat;
+import dev.dynasty.mod.entity.DynastyEntities;
+import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.entity.Keepsake;
+import dev.dynasty.mod.entity.Purpose;
+import dev.dynasty.mod.magic.Magic;
+import dev.dynasty.mod.people.Footing;
+import dev.dynasty.mod.people.Townsfolk;
+import dev.dynasty.mod.saga.Heroes;
+import dev.dynasty.mod.stage.Marks;
+import dev.dynasty.mod.vault.VaultDirector;
+import dev.dynasty.rpg.company.Company;
+import dev.dynasty.rpg.work.Contract;
+import dev.dynasty.strategy.id.SettlementId;
+import dev.dynasty.terrain.Spot;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Plays "The Bell Below" from the main menu to Maud's thanks with a real client: makes a character, talks, reads, fights
+ * with steel and spells, goes down into the vault and comes back. Takes the pictures for docs/verification/M4.md.
+ */
+public final class WandererTour implements FabricClientGameTest {
+    /** Plays without taking pictures: for playing it over and over, {@code -Dtour.fast=true}. */
+    private static final boolean FAST = Boolean.getBoolean("tour.fast");
+    private static final int LOAD_TICKS = 6000;
+
+    private ClientGameTestContext context;
+
+    @Override
+    public void runTest(ClientGameTestContext c) {
+        if (!Guide.wants("wanderer")) {
+            Guide.finish(c);
+            return;
+        }
+        context = c;
+        context.getInput().resizeWindow(FAST ? 640 : 1920, FAST ? 360 : 1080);
+        context.runOnClient(m -> {
+            m.options.renderDistance().set(FAST ? 5 : 10);
+            m.gui.setScreen(new DynastyTitleScreen());
+        });
+        context.waitTicks(20);
+        shoot("title");
+        create();
+        chapter("village", this::village);
+        chapter("book", this::book);
+        chapter("magic", this::magic);
+        chapter("town", this::town);
+        chapter("camp", this::camp);
+        chapter("vault", this::vault);
+        chapter("bell", this::bell);
+        chapter("home", this::home);
+        chapter("company", this::company);
+        chapter("banner", this::banner);
+        chapter("work", this::work);
+        if (System.getProperty("dynasty.chapters", "").contains("reel")) {
+            reel();
+        }
+        context.runOnClient(m -> m.disconnectFromWorld(Component.empty()));
+        context.waitFor(m -> m.getSingleplayerServer() == null && CampaignManager.simulation().isEmpty(), 400);
+        context.waitTicks(2);
+        Guide.finish(context);
+    }
+
+    private void chapter(String name, Runnable play) {
+        String only = System.getProperty("dynasty.chapters", "");
+        if (!only.isEmpty() && !List.of(only.split(",")).contains(name)) {
+            // What a skipped chapter would have changed.
+            switch (name) {
+                case "village" -> List.of("start bell", "give dynasty:seal_half 1", "event take:journal", "event tell:maud").forEach(this::deed);
+                case "town" -> List.of("event tell:corvane", "teach firebolt", "teach frost_lance", "teach mend").forEach(this::deed);
+                case "camp" -> List.of("give dynasty:seal_half 1", "event take:seal").forEach(this::deed);
+                case "vault" -> List.of("event open:vault", "event find:odo").forEach(this::deed);
+                case "bell" -> List.of("event slay:prelate", "give dynasty:crown_shard 1", "set shard_kept", "event choose:shard").forEach(this::deed);
+                // In front of the camera the wanderer fights alone.
+                case "company" -> (only.contains("reel") ? List.<String>of() : List.of("join isolde", "start iron")).forEach(this::deed);
+                default -> { }
+            }
+            return;
+        }
+        try {
+            play.run();
+        } catch (AssertionError e) {
+            context.takeScreenshot(TestScreenshotOptions.of("trouble-" + name).disableCounterPrefix());
+            throw e;
+        }
+    }
+
+    // ---- chapters
+
+    private void create() {
+        Guide.press(context, "dynasty.menu.new_campaign");
+        context.waitFor(m -> m.gui.screen() instanceof NewCampaignScreen);
+        context.runOnClient(m -> {
+            List<TextField> fields = Guide.widgets(m.gui.screen(), TextField.class);
+            fields.get(0).setValue("The Wanderer");
+            fields.get(1).setValue(System.getProperty("tour.seed", "3"));
+        });
+        context.waitTicks(60);
+        long from = System.nanoTime();
+        Guide.press(context, "dynasty.new_campaign.begin");
+        context.waitFor(m -> m.gui.screen() instanceof CreationScreen, LOAD_TICKS);
+        System.out.printf("[tour] in the world after %.1f s%n", (System.nanoTime() - from) / 1e9);
+        context.runOnClient(m -> Guide.widgets(m.gui.screen(), TextField.class).getFirst().setValue("Aldric"));
+        context.waitTicks(10);
+        shoot("creation");
+        Guide.create(context);
+        shoot("creation-looks");
+        for (int i = 0; i < Integer.getInteger("tour.surprises", 1); i++) {
+            Guide.press(context, "dynasty.creation.surprise");
+            shoot("creation-surprise" + i);
+        }
+        Guide.press(context, "dynasty.creation.begin");
+        context.waitFor(m -> m.gui.screen() == null, 200);
+        context.waitTicks(30);
+        shoot("begin");
+        context.waitTicks(150);
+        shoot("arrival");
+        if (context.computeOnClient(m -> Known.isUnmade())) {
+            throw new AssertionError("The server did not accept the character");
+        }
+        Guide.onServer(context, (server, player) -> {
+            Guide.command(server, "time set 3500");
+            Guide.command(server, "gamerule minecraft:advance_time false");
+            Guide.command(server, "weather clear");
+        });
+    }
+
+    private void village() {
+        go(campaignMark("maud"), 6);
+        context.waitTicks(60);
+        shoot("village");
+        talk(n -> n.role().id().equals("reeve"));
+        shoot("talk-maud");
+        say("What keeps you awake");
+        say("Has anyone gone");
+        say("I'll find him");
+        say("I'll look for it");
+        context.waitFor(m -> m.gui.screen() == null, 100);
+        context.waitTicks(25);
+        shoot("quest-begins");
+        go(campaignMark("chapel"), 2.2);
+        look(Keepsake.class, k -> true);
+        shoot("chapel");
+        use();
+        say("Turn the page");
+        shoot("journal-text");
+        say("Turn the page");
+        say("Lift the flagstone");
+        say("Take the journal");
+        context.waitTicks(40);
+        shoot("chapel-after");
+        go(campaignMark("maud"), 3);
+        talk(n -> n.role().id().equals("reeve"));
+        say("Who could tell us");
+        say("I'll speak to him");
+    }
+
+    private void book() {
+        for (String page : List.of("character", "spells", "company", "journal", "map")) {
+            context.runOnClient(m -> m.gui.setScreen(new Book(
+                    Book.Page.valueOf(page.toUpperCase(java.util.Locale.ROOT)))));
+            context.waitTicks(page.equals("map") ? 60 : 8);
+            shoot("book-" + page);
+        }
+        Map<String, Function<Minecraft, Screen>> others = new LinkedHashMap<>();
+        others.put("pause", m -> new PauseMenu());
+        others.put("load", m -> new LoadScreen(null));
+        others.put("inventory", m -> new InventoryScreen(m.player));
+        others.put("options", m -> new OptionsScreen(new PauseMenu(), m.options));
+        others.put("defeat", m -> new DefeatScreen(false));
+        others.forEach((name, screen) -> {
+            context.runOnClient(m -> m.gui.setScreen(screen.apply(m)));
+            context.waitTicks(30);
+            shoot("screen-" + name);
+        });
+        context.setScreen(() -> null);
+    }
+
+    private void magic() {
+        deed("teach firebolt");
+        deed("teach frost_lance");
+        deed("teach mend");
+        go(campaignMark("chapel").add(0, 0, 60), 0);
+        Guide.onServer(context, (server, player) -> {
+            BlockPos at = Footing.ground(player.level(), player.getBlockX(), player.getBlockZ() - 10);
+            Bands.spawn(player.level(), at, 2, 3, Purpose.NONE);
+        });
+        context.waitTicks(15);
+        cast(0, "spell-0");
+        aim();
+        context.waitTicks(20);
+        cast(1, "spell-1");
+        clear();
+        Guide.onServer(context, (server, player) -> player.setHealth(30));
+        cast(2, "spell-2");
+        context.runOnClient(m -> m.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+        Guide.onServer(context, (server, player) -> player.setHealth(30));
+        cast(2, "spell-3");
+        cast(1, "spell-4");
+        context.runOnClient(m -> m.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        context.getInput().holdKey(InputConstants.KEY_R);
+        context.waitTicks(9);
+        context.getInput().moveCursor(60, 0);
+        context.waitTicks(4);
+        shoot("wheel");
+        context.getInput().moveCursor(-60, 0);
+        context.waitTicks(1);
+        context.getInput().releaseKey(InputConstants.KEY_R);
+        clear();
+    }
+
+    /** Casts a spell from its slot and films it, from the first gesture to what it leaves behind. */
+    private void cast(int slot, String name) {
+        aim();
+        String spell = context.computeOnClient(m -> Known.sheet().orElseThrow().wheel().get(slot));
+        context.runOnClient(m -> OwnFight.cast(slot, Magic.casting(spell)));
+        for (int i = 0; i < 10; i++) {
+            context.waitTicks(3);
+            shoot(name + "-" + i);
+        }
+        context.waitTicks(20);
+        heal();
+    }
+
+    /** Turns to the nearest enemy. */
+    private void aim() {
+        Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(30), n -> n.isAggressive() && n.isEnemy(player)).stream()
+                .min(Comparator.comparingDouble(player::distanceToSqr)).ifPresent(e -> turn(player, player.position(), e)));
+        context.waitTicks(2);
+    }
+
+    private void heal() {
+        Guide.onServer(context, (server, player) -> {
+            player.setHealth(player.getMaxHealth());
+            Heroes.of(player).saga().mana(Heroes.of(player).sheet().maxMana());
+        });
+    }
+
+    /** Whoever still threatens the player falls. */
+    private void clear() {
+        for (int i = 0; i < 12; i++) {
+            Guide.onServer(context, (server, player) -> {
+                player.setHealth(player.getMaxHealth());
+                for (HumanoidNpc n : player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(26), n -> n.isAggressive() && n.isAlive() && n.isEnemy(player))) {
+                    if (!n.isShielded()) {
+                        n.hurtServer(player.level(), player.damageSources().playerAttack(player), 60);
+                    }
+                }
+            });
+            context.waitTicks(12);
+        }
+    }
+
+    private void town() {
+        deed("coin 3000");
+        go(campaignMark("corvane"), 4);
+        context.waitTicks(40);
+        talk(n -> n.role().id().equals("magister"));
+        context.waitTicks(40);
+        shoot("talk-corvane");
+        say("That you'll tell me");
+        say("How do I get in");
+        say("Where do I find him");
+        say("Thank you, Magister");
+        context.waitTicks(30);
+        shoot("spell-learnt");
+        talk(n -> n.role().id().equals("magister"));
+        say("Can you teach me anything else");
+        say("Let me see");
+        context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
+        context.waitTicks(6);
+        shoot("tomes");
+        close();
+        talk(n -> n.role().id().equals("merchant"));
+        say("Let's trade");
+        say("Let me see");
+        context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
+        context.waitTicks(6);
+        shoot("market");
+        close();
+        Guide.onServer(context, (server, player) -> {
+            Vec3 c = player.position();
+            player.teleportTo(player.level(), c.x, Footing.ground(player.level(), (int) c.x + 8, (int) c.z + 8).getY() + 9, c.z, Set.of(), 45, 25, true);
+        });
+        context.waitTicks(4);
+        shoot("town");
+        context.waitTicks(100);
+        Guide.onServer(context, (server, player) -> System.out.printf("[tour] town: %.1f ms a tick, %d people about%n", server.getAverageTickTimeNanos() / 1e6,
+                player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(120)).size()));
+        context.waitTicks(60);
+        heal();
+    }
+
+    private void camp() {
+        go(campaignMark("rook"), 9);
+        context.waitTicks(80);
+        shoot("camp");
+        talk(n -> n.role().id().equals("rook"));
+        context.waitTicks(30);
+        shoot("talk-rook");
+        say("You have half a seal");
+        say("I'll buy it");
+        say("Bitterly");
+        context.waitTicks(20);
+        shoot("seal-whole");
+    }
+
+    private void vault() {
+        view("step", 0, "seal", 5);
+        context.waitTicks(80);
+        shoot("vault-door");
+        use();
+        for (int i = 0; i < 6; i++) {
+            context.waitTicks(14);
+            shoot("seal-" + i);
+        }
+        context.waitTicks(80);
+        view("step", 0, "seal", 5);
+        Guide.onServer(context, (server, player) -> {
+            Vec3 in = spot("seal", 4).subtract(spot("step", 0)).multiply(1, 0, 1).normalize();
+            Vec3 at = spot("step", 0).add(in.scale(8));
+            turn(player, at, at.add(in.scale(10)).add(0, -7, 0));
+        });
+        context.waitTicks(20);
+        shoot("vault-stair");
+        view("foe/ante/drowned_sentinel", 0, "foe/hall/drowned_acolyte", 0);
+        film("vault-ante", 3, 10);
+        clear();
+        view("rune/hall", 5, "rune/hall", 0);
+        film("vault-hall", 3, 10);
+        clear();
+        view("sconce/corridor", 3, "trap/0", 2);
+        film("vault-runes", 4, 12);
+        view("foe/script/drowned_sentinel", 1, "tome", 0);
+        film("vault-script", 3, 10);
+        clear();
+        view("odo", 0, "sconce/hall", 0);
+        talk(n -> n.role().id().equals("odo"));
+        context.waitTicks(60);
+        shoot("talk-odo");
+        say("Who rings");
+        say("How do I stop him");
+        say("Can you walk");
+        say("Go home, Odo");
+        view("foe/cistern/drowned_sentinel", 1, "foe/cistern/drowned_sentinel", 0);
+        film("vault-cistern", 3, 10);
+        clear();
+        open("cache/treasury", 1.8);
+        shoot("vault-treasury");
+    }
+
+    private void bell() {
+        view("gate/enter", 2, "foe/warden/warden", 0);
+        context.waitTicks(40);
+        shoot("warden-waits");
+        fight("warden", "foe/warden/warden");
+        view("gate/shrine", 1, "shrine", 0);
+        context.waitTicks(20);
+        shoot("shrine");
+        view("return", 0, "foe/bell/prelate", 0);
+        context.waitTicks(40);
+        shoot("bell-hall");
+        near("foe/bell/prelate", 6);
+        context.waitFor(m -> m.gui.screen() instanceof TalkScreen, 100);
+        context.waitTicks(50);
+        shoot("talk-prelate");
+        close();
+        fight("prelate", "foe/bell/prelate");
+        context.waitTicks(140);
+        near("foe/bell/prelate", 4);
+        look(Keepsake.class, k -> k.topic().equals("shard"));
+        shoot("shard");
+        use();
+        context.waitTicks(40);
+        shoot("talk-shard");
+        say("Take the shard");
+        say("[Go]");
+        context.waitTicks(30);
+        view("foe/bell/prelate", 0, "return", 0);
+        context.waitTicks(20);
+        shoot("way-home");
+    }
+
+    private void home() {
+        go(campaignMark("maud"), 6);
+        talk(n -> n.role().id().equals("reeve"));
+        context.waitTicks(50);
+        shoot("talk-home");
+        say("There was a man down there");
+        context.waitTicks(40);
+        shoot("home-thanks");
+        close();
+        context.waitTicks(30);
+        shoot("quest-done");
+        context.waitTicks(60);
+    }
+
+    private void company() {
+        deed("coin 9000");
+        deed("renown 30");
+        go(campaignMark("corvane"), 4);
+        context.waitTicks(40);
+        talk(n -> n.role().id().equals("isolde"));
+        context.waitTicks(40);
+        shoot("talk-isolde");
+        say("You look like you can use");
+        say("Come with me");
+        say("A fair share");
+        say("Welcome, Isolde");
+        context.waitTicks(20);
+        shoot("isolde-joins");
+        talk(n -> n.role().id().equals("innkeeper"));
+        say("Is there work");
+        say("I'll have a look");
+        context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
+        context.waitTicks(6);
+        shoot("board");
+        Guide.press(context, "dynasty.counter.do.accept");
+        context.waitTicks(16);
+        shoot("board-taken");
+        close();
+        go(campaignMark("captain"), 3);
+        context.waitTicks(60);
+        shoot("castle");
+        talk(n -> n.role().id().equals("captain"));
+        context.waitTicks(40);
+        shoot("talk-captain");
+        say("I'm hiring");
+        say("Let me see them");
+        context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
+        for (int i = 0; i < 3; i++) {
+            context.waitTicks(8);
+            shoot("hire-" + i);
+            Guide.press(context, "dynasty.counter.do.hire");
+        }
+        close();
+        context.waitTicks(40);
+        look(HumanoidNpc.class, n -> n.role().id().equals("isolde"));
+        shoot("company");
+        use();
+        say("Who opened the gate");
+        say("Then let's go and see him");
+        say("We'll find out");
+        // The book stops the game, but what is asked for in it has to happen at once all the same.
+        context.setScreen(() -> new Book(Book.Page.COMPANY));
+        for (Company.Order o : List.of(Company.Order.HOLD, Company.Order.FOLLOW)) {
+            Guide.press(context, "dynasty.order." + o.name().toLowerCase(java.util.Locale.ROOT));
+            context.waitFor(m -> Known.saga().company().order() == o && m.gui.screen() instanceof Book, 60);
+        }
+        close();
+    }
+
+    private void banner() {
+        go(campaignMark("vane"), 9);
+        context.waitTicks(80);
+        shoot("den");
+        look(HumanoidNpc.class, n -> n.role().id().equals("vane"));
+        use();
+        context.waitTicks(40);
+        shoot("talk-vane");
+        say("She has a question");
+        say("[Draw]");
+        film("vane-fight", 6, 14);
+        clear();
+        context.waitTicks(40);
+        Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(40)).forEach(n ->
+                System.out.printf("[tour] %s at %s, health %.0f, %s%n", n.role().id(), n.blockPosition().toShortString(), n.getHealth(), n.isAggressive() ? "fighting" : "calm")));
+        talk(n -> n.role().id().equals("vane"));
+        context.waitTicks(40);
+        shoot("vane-beaten");
+        say("Isolde. It's your choice");
+        say("She heard you");
+        context.waitTicks(40);
+        talk(n -> n.role().id().equals("isolde"));
+        context.waitTicks(40);
+        shoot("isolde-after");
+        say("You let him live");
+        say("Gladly");
+        context.waitTicks(40);
+        context.getInput().pressKey(InputConstants.KEY_J);
+        context.waitTicks(10);
+        shoot("journal-late");
+        close();
+    }
+
+    // ---- the reel: staged scenes, filmed to be put together as a video
+
+    /** Whoever was put on stage for a scene. */
+    private final List<HumanoidNpc> cast = new CopyOnWriteArrayList<>();
+    private boolean settled;
+    private Film film;
+
+    /** Scenes for `tools/verify/reel.py`, filmed at the game's own speed with a list of every sound the game played meanwhile. */
+    private void reel() {
+        film = new Film(context);
+        deed("teach firebolt");
+        deed("teach frost_lance");
+        deed("teach mend");
+        String only = System.getProperty("tour.scenes", "");
+        scene(only, "village", () -> fly(campaignMark("maud").add(0, 9, 0), 34, 0.2, 150, 390));
+        scene(only, "town", () -> fly(campaignMark("corvane").add(0, 12, 0), 46, 2.4, 150, 780));
+        scene(only, "folk", this::folk);
+        scene(only, "brawl", this::brawl);
+        scene(only, "bout", this::bout);
+        scene(only, "spells", this::spells);
+        scene(only, "fallen", this::fallen);
+        scene(only, "seal", () -> {
+            view("step", 0, "seal", 5);
+            context.waitTicks(100);
+            context.getInput().pressKey(o -> o.keyUse);
+            roll("seal", 130);
+        });
+        scene(only, "warden", () -> duel("warden", "foe/warden/warden", "gate/enter", 340));
+        scene(only, "prelate", () -> {
+            // The Warden has to fall before the Prelate rises.
+            view("gate/enter", 0, "foe/warden/warden", 0);
+            context.waitTicks(40);
+            near("foe/warden/warden", 9);
+            context.waitTicks(20);
+            clear();
+            duel("prelate", "foe/bell/prelate", "return", 440);
+        });
+    }
+
+    private void scene(String only, String name, Runnable play) {
+        if (only.isEmpty() || List.of(only.split(",")).contains(name)) {
+            play.run();
+        }
+    }
+
+    private void roll(String name, int ticks) {
+        film.begin(name);
+        for (int i = 0; i < ticks; i++) {
+            if (i % 10 == 0) {
+                heal();
+            }
+            film.tick();
+        }
+        film.cut();
+    }
+
+    /** Circles a place from above. */
+    private void fly(Vec3 at, double off, double from, int ticks, int settle) {
+        context.runOnClient(m -> m.gui.hud.toggle());
+        Guide.onServer(context, (server, player) -> player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR));
+        for (int i = -settle; i < ticks; i++) {
+            double a = from + Math.max(0, i) * 0.0045;
+            Vec3 eye = at.add(Math.cos(a) * off, off * 0.24, Math.sin(a) * off);
+            Vec3 d = at.subtract(0, 6, 0).subtract(eye);
+            float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
+            float pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z)));
+            if (i == -settle) {
+                Guide.onServer(context, (server, player) -> player.teleportTo(server.overworld(), eye.x, eye.y, eye.z, Set.of(), yaw, pitch, true));
+            }
+            context.runOnClient(m -> {
+                m.player.setPos(eye);
+                m.player.setDeltaMovement(Vec3.ZERO);
+                m.player.setYRot(yaw);
+                m.player.setXRot(pitch);
+            });
+            if (i == 0) {
+                film.begin("fly" + (int) off);
+            }
+            if (i >= 0) {
+                film.tick();
+            } else {
+                context.waitTick();
+            }
+        }
+        film.cut();
+        Guide.onServer(context, (server, player) -> player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
+        context.runOnClient(m -> m.gui.hud.toggle());
+        context.waitTicks(10);
+    }
+
+    /** Leads the player to open ground, away from people, and waits until the screen is empty. */
+    private Vec3 clearing(int wide) {
+        go(campaignMark("chapel").add(0, 0, 60 + 5 * wide), 0);
+        List<HumanoidNpc> before = List.copyOf(cast);
+        cast.clear();
+        Guide.onServer(context, (server, player) -> before.forEach(HumanoidNpc::discard));
+        AtomicReference<Vec3> stand = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            stand.set(glade(player, wide));
+            player.teleportTo(stand.get().x, stand.get().y, stand.get().z);
+            player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(40), n -> !(n instanceof HumanoidNpc)).forEach(Mob::discard);
+        });
+        // Until the banners of the skipped chapters and the first hints have gone.
+        for (int i = settled ? 54 : 0; i < 60; i++) {
+            heal();
+            context.waitTicks(10);
+        }
+        settled = true;
+        return stand.get();
+    }
+
+    /** Whoever lives, rules and prays here, in three rows that the eye passes along. No two of them look alike. */
+    private void folk() {
+        Vec3 stand = clearing(9);
+        List<List<String>> rows = List.of(
+                List.of("commoner", "commoner", "smith", "merchant", "commoner", "priest", "commoner", "innkeeper", "commoner", "merchant", "guard", "commoner", "reeve"),
+                List.of("commoner", "levy", "commoner", "commoner", "guard", "commoner", "innkeeper", "commoner", "footman", "commoner", "commoner", "levy"),
+                List.of("cutthroat", "archer", "brute", "commoner", "cutthroat", "commoner", "archer", "commoner", "brute", "cutthroat", "archer", "commoner", "cutthroat"));
+        Guide.onServer(context, (server, player) -> {
+            int n = 0;
+            for (int r = 0; r < rows.size(); r++) {
+                List<String> who = rows.get(r);
+                for (int i = 0; i < who.size(); i++) {
+                    stage(player, who.get(i), n++, stand.add((i - who.size() / 2.0 + 0.5) * 1.3, 0, -4 - 1.7 * r), 0).setNoAi(true);
+                }
+            }
+        });
+        unseen(() -> {
+            watch(stand.add(0, 4.2, 3.4), stand.add(0, 0.9, -5.4));
+            context.waitTicks(30);
+            shoot("crowd");
+            for (int i = -20; i < 340; i++) {
+                double x = Mth.lerp(Math.clamp(i / 330.0, 0.0, 1.0), -7.2, 7.2);
+                watch(stand.add(x - 0.9, 1.75, -1.6), stand.add(x + 0.35, 1.3, -4));
+                if (i == 0) {
+                    film.begin("folk");
+                }
+                if (i >= 0) {
+                    film.tick();
+                } else {
+                    context.waitTick();
+                }
+            }
+            film.cut();
+        });
+    }
+
+    /** The watch meets outlaws. The eye stays beside one pair, with the others behind them, and turns to the next when it is decided. */
+    private void brawl() {
+        Vec3 stand = clearing(6);
+        unseen(() -> {
+            Guide.onServer(context, (server, player) -> {
+                List<String> law = List.of("guard", "captain", "guard");
+                List<String> band = List.of("cutthroat", "brute", "cutthroat");
+                for (int k = 0; k < 3; k++) {
+                    stage(player, law.get(k), k, stand.add(-2.6, 0, -9 + 3.5 * k), -90);
+                    stage(player, band.get(k), k, stand.add(2.6, 0, -9 + 3.5 * k), 90);
+                }
+            });
+            context.waitTicks(4);
+            Vec3 middle = stand.add(0, 1, -2);
+            Vec3 beside = new Vec3(0, 0, 1);
+            HumanoidNpc one = null;
+            HumanoidNpc other = null;
+            int over = 0;
+            film.begin("brawl");
+            for (int i = 0; i < 420 && over < 50; i++) {
+                List<HumanoidNpc> up = cast.stream().filter(HumanoidNpc::isAlive).toList();
+                boolean decided = one == null || !one.isAlive() || !other.isAlive();
+                if (decided && (one == null || ++over > 28)) {
+                    double best = 99;
+                    for (HumanoidNpc a : up) {
+                        for (HumanoidNpc b : up) {
+                            double far = a.distanceTo(b) + 0.2 * a.position().distanceTo(middle);
+                            if (a.role().side() != b.role().side() && far < best) {
+                                best = far;
+                                one = a;
+                                other = b;
+                                over = 0;
+                            }
+                        }
+                    }
+                }
+                Vec3 heart = one.position().add(other.position()).scale(0.5).add(0, 1.05, 0);
+                Vec3 along = other.position().subtract(one.position()).multiply(1, 0, 1).normalize();
+                Vec3 side = new Vec3(-along.z, 0, along.x);
+                side = side.dot(beside) < 0 ? side.scale(-1) : side;
+                middle = middle.lerp(heart, 0.07);
+                beside = beside.lerp(side.add(along.scale(0.45)).normalize(), 0.03).normalize();
+                double off = 2.2 + 0.35 * Math.min(4, one.distanceTo(other));
+                watch(middle.add(beside.x * off, 0.55, beside.z * off), middle);
+                film.tick();
+            }
+            film.cut();
+        });
+        clear();
+    }
+
+    /** One against one, through the player's own eyes: shield up against what comes, then an answer. */
+    private void bout() {
+        Vec3 stand = clearing(3);
+        AtomicReference<HumanoidNpc> foe = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            foe.set(stage(player, "cutthroat", 1, stand.add(0, 0, -7), 0));
+            turn(player, stand, stand.add(0, 1.4, -7));
+        });
+        context.waitTicks(4);
+        // The server answers a tick later, as it does for anybody who plays.
+        AtomicReference<Boolean> danger = new AtomicReference<>(false);
+        AtomicReference<Boolean> open = new AtomicReference<>(false);
+        boolean guarding = false;
+        int held = 0;
+        int waited = 0;
+        int busy = 0;
+        film.begin("bout");
+        for (int i = 0; i < 480 && foe.get().isAlive(); i++) {
+            Guide.onServer(context, (server, player) -> {
+                Fighter f = Combat.of(foe.get()).fighter();
+                // As late as a good player dares, so that the blow is turned and not just stopped.
+                danger.set(f.isCutting() || f.isWindingUp() && f.move().activeStart() - f.actTick() <= 6);
+                open.set(f.act() == Act.REEL || f.act() == Act.STAGGER || f.act() == Act.STRIKE && f.actTick() >= f.move().activeEnd());
+                if (player.getHealth() < player.getMaxHealth() * 0.45) {
+                    player.setHealth(player.getMaxHealth() * 0.7F);
+                }
+            });
+            waited = open.get() ? 99 : waited + 1;
+            held++;
+            boolean up = danger.get() || guarding && held < 8 && !open.get();
+            if (up != guarding) {
+                guarding = up;
+                held = 0;
+                if (up) {
+                    context.getInput().holdKey(o -> o.keyUse);
+                } else {
+                    context.getInput().releaseKey(o -> o.keyUse);
+                }
+            }
+            double off = context.computeOnClient(m -> {
+                Entity n = m.level.getEntity(foe.get().getId());
+                if (n == null) {
+                    return 9.0;
+                }
+                Vec3 to = n.getEyePosition().subtract(m.player.getEyePosition());
+                m.player.setYRot(Mth.rotLerp(0.3F, m.player.getYRot(), (float) Math.toDegrees(Math.atan2(-to.x, to.z))));
+                m.player.setXRot(Mth.lerp(0.3F, m.player.getXRot(), (float) -Math.toDegrees(Math.atan2(to.y - 0.4, Math.hypot(to.x, to.z)))));
+                return Math.hypot(to.x, to.z);
+            });
+            if (off > 2.1) {
+                context.getInput().holdKey(o -> o.keyUp);
+            } else {
+                context.getInput().releaseKey(o -> o.keyUp);
+            }
+            if (--busy <= 0 && !guarding && off < 2.6 && waited > 34) {
+                context.getInput().pressKey(o -> o.keyAttack);
+                busy = 9;
+                waited = open.get() ? 99 : 0;
+            }
+            film.tick();
+        }
+        context.getInput().releaseKey(o -> o.keyUp);
+        context.getInput().releaseKey(o -> o.keyUse);
+        for (int i = 0; i < 50; i++) {
+            film.tick();
+        }
+        film.cut();
+        clear();
+    }
+
+    private HumanoidNpc stage(ServerPlayer player, String role, int look, Vec3 at, float yaw) {
+        HumanoidNpc n = DynastyEntities.person(role).create(player.level(), EntitySpawnReason.EVENT);
+        n.setLook(look);
+        n.snapTo(at.x, Footing.ground(player.level(), Mth.floor(at.x), Mth.floor(at.z)).getY(), at.z, yaw, 0);
+        n.setYHeadRot(yaw);
+        n.yBodyRot = yaw;
+        n.setPersistenceRequired();
+        player.level().addFreshEntity(n);
+        cast.add(n);
+        return n;
+    }
+
+    /** Plays something while the player is only a pair of eyes. */
+    private void unseen(Runnable play) {
+        context.runOnClient(m -> m.gui.hud.toggle());
+        Guide.onServer(context, (server, player) -> player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR));
+        context.waitTicks(4);
+        play.run();
+        Guide.onServer(context, (server, player) -> player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
+        context.runOnClient(m -> m.gui.hud.toggle());
+        context.waitTicks(10);
+    }
+
+    private void watch(Vec3 eye, Vec3 at) {
+        Vec3 d = at.subtract(eye);
+        context.runOnClient(m -> {
+            m.player.setPos(eye.subtract(0, m.player.getEyeHeight(), 0));
+            m.player.setDeltaMovement(Vec3.ZERO);
+            m.player.setYRot((float) Math.toDegrees(Math.atan2(-d.x, d.z)));
+            m.player.setXRot((float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z))));
+        });
+    }
+
+    /** How the living go, and how the drowned do. */
+    private void fallen() {
+        Vec3 stand = clearing(3);
+        Guide.onServer(context, (server, player) -> {
+            for (String who : List.of("cutthroat", "drowned_sentinel")) {
+                HumanoidNpc n = DynastyEntities.person(who).create(player.level(), EntitySpawnReason.EVENT);
+                n.snapTo(stand.x + (who.equals("cutthroat") ? -1.4 : 1.4), stand.y, stand.z - 4, 0, 0);
+                n.setNoAi(true);
+                player.level().addFreshEntity(n);
+            }
+            turn(player, stand, stand.add(0, 0.6, -4));
+        });
+        context.waitTicks(20);
+        Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(6), n -> n.isEnemy(player))
+                .forEach(n -> n.hurtServer(player.level(), player.damageSources().playerAttack(player), 200)));
+        roll("fallen", 120);
+    }
+
+    private void spells() {
+        Vec3 stand = clearing(3);
+        // Targets that stand still, set out only now: a passing guard would not leave them alone for long.
+        Guide.onServer(context, (server, player) -> {
+            stage(player, "brute", 1, stand.add(0.3, 0, -6.2), 0).setNoAi(true);
+            stage(player, "cutthroat", 2, stand.add(-2.6, 0, -7.4), 20).setNoAi(true);
+        });
+        for (int slot = 0; slot < 3; slot++) {
+            Guide.onServer(context, (server, player) -> turn(player, stand, cast.getFirst()));
+            context.waitTicks(6);
+            String spell = List.of("firebolt", "frost_lance", "mend").get(slot);
+            int at = context.computeOnClient(m -> Known.sheet().orElseThrow().wheel().indexOf(spell));
+            if (slot == 2) {
+                context.runOnClient(m -> m.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+                context.waitTicks(4);
+            }
+            context.runOnClient(m -> OwnFight.cast(at, Magic.casting(spell)));
+            roll("spell" + slot, slot == 2 ? 62 : 80);
+        }
+        context.runOnClient(m -> m.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        clear();
+    }
+
+    /** The nearest open ground with nothing between the caster and a target nine blocks to the north. */
+    private static Vec3 glade(ServerPlayer player, int wide) {
+        for (int r = 0; r < 110; r += 3) {
+            for (int k = 0; k < 16; k++) {
+                BlockPos here = Footing.ground(player.level(), (int) (player.getX() + Math.cos(k * Math.PI / 8) * r), (int) (player.getZ() + Math.sin(k * Math.PI / 8) * r));
+                boolean open = true;
+                for (int x = -wide; x <= wide && open; x++) {
+                    for (int z = -13; z <= 4 && open; z++) {
+                        BlockPos p = here.offset(x, 0, z);
+                        open = player.level().canSeeSky(p.above(2)) && player.level().isEmptyBlock(p.above(2)) && player.level().isEmptyBlock(p.above(3)) && Math.abs(Footing.ground(player.level(), p.getX(), p.getZ()).getY() - here.getY()) <= 1;
+                    }
+                }
+                if (open) {
+                    return Vec3.atBottomCenterOf(here);
+                }
+            }
+        }
+        return player.position();
+    }
+
+    private void duel(String who, String post, String gate, int ticks) {
+        view(gate, 0, post, 0);
+        context.waitTicks(40);
+        near(post, 9);
+        if (who.equals("prelate")) {
+            near(post, 6);
+            context.waitFor(m -> m.gui.screen() instanceof TalkScreen, 100);
+            close();
+        }
+        film.begin(who);
+        for (int i = 0; i < ticks; i++) {
+            if (i % 9 == 0) {
+                heal();
+            }
+            // The eyes follow the great one without jumping.
+            context.runOnClient(m -> m.level.getEntitiesOfClass(HumanoidNpc.class, m.player.getBoundingBox().inflate(40), n -> n.role().id().equals(who)).stream()
+                    .findFirst().ifPresent(n -> {
+                        Vec3 to = n.getEyePosition().subtract(m.player.getEyePosition());
+                        m.player.setYRot(Mth.rotLerp(0.1F, m.player.getYRot(), (float) Math.toDegrees(Math.atan2(-to.x, to.z))));
+                        m.player.setXRot(Mth.lerp(0.1F, m.player.getXRot(), (float) -Math.toDegrees(Math.atan2(to.y - 0.5, Math.hypot(to.x, to.z)))));
+                    }));
+            film.tick();
+        }
+        film.cut();
+    }
+
+    /** Stands some way off a marked place, on the player's side of it, and faces it. */
+    private void near(String kind, double off) {
+        Guide.onServer(context, (server, player) -> {
+            Vec3 at = spot(kind, 0);
+            Vec3 back = player.position().subtract(at).multiply(1, 0, 1).normalize().scale(off);
+            turn(player, at.add(back), at.add(0, 1.4, 0));
+        });
+        context.waitTicks(10);
+    }
+
+    /** Stands before a chest and opens it. */
+    private void open(String kind, double off) {
+        Guide.onServer(context, (server, player) -> {
+            Vec3 at = spot(kind, 0);
+            Vec3 out = Vec3.atLowerCornerOf(player.level().getBlockState(BlockPos.containing(at)).getValue(BlockStateProperties.HORIZONTAL_FACING).getUnitVec3i());
+            turn(player, at.add(out.scale(off)), at.add(0, 0.5, 0));
+        });
+        context.waitTicks(10);
+        use();
+        context.waitTicks(16);
+    }
+
+    /** Stands at one marked place and looks at another. */
+    private void view(String from, int n, String to, int k) {
+        Guide.onServer(context, (server, player) -> turn(player, spot(from, n).add(0, player.level().getBlockState(BlockPos.containing(spot(from, n))).isSolid() ? 1 : 0, 0),
+                spot(to, k).add(0, 1, 0)));
+        context.waitTicks(14);
+    }
+
+    private void film(String name, int pictures, int every) {
+        for (int i = 0; i < pictures; i++) {
+            rest(every);
+            shoot(name + "-" + i);
+        }
+    }
+
+    /** Lets time pass without letting the player, who only stands there, be beaten. */
+    private void rest(int ticks) {
+        for (int t = 0; t < ticks; t += 4) {
+            context.waitTicks(Math.min(4, ticks - t));
+            heal();
+        }
+    }
+
+    /** Lets a great enemy show what they can do for a while, then wears them down. */
+    private void fight(String who, String post) {
+        near(post, 7);
+        for (int i = 0; i < 16; i++) {
+            aim();
+            rest(16);
+            shoot(who + "-" + i);
+        }
+        for (int i = 0; i < 60; i++) {
+            AtomicReference<Boolean> over = new AtomicReference<>();
+            Guide.onServer(context, (server, player) -> {
+                campaign().land().vault().spots("ward").forEach(w -> VaultDirector.struck(player.level(), new Vec3(w.x() + 0.5, w.y() + 0.5, w.z() + 0.5), 1));
+                List<HumanoidNpc> left = player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(40), n -> n.role().id().equals(who) && n.isAlive());
+                left.stream().filter(n -> !n.isShielded()).forEach(n -> n.hurtServer(player.level(), player.damageSources().playerAttack(player), n.getMaxHealth() / 12));
+                over.set(left.isEmpty());
+            });
+            heal();
+            context.waitTicks(12);
+            if (Boolean.TRUE.equals(over.get())) {
+                shoot(who + "-falls");
+                return;
+            }
+        }
+        throw new AssertionError("The " + who + " would not fall");
+    }
+
+    private static Vec3 spot(String kind, int n) {
+        Spot s = campaign().land().vault().spots(kind).get(n);
+        return new Vec3(s.x() + 0.5, s.y(), s.z() + 0.5);
+    }
+
+    private void close() {
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(6);
+        context.waitFor(m -> m.gui.screen() == null, 40);
+    }
+
+    // ---- hands and eyes
+
+    private static Campaign campaign() {
+        return CampaignManager.campaign();
+    }
+
+    /** Carries goods and sees a traveller home: takes both notices off the board in town, buys what is asked for and gets paid. */
+    private void work() {
+        deed("coin 9000");
+        go(campaignMark("corvane"), 4);
+        context.waitTicks(40);
+        // By now it may be night and the stalls are shut: a bed, and up with the sun.
+        talk(n -> n.role().id().equals("innkeeper"));
+        say("A bed for the night");
+        say("Good night");
+        context.waitTicks(200);
+        shoot("morning");
+        for (String kind : List.of("Bring", "safely")) {
+            talk(n -> n.role().id().equals("innkeeper"));
+            say("Is there work");
+            say("I'll have a look");
+            context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
+            context.waitTicks(6);
+            pick(kind);
+            Guide.press(context, "dynasty.counter.do.accept");
+            context.waitTicks(16);
+            close();
+        }
+        AtomicReference<Contract> goods = new AtomicReference<>();
+        AtomicReference<Contract> guest = new AtomicReference<>();
+        AtomicReference<String> name = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            List<Contract> taken = Heroes.of(player).saga().contracts();
+            goods.set(taken.stream().filter(c -> c.kind() == Contract.Kind.DELIVER).findFirst().orElseThrow());
+            guest.set(taken.stream().filter(c -> c.kind() == Contract.Kind.ESCORT).findFirst().orElseThrow());
+            name.set("dynasty.good." + DynastyId.parse(goods.get().good()).path());
+        });
+        context.waitFor(m -> name.get() != null, 100);
+        talk(n -> n.role().id().equals("merchant"));
+        say("Let's trade");
+        say("Let me see");
+        context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
+        context.waitTicks(6);
+        pick(context.computeOnClient(m -> Component.translatable(name.get()).getString()));
+        for (int i = 0; i < goods.get().units(); i++) {
+            context.runOnClient(m -> Guide.widgets(m.gui.screen(), OakButton.class).stream()
+                    .filter(b -> b.getMessage().getString().equals(Component.translatable("dynasty.counter.buy.count", 1).getString())).findFirst().orElseThrow().onPress(null));
+            context.waitTicks(8);
+        }
+        shoot("goods-bought");
+        close();
+        for (Contract c : List.of(goods.get(), guest.get())) {
+            deliver(c);
+        }
+    }
+
+    private void deliver(Contract c) {
+        Guide.onServer(context, (server, player) -> {
+            // Straight to whoever pays, as the compass would lead.
+            Vec3 at = Footing.on(player.level(), Townsfolk.paymaster(CampaignManager.campaign(), new SettlementId(c.payer())).at());
+            player.teleportTo(server.overworld(), at.x, at.y, at.z, Set.of(), 180, 5, true);
+        });
+        context.waitTicks(120);
+        shoot("arrived-" + c.kind().name().toLowerCase(java.util.Locale.ROOT));
+        talk(n -> List.of("innkeeper", "reeve", "captain").contains(n.role().id()));
+        context.waitTicks(40);
+        shoot("paid-" + c.kind().name().toLowerCase(java.util.Locale.ROOT));
+        close();
+        AtomicReference<Boolean> paid = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> paid.set(Heroes.of(player).saga().contracts().stream().noneMatch(o -> o.id().equals(c.id()))));
+        context.waitFor(m -> paid.get() != null, 100);
+        if (!paid.get()) {
+            throw new AssertionError(c.id() + " was not paid; ready: " + c.isReady());
+        }
+        System.out.printf("[tour] %s to settlement %d: paid %d pence%n", c.kind(), c.to(), c.pay());
+    }
+
+    /** Clicks the line of a counter that has these words in it. */
+    private void pick(String words) {
+        context.runOnClient(m -> Guide.widgets(m.gui.screen(), Area.class).stream().filter(a -> a.getMessage().getString().contains(words)).findFirst()
+                .orElseThrow(() -> new AssertionError("No line with " + words)).onPress(null));
+        context.waitTicks(4);
+    }
+
+    private Vec3 campaignMark(String mark) {
+        // Client and server take turns in a test, so neither may wait for the other.
+        AtomicReference<Vec3> at = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> at.set(Marks.where(campaign(), mark)));
+        context.waitFor(m -> at.get() != null, 100);
+        return at.get();
+    }
+
+    private void deed(String deed) {
+        Guide.onServer(context, (server, player) -> server.getCommands().performPrefixedCommand(player.createCommandSourceStack()
+                .withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER), "dynasty tell " + deed));
+        context.waitTicks(5);
+    }
+
+    /** Goes near a place and looks at it. */
+    private void go(Vec3 at, double away) {
+        Guide.onServer(context, (server, player) -> player.teleportTo(server.overworld(), at.x, at.y + 0.1, at.z + away, Set.of(), 180, 5, true));
+        context.waitTicks(50);
+    }
+
+    /** Walks up to somebody and speaks to them; whoever is still on the way to their counter gets a moment. */
+    private void talk(Predicate<HumanoidNpc> who) {
+        AtomicReference<Boolean> there = new AtomicReference<>(false);
+        for (int i = 0; i < 40 && !there.get(); i++) {
+            // A place just reached fills with its people little by little.
+            Guide.onServer(context, (server, player) -> there.set(!player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(130), who).isEmpty()));
+            context.waitTicks(20);
+        }
+        for (int i = 0; ; i++) {
+            look(HumanoidNpc.class, who);
+            use();
+            context.waitTicks(14);
+            if (context.computeOnClient(m -> m.gui.screen() instanceof TalkScreen)) {
+                if (isWith(who)) {
+                    return;
+                }
+                // One of the company has stepped in between.
+                close();
+            }
+            if (i == 30) {
+                AtomicReference<String> found = new AtomicReference<>();
+                Guide.onServer(context, (server, player) -> found.set(player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(4)).stream()
+                        .map(n -> n.role().id() + " '" + n.pastime() + "' " + n.rest() + " " + n.position()).toList() + " at " + player.level().getOverworldClockTime() % 24000));
+                context.waitFor(m -> found.get() != null, 100);
+                throw new AssertionError("Nobody answers: " + found.get());
+            }
+            context.waitTicks(50);
+        }
+    }
+
+    /** Whether the open conversation is with somebody like that, or with nobody in particular. */
+    private boolean isWith(Predicate<HumanoidNpc> who) {
+        int id = context.computeOnClient(m -> {
+            Entity partner = TalkScreen.partner(m);
+            return partner == null ? -1 : partner.getId();
+        });
+        AtomicReference<Boolean> right = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> right.set(id < 0 || player.level().getEntity(id) instanceof HumanoidNpc n && who.test(n)));
+        context.waitFor(m -> right.get() != null, 100);
+        return right.get();
+    }
+
+    private <T extends Entity> void look(Class<T> type, Predicate<T> which) {
+        Guide.onServer(context, (server, player) -> {
+            T e = player.level().getEntitiesOfClass(type, player.getBoundingBox().inflate(130), which).stream()
+                    .min(Comparator.comparingDouble(player::distanceToSqr)).orElseThrow(() -> new AssertionError("Nobody to look at near " + player.position()));
+            face(player, e);
+            if (e instanceof Keepsake || !clear(player, player.position(), e)) {
+                // Things lie on tables, people sleep in bunks and stand beside tents, with little room around any of them.
+                aside(player, e);
+            }
+        });
+        context.waitTicks(8);
+        // Once more from wherever the feet have found ground.
+        Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(type, player.getBoundingBox().inflate(130), which).stream()
+                .min(Comparator.comparingDouble(player::distanceToSqr)).ifPresent(e -> turn(player, player.position(), e)));
+        context.waitTicks(4);
+    }
+
+    /** Steps around until nothing and nobody stands between the player and a thing. */
+    private static void aside(ServerPlayer player, Entity thing) {
+        for (int i = 0; i < 32; i++) {
+            double away = i < 16 ? 1.7 : 2.4;
+            Vec3 at = thing.position().add(Math.cos(i * Math.PI / 8) * away, 0, Math.sin(i * Math.PI / 8) * away);
+            if (clear(player, at, thing)) {
+                turn(player, at, thing);
+                return;
+            }
+        }
+    }
+
+    /** Whether there is room to stand somewhere and a free view of a thing from there. */
+    private static boolean clear(ServerPlayer player, Vec3 at, Entity thing) {
+        Vec3 to = thing.getBoundingBox().getCenter();
+        Vec3 eye = at.add(0, player.getEyeHeight(), 0);
+        return player.level().noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(at).deflate(0.05))
+                && player.level().clip(new ClipContext(eye, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS
+                && player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(5), n -> n != thing
+                        && (n.getBoundingBox().inflate(0.4).clip(eye, to).isPresent() || n.getBoundingBox().inflate(0.3).contains(eye))).isEmpty();
+    }
+
+    private static void face(ServerPlayer player, Entity e) {
+        Vec3 from = e.position().add(e.getLookAngle().multiply(1, 0, 1).normalize().scale(2));
+        turn(player, from, e);
+    }
+
+    private static void turn(ServerPlayer player, Vec3 from, Entity e) {
+        turn(player, from, e.getBoundingBox().getCenter().add(0, e instanceof HumanoidNpc ? 0.5 : 0, 0));
+    }
+
+    private static void turn(ServerPlayer player, Vec3 from, Vec3 to) {
+        Vec3 d = to.subtract(from.x, from.y + player.getEyeHeight(), from.z);
+        player.teleportTo(player.level(), from.x, from.y, from.z, Set.of(), (float) Math.toDegrees(Math.atan2(-d.x, d.z)),
+                (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z))), true);
+    }
+
+    private void use() {
+        context.getInput().pressKey(o -> o.keyUse);
+        context.waitTicks(6);
+    }
+
+    /** Hears somebody out and gives the answer with these words in it. */
+    private void say(String words) {
+        context.waitFor(m -> m.gui.screen() instanceof TalkScreen, 100);
+        for (int i = 0; i < 40; i++) {
+            Integer at = context.computeOnClient(m -> {
+                List<Area> open = m.gui.screen() == null ? List.of() : Guide.widgets(m.gui.screen(), Area.class);
+                for (int k = 0; k < open.size(); k++) {
+                    if (open.get(k).getMessage().getString().contains(words)) {
+                        return k;
+                    }
+                }
+                return -1;
+            });
+            if (at >= 0) {
+                context.getInput().pressKey('1' + at);
+                context.waitTicks(6);
+                return;
+            }
+            context.getInput().pressKey(' ');
+            context.waitTicks(4);
+        }
+        String heard = context.computeOnClient(m -> m.gui.screen() == null ? "nothing" : Guide.widgets(m.gui.screen(), Area.class).stream().map(a -> a.getMessage().getString()).toList().toString());
+        throw new AssertionError("Could not say \"" + words + "\", only " + heard);
+    }
+
+    private void shoot(String name) {
+        if (FAST) {
+            return;
+        }
+        context.takeScreenshot(TestScreenshotOptions.of("m4-" + name).withSize(1920, 1080).disableCounterPrefix());
+    }
+}

@@ -1,0 +1,191 @@
+package dev.dynasty.mod.saga;
+
+import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.mod.net.Line;
+import dev.dynasty.mod.net.Topics;
+import dev.dynasty.mod.people.Townsfolk;
+import dev.dynasty.mod.stage.Marks;
+import dev.dynasty.rpg.story.Quest;
+import dev.dynasty.rpg.story.QuestLog;
+import dev.dynasty.rpg.work.Contract;
+import dev.dynasty.strategy.id.SettlementId;
+import dev.dynasty.strategy.realm.StateView;
+import dev.dynasty.strategy.travel.Party;
+import dev.dynasty.strategy.worldgen.PointOfInterest;
+import dev.dynasty.strategy.worldgen.SettlementSite;
+import dev.dynasty.terrain.SitePlan;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
+
+/** Where a player is, what is around them, and what their compass should show. */
+final class Presence {
+    private static final int LOOK = 20;
+    private static final int REALM = 100;
+    private static final int CAMP = 34;
+    private static final double SIGHT = 900;
+    /** Ticks between two autosaves, however much happens. */
+    private static final int CALM = 2400;
+
+    private final Hero hero;
+    private String zone = "";
+    private String place = "";
+    private long day = -1;
+    private Topics.World told;
+    private Topics.Realm realm;
+    private int sinceSave;
+    private boolean soon;
+
+    Presence(Hero hero) {
+        this.hero = hero;
+    }
+
+    void refresh() {
+        soon = true;
+    }
+
+    /** Everything is told again, to a player who has just come. */
+    void reset() {
+        told = null;
+        realm = null;
+        soon = true;
+    }
+
+    void tick() {
+        sinceSave++;
+        int t = hero.player().tickCount;
+        if (t % LOOK == 0 || soon) {
+            soon = false;
+            look();
+        }
+        if (t % REALM == 1 || realm == null) {
+            realm();
+        }
+    }
+
+    private void look() {
+        Campaign c = hero.campaign();
+        BlockPos at = hero.player().blockPosition();
+        String z = "wild";
+        Line name = Line.NONE;
+        if (c.land().vault().holds(at.getX(), at.getY(), at.getZ())) {
+            z = "vault";
+            name = Line.of("dynasty.place.vault");
+        } else {
+            SitePlan plan = c.planAt(at, 6);
+            if (plan != null) {
+                z = Townsfolk.zone(plan);
+                name = Line.plain(plan.info().name());
+            } else {
+                for (PointOfInterest p : c.sim().map().pointsOfInterest()) {
+                    if (p.kind() == PointOfInterest.Kind.BANDIT_HIDEOUT && Math.hypot(p.x() - at.getX(), p.z() - at.getZ()) < CAMP) {
+                        z = "camp";
+                        name = Line.plain(p.name());
+                    }
+                }
+            }
+        }
+        String title = name.text().isEmpty() ? name.key() : name.text();
+        if (!title.equals(place)) {
+            boolean left = !place.isEmpty() && title.isEmpty();
+            place = title;
+            if (!title.isEmpty() && hero.isMade()) {
+                hero.notice("place", name, Line.of("dynasty.zone." + z));
+            }
+            if ((!title.isEmpty() || left) && !zone.isEmpty()) {
+                autosave(false);
+            }
+        }
+        zone = z;
+        if (hero.isMade()) {
+            if (day != c.day()) {
+                if (day >= 0) {
+                    autosave(false);
+                }
+                day = c.day();
+            }
+            Counters.daily(hero);
+        }
+        Topics.World now = new Topics.World(c.day(), c.minute(), name, z, marks(at), hero.names(), hero.company().health(),
+                hero.saga().contracts().stream().map(w -> new Topics.Work(w.id(), Counters.title(hero, w), Counters.text(hero, w), w.isReady())).toList());
+        if (!now.equals(told)) {
+            told = now;
+            Topics.tell(hero.player(), now);
+        }
+    }
+
+    private List<Topics.Mark> marks(BlockPos at) {
+        Campaign c = hero.campaign();
+        List<Topics.Mark> out = new ArrayList<>();
+        QuestLog log = hero.saga().quests();
+        for (Map.Entry<String, QuestLog.Entry> e : log.entries().entrySet()) {
+            Quest q = Campaign.rules().quests().get(e.getKey());
+            if (q == null || e.getValue().state() != QuestLog.State.ACTIVE) {
+                continue;
+            }
+            Quest.Stage stage = QuestLog.stage(q, e.getValue());
+            for (int i = 0; i < stage.goals().size(); i++) {
+                Quest.Goal g = stage.goals().get(i);
+                Vec3 to = e.getValue().progress(i) >= g.count() ? null : Marks.where(c, g.mark());
+                if (to != null) {
+                    out.add(new Topics.Mark(log.followed().equals(q.id()) ? "quest" : "side",
+                            Line.fill("dynasty.quest." + q.id() + "." + stage.id() + ".goal." + i, g.text(), hero.names()),
+                            (int) Math.floor(to.x), (int) Math.floor(to.y), (int) Math.floor(to.z)));
+                }
+            }
+        }
+        for (Contract w : hero.saga().contracts()) {
+            int x;
+            int z;
+            if (w.kind() == Contract.Kind.CLEAR && !w.isReady()) {
+                x = Counters.hideout(hero, w).x();
+                z = Counters.hideout(hero, w).z();
+            } else {
+                SettlementSite s = c.sim().map().site(new SettlementId(w.payer()));
+                // From afar the place will do; once there, one looks for a person.
+                boolean there = Math.hypot(s.x() - at.getX(), s.z() - at.getZ()) < c.plan(s.id()).reach() + 30;
+                x = there ? Counters.paymaster(hero, w).at().x() : s.x();
+                z = there ? Counters.paymaster(hero, w).at().z() : s.z();
+            }
+            out.add(new Topics.Mark("work", Counters.title(hero, w), x, at.getY(), z));
+        }
+        for (SitePlan p : c.land().plans()) {
+            SettlementSite s = p.info().site();
+            if (!p.info().ruined() && Math.hypot(s.x() - at.getX(), s.z() - at.getZ()) < SIGHT) {
+                out.add(new Topics.Mark(Townsfolk.zone(p), Line.plain(p.info().name()), s.x(), s.groundY(), s.z()));
+            }
+        }
+        return out;
+    }
+
+    private void realm() {
+        Campaign c = hero.campaign();
+        StateView s = c.sim().state();
+        // Between two strategic hours the parties go on walking.
+        double further = c.level().getOverworldClockTime() % 1000 / 1000.0 * dev.dynasty.strategy.travel.Wayfaring.PACE;
+        List<Topics.Rider> riders = new ArrayList<>();
+        for (Party p : s.parties().values()) {
+            double[] at = p.position(c.sim().map(), p.marching() ? further : 0);
+            riders.add(new Topics.Rider(s.lords().get(p.leader()).name(), p.soldiers(), (int) at[0], (int) at[1]));
+        }
+        Map<Integer, String> owners = new HashMap<>();
+        s.settlements().values().forEach(x -> owners.put(x.id().value(), x.ruined() ? "" : s.kingdoms().get(s.kingdomOf(x)).name()));
+        Topics.Realm now = new Topics.Realm(riders, owners);
+        if (!now.equals(realm)) {
+            realm = now;
+            Topics.tell(hero.player(), now);
+        }
+    }
+
+    /** @param certainly whether to save even if it was done just now */
+    void autosave(boolean certainly) {
+        if (certainly || sinceSave > CALM) {
+            sinceSave = 0;
+            hero.campaign().server().saveEverything(true, false, false);
+            Topics.tell(hero.player(), new Topics.Scene("saved"));
+        }
+    }
+}

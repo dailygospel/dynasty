@@ -3,8 +3,21 @@
   "package": "dev.dynasty.mod.client.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
-    "AvatarRendererMixin", "CameraMixin", "FirstPersonHandsMixin", "LocalPlayerMixin", "ModelPartAccessor", "PlayerModelMixin",
+    "AvatarRendererMixin",
+    "CameraMixin",
+    "FirstPersonHandsMixin",
+    "LevelLoadingScreenMixin",
+    "LivingEntityRendererMixin",
+    "LocalPlayerMixin",
+    "MinecraftMixin",
+    "ModelPartAccessor",
+    "MouseHandlerMixin",
+    "PlayerModelMixin",
+    "ScreenMixin",
+    "ToastManagerMixin",
     "WorldOpenFlowsMixin"
   ],
-  "injectors": { "defaultRequire": 1 }
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

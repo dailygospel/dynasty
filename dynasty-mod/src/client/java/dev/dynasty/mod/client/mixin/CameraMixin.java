@@ -1,7 +1,9 @@
 package dev.dynasty.mod.client.mixin;
 
 import dev.dynasty.mod.client.combat.Feel;
+import dev.dynasty.mod.client.screen.Gaze;
 import net.minecraft.client.Camera;
+import net.minecraft.util.Mth;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,8 +24,14 @@ abstract class CameraMixin {
     @Inject(method = "alignWithEntity", at = @At("TAIL"))
     private void dynasty$jolt(float partial, CallbackInfo ci) {
         float pitch = Feel.pitch(partial);
-        if (Math.abs(pitch) > 0.01F) {
-            setRotation(yRot + Feel.yaw(partial), xRot + pitch);
+        float yaw = Feel.yaw(partial);
+        if (Math.abs(pitch) + Math.abs(yaw) > 0.01F) {
+            setRotation(yRot + yaw, xRot + pitch);
+            ((Camera) (Object) this).rotation().rotateZ((float) Math.toRadians(-Feel.roll(partial)));
+        }
+        float share = Gaze.share();
+        if (share > 0) {
+            setRotation(yRot + Mth.wrapDegrees(Gaze.yaw() - yRot) * share, xRot + (Gaze.pitch() - xRot) * share);
         }
     }
 }

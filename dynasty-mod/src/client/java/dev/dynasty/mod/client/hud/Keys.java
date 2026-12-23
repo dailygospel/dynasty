@@ -1,0 +1,110 @@
+package dev.dynasty.mod.client.hud;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.dynasty.mod.client.combat.OwnFight;
+import dev.dynasty.mod.client.saga.Known;
+import dev.dynasty.mod.client.screen.Book;
+import dev.dynasty.mod.client.screen.CreationScreen;
+import dev.dynasty.mod.client.ui.Lettering;
+import dev.dynasty.mod.client.ui.Skin;
+import dev.dynasty.mod.net.Wish;
+import dev.dynasty.rpg.company.Company;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
+
+/** DYNASTY's keys outside a fight. */
+public final class Keys {
+    private static KeyMapping cast;
+    private static KeyMapping character;
+    private static KeyMapping journal;
+    private static KeyMapping map;
+    private static KeyMapping order;
+
+    private Keys() {
+    }
+
+    static void register() {
+        cast = key("cast", InputConstants.KEY_R);
+        character = key("character", InputConstants.KEY_C);
+        journal = key("journal", InputConstants.KEY_J);
+        map = key("map", InputConstants.KEY_M);
+        order = key("order", InputConstants.KEY_G);
+        ClientTickEvents.END_CLIENT_TICK.register(Keys::tick);
+    }
+
+    private static KeyMapping key(String name, int code) {
+        return KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dynasty." + name, InputConstants.Type.KEYBOARD, code, OwnFight.KEYS));
+    }
+
+    private static void tick(Minecraft client) {
+        if (client.player == null) {
+            return;
+        }
+        if (client.gui.screen() != null) {
+            Wheel.close();
+            return;
+        }
+        boolean made = Known.sheet().isPresent();
+        page(client, character, made ? Book.Page.CHARACTER : null);
+        page(client, journal, made ? Book.Page.JOURNAL : null);
+        page(client, map, made ? Book.Page.MAP : null);
+        while (order.consumeClick()) {
+            Company company = Known.saga().company();
+            if (!company.people().isEmpty()) {
+                Known.wish(Wish.Kind.ORDER, "", (company.order().ordinal() + 1) % Company.Order.values().length);
+            }
+        }
+        Wheel.tick(client, cast);
+    }
+
+    private static void page(Minecraft client, KeyMapping key, Book.Page page) {
+        while (key.consumeClick()) {
+            if (page != null) {
+                client.gui.setScreen(new Book(page));
+            } else if (Known.isUnmade()) {
+                CreationScreen.open(client);
+            }
+        }
+    }
+
+    /** @return name of the key that casts */
+    public static Component cast() {
+        return cast.getTranslatedKeyMessage();
+    }
+
+    /** @return name of the key for a page of the book */
+    public static Component page(Book.Page page) {
+        return (page == Book.Page.JOURNAL ? journal : page == Book.Page.MAP ? map : character).getTranslatedKeyMessage();
+    }
+
+    /**
+     * @param page page of the book
+     * @param event a key
+     * @return whether the key belongs to the page
+     */
+    public static boolean isPage(Book.Page page, net.minecraft.client.input.KeyEvent event) {
+        return (page == Book.Page.JOURNAL ? journal : page == Book.Page.MAP ? map : character).matches(event);
+    }
+
+    /** @return name of the key that orders the company */
+    public static Component order() {
+        return order.getTranslatedKeyMessage();
+    }
+
+    /**
+     * Draws a key as it looks on the keyboard.
+     *
+     * @return width taken
+     */
+    public static int cap(GuiGraphicsExtractor g, Component key, int x, int y) {
+        Component label = Lettering.SMALL.of(key);
+        int w = Math.max(13, Skin.width(label) + 8);
+        Skin.sprite(g, "hud/key", x, y, w, 13);
+        Skin.ink(g, label, x + (w - Skin.width(label)) / 2, y + 2, Skin.INK);
+        return w;
+    }
+}

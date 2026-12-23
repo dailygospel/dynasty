@@ -2,6 +2,8 @@ package dev.dynasty.mod.client.screen;
 
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.client.campaign.NewCampaignScreen;
+import dev.dynasty.mod.client.ui.Backdrop;
+import dev.dynasty.mod.client.ui.Lettering;
 import dev.dynasty.mod.client.ui.OakButton;
 import dev.dynasty.mod.client.ui.Skin;
 import java.util.Comparator;
@@ -9,17 +11,16 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
-import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.storage.LevelStorageException;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.LevelSummary;
 import org.jspecify.annotations.Nullable;
 
-/** DYNASTY's main menu, replacing the vanilla title screen. The final backdrop and logo arrive with the M4 art pass. */
+/** DYNASTY's main menu, replacing the vanilla title screen. */
 public final class DynastyTitleScreen extends Screen {
-    private static final int BUTTON_W = 200;
-    private static final int STEP = 24;
+    private static final int BUTTON_W = 160;
+    private static final int STEP = 23;
 
     private @Nullable LevelSummary latest;
     private boolean searched;
@@ -31,11 +32,11 @@ public final class DynastyTitleScreen extends Screen {
 
     @Override
     protected void init() {
-        int y = height / 2 - 10;
+        int y = Math.max(height / 2 - 14, 100);
         OakButton resume = button(y, "continue", this::resume);
         resume.active = latest != null;
         button(y + STEP, "new_campaign", () -> minecraft.gui.setScreen(new NewCampaignScreen(this)));
-        button(y + 2 * STEP, "load_campaign", () -> minecraft.gui.setScreen(new SelectWorldScreen(this)));
+        button(y + 2 * STEP, "load_campaign", () -> minecraft.gui.setScreen(new LoadScreen(this)));
         button(y + 3 * STEP, "settings", () -> minecraft.gui.setScreen(new OptionsScreen(this, minecraft.options)));
         button(y + 4 * STEP, "quit", minecraft::stop);
         if (latest != null) {
@@ -75,18 +76,17 @@ public final class DynastyTitleScreen extends Screen {
 
     @Override
     public void extractBackground(GuiGraphicsExtractor g) {
-        Skin.backdrop(g, width, height);
+        Backdrop.draw(g, width, height);
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
+        int wide = Math.min(320, width - 40);
+        int top = Math.max(4, height / 2 - 14 - wide / 4 - 24);
+        Backdrop.logo(g, width / 2, top, wide);
+        Skin.centred(g, Lettering.CAPTION.key("dynasty.menu.subtitle"), width / 2, top + wide / 4 + 1, Skin.PARCHMENT, true);
         super.extractRenderState(g);
-        int cy = height / 2 - 70;
-        g.fill(width / 2 - 110, cy - 6, width / 2 + 110, cy - 5, Skin.GOLD);
-        g.centeredText(font, title, width / 2, cy + 6, Skin.GOLD);
-        g.centeredText(font, Component.translatable("dynasty.menu.subtitle"), width / 2, cy + 22, Skin.PARCHMENT);
-        g.fill(width / 2 - 110, cy + 38, width / 2 + 110, cy + 39, Skin.GOLD);
-        g.text(font, Component.translatable("dynasty.menu.prealpha"), 4, height - 12, 0xFF8C7A5B);
+        Skin.text(g, Lettering.SMALL.key("dynasty.menu.prealpha"), 6, height - 12, 0xFFB49A74);
     }
 
     @Override

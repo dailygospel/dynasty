@@ -1,0 +1,191 @@
+package dev.dynasty.rpg;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import dev.dynasty.content.GameContent;
+import dev.dynasty.content.Good;
+import dev.dynasty.core.event.SimpleEventBus;
+import dev.dynasty.core.id.DynastyId;
+import dev.dynasty.core.time.CampaignDate;
+import dev.dynasty.persistence.CampaignStore;
+import dev.dynasty.rpg.character.Sheet;
+import dev.dynasty.rpg.character.Skill;
+import dev.dynasty.rpg.company.Company;
+import dev.dynasty.rpg.company.Follower;
+import dev.dynasty.rpg.company.Troop;
+import dev.dynasty.rpg.work.Board;
+import dev.dynasty.rpg.work.Contract;
+import dev.dynasty.strategy.save.CampaignSaves;
+import dev.dynasty.strategy.sim.Simulation;
+import dev.dynasty.strategy.worldgen.CampaignSettings;
+import dev.dynasty.strategy.worldgen.Difficulty;
+import java.nio.file.Path;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class SagaTest {
+    private static final RpgContent RULES = SheetTest.RULES;
+    private static final GameContent CONTENT = GameContent.loadBundled();
+
+    private static Simulation world(long seed) {
+        return Simulation.create(new CampaignSettings(seed, CampaignSettings.MIN_SIZE, 4, 40, Difficulty.STANDARD), CONTENT, new SimpleEventBus());
+    }
+
+    private static Saga lived() {
+        Saga s = new Saga();
+        s.begin(SheetTest.squire());
+        Sheet sheet = s.sheet().orElseThrow();
+        sheet.practise(Skill.ONE_HANDED, 300);
+        sheet.take(RULES.perks(Skill.ONE_HANDED).get(1));
+        sheet.learn("mend");
+        s.quests().start(RULES.quests().get("bell"));
+        s.quests().hear(RULES.quests(), "take:journal", 1);
+        s.flags().add("met_maud");
+        s.load("cloth", 3);
+        sheet.pay(5000);
+        s.company().hire(RULES.troops().get("ostrane_levy"), "Odo", 2, 450, sheet);
+        s.accept(new Contract("clear/1/2", Contract.Kind.CLEAR, 1, 7, "", 4, "", 2000, 5, 9));
+        s.mana(s.mana() - 20);
+        return s;
+    }
+
+    @Test
+    void aSagaSurvivesSavingWithTheWorld(@TempDir Path dir) throws Exception {
+        Simulation sim = world(3);
+        Sagas all = new Sagas();
+        lived();
+        CampaignSaves saves = new CampaignSaves(new CampaignStore(dir), CONTENT, "test", List.of(Sagas.CODEC));
+        Saga mine = all.of("me");
+        mine.begin(SheetTest.squire());
+        mine.sheet().orElseThrow().practise(Skill.SHIELD, 77);
+        mine.quests().start(RULES.quests().get("bell"));
+        mine.accept(new Contract("escort/1/2", Contract.Kind.ESCORT, 1, 7, "", 1, "Cecily", 2000, 5, 9));
+        saves.write(saves.snapshot(sim, Map.of("sagas", all.write())));
+        // What happens after the snapshot is not in it.
+        mine.flags().add("later");
+        CampaignSaves.Loaded back = saves.loadAll(new SimpleEventBus());
+        Saga again = Sagas.read((com.google.gson.JsonElement) back.extras().get("sagas")).of("me");
+        assertFalse(again.flags().contains("later"));
+        mine.flags().clear();
+        assertEquals(all.write(), wrap(again));
+        assertEquals(1, again.quests().value(RULES.quests(), "quest", "bell"));
+    }
+
+    private static com.google.gson.JsonElement wrap(Saga s) {
+        com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+        o.add("me", new com.google.gson.Gson().toJsonTree(s));
+        return Sagas.read(o).write();
+    }
+
+    @Test
+    void everythingASagaKnowsIsSaved() {
+        com.google.gson.JsonElement once = wrap(lived());
+        assertEquals(once, Sagas.read(once).write());
+        Saga s = Sagas.read(once).of("me");
+        assertTrue(s.sheet().orElseThrow().level() > 1);
+        assertEquals(1, s.sheet().orElseThrow().perks().size());
+        assertEquals(Set.of("mend"), Set.copyOf(s.sheet().orElseThrow().spells()));
+        assertEquals("Odo", s.company().people().get(0).name());
+        assertEquals(4, s.contracts().get(0).left());
+        assertTrue(s.took("clear/1/2"));
+    }
+
+    @Test
+    void worldsSavedBeforeSagasStillLoad(@TempDir Path dir) throws Exception {
+        CampaignSaves old = new CampaignSaves(new CampaignStore(dir), CONTENT, "test");
+        old.write(old.snapshot(world(3)));
+        CampaignSaves now = new CampaignSaves(new CampaignStore(dir), CONTENT, "test", List.of(Sagas.CODEC));
+        Saga s = Sagas.read((com.google.gson.JsonElement) now.loadAll(new SimpleEventBus()).extras().get("sagas")).of("me");
+        assertTrue(s.sheet().isEmpty());
+    }
+
+    @Test
+    void soldiersFollowCoinAndRiseWithPractice() {
+        Saga s = new Saga();
+        s.begin(SheetTest.squire());
+        Sheet purse = s.sheet().orElseThrow();
+        Troop levy = RULES.troops().get("ostrane_levy");
+        purse.pay(-purse.purse());
+        assertTrue(s.company().hire(levy, "Hugh", 0, 450, purse).isEmpty(), "no coin, no soldier");
+        purse.pay(10_000);
+        for (int i = 0; i < 6; i++) {
+            s.company().hire(levy, "Hugh", 0, 450, purse);
+        }
+        assertEquals(Company.MOST, s.company().soldiers());
+        assertEquals(4 * levy.wage(), s.company().wages(RULES.troops()));
+        Follower f = s.company().people().get(0);
+        assertFalse(s.company().promote(f, RULES.troops(), purse));
+        f.learn(levy.experience());
+        assertTrue(s.company().promote(f, RULES.troops(), purse));
+        assertEquals("ostrane_footman", f.kind());
+        s.company().join("isolde", "Isolde Marrek", 0);
+        purse.pay(-purse.purse());
+        int gone = 0;
+        for (int day = 0; day < Company.PATIENCE; day++) {
+            gone += s.company().payday(RULES.troops(), purse).size();
+        }
+        assertEquals(4, gone);
+        assertEquals(1, s.company().people().size(), "a companion stays");
+    }
+
+    @Test
+    void boardsOfferEveryKindOfWorkForFairPay() {
+        List<Good> goods = RULES.goods().keySet().stream().map(g -> CONTENT.good(DynastyId.of(g)).orElseThrow()).toList();
+        assertEquals(10, goods.size());
+        Set<Contract.Kind> kinds = EnumSet.noneOf(Contract.Kind.class);
+        for (long seed = 1; seed <= 3; seed++) {
+            Simulation sim = world(seed);
+            sim.advance(3 * CampaignDate.HOURS_PER_DAY);
+            for (var s : sim.state().settlements().values()) {
+                if (s.ruined()) {
+                    continue;
+                }
+                List<Contract> offers = Board.offers(sim, s.id(), goods);
+                assertEquals(offers.stream().map(Contract::id).toList(), Board.offers(sim, s.id(), goods).stream().map(Contract::id).toList());
+                for (Contract c : offers) {
+                    kinds.add(c.kind());
+                    assertTrue(c.pay() >= 1000 && c.pay() < 20_000, c.kind() + " pays " + c.pay());
+                    assertTrue(c.due() > sim.state().day());
+                }
+            }
+        }
+        assertEquals(EnumSet.allOf(Contract.Kind.class), kinds);
+    }
+
+    @Test
+    void aContractIsTakenOnceAndDoneWhenTheLastOutlawFalls() {
+        Saga s = new Saga();
+        Contract c = new Contract("clear/1/2", Contract.Kind.CLEAR, 1, 7, "", 3, "", 2000, 5, 9);
+        assertTrue(s.accept(c));
+        assertFalse(s.accept(c));
+        assertFalse(c.fallen());
+        assertFalse(c.fallen());
+        assertTrue(c.fallen());
+        assertFalse(c.fallen());
+        assertTrue(c.isReady());
+        assertEquals(1, c.payer());
+        s.close(c);
+        assertFalse(s.accept(c), "the notice is gone");
+    }
+
+    @Test
+    void theOwnersPackHasLimits() {
+        Saga s = new Saga();
+        s.begin(SheetTest.squire());
+        assertTrue(s.load("ale", 4));
+        assertFalse(s.load("ale", -5));
+        assertEquals(12, s.weight(RULES));
+        assertTrue(s.capacity() > Saga.CARRY);
+        assertTrue(s.load("ale", -4));
+        assertTrue(s.pack().isEmpty());
+        assertFalse(s.payday(5));
+        assertFalse(s.payday(5));
+        assertTrue(s.payday(6));
+    }
+}

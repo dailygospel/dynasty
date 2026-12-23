@@ -10,6 +10,7 @@ import dev.dynasty.combat.Fighter;
 import dev.dynasty.combat.Guard;
 import dev.dynasty.combat.Loadout;
 import dev.dynasty.combat.Outcome;
+import dev.dynasty.combat.Role;
 import dev.dynasty.combat.Swing;
 import dev.dynasty.combat.Weapon;
 import dev.dynasty.combat.WeaponClass;
@@ -18,6 +19,10 @@ import dev.dynasty.mod.combat.net.CombatFx;
 import dev.dynasty.mod.combat.net.FighterState;
 import dev.dynasty.mod.entity.DynastyArrow;
 import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.magic.Magic;
+import dev.dynasty.mod.saga.Hero;
+import dev.dynasty.mod.saga.Heroes;
+import dev.dynasty.mod.vault.VaultDirector;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -51,6 +56,7 @@ public final class Combatant {
     private boolean rang;
     private int calm;
     private float lastHealth;
+    private boolean bared;
 
     Combatant(LivingEntity body) {
         this.body = body;
@@ -65,6 +71,9 @@ public final class Combatant {
     /** Lets a tick pass: moves the fight on, strikes whoever the blade meets, tells everybody who watches. */
     public void tick() {
         fighter.equip(loadout());
+        if (body instanceof ServerPlayer p && Heroes.of(p) instanceof Hero hero && hero.isMade()) {
+            fighter.prowess(hero.prowess(fighter.loadout().weapon().type()));
+        }
         fighter.tick();
         ServerLevel level = (ServerLevel) body.level();
         for (FightEvent e : fighter.drainEvents()) {
@@ -72,6 +81,9 @@ public final class Combatant {
         }
         if (fighter.isCutting()) {
             cut(level);
+        }
+        if (body instanceof ServerPlayer) {
+            unsheathe(level);
         }
         if (body instanceof ServerPlayer p && CampaignManager.simulation().isPresent()) {
             mend(p);
@@ -120,7 +132,9 @@ public final class Combatant {
         switch (e) {
             case FightEvent.Began(Act act) -> {
                 rang = false;
-                if (act == Act.DODGE) {
+                if (act == Act.CAST) {
+                    sound(level, DynastySounds.gather(fighter.casting().id()), 0.8F, pitch);
+                } else if (act == Act.DODGE) {
                     sound(level, DynastySounds.DODGE, 0.7F, pitch);
                 } else if (act == Act.DRAW) {
                     sound(level, DynastySounds.BOW_DRAW, 0.7F, pitch);
@@ -134,17 +148,45 @@ public final class Combatant {
             case FightEvent.Swung s -> {
                 boolean big = s.move().heavy() || fighter.loadout().weapon().type() == WeaponClass.TWO_HANDED;
                 sound(level, big ? DynastySounds.SWING_HEAVY : DynastySounds.SWING, 0.8F, pitch);
+                if (isAlive(body) && level.getRandom().nextFloat() < (s.move().heavy() ? 0.9F : 0.3F)) {
+                    sound(level, DynastySounds.Voice.EFFORT.of(body), 0.6F, throat());
+                }
                 if (!(body instanceof Player)) {
-                    lunge(body, s.move().lunge());
+                    lunge(body, Math.min(s.move().lunge(), room()));
                 }
             }
             case FightEvent.Loosed l -> loose(level, l);
+            case FightEvent.Cast c -> Magic.release(level, body, c.casting().id());
             case FightEvent.Exhausted x -> sound(level, DynastySounds.EXHAUSTED, 0.7F, pitch);
         }
     }
 
+    /** The drowned have no breath left to lose. */
+    private static boolean isAlive(LivingEntity who) {
+        return !(who instanceof HumanoidNpc npc) || npc.role().side() != Role.Side.DROWNED;
+    }
+
+    private float throat() {
+        return body instanceof HumanoidNpc npc ? npc.getVoicePitch() : 0.96F + body.getRandom().nextFloat() * 0.08F;
+    }
+
+    /** A player's blade is heard as it leaves its sheath and as it goes back. */
+    private void unsheathe(ServerLevel level) {
+        boolean blade = fighter.loadout().weapon().isBlade();
+        if (blade != bared && body.tickCount > 40) {
+            sound(level, blade ? DynastySounds.DRAW : DynastySounds.SHEATHE, 0.6F, 1);
+        }
+        bared = blade;
+    }
+
     private void sound(ServerLevel level, net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
         level.playSound(null, body, sound, body.getSoundSource(), volume, pitch);
+    }
+
+    /** Blocks a giant can lunge before it stands in its enemy. */
+    private double room() {
+        return body instanceof HumanoidNpc npc && npc.berth() > 0 && npc.getTarget() != null
+                ? Math.max(0, npc.distanceTo(npc.getTarget()) - 1.5 - npc.berth()) : Double.MAX_VALUE;
     }
 
     /**
@@ -182,10 +224,14 @@ public final class Combatant {
     private void cut(ServerLevel level) {
         List<Swing.Blade> path = new ArrayList<>();
         Swing.path(fighter, stand(), path::add);
+        if (body instanceof Player) {
+            Vector3d tip = path.getLast().tip();
+            VaultDirector.struck(level, new Vec3(tip.x, tip.y, tip.z), 0.9);
+        }
         double reach = fighter.loadout().weapon().reach() + 2.5;
         double girth = fighter.loadout().weapon().girth();
         AABB around = body.getBoundingBox().inflate(reach);
-        for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, around, this::mayStrike)) {
+        for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, around, v -> Combat.mayStrike(body, v))) {
             AABB b = victim.getBoundingBox();
             Box box = new Box(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ);
             Vector3d hit = null;
@@ -220,16 +266,6 @@ public final class Combatant {
     private Vec3 wall(ServerLevel level, Vec3 from, Vec3 to) {
         HitResult r = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, body));
         return r.getType() == HitResult.Type.BLOCK ? r.getLocation() : null;
-    }
-
-    private boolean mayStrike(LivingEntity victim) {
-        if (victim == body || !victim.isAlive() || victim.isSpectator() || victim.isPassengerOfSameVehicle(body)) {
-            return false;
-        }
-        if (body instanceof Player a && victim instanceof Player b) {
-            return a.canHarmPlayer(b);
-        }
-        return !(body instanceof HumanoidNpc npc) || npc.isEnemy(victim);
     }
 
     private void meet(LivingEntity victim, Vec3 at) {

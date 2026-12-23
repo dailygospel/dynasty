@@ -1,0 +1,322 @@
+package dev.dynasty.mod.saga;
+
+import com.google.gson.JsonParseException;
+import dev.dynasty.combat.Blow;
+import dev.dynasty.combat.Casting;
+import dev.dynasty.combat.Outcome;
+import dev.dynasty.combat.WeaponClass;
+import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.mod.campaign.CampaignManager;
+import dev.dynasty.mod.combat.Combat;
+import dev.dynasty.mod.combat.Combatant;
+import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.magic.Magic;
+import dev.dynasty.mod.net.Line;
+import dev.dynasty.mod.net.News;
+import dev.dynasty.mod.net.Topics;
+import dev.dynasty.mod.net.Wish;
+import dev.dynasty.mod.people.Footing;
+import dev.dynasty.mod.people.Retinue.Comrade;
+import dev.dynasty.mod.worldgen.LiveLand;
+import dev.dynasty.rpg.character.Attribute;
+import dev.dynasty.rpg.character.Creation;
+import dev.dynasty.rpg.character.Perk;
+import dev.dynasty.rpg.character.Sheet;
+import dev.dynasty.rpg.character.Skill;
+import dev.dynasty.rpg.company.Company;
+import dev.dynasty.rpg.magic.Spell;
+import dev.dynasty.strategy.worldgen.SettlementSite;
+import dev.dynasty.terrain.SitePlan;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+
+/** Everybody who plays, and what they wish for. */
+public final class Heroes {
+    private static final Map<UUID, Hero> HERE = new HashMap<>();
+    /** Share of the purse that is gone when one wakes up after a defeat. */
+    private static final double ROBBED = 0.1;
+
+    private Heroes() {
+    }
+
+    /** Registers payloads and hooks into the server. */
+    public static void register() {
+        PayloadTypeRegistry.clientboundPlay().registerLarge(News.TYPE, News.CODEC, 1 << 21);
+        PayloadTypeRegistry.clientboundPlay().register(ManaState.TYPE, ManaState.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(Wish.TYPE, Wish.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Wish.TYPE, (wish, context) -> {
+            Hero h = of(context.player());
+            if (h != null) {
+                grant(h, wish);
+            }
+        });
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (CampaignManager.campaign() != null && server.tickRateManager().runsNormally()) {
+                for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                    of(p).tick();
+                }
+            }
+        });
+        ServerPlayerEvents.JOIN.register(p -> {
+            Hero h = of(p);
+            if (h != null) {
+                h.harden(false);
+                h.presence().reset();
+                if (!h.isMade()) {
+                    arrive(h);
+                    Topics.tell(p, new Topics.Scene("creation"));
+                } else if (CampaignManager.tellRecovered()) {
+                    h.notice("hint", Line.of("dynasty.notice.recovered"), Line.of("dynasty.notice.recovered.text"));
+                }
+            }
+        });
+        ServerPlayerEvents.AFTER_RESPAWN.register((old, now, alive) -> {
+            if (!alive && of(now) instanceof Hero h) {
+                wake(h);
+            }
+        });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            Hero h = HERE.remove(handler.player.getUUID());
+            if (h != null) {
+                h.talk(null);
+                h.company().disband();
+            }
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(s -> HERE.clear());
+    }
+
+    /**
+     * @param player a player
+     * @return what the campaign knows about them; null outside a campaign
+     */
+    public static Hero of(ServerPlayer player) {
+        Campaign c = CampaignManager.campaign();
+        if (c == null) {
+            return null;
+        }
+        Hero h = HERE.get(player.getUUID());
+        if (h == null || h.player() != player || h.campaign() != c) {
+            if (h != null) {
+                h.company().disband();
+            }
+            h = new Hero(c, player);
+            HERE.put(player.getUUID(), h);
+        }
+        return h;
+    }
+
+    /** @return everybody who is in the campaign just now */
+    public static Iterable<Hero> all() {
+        return java.util.List.copyOf(HERE.values());
+    }
+
+    /** The story opens on the road, with the village that is about to need somebody in sight. */
+    private static void arrive(Hero h) {
+        Campaign c = h.campaign();
+        SettlementSite home = c.plan(c.homeland().home()).info().site();
+        double best = Double.MAX_VALUE;
+        BlockPos at = null;
+        for (int i = 0; i < 360; i += 3) {
+            for (int far = 44; far <= 76; far += 4) {
+                int x = home.x() + (int) (Math.cos(Math.toRadians(i)) * far);
+                int z = home.z() + (int) (Math.sin(Math.toRadians(i)) * far);
+                boolean road = LiveLand.chunk(x >> 4, z >> 4).cover(LiveLand.column(x, z)).isRoad();
+                double cost = Math.abs(far - 58) + (road ? 0 : 1000);
+                if (cost < best) {
+                    best = cost;
+                    at = new BlockPos(x, 0, z);
+                }
+            }
+        }
+        BlockPos on = Footing.ground(c.level(), at.getX(), at.getZ());
+        float yaw = (float) Math.toDegrees(Math.atan2(-(home.x() - on.getX()), home.z() - on.getZ()));
+        h.player().teleportTo(c.level(), on.getX() + 0.5, on.getY(), on.getZ() + 0.5, java.util.Set.of(), yaw, 2, true);
+    }
+
+    /** A beaten wanderer wakes up in the nearest village, poorer but alive. */
+    private static void wake(Hero h) {
+        h.harden(true);
+        if (!h.isMade()) {
+            return;
+        }
+        Campaign c = h.campaign();
+        ServerPlayer p = h.player();
+        SitePlan near = c.land().plans().stream().filter(s -> !s.info().ruined())
+                .min(Comparator.comparingDouble(s -> Math.hypot(s.info().site().x() - p.getLastDeathLocation().map(g -> g.pos().getX()).orElse(0),
+                        s.info().site().z() - p.getLastDeathLocation().map(g -> g.pos().getZ()).orElse(0)))).orElseThrow();
+        SettlementSite s = near.info().site();
+        BlockPos at = Footing.ground(c.level(), s.x() + 3, s.z() + 3);
+        p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        long lost = (long) (h.sheet().purse() * ROBBED);
+        h.sheet().pay(-lost);
+        h.saga().mana(h.sheet().maxMana());
+        h.company().rest();
+        Topics.tell(p, new Topics.Scene("wake"));
+        h.notice("lost", Line.of("dynasty.notice.woke", near.info().name()), Line.of("dynasty.notice.woke.text", Gossip.money(lost)));
+    }
+
+    // ---- wishes
+
+    private static void grant(Hero h, Wish w) {
+        if (w.kind() == Wish.Kind.BEGIN) {
+            try {
+                Creation c = Topics.GSON.fromJson(w.what(), Creation.class);
+                if (c != null) {
+                    if (!h.begin(c) && !h.isMade()) {
+                        Topics.tell(h.player(), new Topics.Scene("creation"));
+                    }
+                }
+            } catch (JsonParseException | NullPointerException e) {
+                h.notice("lost", Line.of("dynasty.notice.creation"), Line.NONE);
+            }
+            return;
+        }
+        if (!h.isMade() || !h.player().isAlive()) {
+            return;
+        }
+        Sheet sheet = h.sheet();
+        switch (w.kind()) {
+            case ANSWER -> {
+                if (h.talk() != null) {
+                    h.talk().answer(w.count());
+                }
+            }
+            case CAST -> cast(h, w.count());
+            case ARRANGE -> {
+                if (w.count() >= 0 && w.count() < Sheet.WHEEL && (w.what().isEmpty() || sheet.spells().contains(w.what()))) {
+                    sheet.arrange(w.count(), w.what());
+                }
+            }
+            case RAISE -> {
+                for (Attribute a : Attribute.values()) {
+                    if (a.key().equals(w.what()) && sheet.raise(a)) {
+                        h.harden(false);
+                    }
+                }
+            }
+            case PERK -> {
+                Perk p = Campaign.rules().perks().get(w.what());
+                if (p != null) {
+                    sheet.take(p);
+                }
+            }
+            case FOLLOW -> {
+                h.saga().quests().follow(w.what());
+                h.presence().refresh();
+            }
+            case ORDER -> {
+                if (w.count() >= 0 && w.count() < Company.Order.values().length) {
+                    Company.Order o = Company.Order.values()[w.count()];
+                    h.saga().company().order(o);
+                    h.notice("order", Line.of("dynasty.order." + o.name().toLowerCase(Locale.ROOT)), Line.NONE);
+                }
+            }
+            case DISMISS -> h.saga().company().leave(w.count());
+            case PROMOTE -> Counters.promote(h, w.count());
+            case BUY -> Counters.buy(h, w.what(), w.count());
+            case SELL -> Counters.sell(h, w.what(), w.count());
+            case SHOP -> Counters.ware(h, w.what());
+            case HIRE -> Counters.recruit(h, w.what());
+            case ACCEPT -> Counters.accept(h, w.what());
+            case ABANDON -> Counters.abandon(h, w.what());
+            case DONE -> h.desk(null);
+            default -> {
+            }
+        }
+        h.sync();
+    }
+
+    private static void cast(Hero h, int slot) {
+        if (slot < 0 || slot >= h.sheet().wheel().size() || h.player().isSpectator() || h.player().isPassenger()) {
+            return;
+        }
+        Spell s = Campaign.rules().spells().get(h.sheet().wheel().get(slot));
+        if (s == null || h.saga().mana() < s.mana()) {
+            return;
+        }
+        Casting c = Magic.casting(s.id());
+        Combat.of(h.player()).fighter().cast(c);
+    }
+
+    // ---- what fighting teaches
+
+    /**
+     * A blow was struck.
+     *
+     * @param attacker by whom; may be null
+     * @param victim at whom
+     * @param blow the blow
+     * @param o what came of it
+     */
+    public static void struck(LivingEntity attacker, LivingEntity victim, Blow blow, Outcome o) {
+        if (CampaignManager.campaign() == null) {
+            return;
+        }
+        if (attacker instanceof ServerPlayer p && of(p).isMade() && victim instanceof LivingEntity && !(victim instanceof ServerPlayer)
+                && o.result() == Outcome.Result.HIT && o.health() > 0) {
+            WeaponClass type = Combat.of(p).fighter().loadout().weapon().type();
+            boolean spell = switch (blow.damage().mainType()) {
+                case FIRE, FROST, ARCANE -> true;
+                default -> false;
+            };
+            if (!spell && (type != WeaponClass.BOW) != blow.missile()) {
+                of(p).practise(Hero.skill(type), blow.heavy() ? 1.5 : 1);
+            }
+        }
+        if (victim instanceof ServerPlayer p && of(p).isMade() && attacker != null) {
+            Combatant c = Combat.of(p);
+            if (c.fighter().loadout().shield().isPresent() || o.result() == Outcome.Result.PERFECT_BLOCK) {
+                double worth = o.result() == Outcome.Result.PERFECT_BLOCK ? 1.6 : o.result() == Outcome.Result.BLOCKED ? 0.7 : 0;
+                if (worth > 0) {
+                    of(p).practise(Skill.SHIELD, worth);
+                }
+            }
+        }
+    }
+
+    /**
+     * Somebody fell by the hand of a player, one of their company or one of their spells.
+     *
+     * @param who who fell
+     * @param by who did it; may be null
+     * @return the player who can claim it; null if none can
+     */
+    public static Hero victor(HumanoidNpc who, LivingEntity by) {
+        if (CampaignManager.campaign() == null) {
+            return null;
+        }
+        if (by instanceof ServerPlayer p) {
+            return of(p);
+        }
+        return by instanceof HumanoidNpc npc && npc.purpose() instanceof Comrade c ? c.hero() : who.getLastHurtByPlayer() instanceof ServerPlayer p ? of(p) : null;
+    }
+
+    /**
+     * An enemy fell.
+     *
+     * @param who who fell
+     * @param by who did it; may be null
+     */
+    public static void slain(HumanoidNpc who, LivingEntity by) {
+        Hero h = victor(who, by);
+        if (h == null || !h.isMade() || !who.mayBeStruck()) {
+            return;
+        }
+        h.company().learn();
+        if (who.isOutlaw()) {
+            h.coin(15 + (long) (who.role().health() * 0.5) + who.getRandom().nextInt(40));
+        }
+    }
+}

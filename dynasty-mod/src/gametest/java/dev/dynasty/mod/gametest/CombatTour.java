@@ -4,8 +4,11 @@ import dev.dynasty.combat.Act;
 import dev.dynasty.mod.client.combat.OwnFight;
 import dev.dynasty.mod.combat.DynastyItems;
 import dev.dynasty.mod.entity.DynastyEntities;
+import dev.dynasty.mod.entity.Guise;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -13,7 +16,6 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.server.MinecraftServer;
@@ -33,6 +35,10 @@ public final class CombatTour implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        if (!Guide.wants("combat")) {
+            Guide.finish(context);
+            return;
+        }
         context.getInput().resizeWindow(1920, 1080);
         context.runOnClient(m -> m.options.renderDistance().set(8));
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
@@ -44,14 +50,21 @@ public final class CombatTour implements FabricClientGameTest {
                 command(s, "weather clear");
                 p.setGameMode(GameType.SURVIVAL);
             });
-            gallery(context, world);
-            hands(context, world);
-            thirdPerson(context, world);
-            fight(context, world);
+            Map<String, Scene> scenes = new LinkedHashMap<>();
+            scenes.put("gallery", CombatTour::gallery);
+            scenes.put("hands", CombatTour::hands);
+            scenes.put("outside", CombatTour::thirdPerson);
+            scenes.put("blows", CombatTour::blows);
+            scenes.put("fight", CombatTour::fight);
+            String wanted = System.getProperty("tour.scenes", "");
+            for (var scene : scenes.entrySet()) {
+                if (wanted.isEmpty() || Set.of(wanted.split(",")).contains(scene.getKey())) {
+                    scene.getValue().play(context, world);
+                }
+            }
         }
         context.waitTicks(2);
-        // The harness only accepts vanilla's own title screen at the end.
-        context.setScreen(() -> new TitleScreen() { });
+        Guide.finish(context);
     }
 
     /** Every face of every role, side by side. */
@@ -134,6 +147,43 @@ public final class CombatTour implements FabricClientGameTest {
         context.runOnClient(m -> m.options.setCameraType(CameraType.FIRST_PERSON));
     }
 
+    /** Blades that meet somebody, tick by tick: through the fighter's own eyes and from outside. */
+    private static void blows(ClientGameTestContext context, TestSingleplayerContext world) {
+        blow(context, world, "flesh", "cutthroat", "arming_sword", false, false);
+        blow(context, world, "mail", "guard", "greatsword", false, false);
+        blow(context, world, "slam", "cutthroat", "greatsword", true, false);
+        blow(context, world, "flesh-seen", "cutthroat", "arming_sword", false, true);
+        blow(context, world, "slam-seen", "brute", "greatsword", true, true);
+        context.runOnClient(m -> m.options.setCameraType(CameraType.FIRST_PERSON));
+    }
+
+    private static void blow(ClientGameTestContext context, TestSingleplayerContext world, String name, String role, String weapon, boolean heavy, boolean seen) {
+        equip(context, world, weapon, null);
+        server(world, (s, p) -> {
+            command(s, "kill @e[type=!player]");
+            Guise.wear(p, Guise.of(seen ? "squire" : "huntsman", 0));
+            p.teleportTo(s.overworld(), 400.5, GROUND, 0.5, Set.of(), 0, 8, true);
+            HumanoidNpc n = person(s, role, 1, 400.5, 2.4, 180);
+            n.setHealth(heavy ? 1 : n.getMaxHealth());
+        });
+        context.runOnClient(m -> m.options.setCameraType(seen ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON));
+        context.waitTicks(25);
+        if (heavy) {
+            context.getInput().holdKey(o -> o.keyAttack);
+            context.waitTicks(14);
+            context.getInput().releaseKey(o -> o.keyAttack);
+        } else {
+            context.getInput().pressKey(o -> o.keyAttack);
+            context.waitTicks(4);
+        }
+        for (int i = 0; i < 12; i++) {
+            shoot(context, "blow-" + name + "-" + (char) ('a' + i));
+            context.waitTicks(1);
+        }
+        context.waitTicks(20);
+        shoot(context, "blow-" + name + "-z");
+    }
+
     /** A cutthroat, close up, while the player stands and blocks; then an archer and a brute. */
     private static void fight(ClientGameTestContext context, TestSingleplayerContext world) {
         equip(context, world, "arming_sword", "round_shield");
@@ -214,6 +264,10 @@ public final class CombatTour implements FabricClientGameTest {
         n.setPersistenceRequired();
         server.overworld().addFreshEntity(n);
         return n;
+    }
+
+    private interface Scene {
+        void play(ClientGameTestContext context, TestSingleplayerContext world);
     }
 
     private interface Deed {

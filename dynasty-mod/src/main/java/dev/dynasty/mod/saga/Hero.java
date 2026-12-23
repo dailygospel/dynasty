@@ -1,0 +1,452 @@
+package dev.dynasty.mod.saga;
+
+import com.google.gson.JsonElement;
+import dev.dynasty.combat.Prowess;
+import dev.dynasty.combat.WeaponClass;
+import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.mod.combat.Combat;
+import dev.dynasty.mod.entity.Guise;
+import dev.dynasty.mod.net.Line;
+import dev.dynasty.mod.net.Topics;
+import dev.dynasty.mod.people.Retinue;
+import dev.dynasty.mod.people.Townsfolk;
+import dev.dynasty.rpg.Saga;
+import dev.dynasty.rpg.Sagas;
+import dev.dynasty.rpg.character.Attribute;
+import dev.dynasty.rpg.character.Creation;
+import dev.dynasty.rpg.character.Sheet;
+import dev.dynasty.rpg.character.Skill;
+import dev.dynasty.rpg.magic.Spell;
+import dev.dynasty.rpg.story.Facts;
+import dev.dynasty.rpg.story.QuestLog;
+import dev.dynasty.rpg.work.Contract;
+import dev.dynasty.strategy.id.SettlementId;
+import dev.dynasty.strategy.worldgen.PointOfInterest;
+import dev.dynasty.terrain.Homeland;
+import dev.dynasty.terrain.SitePlan;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Predicate;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+
+/** A player as the campaign knows them: what they can do, what they own, and how the stories they are in go on. */
+public final class Hero implements Facts {
+    private static final int SYNC = 10;
+
+    private final Campaign campaign;
+    private final ServerPlayer player;
+    private final Saga saga;
+    private final Retinue retinue;
+    private final Presence presence;
+    private Talk talk;
+    private Counters.Desk desk;
+    private JsonElement told;
+    private float manaTold = -1;
+
+    Hero(Campaign campaign, ServerPlayer player) {
+        this.campaign = campaign;
+        this.player = player;
+        this.saga = campaign.saga(player);
+        this.retinue = new Retinue(this);
+        this.presence = new Presence(this);
+    }
+
+    /** @return the campaign */
+    public Campaign campaign() {
+        return campaign;
+    }
+
+    /** @return the player */
+    public ServerPlayer player() {
+        return player;
+    }
+
+    /** @return their part in the campaign */
+    public Saga saga() {
+        return saga;
+    }
+
+    /** @return the bodies of their company */
+    public Retinue company() {
+        return retinue;
+    }
+
+    /** @return whether there is a character yet */
+    public boolean isMade() {
+        return saga.sheet().isPresent();
+    }
+
+    /**
+     * @return the character
+     * @throws java.util.NoSuchElementException if none was made yet
+     */
+    public Sheet sheet() {
+        return saga.sheet().orElseThrow();
+    }
+
+    // ---- becoming somebody
+
+    /**
+     * Sets out as somebody.
+     *
+     * @param choice who
+     * @return whether that was possible
+     */
+    public boolean begin(Creation choice) {
+        if (isMade() || choice.problem(Campaign.rules()).isPresent()) {
+            return false;
+        }
+        saga.begin(new Sheet(choice, Campaign.rules()));
+        Campaign.rules().backgrounds().get(choice.background()).items().forEach(this::give);
+        harden(true);
+        saga.mana(sheet().maxMana());
+        sync();
+        Topics.tell(player, new Topics.Scene("begin"));
+        return true;
+    }
+
+    /**
+     * Brings the body in line with the sheet.
+     *
+     * @param fresh whether to be in full health afterwards
+     */
+    void harden(boolean fresh) {
+        if (!isMade()) {
+            return;
+        }
+        var health = player.getAttribute(Attributes.MAX_HEALTH);
+        double most = sheet().maxHealth() / Combat.POINTS;
+        if (health != null && Math.abs(health.getBaseValue() - most) > 0.001) {
+            double grown = most - health.getBaseValue();
+            health.setBaseValue(most);
+            if (grown > 0) {
+                player.heal((float) grown);
+            }
+        }
+        if (fresh) {
+            player.setHealth(player.getMaxHealth());
+        }
+    }
+
+    // ---- every tick
+
+    void tick() {
+        if (isMade()) {
+            double most = sheet().maxMana();
+            if (saga.mana() < most && player.isAlive()) {
+                saga.mana(Math.min(most, saga.mana() + sheet().manaPerTick()));
+            }
+            retinue.tick();
+        }
+        if (talk != null && !talk.stands()) {
+            hush();
+        }
+        if (desk != null && desk.at().distanceTo(player.position()) > 9) {
+            desk = null;
+        }
+        if (player.tickCount % SYNC == 0) {
+            sync();
+        }
+        if (player.tickCount % 3 == 0 && isMade() && Math.abs(manaTold - saga.mana()) > 0.05) {
+            manaTold = (float) saga.mana();
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player, new ManaState(manaTold, (float) sheet().maxMana()));
+        }
+        presence.tick();
+    }
+
+    /** Tells the player whatever has changed about them. */
+    public void sync() {
+        JsonElement now = Sagas.single(saga);
+        if (!now.equals(told)) {
+            told = now;
+            saga.sheet().ifPresent(s -> Guise.wear(player, s));
+            Topics.tell(player, new Topics.Self(now));
+        }
+    }
+
+    // ---- learning and spending
+
+    /**
+     * @param weapon weapon in hand
+     * @return how good they are with it
+     */
+    public Prowess prowess(WeaponClass weapon) {
+        return sheet().prowess(Campaign.rules(), skill(weapon));
+    }
+
+    /**
+     * @param weapon kind of weapon
+     * @return the skill it takes
+     */
+    public static Skill skill(WeaponClass weapon) {
+        return switch (weapon) {
+            case TWO_HANDED -> Skill.TWO_HANDED;
+            case BOW -> Skill.ARCHERY;
+            default -> Skill.ONE_HANDED;
+        };
+    }
+
+    /** @return missing health, in points */
+    public double wounds() {
+        return (player.getMaxHealth() - player.getHealth()) * Combat.POINTS;
+    }
+
+    /**
+     * Pays for a spell.
+     *
+     * @param spell which
+     * @return whether there was mana enough
+     */
+    public boolean spend(Spell spell) {
+        if (!isMade() || saga.mana() < spell.mana()) {
+            return false;
+        }
+        saga.mana(saga.mana() - spell.mana());
+        return true;
+    }
+
+    /**
+     * Learns by doing.
+     *
+     * @param skill what
+     * @param uses how much; a good blow counts as 1
+     */
+    public void practise(Skill skill, double uses) {
+        if (!isMade()) {
+            return;
+        }
+        for (Sheet.Growth g : sheet().practise(skill, uses)) {
+            String name = "@dynasty.skill." + g.skill().key();
+            if (g.node()) {
+                notice("perk", Line.of("dynasty.notice.perk", name), Line.of("dynasty.notice.perk.text", g.value()));
+            } else if (g.value() % 5 == 0) {
+                notice("skill", Line.of("dynasty.notice.skill", name, g.value()), Line.NONE);
+            }
+            if (g.level() > 0) {
+                notice("level", Line.of("dynasty.notice.level", g.level()), Line.of("dynasty.notice.level.text"));
+                harden(true);
+                saga.mana(sheet().maxMana());
+            }
+        }
+    }
+
+    /**
+     * Gives or takes coin.
+     *
+     * @param pence how much; negative to pay
+     * @return whether the purse allowed it
+     */
+    public boolean coin(long pence) {
+        if (!sheet().pay(pence)) {
+            return false;
+        }
+        if (pence != 0) {
+            notice("coin", Line.of(pence > 0 ? "dynasty.notice.coin.gain" : "dynasty.notice.coin.pay", Gossip.money(Math.abs(pence))), Line.NONE);
+        }
+        return true;
+    }
+
+    /**
+     * Puts something into the player's hands.
+     *
+     * @param item item id, optionally with {@code *count}
+     */
+    public void give(String item) {
+        ItemStack stack = stack(item);
+        ItemStack held = player.getOffhandItem();
+        if (stack.getItem() instanceof dev.dynasty.mod.combat.ShieldItem && held.isEmpty()) {
+            player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, stack);
+        } else if (!player.getInventory().add(stack)) {
+            player.drop(stack, false, net.minecraft.util.Prediction.SERVER_ONLY);
+        }
+    }
+
+    /**
+     * @param item item id, optionally with {@code *count}
+     * @return the stack
+     */
+    public static ItemStack stack(String item) {
+        int star = item.indexOf('*');
+        String id = star < 0 ? item : item.substring(0, star);
+        return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id)), star < 0 ? 1 : Integer.parseInt(item.substring(star + 1)));
+    }
+
+    int count(String item, int remove) {
+        Predicate<ItemStack> is = s -> BuiltInRegistries.ITEM.getKey(s.getItem()).toString().equals(item);
+        return player.getInventory().clearOrCountMatchingItems(is, remove == 0, remove, player.inventoryMenu.getCraftSlots());
+    }
+
+    // ---- stories
+
+    @Override
+    public double value(String subject) {
+        int colon = subject.indexOf(':');
+        String topic = colon < 0 ? subject : subject.substring(0, colon);
+        String of = colon < 0 ? "" : subject.substring(colon + 1);
+        SitePlan here = here();
+        return switch (topic) {
+            case "flag" -> saga.flags().contains(of) ? 1 : 0;
+            case "quest", "done", "failed" -> saga.quests().value(Campaign.rules().quests(), topic, of);
+            case "coin" -> isMade() ? sheet().purse() : 0;
+            case "renown" -> isMade() ? sheet().renown() : 0;
+            case "level" -> isMade() ? sheet().level() : 0;
+            case "item" -> count("dynasty:" + of, 0);
+            case "night" -> campaign.isNight() ? 1 : 0;
+            case "at" -> here != null && here.info().site().id().equals(of.equals("home") ? campaign.homeland().home() : campaign.homeland().town()) ? 1 : 0;
+            case "work" -> of.equals("ready") ? Counters.due(this).size() : saga.contracts().stream().filter(c -> c.kind() == Contract.Kind.ESCORT).count();
+            case "companion" -> saga.company().people().stream().anyMatch(f -> f.kind().equals(of)) ? 1 : 0;
+            default -> talent(topic);
+        };
+    }
+
+    private double talent(String name) {
+        if (!isMade()) {
+            return 0;
+        }
+        String key = name.toUpperCase(Locale.ROOT);
+        for (Attribute a : Attribute.values()) {
+            if (a.name().equals(key)) {
+                return sheet().get(a);
+            }
+        }
+        for (Skill s : Skill.values()) {
+            if (s.name().equals(key)) {
+                return sheet().get(s);
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * Something happened that a story may be waiting for.
+     *
+     * @param event what
+     */
+    public void hear(String event) {
+        follow(saga.quests().hear(Campaign.rules().quests(), event, 1));
+    }
+
+    /**
+     * Does what a story would do.
+     *
+     * @param d what
+     */
+    public void perform(dev.dynasty.rpg.story.Deed d) {
+        Deeds.perform(this, d, null);
+        sync();
+    }
+
+    /**
+     * An outlaw band lost one of its people to this player.
+     *
+     * @param hideout which band
+     * @param last whether nobody is left of it
+     */
+    public void beaten(int hideout, boolean last) {
+        Counters.struck(this, hideout, last);
+    }
+
+    void follow(List<QuestLog.Change> changes) {
+        for (QuestLog.Change c : changes) {
+            String quest = c.quest().id();
+            Line title = Line.fill("dynasty.quest." + quest, c.quest().title(), Map.of());
+            switch (c.kind()) {
+                case STARTED -> notice("quest", title, Line.of("dynasty.notice.quest.started"));
+                case PROGRESS -> {
+                }
+                case STAGE -> {
+                    var stage = QuestLog.stage(c.quest(), saga.quests().entries().get(quest));
+                    notice("quest", title, Line.fill("dynasty.quest." + quest + "." + stage.id() + ".goal.0", stage.goals().get(0).text(), names()));
+                }
+                case FINISHED -> notice("triumph", title, Line.of("dynasty.notice.quest.done"));
+                case FAILED -> notice("lost", title, Line.of("dynasty.notice.quest.failed"));
+            }
+            c.deeds().forEach(d -> Deeds.perform(this, d, null));
+        }
+        if (!changes.isEmpty()) {
+            sync();
+            presence.refresh();
+        }
+    }
+
+    /** @return the settlement the player is in; null in the wilds */
+    public SitePlan here() {
+        return campaign.planAt(player.blockPosition(), 24);
+    }
+
+    /** @return what the names in texts stand for, here and now */
+    public Map<String, String> names() {
+        Homeland h = campaign.homeland();
+        Map<String, String> m = new HashMap<>();
+        m.put("player", isMade() ? sheet().name() : player.getGameProfile().name());
+        m.put("village", name(h.home()));
+        m.put("town", name(h.town()));
+        m.put("castle", name(h.castle()));
+        List<PointOfInterest> places = campaign.sim().map().pointsOfInterest();
+        m.put("camp", places.get(h.camp()).name());
+        m.put("den", places.get(h.den()).name());
+        m.put("lord", Townsfolk.holder(campaign, campaign.plan(h.castle())).name());
+        return m;
+    }
+
+    /**
+     * @param id settlement
+     * @return its name
+     */
+    public String name(SettlementId id) {
+        return campaign.settlement(id).name();
+    }
+
+    // ---- talking
+
+    Talk talk() {
+        return talk;
+    }
+
+    void talk(Talk next) {
+        if (talk != null) {
+            talk.close();
+        }
+        talk = next;
+    }
+
+    void hush() {
+        if (talk != null) {
+            Talk over = talk;
+            talk = null;
+            over.close();
+            Topics.tell(player, new Topics.Hush());
+            over.finish();
+        }
+    }
+
+    Counters.Desk desk() {
+        return desk;
+    }
+
+    void desk(Counters.Desk at) {
+        desk = at;
+    }
+
+    /**
+     * Shows something at the edge of the screen.
+     *
+     * @param icon picture
+     * @param title headline
+     * @param text more about it
+     */
+    public void notice(String icon, Line title, Line text) {
+        Topics.tell(player, new Topics.Notice(icon, title, text));
+    }
+
+    /** @return where they are and what is around them */
+    Presence presence() {
+        return presence;
+    }
+}

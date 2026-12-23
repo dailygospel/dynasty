@@ -13,6 +13,7 @@ import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.DynastyItems;
 import dev.dynasty.mod.entity.DynastyEntities;
 import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.entity.Purpose;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -265,7 +266,7 @@ public final class CombatGameTests {
     public void bandsSpawnAndHunt(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Vec3 at = place(level);
-        List<HumanoidNpc> band = Bands.spawn(level, BlockPos.containing(at), 5, 6, -1);
+        List<HumanoidNpc> band = Bands.spawn(level, BlockPos.containing(at), 5, 6, Purpose.NONE);
         helper.assertTrue(band.size() == 5, "only " + band.size() + " of 5 found room");
         helper.assertTrue(band.stream().map(n -> n.role().id()).sorted().toList()
                 .equals(List.of("archer", "brute", "cutthroat", "cutthroat", "cutthroat")), "wrong people: " + band);
@@ -339,9 +340,9 @@ public final class CombatGameTests {
         });
     }
 
-    /** Twice as many of those that decide by the fewest duels, so that luck does not. */
+    /** Three times as many of those that decide by the fewest duels, so that luck does not. */
     private static int rounds(Duel d) {
-        return HAMMERING.contains(d) ? 2 * ROUNDS : ROUNDS;
+        return HAMMERING.contains(d) ? 3 * ROUNDS : ROUNDS;
     }
 
     private static double share(List<Bout> bouts, List<Duel> duels) {
@@ -440,7 +441,7 @@ public final class CombatGameTests {
     // ---- helpers
 
     /** A stretch of flat ground of its own, far from every other test. */
-    private static Vec3 place(ServerLevel level) {
+    static Vec3 place(ServerLevel level) {
         int n = PLACES.getAndIncrement();
         int cx = 200 + n % 16 * 10;
         int cz = 200 + n / 16 * 10;
@@ -455,7 +456,7 @@ public final class CombatGameTests {
         return new Vec3(x + 0.5, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z + 0.5);
     }
 
-    private static HumanoidNpc person(ServerLevel level, String role, Vec3 at) {
+    static HumanoidNpc person(ServerLevel level, String role, Vec3 at) {
         HumanoidNpc n = DynastyEntities.person(role).create(level, EntitySpawnReason.COMMAND);
         n.snapTo(at.x, at.y, at.z, 180, 0);
         n.setPersistenceRequired();
@@ -463,8 +464,9 @@ public final class CombatGameTests {
         return n;
     }
 
-    private static HumanoidNpc dummy(ServerLevel level, Vec3 at) {
-        HumanoidNpc n = person(level, "commoner", at);
+    /** An outlaw who does nothing: townspeople cannot be struck by a player at all. */
+    static HumanoidNpc dummy(ServerLevel level, Vec3 at) {
+        HumanoidNpc n = person(level, "cutthroat", at);
         n.setNoAi(true);
         return n;
     }

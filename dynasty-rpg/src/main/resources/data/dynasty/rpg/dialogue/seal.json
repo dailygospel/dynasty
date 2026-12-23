@@ -1,0 +1,28 @@
+{
+ "greetings": [
+  [
+   "",
+   "look"
+  ]
+ ],
+ "nodes": {
+  "look": {
+   "say": "It lies in the trodden earth where the Rook fell: half a bronze wheel, polished on somebody's sleeve every evening for months. The eagle's eyes are shut.",
+   "answers": [
+    {
+     "say": "[Take the half seal]",
+     "do": [
+      "give dynasty:seal_half 1",
+      "event take:seal",
+      "vanish"
+     ],
+     "to": "end"
+    },
+    {
+     "say": "[Leave it]",
+     "to": "end"
+    }
+   ]
+  }
+ }
+}

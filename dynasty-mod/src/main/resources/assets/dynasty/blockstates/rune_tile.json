@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "dynasty:block/rune_tile"
+    },
+    "lit=true": {
+      "model": "dynasty:block/rune_tile_lit"
+    }
+  }
+}

@@ -4,7 +4,7 @@
 
 Begin as a nameless wanderer. Fight, trade and adventure across a procedurally generated continent of rival kingdoms. Earn renown, swear fealty, win land, build settlements with your own hands or your people's, master magic, command armies — and found a dynasty.
 
-> **Project status: early development.** M0 to M3 are built: a simulated continent, the same continent to walk on, and fighting. You can start a campaign, travel between settlements and fight outlaws; there are no quests, trade or progression yet. See [docs/verification](docs/verification) for what has been checked and what has not. Nothing in this repository should be read as a working feature until a verification record says so.
+> **Project status: early development.** M0 to M4 are built: a simulated continent, the same continent to walk on, fighting, and a first playable story. You make a character, follow "The Bell Below" from a village to a vault under a hill, learn spells, trade, take contracts and lead a small company. See [docs/verification](docs/verification) for what has been checked and what has not. Nothing in this repository should be read as a working feature until a verification record says so.
 
 ## Target Platform (pinned, verified 2026-12-20)
 
@@ -14,7 +14,7 @@ Begin as a nameless wanderer. Fight, trade and adventure across a procedurally g
 | Java | 25 |
 | Loader | Fabric Loader 0.20.1, Fabric API 0.170.0+26.4.1, Loom 1.20.2, Gradle 9.9.4 |
 | Mappings | Mojang official names (26.x is unobfuscated) |
-| Animation | GeckoLib 5.6 (NPCs/creatures), DYNASTY player animator |
+| Animation | DYNASTY's own skinned meshes and animator, for people and players alike |
 
 ## Documents
 
@@ -29,7 +29,7 @@ Begin as a nameless wanderer. Fight, trade and adventure across a procedurally g
 
 ## Repository Layout
 
-Built so far: `core`, `persistence`, `content`, `strategy`, `terrain`, `combat`, `simharness`, `mod`. The rest is planned.
+Built so far: `core`, `persistence`, `content`, `strategy`, `terrain`, `combat`, `rpg`, `simharness`, `mod`. The rest is planned.
 
 ```
 dynasty-core/          pure Java: ids, events, clock, RNG
@@ -38,6 +38,7 @@ dynasty-strategy/      pure Java: continent, kingdoms, economy (later: diplomacy
 dynasty-content/       data definitions and loaders
 dynasty-terrain/       pure Java: block-level land, roads, settlement plans
 dynasty-combat/        pure Java: fighting rules, animations, combat brain
+dynasty-rpg/           pure Java: characters, spells, quests, dialogue, company, contracts
 dynasty-world/         Fabric: worldgen, entities, physical AI
 dynasty-bridge/        Fabric: strategic ↔ physical sync
 dynasty-gameplay/      Fabric: magic, quests, construction
@@ -70,9 +71,11 @@ python3 tools/gen_ui.py               # interface sprites
 python3 tools/gen_worldgen_data.py    # biomes, trees, plants
 python3 tools/structures/ostrane.py   # Ostrane buildings and their blueprints
 python3 tools/art/weapons.py          # weapon and shield models (needs NumPy)
-python3 tools/art/people.py           # people
+python3 tools/art/people.py           # people with a name
+python3 tools/art/wardrobe.py         # faces, hair, clothes and hats for everybody else
 python3 tools/art/effects.py          # combat particles
-python3 tools/art/sounds.py           # combat sounds
+python3 tools/art/recordings.py       # sounds, from the recordings in art-src/audio (needs FFmpeg)
+python3 tools/art/music.py            # music (needs FluidSynth and the MuseScore General library)
 python3 tools/anim/build.py           # animations; tools/anim/preview.py draws contact sheets
 ```
 
@@ -86,4 +89,4 @@ python3 tools/anim/build.py           # animations; tools/anim/preview.py draws 
 
 ## Legal
 
-DYNASTY is an unofficial fan project and is not affiliated with Mojang Studios or Microsoft. It requires a legitimate copy of Minecraft: Java Edition and complies with the Minecraft EULA and Usage Guidelines. All DYNASTY assets are original.
+DYNASTY is an unofficial fan project and is not affiliated with Mojang Studios or Microsoft. It requires a legitimate copy of Minecraft: Java Edition and complies with the Minecraft EULA and Usage Guidelines. DYNASTY's assets are original, or made from sources in the public domain; `art-src/audio/SOURCES.md` and `art-src/motion/SOURCES.md` name them.
