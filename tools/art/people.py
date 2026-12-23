@@ -713,7 +713,7 @@ def make(job):
     recipe = {**ROLES, **TOWNSFOLK, **SOLDIERS}[role][0]
     name = f"{role}_{look}"
     meshes = []
-    for detail, fine in ((1, 2), (0, 1)):
+    for detail, fine in ((1, 1), (0, 1)):
         m = recipe(look, detail)
         p, pic, shine = finish(m, fine)
         path = OUT / f"textures/entity/{name}{'' if detail else '_far'}.png"

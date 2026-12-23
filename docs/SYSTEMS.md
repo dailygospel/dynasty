@@ -413,7 +413,7 @@ An oath (`cue oath`) is played while the conversation is still open: the client'
 
 ---
 
-**As built (M4)**: everything is drawn by `Skin`: parchment, dark oak, iron and wax, in Cinzel and Alegreya. Minecraft's own menus, hotbar, inventory and loading screens are redrawn in the same materials (`tools/gen_vanilla_ui.py`).
+**As built (M4)**: everything is drawn by `Skin`: parchment, dark oak, iron and wax, with hand-drawn titles over Minecraft's own letters (Cinzel and Alegreya until the styles were blended before M7). Minecraft's own menus, hotbar, inventory and loading screens are redrawn in the same materials (`tools/gen_vanilla_ui.py`).
 
 ### Sound
 

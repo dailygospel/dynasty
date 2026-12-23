@@ -182,8 +182,29 @@ public final class WandererTour implements FabricClientGameTest {
             context.waitTicks(3);
             shoot("style-fire-" + i);
         }
+        for (String spell : List.of("frost_lance", "mend")) {
+            context.waitTicks(60);
+            context.runOnClient(m -> OwnFight.cast(Known.sheet().orElseThrow().wheel().indexOf(spell), Magic.casting(spell)));
+            for (int i = 0; i < 5; i++) {
+                context.waitTicks(4);
+                shoot("style-" + spell + "-" + i);
+            }
+        }
         context.waitTicks(30);
-        for (String id : List.of("greatsword", "bearded_axe", "hunting_bow", "mail_helmet", "leather_armour")) {
+        for (String id : List.of("falchion", "greatsword", "bearded_axe", "spear", "hunting_bow", "heater_shield", "bell_maul", "crosier")) {
+            deed("give dynasty:" + id + " 1");
+        }
+        for (String id : List.of("greatsword", "bearded_axe", "spear", "hunting_bow", "bell_maul")) {
+            Guide.onServer(context, (server, player) -> player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse("dynasty:" + id)))));
+            context.waitTicks(12);
+            shoot("style-held-" + id);
+            context.runOnClient(m -> m.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+            context.waitTicks(6);
+            shoot("style-worn-" + id);
+            context.runOnClient(m -> m.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        }
+        for (String id : List.of("mail_helmet", "leather_armour", "plate_armour", "plate_helmet", "tonic", "stew", "steel_billet")) {
             deed("give dynasty:" + id + " 1");
         }
         context.runOnClient(m -> m.gui.setScreen(new InventoryScreen(m.player)));
@@ -288,8 +309,8 @@ public final class WandererTour implements FabricClientGameTest {
             shoot("guide-" + l.name().toLowerCase(java.util.Locale.ROOT));
             // Every explanation has to fit on its page.
             context.runOnClient(m -> {
-                int room = Math.min(246, m.getWindow().getGuiScaledHeight() - 12) - 14 - 33 - 34;
-                int needs = Skin.lines(l.text(), Lettering.BODY, Math.min(450, m.getWindow().getGuiScaledWidth() - 16) - 126 - 44).size() * Lettering.BODY.line();
+                int room = Math.min(246, m.getWindow().getGuiScaledHeight() - 12) - 14 - 30 - 34;
+                int needs = Skin.lines(l.text(), Lettering.BODY, Math.min(450, m.getWindow().getGuiScaledWidth() - 16) - 122 - 36).size() * Lettering.BODY.line();
                 if (needs > room) {
                     throw new AssertionError("The guide's entry " + l + " needs " + needs + " pixels and has " + room);
                 }

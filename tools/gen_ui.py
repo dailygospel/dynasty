@@ -236,27 +236,35 @@ def ribbons():
     soft("panel/banner", 256, 48, lambda x, y: (14, 9, 7, 205 * stepped((1 - abs(x)) / 0.5) * stepped((1 - abs(y)) / 0.3, 3)))
     soft("hud/tape", 256, 16, lambda x, y: (16, 11, 8, 190 * stepped((1 - abs(x)) / 0.3) * (0.6 if abs(y) > 0.87 else 1)))
 
-    def wheel(x, y, parts=4):
-        r, a = math.hypot(x, y), math.degrees(math.atan2(y, x)) + 90
-        # Degrees to the nearest spoke; the spokes lie between the parts.
-        gap = abs(a % (360 / parts) - 180 / parts)
-        inside = step(0.36, 0.38, r) * (1 - step(0.965, 0.985, r))
-        rim = max(1 - abs(r - 0.955) / 0.02, 1 - abs(r - 0.39) / 0.015, 0)
-        spoke = max(0, 1 - gap * r / 1.3) * inside
-        k = max(rim, spoke)
-        base = (26 + 14 * r, 19 + 10 * r, 14 + 7 * r)
-        return tuple(b * (1 - k) + c * k for b, c in zip(base, (176, 134, 66))) + (228 * inside,)
+    def wheel(n, parts):
+        """A disc of oak in whole pixels: two shades of wood, a rim and spokes of gold, each one pixel wide."""
+        def value(x, y):
+            r, a = math.hypot(x, y) * n / 2, math.degrees(math.atan2(y, x)) + 90
+            # Pixels to the nearest spoke; the spokes lie between the parts.
+            gap = math.radians(abs(a % (360 / parts) - 180 / parts)) * r
+            low, high = 0.37 * n / 2, 0.975 * n / 2
+            if not low <= r < high:
+                return (0, 0, 0, 0)
+            if r < low + 1 or r >= high - 1:
+                return (*IRON[0], 240)
+            if r < low + 2 or r >= high - 2:
+                return (*GOLD[2 if y < 0 else 1], 240)
+            return (*GOLD[1], 240) if gap < 0.71 else (46, 33, 24, 228) if r > 0.7 * n / 2 else (38, 27, 20, 228)
+        return value
 
-    soft("hud/wheel", 320, 320, wheel)
-    soft("hud/orders", 320, 320, lambda x, y: wheel(x, y, 10))
+    def sector(n, half):
+        """What lights up on it, in two flat steps."""
+        def value(x, y):
+            r, a = math.hypot(x, y) * n / 2, abs(math.degrees(math.atan2(x, -y)))
+            within = 0.37 * n / 2 + 3 <= r < 0.975 * n / 2 - 3 and math.radians(half - a) * r > 2
+            return (226, 178, 86, (150 if r > 0.7 * n / 2 else 110) if within else 0)
+        return value
 
-    def sector(x, y, half=45):
-        r, a = math.hypot(x, y), abs(math.degrees(math.atan2(x, -y)))
-        k = step(0.38, 0.42, r) * (1 - step(0.92, 0.95, r)) * (1 - step(half - 2, half - 0.6, a))
-        return (226, 178, 86, k * (60 + 120 * r))
-
-    soft("hud/sector", 320, 320, sector)
-    soft("hud/order", 320, 320, lambda x, y: sector(x, y, 18))
+    # Of the size at which they are shown: Wheel.SIZE and Orders.SIZE.
+    soft("hud/wheel", 160, 160, wheel(160, 4))
+    soft("hud/sector", 160, 160, sector(160, 45))
+    soft("hud/orders", 208, 208, wheel(208, 10))
+    soft("hud/order", 208, 208, sector(208, 18))
     soft("hud/mana", 176, 5, lambda x, y: (70 + 90 * (y < -0.3) - 24 * (y > 0.5), 140 + 70 * (y < -0.3) - 40 * (y > 0.5), 226 - 40 * (y > 0.5), 255))
     im = Image.new("RGBA", (182, 7), (18, 14, 12, 235))
     ring(im, 0, IRON[0] + (255,), IRON[0] + (255,))

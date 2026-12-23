@@ -136,7 +136,6 @@ def main():
     face("display", 30, 9)
     for name in ("body", "bold", "italic", "small"):
         write(name, [{"type": "reference", "id": "minecraft:include/space"}, *VANILLA])
-    write("default", [{"type": "reference", "id": "minecraft:include/space"}, *VANILLA], space="minecraft")
 
 
 if __name__ == "__main__":

@@ -158,6 +158,7 @@ final class Coach {
         int width = Math.clamp((int) (g.guiWidth() * 0.27), LEAST_WIDTH, MOST_WIDTH);
         Component key = Component.literal("[").append(Keys.order()).append("]").withColor(Skin.WAX);
         List<FormattedCharSequence> lines = Skin.lines(Component.translatable("dynasty.coach." + now.id + ".text", key), Lettering.BODY, width - 2 * EDGE);
+        List<FormattedCharSequence> heading = Skin.lines(Component.translatable("dynasty.coach." + now.id), Lettering.BOLD, width - 2 * EDGE - 21);
         int height = 36 + lines.size() * Lettering.BODY.line() + 8;
         // Under the player's groups, or on the other side if they take up all the room there.
         boolean left = top + height + 6 < g.guiHeight();
@@ -165,13 +166,9 @@ final class Coach {
         int y = left ? top : g.guiHeight() - height - 64;
         Skin.parchment(g, x, y, width, height);
         Skin.emblem(g, did ? "done" : now.icon, x + EDGE - 2, y + 9, 18);
-        Component heading = Lettering.BOLD.key("dynasty.coach." + now.id);
-        float fits = Math.min(1, (width - 2 * EDGE - 21F) / Skin.width(heading));
-        g.pose().pushMatrix();
-        g.pose().translate(x + EDGE + 21, y + 13 + 4 * (1 - fits));
-        g.pose().scale(fits);
-        Skin.ink(g, heading, 0, 0, Skin.WAX);
-        g.pose().popMatrix();
+        for (int i = 0; i < heading.size(); i++) {
+            g.text(Minecraft.getInstance().font, heading.get(i), x + EDGE + 21, y + 14 - 5 * (heading.size() - 1) + i * Lettering.BOLD.line(), Skin.WAX, false);
+        }
         Skin.rule(g, x + EDGE, y + 30, width - 2 * EDGE, 0xC0A8752A);
         int at = y + 36;
         for (FormattedCharSequence line : lines) {

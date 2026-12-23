@@ -84,9 +84,14 @@ public final class Skin {
         emblem(g, name, x, y, size, -1);
     }
 
-    /** One of the engraved emblems, tinted. */
+    /**
+     * One of the engraved emblems, tinted. A pixel of it is always whole pixels of the interface: it is drawn 12, 16 or 32 wide,
+     * whichever comes closest, in the middle of the room it is given.
+     */
     public static void emblem(GuiGraphicsExtractor g, String name, int x, int y, int size, int tint) {
-        g.blitSprite(GuiPipeline.TEXTURED, id("emblem/" + name), x, y, size, size, tint);
+        int whole = size < 14 ? 12 : size < 26 ? 16 : 32;
+        int off = Math.floorDiv(size - whole, 2);
+        g.blitSprite(GuiPipeline.TEXTURED, id((whole == 12 ? "emblem/12/" : "emblem/") + name), x + off, y + off, whole, whole, tint);
     }
 
     /** Any sprite. */
