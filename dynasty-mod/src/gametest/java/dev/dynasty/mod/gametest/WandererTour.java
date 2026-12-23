@@ -151,6 +151,48 @@ public final class WandererTour implements FabricClientGameTest {
         if (System.getProperty("dynasty.chapters", "").contains("reel")) {
             reel();
         }
+        if (System.getProperty("dynasty.chapters", "").contains("style")) {
+            style();
+        }
+    }
+
+    /** One of everything the style rules in docs/ASSET_GUIDELINES.md are about, always from the same places, to compare before and after. */
+    private void style() {
+        Vec3 stand = clearing(5);
+        shoot("style-hand");
+        Guide.onServer(context, (server, player) -> {
+            List<String> who = List.of("commoner", "smith", "guard", "footman", "cutthroat", "priest");
+            for (int i = 0; i < who.size(); i++) {
+                stage(player, who.get(i), 3 + i, stand.add((i - 2.5) * 1.25, 0, -4), 0).setNoAi(true);
+            }
+        });
+        unseen(() -> {
+            watch(stand.add(0, 1.75, 0.2), stand.add(0, 1.0, -4));
+            context.waitTicks(30);
+            shoot("style-people");
+            watch(stand.add(-0.6, 1.7, -2.3), stand.add(-0.6, 1.45, -4));
+            context.waitTicks(4);
+            shoot("style-close");
+        });
+        Guide.onServer(context, (server, player) -> turn(player, stand, stand.add(0, 1.3, -4)));
+        context.waitTicks(20);
+        shoot("style-play");
+        context.runOnClient(m -> OwnFight.cast(Known.sheet().orElseThrow().wheel().indexOf("firebolt"), Magic.casting("firebolt")));
+        for (int i = 0; i < 9; i++) {
+            context.waitTicks(3);
+            shoot("style-fire-" + i);
+        }
+        context.waitTicks(30);
+        for (String id : List.of("greatsword", "bearded_axe", "hunting_bow", "mail_helmet", "leather_armour")) {
+            deed("give dynasty:" + id + " 1");
+        }
+        context.runOnClient(m -> m.gui.setScreen(new InventoryScreen(m.player)));
+        context.waitTicks(10);
+        shoot("style-inventory");
+        context.runOnClient(m -> m.gui.setScreen(new Book(Book.Page.JOURNAL)));
+        context.waitTicks(10);
+        shoot("style-book");
+        close();
     }
 
     private void chapter(String name, Runnable play) {
@@ -165,9 +207,9 @@ public final class WandererTour implements FabricClientGameTest {
                 case "bell" -> List.of("event slay:prelate", "give dynasty:crown_shard 1", "set shard_kept", "event choose:shard").forEach(this::deed);
                 case "home" -> List.of("finish bell", "set met_maud").forEach(this::deed);
                 // In front of the camera the wanderer fights alone.
-                case "company" -> (only.contains("reel") ? List.<String>of() : List.of("join isolde", "start iron")).forEach(this::deed);
+                case "company" -> (only.contains("reel") || only.contains("style") ? List.<String>of() : List.of("join isolde", "start iron")).forEach(this::deed);
                 case "banner" -> deed("finish iron");
-                case "friends" -> List.of("join brannoc", "join esmeray", "join evander").forEach(this::deed);
+                case "friends" -> (only.contains("style") ? List.<String>of() : List.of("join brannoc", "join esmeray", "join evander")).forEach(this::deed);
                 case "service" -> {
                     go(campaignMark("captain"), 3);
                     Guide.onServer(context, (server, player) -> {

@@ -15,6 +15,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 import paint as P  # noqa: E402
+import pixels  # noqa: E402
 from model import SIDES, Box, Sheet, draw, dump, num, texels  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / "dynasty-mod/src/main/resources/assets/dynasty"
@@ -462,6 +463,14 @@ def rich():
 
 
 WEAPONS = weapons() | rich()
+# Those that already keep to one pixel to a sixteenth of a block, see pixels.py: density, and the sprite that lies in the inventory.
+ICONS = {}
+for name_, rich_ in (("arming_sword", False), ("arming_sword_rich", True)):
+    parts_, ICONS[name_] = pixels.arming_sword(rich_)
+    WEAPONS[name_] = parts_, "blade"
+for name_, rich_ in (("round_shield", False), ("round_shield_rich", True)):
+    WEAPONS[name_] = held_out(pixels.round_shield(rich_)), "shield"
+PIXELLED = {"arming_sword", "round_shield"}
 # Item space looks from the figure's side: X and Z both turn round.
 TURN = {"north": "north", "south": "south", "east": "west", "west": "east", "up": "up", "down": "down"}
 
@@ -495,12 +504,13 @@ def display(parts, kind):
 
 
 def build(name, parts, kind):
+    density = 16 if name.removesuffix("_rich") in PIXELLED else DENSITY
     sheet, painted = None, []
     for q in parts:
         faces = {}
         for side in SIDES:
             if side not in q.skip:
-                faces[side] = texels(q, side, DENSITY)
+                faces[side] = texels(q, side, density)
         painted.append(faces)
     for w, h in ((32, 32), (64, 32), (64, 64), (128, 64), (128, 128), (256, 128), (256, 256)):
         sheet = Sheet(w, h)
@@ -553,6 +563,9 @@ def look(name, make=""):
     if name == "hunting_bow":
         model = {"type": "minecraft:range_dispatch", "property": "dynasty:draw", "fallback": model, "entries": [
             {"threshold": t, "model": {"type": "minecraft:model", "model": f"dynasty:item/{name}_{i}{make}"}} for i, t in ((1, 0.08), (2, 0.45), (3, 0.92))]}
+    if f"{name}{make}" in ICONS:
+        flat = {"type": "minecraft:model", "model": f"dynasty:item/{name}{make}_icon"}
+        model = {"type": "minecraft:select", "property": "minecraft:display_context", "cases": [{"when": ["gui", "ground", "fixed", "on_shelf"], "model": flat}], "fallback": model}
     return model
 
 
@@ -565,6 +578,9 @@ def main():
     shots = []
     for name, (parts, kind) in WEAPONS.items():
         seen, pic = build(name, parts, kind)
+        if name in ICONS:
+            Image.fromarray(ICONS[name]).save(OUT / f"textures/item/{name}_icon.png")
+            dump(OUT / f"models/item/{name}_icon.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"dynasty:item/{name}_icon"}})
         if f"{name}_rich" in WEAPONS and not name[-1].isdigit():
             dump(OUT / f"items/{name}.json", {"model": graded(look(name), look(name, "_rich"))})
         elif name == "hunting_arrow":

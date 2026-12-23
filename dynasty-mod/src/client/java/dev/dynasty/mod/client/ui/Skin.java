@@ -22,7 +22,7 @@ public final class Skin {
     /** Text on parchment. */
     public static final int INK = 0xFF3A2A1C;
     /** Quiet text on parchment. */
-    public static final int FADED = 0xFF7A6243;
+    public static final int FADED = 0xFF6A5236;
     /** Headings on parchment, and warnings. */
     public static final int WAX = 0xFF8E1F1C;
     /** Good news on parchment. */

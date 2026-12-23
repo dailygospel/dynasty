@@ -92,26 +92,26 @@ def handle(name, metal):
 
 
 def parchment():
+    """A sheet in three flat tones, darker towards its edge in whole pixels, in a bevelled gilt frame with Minecraft's cut corners."""
+    n = 64
     rng = random.Random(5)
-    # Large enough that hardly a screen shows it twice; where it does repeat, the clouds meet themselves again.
-    n = 300
-    cells, wide = 16, (n - 28) / 16
-    coarse = [[rng.uniform(-1, 1) for _ in range(cells)] for _ in range(cells)]
-    im = Image.new("RGBA", (n, n))
-    for y in range(n):
-        for x in range(n):
-            gx, gy = (x - 14) / wide, (y - 14) / wide
-            i, j = math.floor(gx), math.floor(gy)
-            fx, fy = (t * t * (3 - 2 * t) for t in (gx - i, gy - j))
-            a, b, c, d = (coarse[v % cells][u % cells] for v in (j, j + 1) for u in (i, i + 1))
-            v = (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
-            edge = min(x, y, n - 1 - x, n - 1 - y)
-            k = 1 + 0.03 * v + rng.uniform(-0.012, 0.012) - 0.22 * max(0, (12 - edge) / 12) ** 2
-            im.putpixel((x, y), shade((226, 208, 170), k) + (255,))
+    page, stain, worn = (228, 210, 172), (222, 203, 163), (206, 183, 139)
+    im = Image.new("RGBA", (n, n), page + (255,))
+    for _ in range(9):
+        # A few flecks in the paper, two to four pixels long.
+        x, y = rng.randrange(8, n - 12), rng.randrange(8, n - 8)
+        for i in range(rng.randint(2, 4)):
+            im.putpixel((x + i, y), stain + (255,))
+    ring(im, 4, stain + (255,), stain + (255,))
+    ring(im, 3, worn + (255,), worn + (255,))
     ring(im, 0, IRON[0] + (255,), IRON[0] + (255,))
-    ring(im, 1, GOLD[2] + (255,), GOLD[1] + (255,))
-    ring(im, 2, GOLD[0] + (255,), GOLD[0] + (255,))
-    save("panel/parchment", im, 14)
+    ring(im, 1, GOLD[3] + (255,), GOLD[1] + (255,))
+    ring(im, 2, GOLD[2] + (255,), GOLD[0] + (255,))
+    for x, y in ((0, 0), (n - 1, 0), (0, n - 1), (n - 1, n - 1)):
+        im.putpixel((x, y), (0, 0, 0, 0))
+    for x, y in ((1, 1), (n - 2, 1), (1, n - 2), (n - 2, n - 2)):
+        im.putpixel((x, y), IRON[0] + (255,))
+    save("panel/parchment", im, 6)
 
 
 def frame():
@@ -219,6 +219,11 @@ def soft(name, w, h, value):
     plain(name, im)
 
 
+def stepped(a, parts=5):
+    """Fades in a few clear steps instead of a gradient."""
+    return round(max(0.0, min(1.0, a)) * parts) / parts
+
+
 def step(a, b, v):
     t = max(0.0, min(1.0, (v - a) / (b - a)))
     return t * t * (3 - 2 * t)
@@ -227,9 +232,9 @@ def step(a, b, v):
 def ribbons():
     """Soft things: the darkening at the edge of the screen, the band behind a notice, the tape of the compass, the wheel of spells."""
     soft("panel/vignette", 128, 72, lambda x, y: (10, 6, 4, 190 * step(0.55, 1.45, math.hypot(x, y))))
-    soft("panel/ribbon", 128, 24, lambda x, y: (18, 12, 9, 225 * step(-1, -0.2, x) * (1 - step(0.86, 1, abs(y)) * 0.8)))
-    soft("panel/banner", 256, 48, lambda x, y: (14, 9, 7, 215 * (1 - step(0.25, 1, abs(x))) * (1 - step(0.55, 1, abs(y)))))
-    soft("hud/tape", 256, 16, lambda x, y: (16, 11, 8, 205 * (1 - step(0.6, 1, abs(x))) * (1 - 0.35 * abs(y))))
+    soft("panel/ribbon", 128, 24, lambda x, y: (18, 12, 9, 215 * stepped((x + 1) / 0.6) * (0.55 if abs(y) > 0.92 else 1)))
+    soft("panel/banner", 256, 48, lambda x, y: (14, 9, 7, 205 * stepped((1 - abs(x)) / 0.5) * stepped((1 - abs(y)) / 0.3, 3)))
+    soft("hud/tape", 256, 16, lambda x, y: (16, 11, 8, 190 * stepped((1 - abs(x)) / 0.3) * (0.6 if abs(y) > 0.87 else 1)))
 
     def wheel(x, y, parts=4):
         r, a = math.hypot(x, y), math.degrees(math.atan2(y, x)) + 90

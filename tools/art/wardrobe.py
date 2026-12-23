@@ -1546,7 +1546,7 @@ def bake(name):
     """Both meshes of a piece with their pictures: what is painted already, and what is dyed later."""
     p = PIECES[name]
     out = []
-    for detail, fine in ((1, 2), (0, 1)):
+    for detail, fine in ((1, 1), (0, 1)):
         made = []
         for on in (False, True):
             S.marked(on)
