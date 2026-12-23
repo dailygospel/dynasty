@@ -83,7 +83,7 @@ def held(rows, grip, *colours):
 
 def arming_sword(rich=False):
     c = (STEEL | INLAID, GILT, RED_GRIP, STONE) if rich else (STEEL, FITTINGS, GRIP, STONE)
-    return held(ARMING_SWORD, (3.0, 3.0), *c), picture(ARMING_SWORD, *c)
+    return held(ARMING_SWORD, (2.5, 2.5), *c), picture(ARMING_SWORD, *c)
 
 
 class Canvas:
@@ -501,16 +501,16 @@ def everything():
         strap = BLUE_STRAP if rich else STRAP
         made["arming_sword" + end], icons["arming_sword" + end] = arming_sword(rich)
         for name, rows, grip, c in (
-                ("falchion", FALCHION, (3.0, 3.0), (iron, GILT if rich else dict(zip("fghi", P.hexes("282a2e", "55595f", "7b8086", "a2a7ab"))), RED_GRIP if rich else GRIP)),
+                ("falchion", FALCHION, (2.25, 2.25), (iron, GILT if rich else dict(zip("fghi", P.hexes("282a2e", "55595f", "7b8086", "a2a7ab"))), RED_GRIP if rich else GRIP)),
                 ("imperial_sword", IMPERIAL, (3.0, 3.0), (VERDIGRIS, GILT if rich else OLD_FITTINGS, GRIP, LEY))):
             made[name + end], icons[name + end] = held(rows, grip, *c), picture(rows, *c)
         for name, recipe, up, down, small, c in (
                 ("greatsword", greatsword, 40, 11, (4, 23, 8, {}), (steel, brass, RED_GRIP, STONE)),
                 ("bearded_axe", bearded_axe, 35, 12, AXE, (steel, strap, ASH)),
-                ("bell_maul", bell_maul, 40, 14, MAUL, (GILT if rich else BRONZE, LEY, dict(l=YEW["l"], n=YEW["m"], m=YEW["l"]), {"v": VERDIGRIS["b"]})),
+                ("bell_maul", bell_maul, 39, 14, MAUL, (GILT if rich else BRONZE, LEY, dict(l=YEW["l"], n=YEW["m"], m=YEW["l"]), {"v": VERDIGRIS["b"]})),
                 ("crosier", crosier, 36, 14, CROSIER, (GILT if rich else CROOK, LEY, GRIP)),
                 ("spear", spear, 42, 22, (5, 21, 10, {}), (steel, strap, ASH)),
-                ("lance", lance, 67, 20, (4, 23, 8, dict(plate=3)), (steel, brass, ASH, STONE))):
+                ("lance", lance, 69, 20, (4, 23, 8, dict(plate=3)), (steel, brass, ASH, STONE))):
             made[name + end], icons[name + end] = in_hand_and_bag(recipe, up, down, small, *c)
         wood = (DARK_YEW if rich else YEW, {"h": (GILT if rich else dict(h=P.hexes("d8c9a2")[0]))["h"]}, strap if rich else dict(zip("fg", P.hexes("5e1a19", "8c2823"))), STRING, FEATHERS, {"c": STEEL["c"]})
         for i, pull in enumerate((0, 0.35, 0.7, 1)):

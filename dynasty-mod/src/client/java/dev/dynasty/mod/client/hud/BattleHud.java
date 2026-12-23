@@ -200,6 +200,11 @@ public final class BattleHud {
 
     private static Component fit(String title, int width) {
         String s = title;
+        int of = title.lastIndexOf(" of ");
+        if (of > 0 && Skin.width(Lettering.SMALL.plain(s)) > width) {
+            // The Realm of Lyonville is known as Lyonville where there is little room.
+            s = title.substring(of + 4);
+        }
         while (Skin.width(Lettering.SMALL.plain(s)) > width && s.length() > 4) {
             s = s.substring(0, s.length() - 2).stripTrailing() + "\u2026";
         }

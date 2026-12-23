@@ -398,7 +398,7 @@ public final class Book extends Screen {
                 int approval = Known.saga().approval(f.kind());
                 Component trust = Lettering.SMALL.key("dynasty.book.trust", approval);
                 int end = x + cellWide() - 25;
-                Skin.ink(g, trust, end - Skin.width(trust), y + h / 2 - 3, approval < 0 ? Skin.WAX : Skin.INK);
+                Skin.ink(g, trust, end - Skin.width(trust), y + (slim ? 1 : 3), approval < 0 ? Skin.WAX : Skin.INK);
                 if (g.mouseX() >= x && g.mouseX() < end && g.mouseY() >= y && g.mouseY() < y + h) {
                     g.setTooltipForNextFrame(font, font.split(Component.empty().append(Lettering.BODY.key("dynasty.companion." + f.kind())).append("\n")
                             .append(Lettering.BODY.key("dynasty.book.approval", approval).copy().withColor(Skin.GOLD)), 200), g.mouseX(), g.mouseY());
@@ -475,22 +475,35 @@ public final class Book extends Screen {
             Skin.paragraph(g, Component.translatable("dynasty.realm.no_lords"), Lettering.ITALIC, x, top + 30, w, Skin.FADED, false);
         }
         int y = top + 28;
+        // Whoever knows many lords reads their realm by pointing at them; otherwise there is room for all of it.
+        boolean slim = c.lords().size() * 39 > tall - 40;
+        int h = slim ? 27 : 37;
         for (Topics.Acquaintance l : c.lords()) {
-            if (y > top + tall - 32) {
+            if (y > top + tall - h - 5) {
                 break;
             }
-            Skin.well(g, x - 2, y, w + 4, 27, l.crown().equals(c.crown()), false);
-            Skin.emblem(g, l.crown().equals(c.crown()) ? "crown" : "rider", x + 1, y + 5, 16);
+            Skin.well(g, x - 2, y, w + 4, h, l.crown().equals(c.crown()), false);
+            Skin.emblem(g, l.crown().equals(c.crown()) ? "crown" : "rider", x + 1, y + (h - 16) / 2, 16);
             Skin.ink(g, Lettering.BOLD.plain(l.name()), x + 21, y + 3, Skin.INK);
             Component about = Component.translatable("dynasty.realm.lord", l.crown(), Component.translatable(l.trait().substring(1)), l.where().show());
-            g.text(font, font.split(Lettering.SMALL.of(about), w - 24).getFirst(), x + 21, y + 14, Skin.FADED, false);
+            if (slim) {
+                g.text(font, font.split(Lettering.SMALL.of(l.where().show()), w - 24).getFirst(), x + 21, y + 14, Skin.FADED, false);
+                if (g.mouseX() >= x && g.mouseX() < x + w && g.mouseY() >= y && g.mouseY() < y + h) {
+                    g.setTooltipForNextFrame(font, font.split(Lettering.BODY.of(about), 200), g.mouseX(), g.mouseY());
+                }
+            } else {
+                var lines = font.split(Lettering.SMALL.of(about), w - 24);
+                for (int i = 0; i < Math.min(2, lines.size()); i++) {
+                    g.text(font, lines.get(i), x + 21, y + 14 + i * 10, Skin.FADED, false);
+                }
+            }
             // From dislike on the left to friendship on the right.
             int mid = x + w - 32;
             g.fill(mid - 25, y + 7, mid + 25, y + 9, 0x40A8752A);
             int to = l.opinion() / 4;
             g.fill(Math.min(mid, mid + to), y + 6, Math.max(mid, mid + to), y + 10, to < 0 ? Skin.WAX : Skin.MOSS);
             g.fill(mid, y + 5, mid + 1, y + 11, Skin.INK);
-            y += 29;
+            y += h + 2;
         }
     }
 
@@ -503,7 +516,7 @@ public final class Book extends Screen {
             story = now != null ? now.id() : tales.isEmpty() ? "" : tales.getFirst().id();
         }
         int y = top + 34;
-        int w = wide * 2 / 5 - 20;
+        int w = wide / 3 - 20;
         for (Tales.Tale t : tales) {
             if (y > top + tall - 24) {
                 break;
@@ -533,12 +546,12 @@ public final class Book extends Screen {
 
     private void drawJournal(GuiGraphicsExtractor g) {
         Skin.ink(g, Lettering.TITLE.key("dynasty.book.journal"), left + 14, top + 11, Skin.WAX);
-        int x = left + wide * 2 / 5 + 6;
+        int x = left + wide / 3 + 6;
         int w = wide - (x - left) - 16;
         g.fill(x - 8, top + 12, x - 7, top + tall - 12, 0x60A8752A);
         List<Tales.Tale> tales = new ArrayList<>(Tales.all());
         if (tales.isEmpty()) {
-            Skin.paragraph(g, Component.translatable("dynasty.journal.empty"), Lettering.ITALIC, left + 16, top + 40, wide * 2 / 5 - 30, Skin.FADED, false);
+            Skin.paragraph(g, Component.translatable("dynasty.journal.empty"), Lettering.ITALIC, left + 16, top + 40, wide / 3 - 30, Skin.FADED, false);
         }
         tales.stream().filter(t -> t.id().equals(story)).findFirst().ifPresent(t -> {
             int y = top + 14;
