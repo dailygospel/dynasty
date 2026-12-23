@@ -168,6 +168,42 @@
         "sha1": "eb6bd4fe3d46e363bd0d8f19d7e5c3db94c81460",
         "sha512": "9558072ff8458467fcfbb61bb4b8ca26a1665ff3a93a56c9c45f09fe9e55a7acfa35a9bd1f45bf0480618fb07767d5f62b72005aa9fe65409c14e90e1b92f8c0"
       }
+    },
+    {
+      "slug": "lambdynamiclights",
+      "version": "4.14.1+26.4",
+      "license": "LicenseRef-Lambda-License",
+      "file": "lambdynamiclights-4.14.1+26.4.jar",
+      "url": "https://cdn.modrinth.com/data/yBW8D80W/versions/i3VUuG4o/lambdynamiclights-4.14.1%2B26.4.jar",
+      "size": 1353027,
+      "hashes": {
+        "sha1": "92a00d7d4c283525d4c872313c30081ade8a5f95",
+        "sha512": "9f52e496d89869ef23d307f9a7074bab547868bede750edf926572ece71fd6877c7cc700856c9336079098a0f75c0ecdca0c01d20175ff546d473bc5f830d89c"
+      }
+    },
+    {
+      "slug": "fallingleaves",
+      "version": "2.0.9+26.4",
+      "license": "MIT",
+      "file": "fallingleaves-2.0.9+26.4.jar",
+      "url": "https://cdn.modrinth.com/data/WhbRG4iK/versions/mIFsev2F/fallingleaves-2.0.9%2B26.4.jar",
+      "size": 181848,
+      "hashes": {
+        "sha1": "250379e3989e9e44389a96d52ed4831d6d62f81c",
+        "sha512": "171b361e19208efafca40a27746282efb0096eb6cd4e4a00f1c64fe51ac8b1a283756754207a42d23701b096b5479c2ebd01ca0599f3d7a3dd26303e6af09edc"
+      }
+    },
+    {
+      "slug": "visuality",
+      "version": "0.8.0+26.4",
+      "license": "MIT",
+      "file": "visuality-0.8.0+26.4.jar",
+      "url": "https://cdn.modrinth.com/data/rI0hvYcd/versions/uSsqGbKU/visuality-0.8.0%2B26.4.jar",
+      "size": 77879,
+      "hashes": {
+        "sha1": "6ae9c92a8ee1b01fa41f9e691958150384471b4a",
+        "sha512": "dc452f3c94ea38ff9eccae6ad00ec44e12e0a3b8a177f5b13fc90bc33afa9f538ae8de012c02fcc27e5ae9b97ce9590749a01b0305baeb92a6f871e8cc6f2e6d"
+      }
     }
   ]
 }

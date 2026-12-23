@@ -14,6 +14,9 @@
     {"slug": "cloth-config", "why": "Settings screens"},
     {"slug": "sound-physics-remastered", "why": "Echoes in vaults and halls, muffled sounds behind walls"},
     {"slug": "presence-footsteps", "why": "Footsteps that fit the ground"},
-    {"slug": "particle-rain", "why": "Rain, snow and dust that feel like weather"}
+    {"slug": "particle-rain", "why": "Rain, snow and dust that feel like weather"},
+    {"slug": "lambdynamiclights", "why": "Torches light the way while they are carried"},
+    {"slug": "fallingleaves", "why": "Leaves that drift from the trees"},
+    {"slug": "visuality", "why": "Small particles: ripples, feathers, bones"}
   ]
 }
