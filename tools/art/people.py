@@ -162,7 +162,8 @@ class Body(Figure):
         g = self.level(grow, top, 26)
         top = HEAD_TOP + g if top > 31 else top
         low = {s: bottoms.get(s, 99) for s in range(8)}
-        ys = [y for y in sorted({top, *bottoms.values()}, reverse=True) if y <= top]
+        # What reaches below the chin gives way there, not further up, when the head turns.
+        ys = [y for y in sorted({top, *bottoms.values(), *([NECK] if min(bottoms.values()) < NECK else [])}, reverse=True) if y <= top]
         if teeth:
             paint = S.cut(paint, self.bitten(low, teeth, seed))
         rings = [Ring((shift[0], y, shift[1]), 4 + g, 4 + g, 0, "head" if y > 23.9 else [("head", 0.6), ("chest", 0.4)], split=2.0) for y in ys]
@@ -193,7 +194,7 @@ class Body(Figure):
             ax = np.abs(p[..., 0])
             # Its upper corners are stepped.
             return (s.n[2] > 0.5) & (p[..., 1] > y0) & ((ax < x) & (p[..., 1] < y1 - 1) | (ax < x - 1) & (p[..., 1] < y1))
-        rings = [Ring((0, y, 0), 4 + grow, 4 + grow, 0, "head" if y > 23.9 else [("head", 0.6), ("chest", 0.4)]) for y in (HEAD_TOP + grow, *([24.0] if low < 23.5 else []), low)]
+        rings = [Ring((0, y, 0), 4 + grow, 4 + grow, 0, "head" if y > 23.9 else [("head", 0.6), ("chest", 0.4)]) for y in (HEAD_TOP + grow, NECK, low)]
         self.wrap(rings, S.cut(S.over(paint, (lambda p, s: opening(p + [0, 0, 0], s) | opening(p * [1, 1, 1] + [0.5, 0, 0], s) | opening(p - [0.5, 0, 0], s) | opening(p - [0, 0.5, 0], s), lambda p, s: paint(p, s) * 0.8)) if rim else paint, opening), (True, False))
         inner = [Ring((0, r.at[1] - (0.1 if i == 0 else 0), 0), r.a - 0.1, r.b - 0.1, 0, r.bones) for i, r in enumerate(rings)]
         return self.wrap(inner[::-1], S.cut(lining, lambda p, s: opening(p, type("Turned", (), {"n": -s.n})())), (False, True))
@@ -341,7 +342,7 @@ def long_hair(m, colours, seed=0, length=20.5, part=1, tied=False, braid=False, 
     m.wrap([Ring((0, 25, -3.65), 3.9, 0.95, 0, "head"), Ring((0, 23.5, -3.65), 3.9, 0.95, 0, [("head", 0.4), ("chest", 0.6)]), Ring((0, end, -3.65), 3.9, 0.95, 0, "chest")], tips)
     if curtains:
         # On either side of the face, down in front of the shoulders.
-        m.mirrored(lambda: m.wrap([Ring((-3.9, 29, 3.4), 0.75, 1.25, 0, "head"), Ring((-3.9, 24, 3.4), 0.75, 1.25, 0, "head"), Ring((-3.9, max(20.5, end), 3.4), 0.75, 1.25, 0, "chest")], tips))
+        m.mirrored(lambda: m.wrap([Ring((-3.9, 29, 3.4), 0.75, 1.25, 0, "head"), Ring((-3.9, 24, 3.4), 0.75, 1.25, 0, "head"), Ring((-3.9, max(20.5, end), 3.4), 0.75, 1.25, 0, [("head", 0.5), ("chest", 0.5)])], tips))
     return m
 
 
@@ -359,11 +360,11 @@ def beard(m, colours, seed=0, long=1.5, full=1.0, moustache=True, forked=False, 
         z0, z1 = 2.4, 4 + out - 0.15
         for x0, x1, e in (((-3, -0.5, end), (0.5, 3, end)) if forked else ((-3, 3, end + (1 if long > 1.4 else 0)), (-2, 2, end) if long > 1.4 else (-3, 3, end))):
             deep = 0.12 if x1 == 2 else 0
-            m.wrap([Ring(((x0 + x1) / 2, low + 0.02, (z0 + z1) / 2), (x1 - x0) / 2, (z1 - z0) / 2 - deep, 0, "head"), Ring(((x0 + x1) / 2, e, (z0 + z1) / 2), (x1 - x0) / 2, (z1 - z0) / 2 - deep, 0, [("head", 0.8), ("chest", 0.2)])], h)
+            m.wrap([Ring(((x0 + x1) / 2, low + 0.02, (z0 + z1) / 2), (x1 - x0) / 2, (z1 - z0) / 2 - deep, 0, "head"), Ring(((x0 + x1) / 2, e, (z0 + z1) / 2), (x1 - x0) / 2, (z1 - z0) / 2 - deep, 0, "head")], h)
         if braided:
             for x in ((-1.75, 1.75) if forked else (0,)):
                 w = 1.4 if forked else 2.15
-                m.box((x - w, end + 0.5, z0 - 0.15), (x + w, end + 1.25, z1 + 0.15), S.metal(S.BRASS, 1), [("head", 0.8), ("chest", 0.2)])
+                m.box((x - w, end + 0.5, z0 - 0.15), (x + w, end + 1.25, z1 + 0.15), S.metal(S.BRASS, 1), "head")
     if moustache:
         m.box((-2, 25.5, 4), (2, 26.25, 4 + out + 0.35), h, "head", small=True)
         if full > 0.9:
