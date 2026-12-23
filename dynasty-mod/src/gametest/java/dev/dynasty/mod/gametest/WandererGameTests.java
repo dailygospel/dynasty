@@ -1,6 +1,8 @@
 package dev.dynasty.mod.gametest;
 
 import dev.dynasty.mod.block.VaultSeal;
+import dev.dynasty.mod.combat.Combat;
+import dev.dynasty.mod.entity.DynastyArrow;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.magic.Magic;
 import dev.dynasty.mod.worldgen.LiveLand;
@@ -58,6 +60,86 @@ public final class WandererGameTests {
         }
         helper.runAfterDelay(45, () -> {
             checks.forEach(Runnable::run);
+            helper.succeed();
+        });
+    }
+
+    /** A bolt leaves the hand, beside the eyes, and still meets whatever the eyes look at, near or far, in the middle or at the edge. */
+    @GameTest(maxTicks = 200)
+    public void boltsGoWhereTheEyesLook(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        List<String> missed = new ArrayList<>();
+        double[][] aims = {{0, 1.62}, {0, 0.9}, {0.24, 1.3}, {-0.24, 1.3}, {0, 1.78}};
+        for (double far : new double[] {1, 2, 3.5, 6, 9, 15}) {
+            Vec3 at = CombatGameTests.place(level);
+            HumanoidNpc caster = CombatGameTests.person(level, "drowned_acolyte", at);
+            caster.setNoAi(true);
+            HumanoidNpc victim = CombatGameTests.dummy(level, at.add(0, 0, far));
+            for (int k = 0; k < aims.length; k++) {
+                double[] aim = aims[k];
+                String name = far + " blocks away, " + aim[0] + " aside, " + aim[1] + " up";
+                helper.runAfterDelay(3 + 30 * k, () -> {
+                    victim.setHealth(victim.getMaxHealth());
+                    Vec3 to = new Vec3(victim.getX() + aim[0], victim.getY() + aim[1] * victim.getBbHeight() / 1.8, victim.getZ()).subtract(caster.getEyePosition());
+                    caster.setYRot((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
+                    caster.setYHeadRot(caster.getYRot());
+                    caster.setXRot((float) -Math.toDegrees(Math.atan2(to.y, Math.hypot(to.x, to.z))));
+                    Magic.release(level, caster, "frost_lance");
+                });
+                helper.runAfterDelay(3 + 30 * k + 28, () -> {
+                    if (victim.getHealth() >= victim.getMaxHealth()) {
+                        missed.add(name);
+                    }
+                    victim.snapTo(at.x, at.y, at.z + far, 180, 0);
+                });
+            }
+            helper.runAfterDelay(180, () -> {
+                caster.discard();
+                victim.discard();
+            });
+        }
+        helper.runAfterDelay(182, () -> {
+            helper.assertTrue(missed.isEmpty(), "missed " + missed);
+            helper.succeed();
+        });
+    }
+
+    /** Wherever somebody stands, no bolt and no arrow passes through them between two ticks. */
+    @GameTest(maxTicks = 420)
+    public void boltsAndArrowsPassThroughNobody(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        List<String> missed = new ArrayList<>();
+        for (boolean arrow : new boolean[] {false, true}) {
+            Vec3 at = CombatGameTests.place(level);
+            HumanoidNpc shooter = CombatGameTests.person(level, "drowned_acolyte", at);
+            shooter.setNoAi(true);
+            shooter.setYRot(0);
+            shooter.setYHeadRot(0);
+            HumanoidNpc victim = CombatGameTests.dummy(level, at.add(0, 0, 5));
+            for (int k = 0; k < 36; k++) {
+                double far = (arrow ? 7.2 : 4) + k * 0.05;
+                helper.runAfterDelay(3 + k * 11, () -> {
+                    victim.snapTo(at.x, at.y, at.z + far, 180, 0);
+                    victim.setHealth(victim.getMaxHealth());
+                    if (arrow) {
+                        level.addFreshEntity(DynastyArrow.shoot(level, shooter, Combat.content().weapon("hunting_bow"), 1, 0));
+                    } else {
+                        Magic.release(level, shooter, "firebolt");
+                    }
+                });
+                helper.runAfterDelay(3 + k * 11 + 10, () -> {
+                    if (victim.getHealth() >= victim.getMaxHealth()) {
+                        missed.add("%s %.2f".formatted(arrow ? "arrow" : "bolt", far));
+                    }
+                });
+            }
+            helper.runAfterDelay(410, () -> {
+                shooter.discard();
+                victim.discard();
+            });
+        }
+        helper.runAfterDelay(412, () -> {
+            helper.assertTrue(missed.isEmpty(), "went through somebody: " + missed);
             helper.succeed();
         });
     }
