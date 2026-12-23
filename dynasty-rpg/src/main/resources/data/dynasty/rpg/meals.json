@@ -1,0 +1,8 @@
+{
+  "morsel": {"items": [], "minutes": 5, "mending": 1.25},
+  "bread": {"items": ["minecraft:bread"], "minutes": 10, "mending": 1.5},
+  "roast": {"items": ["minecraft:cooked_beef"], "minutes": 10, "mending": 2, "health": 8},
+  "stew": {"items": ["dynasty:stew"], "minutes": 12, "mending": 2, "stamina": 15},
+  "pie": {"items": ["dynasty:game_pie"], "minutes": 15, "mending": 2, "health": 15, "stamina": 10},
+  "feast": {"items": ["dynasty:feast_platter"], "minutes": 20, "mending": 3, "health": 25, "stamina": 20}
+}

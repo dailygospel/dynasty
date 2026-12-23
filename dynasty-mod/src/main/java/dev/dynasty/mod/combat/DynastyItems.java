@@ -12,12 +12,16 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.Consumables;
 
 /** Weapons and shields, one item per entry in the combat data. */
 public final class DynastyItems {
     private static final Map<String, Item> ITEMS = new LinkedHashMap<>();
+    /** Makes a thing edible; what it does is up to the meal. */
+    private static final FoodProperties BITE = new FoodProperties.Builder().alwaysEdible().build();
     /** What the bow shoots. */
     public static final Item ARROW = item("hunting_arrow", Item::new, 64);
 
@@ -29,6 +33,13 @@ public final class DynastyItems {
     public static final Item JOURNAL = item("journal", Item::new, 1);
     /** A bitter draught that closes wounds and clears the head. */
     public static final Item TONIC = item("tonic", TonicItem::new, 8);
+
+    /** Whatever was in the larder yesterday, hot. */
+    public static final Item STEW = item("stew", p -> new Item(p.food(BITE)), 8);
+    /** Venison under a crust. */
+    public static final Item GAME_PIE = item("game_pie", p -> new Item(p.food(BITE)), 8);
+    /** What a lord eats on a good day. It takes a while. */
+    public static final Item FEAST_PLATTER = item("feast_platter", p -> new Item(p.food(BITE, Consumables.defaultFood().consumeSeconds(3).build())), 4);
 
     private DynastyItems() {
     }

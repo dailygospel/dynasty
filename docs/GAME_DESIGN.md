@@ -215,6 +215,22 @@ Each skill has a perk tree with choice nodes every 25 points (pick 1 of 2). Perk
 - **Hit detection**: weapon-swept hitboxes (oriented boxes traced across animation keyframes), server-authoritative. Replaces vanilla's instant raycast attack.
 - **Damage model**: damage types (slash, pierce, blunt, fire, frost, arcane…) vs. armour resistances.
 
+**Healing and meals** (as built after M6). There is no hunger and nobody starves; food is preparation.
+
+- Out of danger for eight seconds, wounds close slowly by themselves.
+- In a fight, a Herb Tonic (45 health) or Mend heals. A bed or a shrine heals fully.
+- A meal eaten before a fight is felt for 5 to 20 minutes: wounds close faster out of danger, and better meals add health, stamina or both. One meal counts at a time. A better one replaces it; the same or a lesser one is refused while it would be wasted, and the food is kept.
+- Meals never add harm or protection. Those belong to skills, weapons and armour. The best meal is worth 25 health, about six levels.
+
+| Meal | Price at an inn, each | Lasts | Healing out of danger | Health | Stamina |
+|---|---|---|---|---|---|
+| Any other food | – | 5 min | ×1.25 | | |
+| Bread | 15 p | 10 min | ×1.5 | | |
+| Roast Beef | 55 p | 10 min | ×2 | +8 | |
+| Inn Stew | 90 p | 12 min | ×2 | | +15 |
+| Game Pie | 180 p | 15 min | ×2 | +15 | +10 |
+| Feast Platter | 420 p | 20 min | ×3 | +25 | +20 |
+
 **Controls** (as built in M3)
 
 | Input | Does |

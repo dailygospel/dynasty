@@ -56,7 +56,7 @@
    ]
   },
   "food": {
-   "say": "Bread, meat, and something I call stew because the law makes me.",
+   "say": "Bread, meat, pie, and something I call stew because the law makes me. Eat before the fight, mind, not after.",
    "do": [
     "shop inn"
    ],
