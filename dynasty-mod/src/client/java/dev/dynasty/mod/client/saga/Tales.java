@@ -36,6 +36,9 @@ public final class Tales {
     public record Tale(String id, String icon, Component title, Component text, List<Goal> goals, QuestLog.State state, boolean work) {
     }
 
+    /** The entry that says what else could be done. */
+    public static final String NEXT = "next";
+
     private Tales() {
     }
 
@@ -52,6 +55,9 @@ public final class Tales {
             }
             if (state == QuestLog.State.ACTIVE) {
                 Known.world().works().forEach(w -> out.add(work(w)));
+                if (!Known.world().leads().isEmpty()) {
+                    out.add(next(Known.world().leads(), 4));
+                }
             }
         }
         return out;
@@ -69,7 +75,8 @@ public final class Tales {
             }
             first = first == null ? t : first;
         }
-        return first;
+        // Without a story one thing at a time is enough; the journal has the rest.
+        return first != null && first.id.equals(NEXT) ? next(Known.world().leads(), 1) : first;
     }
 
     private static Tale tale(Quest q, QuestLog.Entry e, boolean followed) {
@@ -91,6 +98,11 @@ public final class Tales {
             default -> followed ? "quest" : "side";
         };
         return new Tale(q.id(), icon, Line.fill(key, q.title(), names).show(), Line.fill(key + "." + stage.id(), stage.text(), names).show(), goals, e.state(), false);
+    }
+
+    private static Tale next(List<Topics.Lead> leads, int most) {
+        return new Tale(NEXT, "place", Component.translatable("dynasty.journal.next"), leads.getFirst().how().show(),
+                leads.stream().limit(most).map(l -> new Goal(l.text().show(), false)).toList(), QuestLog.State.ACTIVE, false);
     }
 
     private static Tale work(Topics.Work w) {
