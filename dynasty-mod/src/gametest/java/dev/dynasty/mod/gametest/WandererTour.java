@@ -12,6 +12,8 @@ import dev.dynasty.mod.client.campaign.Atlas;
 import dev.dynasty.mod.client.campaign.NewCampaignScreen;
 import dev.dynasty.mod.client.combat.OwnFight;
 import dev.dynasty.mod.client.saga.Known;
+import dev.dynasty.mod.client.saga.Lore;
+import dev.dynasty.mod.client.saga.Tales;
 import dev.dynasty.mod.client.screen.Book;
 import dev.dynasty.mod.client.screen.CounterScreen;
 import dev.dynasty.mod.client.screen.CreationScreen;
@@ -21,7 +23,9 @@ import dev.dynasty.mod.client.screen.LoadScreen;
 import dev.dynasty.mod.client.screen.PauseMenu;
 import dev.dynasty.mod.client.screen.TalkScreen;
 import dev.dynasty.mod.client.ui.Area;
+import dev.dynasty.mod.client.ui.Lettering;
 import dev.dynasty.mod.client.ui.OakButton;
+import dev.dynasty.mod.client.ui.Skin;
 import dev.dynasty.mod.client.ui.TextField;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.entity.DynastyEntities;
@@ -57,6 +61,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -68,6 +73,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.HitResult;
@@ -99,6 +106,7 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(20);
         shoot("title");
         create();
+        chapter("guide", this::guide);
         chapter("village", this::village);
         chapter("book", this::book);
         chapter("magic", this::magic);
@@ -109,6 +117,7 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("home", this::home);
         chapter("company", this::company);
         chapter("banner", this::banner);
+        chapter("next", this::next);
         chapter("work", this::work);
         chapter("friends", this::friends);
         chapter("parade", this::parade);
@@ -204,6 +213,68 @@ public final class WandererTour implements FabricClientGameTest {
             Guide.command(server, "gamerule minecraft:advance_time false");
             Guide.command(server, "weather clear");
         });
+    }
+
+    /** A wanderer who knows nothing yet is told where to go, and can look up everything else. */
+    private void guide() {
+        pointed("dynasty.lead.maud");
+        shoot("guide-start");
+        for (Lore l : Lore.values()) {
+            context.runOnClient(m -> {
+                Lore.latest(l);
+                m.gui.setScreen(new Book(Book.Page.GUIDE));
+            });
+            context.waitTicks(4);
+            shoot("guide-" + l.name().toLowerCase(java.util.Locale.ROOT));
+            // Every explanation has to fit on its page.
+            context.runOnClient(m -> {
+                int room = Math.min(246, m.getWindow().getGuiScaledHeight() - 12) - 14 - 33 - 34;
+                int needs = Skin.lines(l.text(), Lettering.BODY, Math.min(450, m.getWindow().getGuiScaledWidth() - 16) - 126 - 44).size() * Lettering.BODY.line();
+                if (needs > room) {
+                    throw new AssertionError("The guide's entry " + l + " needs " + needs + " pixels and has " + room);
+                }
+            });
+        }
+        context.setScreen(() -> null);
+        Guide.onServer(context, (server, player) -> {
+            player.getInventory().add(new ItemStack(Items.IRON_SWORD));
+            player.setHealth(player.getMaxHealth() / 2);
+        });
+        context.waitTicks(5);
+        context.runOnClient(m -> {
+            ItemStack sword = new ItemStack(Items.IRON_SWORD);
+            if (Screen.getTooltipFromItem(m, sword).stream().noneMatch(c -> c.equals(Component.translatable("dynasty.item.homespun").withStyle(net.minecraft.ChatFormatting.GOLD)))) {
+                throw new AssertionError("A crafted sword does not say what it is");
+            }
+        });
+        for (int i = 0; i < 5; i++) {
+            context.waitTicks(150);
+            shoot("guide-tip-" + i);
+        }
+        Guide.onServer(context, (server, player) -> player.getInventory().clearOrCountMatchingItems(i -> i.is(Items.IRON_SWORD), false, 64, player.inventoryMenu.getCraftSlots()));
+        KeyMapping reload = KeyMapping.get("iris.keybind.reload");
+        System.out.println("[tour] key that reloads shaders: " + (reload == null ? "no Iris" : reload.saveString()));
+        if (reload != null && !reload.isUnbound()) {
+            throw new AssertionError("Casting a spell reloads the shaders");
+        }
+        heal();
+    }
+
+    /** With every story told, there is still something to do next. */
+    private void next() {
+        context.waitTicks(200);
+        pointed("dynasty.lead.");
+        shoot("next");
+        context.runOnClient(m -> m.gui.setScreen(new Book(Book.Page.JOURNAL)));
+        context.waitTicks(8);
+        shoot("next-journal");
+        context.setScreen(() -> null);
+    }
+
+    /** Without a story the tracker names something to do and the compass points to it. */
+    private void pointed(String lead) {
+        context.waitFor(m -> Tales.followed() != null && Tales.followed().id().equals(Tales.NEXT), 100);
+        context.waitFor(m -> Known.world().marks().stream().anyMatch(k -> k.kind().equals("quest") && k.label().key().startsWith(lead)), 100);
     }
 
     private void village() {
@@ -405,7 +476,10 @@ public final class WandererTour implements FabricClientGameTest {
 
     private void vault() {
         view("step", 0, "seal", 5);
+        // Whoever lost half of the seal on the way is not shut out for good.
+        deed("take dynasty:seal_half 1");
         context.waitTicks(80);
+        require("one half of the seal is lost before the door opens", h -> h.value("item:seal_half") == 1 && h.value("quest:bell") == 5);
         shoot("vault-door");
         use();
         for (int i = 0; i < 6; i++) {
@@ -413,6 +487,7 @@ public final class WandererTour implements FabricClientGameTest {
             shoot("seal-" + i);
         }
         context.waitTicks(80);
+        require("the vault opens for whoever lost half of the seal", h -> h.value("quest:bell") > 5);
         view("step", 0, "seal", 5);
         Guide.onServer(context, (server, player) -> {
             Vec3 in = spot("seal", 4).subtract(spot("step", 0)).multiply(1, 0, 1).normalize();

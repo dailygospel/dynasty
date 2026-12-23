@@ -2,7 +2,9 @@ package dev.dynasty.mod.client.screen;
 
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.client.campaign.Atlas;
+import dev.dynasty.mod.client.hud.Hints;
 import dev.dynasty.mod.client.saga.Known;
+import dev.dynasty.mod.client.saga.Lore;
 import dev.dynasty.mod.client.saga.Tales;
 import dev.dynasty.mod.client.sound.Chimes;
 import dev.dynasty.mod.client.ui.Area;
@@ -40,7 +42,7 @@ import net.minecraft.network.chat.Component;
 public final class Book extends Screen {
     /** Pages. */
     public enum Page {
-        CHARACTER("presence"), SPELLS("spell"), COMPANY("company"), JOURNAL("quest"), REALM("realm"), MAP("place");
+        CHARACTER("presence"), SPELLS("spell"), COMPANY("company"), JOURNAL("quest"), REALM("realm"), MAP("place"), GUIDE("hint");
 
         private final String icon;
 
@@ -103,6 +105,7 @@ public final class Book extends Screen {
             case JOURNAL -> journal();
             case REALM -> seenCourt = Known.court();
             case MAP -> Atlas.open(minecraft);
+            case GUIDE -> guide();
         }
     }
 
@@ -518,7 +521,7 @@ public final class Book extends Screen {
             int x = left + wide - 124;
             if (t.work()) {
                 addRenderableWidget(new OakButton(x, top + tall - 32, 110, Component.translatable("dynasty.journal.abandon"), () -> Known.wish(Wish.Kind.ABANDON, t.id(), 0)));
-            } else if (!t.id().equals(Known.saga().quests().followed())) {
+            } else if (!t.id().equals(Tales.NEXT) && !t.id().equals(Known.saga().quests().followed())) {
                 addRenderableWidget(new OakButton(x, top + tall - 32, 110, Component.translatable("dynasty.journal.follow"), () -> Known.wish(Wish.Kind.FOLLOW, t.id(), 0)));
             }
         });
@@ -546,12 +549,59 @@ public final class Book extends Screen {
                 g.text(font, line, x, y, Skin.WAX, false);
                 y += Lettering.TITLE.line();
             }
+            if (t.id().equals(Tales.NEXT)) {
+                drawNext(g, x, y + 5, w);
+                return;
+            }
             y = Skin.paragraph(g, t.text(), Lettering.BODY, x, y + 5, w, Skin.INK, false) + 7;
             for (Tales.Goal goal : t.goals()) {
                 Skin.emblem(g, goal.done() ? "done" : "side", x, y - 1, 11);
                 y = Skin.paragraph(g, goal.text(), Lettering.BOLD, x + 15, y, w - 15, goal.done() ? Skin.FADED : Skin.INK, false) + 3;
             }
         });
+    }
+
+    private void drawNext(GuiGraphicsExtractor g, int x, int y, int w) {
+        for (Topics.Lead l : Known.world().leads()) {
+            int tallest = (Skin.lines(l.text().show(), Lettering.BOLD, w - 15).size()) * Lettering.BOLD.line() + Skin.lines(l.how().show(), Lettering.SMALL, w - 15).size() * Lettering.SMALL.line();
+            if (y + tallest > top + tall - 10) {
+                break;
+            }
+            Skin.emblem(g, "side", x, y - 1, 11);
+            y = Skin.paragraph(g, l.text().show(), Lettering.BOLD, x + 15, y, w - 15, Skin.INK, false);
+            y = Skin.paragraph(g, l.how().show(), Lettering.SMALL, x + 15, y, w - 15, Skin.FADED, false) + 6;
+        }
+    }
+
+    // ---- guide
+
+    private static final int ENTRIES = 126;
+
+    private void guide() {
+        Lore[] all = Lore.values();
+        int row = Math.clamp((tall - 40) / all.length, 10, 17);
+        for (Lore l : all) {
+            addRenderableWidget(new Area(left + 12, top + 32 + l.ordinal() * row, ENTRIES, row - 1, l.title(), (g, a, lit) -> entry(g, a, l, lit), () -> Lore.latest(l)));
+        }
+        addRenderableWidget(new OakButton(left + wide - 124, top + tall - 30, 110, Component.translatable("dynasty.guide.again"), () -> {
+            Hints.again();
+            onClose();
+        }));
+    }
+
+    private static void entry(GuiGraphicsExtractor g, Area a, Lore l, boolean lit) {
+        Skin.well(g, a.getX(), a.getY(), a.getWidth(), a.getHeight(), l == Lore.latest(), lit);
+        int size = Math.min(12, a.getHeight() - 1);
+        Skin.emblem(g, l.icon(), a.getX() + 3, a.getY() + (a.getHeight() - size) / 2, size);
+        Skin.ink(g, Lettering.SMALL.of(l.title()), a.getX() + 20, a.getY() + (a.getHeight() - 8) / 2, Skin.INK);
+    }
+
+    private void drawGuide(GuiGraphicsExtractor g) {
+        Skin.ink(g, Lettering.TITLE.key("dynasty.guide"), left + 14, top + 11, Skin.WAX);
+        int x = left + ENTRIES + 28;
+        g.fill(x - 8, top + 12, x - 7, top + tall - 12, 0x60A8752A);
+        Skin.ink(g, Lettering.TITLE.of(Lore.latest().title()), x, top + 14, Skin.WAX);
+        Skin.paragraph(g, Lore.latest().text(), Lettering.BODY, x, top + 33, wide - ENTRIES - 44, Skin.INK, false);
     }
 
     // ---- the whole
@@ -572,6 +622,7 @@ public final class Book extends Screen {
                 case JOURNAL -> drawJournal(g);
                 case REALM -> drawRealm(g);
                 case MAP -> Atlas.draw(g, left + 8, top + 8, wide - 16, tall - 16);
+                case GUIDE -> drawGuide(g);
             }
         }
         super.extractRenderState(g);
@@ -579,7 +630,7 @@ public final class Book extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        for (Page p : List.of(Page.CHARACTER, Page.JOURNAL, Page.MAP)) {
+        for (Page p : List.of(Page.CHARACTER, Page.JOURNAL, Page.MAP, Page.GUIDE)) {
             if (dev.dynasty.mod.client.hud.Keys.isPage(p, event)) {
                 if (p == page) {
                     onClose();

@@ -13,6 +13,7 @@ import dev.dynasty.rpg.story.Deed;
 import dev.dynasty.rpg.story.Dialogue;
 import dev.dynasty.rpg.story.Facts;
 import dev.dynasty.rpg.story.Gamble;
+import dev.dynasty.rpg.story.Lead;
 import dev.dynasty.rpg.story.Quest;
 import dev.dynasty.rpg.story.QuestLog;
 import java.nio.file.Files;
@@ -133,6 +134,27 @@ class StoryTest {
         assertEquals(5, payers);
     }
 
+    private static List<String> leads(Map<String, Double> facts) {
+        return Lead.open(RULES.leads().values(), s -> facts.getOrDefault(s, 0.0)).stream().map(Lead::id).toList();
+    }
+
+    /** Whatever a player has become, the game can always name something to do next. */
+    @Test
+    void thereIsAlwaysSomethingToDoNext() {
+        assertEquals("maud", leads(Map.of("coin", 700.0)).getFirst(), "a new wanderer is sent to Maud");
+        for (double coin : new double[] {0, 1500, 50000}) {
+            for (double renown : new double[] {0, 50, 1000}) {
+                for (String place : List.of("", "hired", "sworn")) {
+                    Map<String, Double> f = Map.of("coin", coin, "renown", renown, "horse", 1.0, "men", 4.0, "done:bell", 1.0, "done:iron", 1.0, place, 1.0);
+                    assertFalse(leads(f).isEmpty(), f.toString());
+                    assertFalse(leads(f).contains("maud") || leads(f).contains("horse") || leads(f).contains("soldiers"), f.toString());
+                    assertEquals(place.isEmpty() && renown >= 50, leads(f).contains("hire"), f.toString());
+                }
+            }
+        }
+        assertTrue(leads(Map.of("coin", 3200.0)).containsAll(List.of("horse", "soldiers")));
+    }
+
     private static Dialogue.Choice answer(String text, String to) {
         return new Dialogue.Choice(text, List.of(), List.of(), List.of(), to, Optional.empty());
     }
@@ -142,7 +164,7 @@ class StoryTest {
     }
 
     private static List<String> audit(Dialogue d) {
-        return new Audit(List.of(d), Set.of("bell"), Set.of("isolde"), List.of()).problems();
+        return new Audit(List.of(d), Set.of("bell"), Set.of("isolde"), List.of(), List.of()).problems();
     }
 
     /** The audit is only worth something if it notices each kind of mistake. */
