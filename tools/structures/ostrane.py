@@ -466,12 +466,12 @@ def stall(b, a, c, goods):
     b.box(0, 0, 0, 4, 0, 3, lambda x, y, z: "coarse_dirt" if speckle(x, y, z) < 55 else "gravel")
     for x in (0, 4):
         for z in (0, 3):
-            b.box(x, 1, z, x, 2 if z == 3 else 3, z, "spruce_fence")
+            b.box(x, 1, z, x, 2, z, "spruce_fence")
     for x in range(5):
         cloth = a if x % 2 == 0 else c
-        b.set(x, 4, 0, cloth + "_wool_slab", type="bottom")
-        b.set(x, 3, 1, cloth + "_wool_slab", type="top")
-        b.set(x, 3, 2, cloth + "_wool_slab", type="top")
+        b.set(x, 3, 0, cloth + "_wool")
+        b.stair(x, 3, 1, cloth + "_wool_stairs", "north")
+        b.set(x, 3, 2, cloth + "_wool_slab", type="bottom")
         b.set(x, 3, 3, cloth + "_wool_slab", type="bottom")
     for x in (1, 2, 3):
         b.set(x, 1, 2, "spruce_slab", type="top")
@@ -558,10 +558,15 @@ def tower(b, top, roof=None, w=9, d=9, openings=()):
     b.set(mx, top - 1, mz, "lantern", hanging="true")
     if roof:
         for x, z in ((2, 2), (x1 - 1, 2), (2, z1 - 1), (x1 - 1, z1 - 1)):
+            # The ladder comes up in the fourth corner.
             if (x, z) != (2, 2):
                 b.box(x, top + 1, z, x, top + 3, z, "dark_oak_log", axis="y")
-        b.box(2, top + 3, 2, 2, top + 3, 2, "dark_oak_log", axis="y")
         b.hip(0, 0, w - 1, d - 1, top + 4, *roof, steep=True, cap="polished_blackstone_wall")
+        # The posts carry a plate, and the plate the rafters.
+        for z in (2, z1 - 1):
+            b.box(2, top + 4, z, x1 - 1, top + 4, z, "dark_oak_log", axis="x")
+        for x in (2, x1 - 1):
+            b.box(x, top + 4, 3, x, top + 4, z1 - 2, "dark_oak_log", axis="z")
 
 
 def link(b, w=9, d=9, sides=("west", "north")):
@@ -673,7 +678,7 @@ def gatehouse(b, half, roof, top, colour):
     for z in range(1, 8):
         b.box(sx, WALK + 1, z, sx, WALK + 3, z, AIR)
     b.box(2, WALK + 1, 1, 2, top - 1, 9, ashlar)
-    b.box(2, WALK + 1, 5, 2, WALK + 2, 5, AIR)
+    b.box(2, WALK + 1, 7, 2, WALK + 2, 7, AIR)
     b.box(0, WALK + 1, 1, 0, WALK + 1, 4, ashlar)
 
 
@@ -727,8 +732,10 @@ def keep(b):
             # Doors from the turrets to every floor and the roof.
             ix = x0 + 4 if x0 == 0 else x0
             iz = z0 + 4 if z0 == 0 else z0
+            # The hall's walls are two thick, so only the column nearest the middle opens into the room.
+            inner = x0 + 3 if x0 == 0 else x0 + 1
             for y in floors:
-                b.box(ix, y + 1, z0 + 2, ix, y + 2, z0 + 2, AIR) if y == top else b.box(x0 + 2, y + 1, iz, x0 + 2, y + 2, iz, AIR)
+                b.box(ix, y + 1, z0 + 2, ix, y + 2, z0 + 2, AIR) if y == top else b.box(inner, y + 1, iz, inner, y + 2, iz, AIR)
     # Battlements between the turrets.
     for c in range(5, 14):
         for x, z in ((c, 1), (c, 17), (1, c), (17, c)):
@@ -744,12 +751,23 @@ def keep(b):
     # Spiral stairs in the north-east turret, ladders in the south-west one.
     ladder(b, 1, 1, 15, top, "east")
     b.box(0, 1, 15, 0, top, 15, ashlar)
-    steps = [(15, 1, "east"), (16, 1, "east"), (17, 1, "south"), (17, 2, "south"), (17, 3, "west"), (16, 3, "west"), (15, 3, "north"), (15, 2, "north")]
     b.box(15, 1, 1, 17, top, 3, AIR)
     b.box(16, 1, 2, 16, top, 2, "stone_bricks")
-    for i in range(top):
-        x, z, up = steps[i % 8]
-        b.stair(x, i + 1, z, "stone_brick_stairs", up)
+    # Each storey winds once round the newel, from the landing at the door to the landing above. Treads look the way one
+    # comes, so the corners need no jump.
+    ring = [(15, 2, "north"), (15, 1, "north"), (16, 1, "east"), (17, 1, "east"), (17, 2, "south"), (17, 3, "south"), (16, 3, "west")]
+    for lower, upper in zip(floors, floors[1:]):
+        for i, (x, z, up) in enumerate(ring):
+            if i < upper - lower:
+                b.stair(x, lower + 1 + i, z, "stone_brick_stairs", up)
+                if i:
+                    b.set(x, lower + i, z, "stone_bricks")
+            else:
+                b.set(x, upper, z, "stone_bricks")
+        b.set(15, upper, 3, "stone_bricks")
+        b.set(16, lower + 5, 1, "wall_torch", facing="north")
+        b.set(16, lower + 3, 3, "wall_torch", facing="south")
+    b.set(15, top, 2, "stone_bricks")
     # Great double window on each face of the upper floors.
     for y, h in ((9, 3), (15, 3)):
         for c in (8, 10):
@@ -1128,11 +1146,12 @@ def inn(b):
     # Taproom.
     b.box(9, 1, 4, 9, 1, 6, "dark_oak_planks")
     b.box(9, 1, 3, 11, 1, 3, "dark_oak_planks")
-    b.set(12, 1, 3, "dark_oak_fence_gate", facing="south", open="false")
+    b.set(12, 1, 3, "dark_oak_planks")
     b.box(12, 1, 2, 12, 2, 2, "barrel", facing="west")
     b.box(11, 1, 2, 10, 1, 2, "barrel", facing="up")
     b.box(12, 1, 5, 12, 2, 6, "barrel", facing="west")
     b.box(9, 1, 6, 12, 1, 6, "dark_oak_planks")
+    b.set(11, 1, 6, "dark_oak_fence_gate", facing="south", open="true")
     b.set(10, 2, 3, "decorated_pot", facing="north")
     b.hearth(4, 1, 2, "south", "bricks")
     b.box(4, 3, 1, 4, 18, 1, "bricks")
@@ -1154,7 +1173,11 @@ def inn(b):
         b.bed(x - 1 if x == 3 else x, 6, 3, "north", ("red", "green", "blue")[x % 3])
         b.set(x + (0 if x == 3 else 1), 6, 2, "chest", facing="south")
     b.set(4, 8, 5, boards)
-    ladder(b, 12, 1, 9, 5, "west")
+    # A stair along the street front, from the taproom to the gallery.
+    b.flight(11, 1, 9, "west", 5, "dark_oak_stairs")
+    for x in range(8, 12):
+        b.set(x, 6, 8, "dark_oak_fence")
+    b.set(11, 6, 9, "dark_oak_fence")
 
 
 @building("town/guild_hall", "guild", 17, 13)
@@ -1222,11 +1245,15 @@ def guild_hall(b):
         b.set(x, 1, z, "barrel", facing="up")
     b.set(13, 1, 4, "hay_block", axis="x")
     b.set(4, 1, 9, "composter", level="7")
-    ladder(b, 11, 1, 5, 5, "north")
     for x in (3, 8, 13):
         b.set(x, 4, 6, "lantern", hanging="true")
     # Council chamber.
     b.box(4, 5, 4, 12, 5, 8, "red_wool")
+    # The stair comes up behind a railing at the west end, clear of the table.
+    b.flight(2, 1, 9, "north", 5, "dark_oak_stairs")
+    b.box(3, 6, 5, 3, 6, 9, "dark_oak_fence")
+    b.set(2, 6, 9, "dark_oak_fence")
+    b.box(1, 6, 5, 1, 6, 9, "barrel", facing="up")
     for x in range(5, 12):
         b.table(x, 6, 6, "dark_oak")
         if x != 11:
@@ -1298,7 +1325,7 @@ def church(b):
     for i in range(1, 3):
         # A broach spire: each ring climbs four courses before it steps in.
         for x, z in square(3 + i, 14 + i, 9 - i, 20 - i):
-            b.box(x, y, z, x, y + 3, z, "deepslate_tiles")
+            b.box(x, y - (i == 1), z, x, y + 3, z, "deepslate_tiles")
             b.stair(x, y + 4, z, "deepslate_tile_stairs", "south" if z == 14 + i else "north" if z == 20 - i else "east" if x == 3 + i else "west")
         y += 4
     b.box(6, y, 17, 6, y + 4, 17, "deepslate_tiles")

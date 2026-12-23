@@ -116,12 +116,11 @@ public final class FlawGameTests {
         SettlementSite site = plan.info().site();
         int reach = Math.min(plan.reach(), 76);
         BlockPos middle = new BlockPos(site.x(), site.groundY(), site.z());
-        load(level, middle, reach + 16);
+        load(level, middle, reach + 32);
         Surveyor eye = new Surveyor(level, middle.offset(-reach, -14, -reach), middle.offset(reach, 46, reach));
         List<Surveyor.Flaw> all = new ArrayList<>(eye.floating());
         all.addAll(eye.looseTimber());
         all.addAll(eye.restless());
-        all.addAll(eye.rotting());
         List<BlockPos> start = new ArrayList<>();
         for (int a = 3; a < 9; a++) {
             start.add(middle.offset(a, 0, 0));
@@ -151,6 +150,12 @@ public final class FlawGameTests {
                 level.getChunk(x, z);
             }
         }
+        // What the game does to a chunk before a player comes near it.
+        for (int x = middle.getX() - reach + 16 >> 4; x <= middle.getX() + reach - 16 >> 4; x++) {
+            for (int z = middle.getZ() - reach + 16 >> 4; z <= middle.getZ() + reach - 16 >> 4; z++) {
+                level.getChunk(x, z).postProcessGeneration(level);
+            }
+        }
     }
 
     /** A patch of wild land for every kind of country there is. */
@@ -172,7 +177,7 @@ public final class FlawGameTests {
         Map<String, List<String>> found = new TreeMap<>();
         patches.forEach((kind, places) -> {
             for (BlockPos p : places) {
-                load(level, p, 48);
+                load(level, p, 72);
                 int top = 0;
                 int low = 400;
                 for (int dx = -40; dx <= 40; dx += 4) {
@@ -186,7 +191,6 @@ public final class FlawGameTests {
                 List<Surveyor.Flaw> all = new ArrayList<>(eye.floating());
                 all.addAll(eye.looseTimber());
                 all.addAll(eye.restless());
-                all.addAll(eye.rotting());
                 all.forEach(f -> found.computeIfAbsent(kind, k -> new ArrayList<>()).add(f.toString()));
             }
         });

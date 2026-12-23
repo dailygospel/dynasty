@@ -74,6 +74,22 @@ public final class Joinery {
         return crowns.stream().filter(c -> whole.stream().anyMatch(p -> p.distManhattan(c.pos()) <= 2)).toList();
     }
 
+    /**
+     * Takes away vines that a tree has cut off from what they hung on by growing into them.
+     *
+     * @param level level
+     * @param grown blocks of the tree
+     */
+    public static void prune(WorldGenLevel level, Iterable<BlockPos> grown) {
+        for (BlockPos p : grown) {
+            BlockPos.MutableBlockPos q = p.mutable().move(Direction.DOWN);
+            for (BlockState s = level.getBlockState(q); s.is(Blocks.VINE) && !s.canSurvive(level, q); s = level.getBlockState(q)) {
+                level.setBlock(q, Blocks.AIR.defaultBlockState(), 19);
+                q.move(Direction.DOWN);
+            }
+        }
+    }
+
     /** Adds everything that touches {@code from} face to face. */
     private static void grow(Set<BlockPos> whole, BlockPos from, Map<BlockPos, BlockState> timber) {
         ArrayDeque<BlockPos> queue = new ArrayDeque<>(List.of(from));

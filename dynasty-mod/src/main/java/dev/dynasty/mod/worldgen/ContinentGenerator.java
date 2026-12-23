@@ -221,6 +221,7 @@ public final class ContinentGenerator extends ChunkGenerator {
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
         SettlementBuilder.build(level, chunk.getPos());
         super.applyBiomeDecoration(level, chunk, structures);
+        Settling.mark(level, chunk);
     }
 
     @Override

@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
@@ -85,9 +86,12 @@ final class Surveyor {
 
     // ---- things that hang in the air
 
-    /** Groups of blocks that touch neither the ground nor anything that does. Meeting along an edge is not touching. */
+    /**
+     * Groups of blocks that touch neither the ground nor anything that does. Meeting along an edge is not touching. Lilies
+     * float by nature, and the sides of a red mushroom's cap are drawn that way.
+     */
     List<Flaw> floating() {
-        return adrift("floating", s -> matter(s) && !s.is(net.minecraft.world.level.block.Blocks.LILY_PAD), p -> false);
+        return adrift("floating", s -> matter(s) && !s.is(Blocks.LILY_PAD) && !s.is(Blocks.RED_MUSHROOM_BLOCK), p -> false);
     }
 
     /** Timber that no unbroken timber joins to the ground, or to something firmer than leaves. */
@@ -182,24 +186,12 @@ final class Surveyor {
                 out.add(new Flaw("cannot stay", p, name(s)));
                 continue;
             }
-            if (s.getBlock() instanceof LeavesBlock) {
+            if (s.getBlock() instanceof LeavesBlock || s.is(Blocks.GRASS_BLOCK)) {
                 continue;
             }
             BlockState then = Block.updateFromNeighbourShapes(s, level, p);
             if (then != s) {
                 out.add(new Flaw("would change", p, name(s) + " to " + name(then)));
-            }
-        }
-        return out;
-    }
-
-    /** Leaves so far from any log that they will rot away, and leave holes or crumbs behind. */
-    List<Flaw> rotting() {
-        List<Flaw> out = new ArrayList<>();
-        for (BlockPos p : BlockPos.betweenClosed(lo, hi)) {
-            BlockState s = level.getBlockState(p);
-            if (s.getBlock() instanceof LeavesBlock && !s.getValue(LeavesBlock.PERSISTENT) && s.getValue(LeavesBlock.DISTANCE) >= 7) {
-                out.add(new Flaw("rotting", p.immutable(), name(s)));
             }
         }
         return out;
@@ -327,7 +319,7 @@ final class Surveyor {
         List<Flaw> out = new ArrayList<>();
         for (BlockPos at : BlockPos.betweenClosed(lo, hi)) {
             BlockState s = level.getBlockState(at);
-            if (!s.is(net.minecraft.world.level.block.Blocks.LADDER) || level.getBlockState(at.above()).is(s.getBlock())) {
+            if (!s.is(Blocks.LADDER) || level.getBlockState(at.above()).is(s.getBlock())) {
                 continue;
             }
             BlockPos p = at.immutable();

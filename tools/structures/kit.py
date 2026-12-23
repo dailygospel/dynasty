@@ -22,6 +22,9 @@ LOOSE = {"air", "ladder", "water", "campfire", "bell", "anvil", "grindstone", "s
          "water_cauldron", "vine", "short_grass", "scaffolding", "hopper", "composter", "bush", "cobweb", "lightning_rod", "wheat", "snow",
          "decorated_pot", "poppy", "dandelion", "sweet_berry_bush", "cornflower", "allium", "oxeye_daisy", "enchanting_table"}
 
+# Full blocks that fences and walls refuse all the same.
+UNJOINED = {"pumpkin", "melon", "carved_pumpkin", "jack_o_lantern", "barrier"}
+
 
 def solid(block):
     return block is not None and block not in LOOSE and not block.endswith(PARTIAL) and not block.startswith("potted_")
@@ -78,6 +81,19 @@ class Build:
         """A stair whose high side is towards ``up``."""
         self.set(x, y, z, block, facing=up, half=half)
 
+    def flight(self, x, y, z, up, steps, stairs, soffit=True):
+        """A straight flight whose first tread is at ``x, y, z`` and which climbs towards ``up``, with room for heads above."""
+        dx, dz = SIDES[up]
+        for i in range(steps):
+            cx, cy, cz = x + i * dx, y + i, z + i * dz
+            for h in range(1, 4):
+                self.set(cx, cy + h, cz, AIR)
+        for i in range(steps):
+            cx, cy, cz = x + i * dx, y + i, z + i * dz
+            self.stair(cx, cy, cz, stairs, up)
+            if soffit and i:
+                self.stair(cx, cy - 1, cz, stairs, BACK[up], "top")
+
     # --- fittings ---
 
     def door(self, x, y, z, side, block="spruce_door", hinge="left"):
@@ -101,7 +117,7 @@ class Build:
                     self.soft(x + dx + s * rx, y + h, z + dz + s * rz, shutters, facing=side, open="true", half="bottom")
         if box:
             self.soft(x + dx, y - 1, z + dz, "spruce_trapdoor", facing=side, open="false", half="top")
-            self.soft(x + dx, y, z + dz, box)
+            self.soft(x + dx, y, z + dz, "potted_" + box)
 
     def bed(self, x, y, z, head, colour):
         dx, dz = SIDES[head]
@@ -180,14 +196,15 @@ class Build:
             top = y + rise * i
             if a0 == a1 and c0 == c1:
                 if steep and i:
-                    self.set(a0, top - 1, c0, block)
+                    self.box(a0, top - 2, c0, a0, top - 1, c0, block)
                 self.set(a0, top, c0, cap or slab)
                 return top
             if a0 == a1 or c0 == c1:
                 self.box(a0, top, c0, a1, top, c1, slab, type="bottom")
                 return top
             if steep and i:
-                self.ring(a0, top - 1, c0, a1, top - 1, c1, block)
+                # Two courses, so that the upper one rests on something and not just on the edge of the ring below.
+                self.ring(a0, top - 2, c0, a1, top - 1, c1, block)
             for x in range(a0, a1 + 1):
                 self.stair(x, top, c0, stairs, "south")
                 self.stair(x, top, c1, stairs, "north")
@@ -199,6 +216,31 @@ class Build:
 
     # --- finishing ---
 
+    def _firm(self, x, y, z, side):
+        """Whether the block on ``side`` of a cell shows it a full face that fences, panes and walls join."""
+        dx, dz = SIDES[side]
+        n = self.at(x + dx, y, z + dz)
+        if n is None or n in UNJOINED:
+            return False
+        if n.endswith("_stairs"):
+            return self.cells[x + dx, y, z + dz][1]["facing"] == BACK[side]
+        return solid(n) or n == "composter"
+
+    def _gate_or(self, x, y, z, side, *kinds):
+        """Whether a block is one of ``kinds``, or a gate that swings between posts on ``side`` and opposite."""
+        n = self.at(x, y, z)
+        if n.endswith("_fence_gate"):
+            return self.cells[x, y, z][1]["facing"] not in (side, BACK[side])
+        return n.endswith(kinds)
+
+    def _covers(self, x, y, z):
+        """Whether the underside of a cell is a full face."""
+        c = self.cells.get((x, y, z))
+        if c is None:
+            return False
+        block, props = c
+        return solid(block) or block.endswith("_slab") and props.get("type") != "top" or block.endswith("_stairs") and props.get("half", "bottom") == "bottom"
+
     def _connect(self):
         """Works out what the game computes when a player places fences, walls, panes and stairs by hand."""
         done = {}
@@ -207,18 +249,18 @@ class Build:
             if block.endswith("_fence"):
                 for side, (dx, dz) in SIDES.items():
                     n = self.at(x + dx, y, z + dz)
-                    p[side] = str(bool(n) and (solid(n) or n.endswith("_fence") or n.endswith("_fence_gate"))).lower()
+                    p[side] = str(self._firm(x, y, z, side) or bool(n) and self._gate_or(x + dx, y, z + dz, side, "_fence")).lower()
             elif block.endswith(("_pane", "_bars")):
                 for side, (dx, dz) in SIDES.items():
                     n = self.at(x + dx, y, z + dz)
-                    p[side] = str(bool(n) and (solid(n) or n.endswith(("_pane", "_bars", "_wall")))).lower()
+                    p[side] = str(self._firm(x, y, z, side) or bool(n) and n.endswith(("_pane", "_bars", "_wall"))).lower()
             elif block.endswith("_wall") and block != "wall":
                 above = self.at(x, y + 1, z)
                 arms = {}
                 for side, (dx, dz) in SIDES.items():
                     n = self.at(x + dx, y, z + dz)
-                    joined = bool(n) and (solid(n) or n.endswith(("_wall", "_pane", "_bars", "_fence_gate")))
-                    arms[side] = "none" if not joined else "tall" if solid(above) or above and above.endswith("_wall") else "low"
+                    joined = self._firm(x, y, z, side) or bool(n) and self._gate_or(x + dx, y, z + dz, side, "_wall", "_pane", "_bars")
+                    arms[side] = "none" if not joined else "tall" if self._covers(x, y + 1, z) or above and above.endswith("_wall") and self._firm(x, y + 1, z, side) else "low"
                 p.update(arms)
                 on = [s for s in arms if arms[s] != "none"]
                 straight = len(on) == 2 and on[0] == BACK[on[1]]
