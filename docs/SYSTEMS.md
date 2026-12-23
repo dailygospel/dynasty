@@ -91,6 +91,8 @@ Each stage gets its own named RNG stream so adding a stage doesn't reshuffle ear
 
 - `ContinentGenerator` builds each chunk from the surface that `dynasty-terrain` works out (TECHNICAL_ARCHITECTURE.md §4.3a). Vanilla noise is not used. Vanilla carvers and features run on top.
 - Settlements are assembled from templates (`tools/structures/`) by a planner that lays out streets, plots and fields. Ruined settlements lose their roofs, floors and part of their walls.
+- No two towns are alike. `TownPlanner` picks a scheme (regular, market street, crossroads, round, L-shaped, twin streets) and draws walls, gates, square, lanes, houses and yards anew for each town; `CastlePlanner` does the same for castles. The drawing comes before the roads, so that these lead to the gates it has.
+- A `Look` says what a building is made of: stone, timber, infill, roof and cloth. `looks.json` (written by `tools/structures/looks.py`) lists what each people builds with. `LookProcessor` swaps the blocks of a template as it is placed, so one drawing serves all six peoples.
 - `placement_modifier_type` `dynasty:wild_land` keeps trees and boulders off roads, fields and plots. Ore veins replace plain stone only, and no masonry uses plain stone, so ore never shows in a wall.
 - No vanilla structures. No vanilla monsters, patrols, traders or phantoms: DYNASTY brings its own dangers.
 - Custom `BiomeSource` mapping region climate → DYNASTY biomes.

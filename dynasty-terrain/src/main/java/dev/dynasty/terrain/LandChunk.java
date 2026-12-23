@@ -17,12 +17,32 @@ public final class LandChunk {
     final int[] deck = new int[256];
     final byte[] cover = new byte[256];
     final byte[] terrain = new byte[256];
+    final byte[] paving = new byte[256];
     final byte[] slope = new byte[256];
     final boolean[] step = new boolean[256];
     final boolean[] pier = new boolean[256];
     final boolean[] river = new boolean[256];
     final Road.Kind[] way = new Road.Kind[256];
     private static final Terrain[] TERRAINS = Terrain.values();
+    private static final Paving[] PAVINGS = Paving.values();
+
+    /** What the streets of a settlement are laid with, named after the stone of its {@link Look}. */
+    public enum Paving {
+        /** Whatever lies about, as on every road. */
+        GREY,
+        /** Brick and cobbles. */
+        BRICK,
+        /** Greenish river stone. */
+        TUFF,
+        /** Slate. */
+        DARK,
+        /** Chalk and limestone. */
+        PALE,
+        /** Sandstone. */
+        SAND,
+        /** Trodden clay and sun-baked brick. */
+        MUD
+    }
 
     /**
      * @param i column
@@ -62,6 +82,14 @@ public final class LandChunk {
      */
     public Terrain terrain(int i) {
         return TERRAINS[terrain[i]];
+    }
+
+    /**
+     * @param i column
+     * @return what streets are laid with here
+     */
+    public Paving paving(int i) {
+        return PAVINGS[paving[i]];
     }
 
     /**

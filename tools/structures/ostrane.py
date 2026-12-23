@@ -982,15 +982,34 @@ def castle_forge(b):
 
 # --- Town ------------------------------------------------------------------------------------------------------------
 
-def townhouse(b, x1, z1, storeys, roof, bays, colour, door_x, shop):
-    """A jettied house, gable to the street. Upper floors reach one block further out than the shop below."""
-    front = z1 - 1
+def dormer(b, x, y, z, roof):
+    """A small gabled window in a steep roof that falls towards the street. ``y`` is the course the roof has at ``z``."""
+    stairs, block, slab = roof
+    for yy in (y - 1, y, y + 1):
+        b.box(x - 1, yy, z, x + 1, yy, z, plaster)
+    b.set(x, y, z, "glass_pane")
+    for zz in (z, z - 1):
+        b.stair(x - 1, y + 2, zz, stairs, "east")
+        b.set(x, y + 2, zz, block)
+        b.stair(x + 1, y + 2, zz, stairs, "west")
+        b.set(x, y + 3, zz, slab, type="bottom")
+    b.box(x - 1, y + 1, z - 1, x + 1, y + 1, z - 1, block)
+
+
+def townhouse(b, x1, z1, storeys, roof, bays, colour, door_x, shop, broad=False, dormers=(), arcade=False):
+    """A jettied house. Upper floors reach one block further out than the shop below.
+
+    Its gable looks at the street, or at the neighbours when it is ``broad``. With an ``arcade`` the shop stands back and
+    the street runs on under the house, between posts.
+    """
+    front = z1 - (3 if arcade else 1)
     b.box(0, 0, 0, x1, 0, front, flags if shop else boards)
     b.ring(0, 0, 0, x1, 3, front, fieldstone if shop else ashlar)
     hollow(b, 1, 1, 1, x1 - 1, 3, front - 1)
-    for z in range(2):
-        for x in range(x1 + 1):
-            b.cells.pop((x, 0, z1), None)
+    if arcade:
+        b.box(0, 0, front + 1, x1, 0, z1, flags)
+        for x in (0, x1, *(x for x in bays if abs(x - door_x) > 1)):
+            b.box(x, 1, z1, x, 3, z1, ashlar)
     y = 4
     for s in range(storeys):
         b.box(0, y, 0, x1, y, z1, boards)
@@ -1006,16 +1025,19 @@ def townhouse(b, x1, z1, storeys, roof, bays, colour, door_x, shop):
         b.box(0, y, z, x1, y, z, "dark_oak_log", axis="x")
     for x in (0, x1):
         b.box(x, y, 0, x, y, z1, "dark_oak_log", axis="z")
-    b.gable(0, 0, x1, z1, y + 1, "z", *roof, steep=True, fill=plaster, inset=0)
     # The gable wall closes flush with the street, so it is drawn over the roof's edge, all but the tiles seen from the side.
-    half = (x1 + 1) // 2
-    for z in (0, z1):
+    b.gable(0, 0, x1, z1, y + 1, "x" if broad else "z", *roof, steep=True, fill=plaster, inset=0)
+    c1 = z1 if broad else x1
+    half = (c1 + 1) // 2
+    for a in (0, x1 if broad else z1):
         for i in range(1, half + 1):
-            for x in range(i, x1 - i + 1):
+            for c in range(i, c1 - i + 1):
+                x, z = (a, c) if broad else (c, a)
                 b.set(x, y + 2 * i - 1, z, plaster)
-                if i < x < x1 - i:
+                if i < c < c1 - i:
                     b.set(x, y + 2 * i, z, plaster)
-        b.beam(x1 // 2, y + 1, z, x1 // 2, y + 2 * half - 1, z, POST)
+        x, z = (a, c1 // 2) if broad else (c1 // 2, a)
+        b.beam(x, y + 1, z, x, y + 2 * half - 1, z, POST)
     for s in range(storeys):
         yy = 6 + 4 * s
         for x in range(1, x1):
@@ -1025,11 +1047,16 @@ def townhouse(b, x1, z1, storeys, roof, bays, colour, door_x, shop):
                 b.set(x, yy, 0, "glass_pane")
         for x in (0, x1):
             b.set(x, yy, z1 // 2 - 2, "glass_pane")
-    for x in {x1 // 2 - 1, x1 // 2 + 1}:
-        b.set(x, y + 2, z1, "glass_pane")
+    if broad:
+        for x in dormers:
+            dormer(b, x, y + 3, z1 - 1, roof)
+    else:
+        for x in {x1 // 2 - 1, x1 // 2 + 1}:
+            b.set(x, y + 2, z1, "glass_pane")
     # Brackets under the jetty, the door, and a shop window with an awning.
-    for x in (0, x1, *bays):
-        b.stair(x, 3, z1, "dark_oak_stairs", "north", "top")
+    if not arcade:
+        for x in (0, x1, *bays):
+            b.stair(x, 3, z1, "dark_oak_stairs", "north", "top")
     b.door(door_x, 1, front, "south", "dark_oak_door")
     b.set(door_x, 3, front, "dark_oak_log", axis="x")
     if shop:
@@ -1037,7 +1064,7 @@ def townhouse(b, x1, z1, storeys, roof, bays, colour, door_x, shop):
         for x in xs:
             b.set(x, 2, front, "glass_pane")
             b.set(x, 1, front, "barrel", facing="south")
-            b.set(x, 3, z1, colour + "_wool_slab", type="top")
+            b.set(x, 3, front + 1, colour + "_wool_slab", type="top")
     else:
         for x in range(1, x1):
             if abs(x - door_x) > 1:
@@ -1058,7 +1085,7 @@ def townhouse(b, x1, z1, storeys, roof, bays, colour, door_x, shop):
         b.set(1, yy, 7, "chest", facing="east")
         b.set(x1 - 1, yy, 6, "bookshelf" if s else "loom", **({} if s else {"facing": "west"}))
         b.set(x1 // 2, yy + 2, 4, "lantern", hanging="true")
-    b.set(x1 // 2, 3, z1, "lantern", hanging="true")
+    b.set(x1 // 2, 3, front + 1 if arcade and not shop else z1, "lantern", hanging="true")
 
 
 @building("town/house_a", "housing", 7, 11)
@@ -1381,11 +1408,13 @@ def main():
         b = make()
         b.save(TEMPLATES / "ostrane" / f"{name}.nbt")
         index[name] = {"function": function, "size": [width, b.height(), depth], "sink": 1, "door": door,
-                       "anchors": anchors(b, door, EXTRA.get(name, ()))}
+                       "anchors": [] if function in ("yard", "green", "street") else anchors(b, door, EXTRA.get(name, ()))}
     RESOURCES.mkdir(parents=True, exist_ok=True)
     lines = [json.dumps(n) + ": " + json.dumps(v, separators=(",", ": ")) for n, v in index.items()]
     (RESOURCES / "ostrane.json").write_text("{\n " + ",\n ".join(lines) + "\n}\n")
 
 
 if __name__ == "__main__":
-    main()
+    import ostrane  # The module the designs register with, not this script's own copy of it.
+    import ostrane_town  # noqa: F401
+    ostrane.main()

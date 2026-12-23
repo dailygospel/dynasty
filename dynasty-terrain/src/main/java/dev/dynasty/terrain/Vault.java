@@ -93,7 +93,7 @@ public record Vault(int x, int z, int y, int turns, List<SitePlan.Piece> pieces)
             int x1 = x0 + b.width() - 1;
             int z1 = z0 + b.depth() - 1;
             out.add(new SitePlan.Piece(b, x + Math.min(turnX(x0, z0, turns), turnX(x1, z1, turns)),
-                    z + Math.min(turnZ(x0, z0, turns), turnZ(x1, z1, turns)), y, turns));
+                    z + Math.min(turnZ(x0, z0, turns), turnZ(x1, z1, turns)), y, turns, Look.PLAIN));
         }
         if (out.isEmpty()) {
             throw new IllegalStateException("The vault has no tiles");

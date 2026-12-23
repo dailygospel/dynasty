@@ -139,7 +139,7 @@ final class Surface {
         int h = hash(x, 0, z, 100);
         switch (cover) {
             case TRACK, ROAD, HIGHWAY, PLAZA -> {
-                return paving(cover, t, h, broad, fine);
+                return land.paving(i) == LandChunk.Paving.GREY ? paving(cover, t, h, broad, fine) : street(cover, land.paving(i), h, fine);
             }
             case FIELD -> {
                 return Blocks.FARMLAND.defaultBlockState().setValue(FarmlandBlock.MOISTURE, 7);
@@ -189,6 +189,26 @@ final class Surface {
                     : worn < 0.92 ? Blocks.GRAVEL : Blocks.MOSSY_COBBLESTONE;
         };
         return b.defaultBlockState();
+    }
+
+    /** Towns that build in a stone of their own pave with it too, mixed with whatever carts bring in. */
+    private static BlockState street(Ground cover, LandChunk.Paving stone, int h, double fine) {
+        double worn = h / 100.0 + 0.1 * fine;
+        if (cover == Ground.TRACK) {
+            return (worn < 0.7 ? Blocks.DIRT_PATH : worn < 0.9 ? Blocks.COARSE_DIRT : Blocks.GRAVEL).defaultBlockState();
+        }
+        Block[] mix = switch (stone) {
+            case GREY -> new Block[] {Blocks.STONE_BRICKS, Blocks.COBBLESTONE, Blocks.ANDESITE};
+            case BRICK -> new Block[] {Blocks.BRICKS, Blocks.GRANITE, Blocks.COBBLESTONE};
+            case TUFF -> new Block[] {Blocks.TUFF_BRICKS, Blocks.TUFF, Blocks.ANDESITE};
+            case DARK -> new Block[] {Blocks.DEEPSLATE_BRICKS, Blocks.COBBLED_DEEPSLATE, Blocks.TUFF};
+            case PALE -> new Block[] {Blocks.POLISHED_CALCITE_BRICKS, Blocks.CALCITE, Blocks.POLISHED_DIORITE};
+            case SAND -> new Block[] {Blocks.CUT_SANDSTONE, Blocks.SMOOTH_SANDSTONE, Blocks.SANDSTONE};
+            case MUD -> new Block[] {Blocks.MUD_BRICKS, Blocks.PACKED_MUD, Blocks.SMOOTH_SANDSTONE};
+        };
+        // Streets are laid in cobbles, squares in dressed stone.
+        double dressed = cover == Ground.PLAZA ? 0.55 : cover == Ground.HIGHWAY ? 0.35 : 0.1;
+        return (worn < dressed ? mix[0] : worn < 0.72 ? mix[1] : worn < 0.97 ? mix[2] : Blocks.GRAVEL).defaultBlockState();
     }
 
     private static void above(Sink out, LandChunk land, int i, int x, int z, Ground cover, int ground, int water, double fine) {

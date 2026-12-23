@@ -200,6 +200,8 @@ class Build:
                 self.set(a0, top, c0, cap or slab)
                 return top
             if a0 == a1 or c0 == c1:
+                if steep and i:
+                    self.box(a0, top - 2, c0, a1, top - 1, c1, block)
                 self.box(a0, top, c0, a1, top, c1, slab, type="bottom")
                 return top
             if steep and i:

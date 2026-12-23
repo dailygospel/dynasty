@@ -158,21 +158,25 @@ final class RoadNetwork {
         centre.pinned = true;
         centre.kind = Road.Kind.HIGHWAY;
         nodes.add(centre);
-        Node[] gates = new Node[4];
-        for (int s = 0; s < 4; s++) {
-            if ((f.gates() >> s & 1) != 0) {
-                gates[s] = gateNode(nodes, f, s, f.gate());
-                join(centre, gates[s]);
+        List<Node> gates = new ArrayList<>();
+        for (GroundPlan.Way way : f.ways()) {
+            Node prev = centre;
+            for (int[] p : way.street().reversed()) {
+                Node n = gateNode(nodes, f, p[0], p[1]);
+                join(prev, n);
+                prev = n;
             }
+            gates.add(prev);
         }
+        Node[] approaches = new Node[gates.size()];
         for (Node c : crossings) {
-            around(nodes, f, c, gates);
+            around(nodes, f, c, gates, approaches);
         }
         return centre;
     }
 
-    private static Node gateNode(List<Node> nodes, SiteFrame f, int side, int out) {
-        Node g = new Node(f.x() + SiteFrame.DX[side] * out, f.z() + SiteFrame.DZ[side] * out);
+    private static Node gateNode(List<Node> nodes, SiteFrame f, int dx, int dz) {
+        Node g = new Node(f.x() + dx, f.z() + dz);
         g.pinned = true;
         g.kind = f.gates() == 0b1111 ? Road.Kind.HIGHWAY : Road.Kind.ROAD;
         nodes.add(g);
@@ -180,18 +184,17 @@ final class RoadNetwork {
     }
 
     /** Follows the ring from a crossing to the nearest gate. */
-    private static void around(List<Node> nodes, SiteFrame f, Node c, Node[] gates) {
+    private static void around(List<Node> nodes, SiteFrame f, Node c, List<Node> gates, Node[] approaches) {
         double at = StrictMath.atan2(c.z - f.z(), c.x - f.x());
         double turn = 0;
         int best = -1;
-        for (int s = 0; s < 4; s++) {
-            if (gates[s] != null) {
-                double d = StrictMath.atan2(SiteFrame.DZ[s], SiteFrame.DX[s]) - at;
-                d -= 2 * Math.PI * Math.rint(d / (2 * Math.PI));
-                if (best < 0 || Math.abs(d) < Math.abs(turn)) {
-                    best = s;
-                    turn = d;
-                }
+        for (int i = 0; i < gates.size(); i++) {
+            int[] out = outside(f, i);
+            double d = StrictMath.atan2(out[1], out[0]) - at;
+            d -= 2 * Math.PI * Math.rint(d / (2 * Math.PI));
+            if (best < 0 || Math.abs(d) < Math.abs(turn)) {
+                best = i;
+                turn = d;
             }
         }
         int steps = (int) (Math.abs(turn) * f.ring() / 9);
@@ -206,13 +209,19 @@ final class RoadNetwork {
             prev = n;
         }
         // Roads that share a gate share the approach to it; gates nobody uses get none.
-        Node approach = gates[best].links.stream().filter(n -> Math.hypot(n.x - f.x(), n.z - f.z()) > f.gate()).findFirst()
-                .orElse(null);
-        if (approach == null) {
-            approach = gateNode(nodes, f, best, f.ring());
-            join(gates[best], approach);
+        if (approaches[best] == null) {
+            int[] out = outside(f, best);
+            approaches[best] = gateNode(nodes, f, out[0], out[1]);
+            join(gates.get(best), approaches[best]);
         }
-        join(prev, approach);
+        join(prev, approaches[best]);
+    }
+
+    /** Where the road that runs straight out of a gate meets the one around the walls. */
+    private static int[] outside(SiteFrame f, int gate) {
+        GroundPlan.Way way = f.ways().get(gate);
+        int depth = (int) Math.round(Math.sqrt(sq(f.ring()) - sq(way.along())));
+        return GroundPlan.spin(way.along(), depth, way.side());
     }
 
     private static double sq(double v) {

@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -106,14 +107,19 @@ public final class FlawGameTests {
         return false;
     }
 
-    /** The settlements where the story begins, as the world really builds them. */
+    /**
+     * The settlements where the story begins, as the world really builds them; with {@code -Ddynasty.flaws.everywhere=true}
+     * all there are.
+     */
     @GameTest(maxTicks = 6000)
     public void theHomelandIsSound(GameTestHelper helper) {
         ServerLevel level = ContinentGameTests.level(helper, "continent");
         LandModel land = LiveLand.model();
         Map<String, List<String>> found = new TreeMap<>();
-        for (var id : List.of(land.homeland().home(), land.homeland().town(), land.homeland().castle())) {
-            SitePlan plan = land.plans().get(id.value());
+        List<SitePlan> plans = Boolean.getBoolean("dynasty.flaws.everywhere")
+                ? land.plans().stream().filter(p -> !p.info().ruined()).toList()
+                : Stream.of(land.homeland().home(), land.homeland().town(), land.homeland().castle()).map(id -> land.plans().get(id.value())).toList();
+        for (SitePlan plan : plans) {
             settlement(level, plan, found);
         }
         report(helper, "homeland", found);
@@ -186,7 +192,7 @@ public final class FlawGameTests {
         LiveLand.model().plans().stream().filter(p -> p.info().ruined()).limit(3).forEach(plan -> {
             SettlementSite site = plan.info().site();
             BlockPos middle = new BlockPos(site.x(), site.groundY(), site.z());
-            int reach = Math.min(plan.reach(), 76);
+            int reach = Math.min(plan.reach(), 86);
             load(level, middle, reach + 32);
             Surveyor eye = new Surveyor(level, middle.offset(-reach, -14, -reach), middle.offset(reach, 30, reach));
             List<Surveyor.Flaw> all = new ArrayList<>(eye.floating());
@@ -204,7 +210,7 @@ public final class FlawGameTests {
 
     private static void settlement(ServerLevel level, SitePlan plan, Map<String, List<String>> found) {
         SettlementSite site = plan.info().site();
-        int reach = Math.min(plan.reach(), 76);
+        int reach = Math.min(plan.reach(), 86);
         BlockPos middle = new BlockPos(site.x(), site.groundY(), site.z());
         load(level, middle, reach + 32);
         Surveyor eye = new Surveyor(level, middle.offset(-reach, -14, -reach), middle.offset(reach, 46, reach));

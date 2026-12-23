@@ -16,6 +16,7 @@ public final class DynastyWorldgen {
         Registry.register(BuiltInRegistries.BIOME_SOURCE, id("continent"), ContinentBiomeSource.CODEC);
         Registry.register(BuiltInRegistries.PLACEMENT_MODIFIER_TYPE, id("wild_land"), WildLand.CODEC);
         Registry.register(BuiltInRegistries.STRUCTURE_PROCESSOR, id("ruin"), RuinProcessor.CODEC);
+        Registry.register(BuiltInRegistries.STRUCTURE_PROCESSOR, id("look"), LookProcessor.CODEC);
     }
 
     private static Identifier id(String path) {
