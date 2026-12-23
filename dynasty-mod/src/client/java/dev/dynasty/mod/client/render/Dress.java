@@ -182,7 +182,7 @@ final class Dress {
 
         PersonMesh.Place place() {
             // Every piece is as wide as all others, and a tile was made to hold that.
-            PersonMesh.Place on = sheet.place(this, sight == Sight.NEAR ? 256 : sight == Sight.FAR ? 128 : Afar.WIDE, blocks != null ? blocks.high() : mesh().high, this::paint);
+            PersonMesh.Place on = sheet.place(this, sight == Sight.AFAR ? Afar.WIDE : 128, blocks != null ? blocks.high() : mesh().high, this::paint);
             alone = on == null;
             if (alone && !known) {
                 known = true;

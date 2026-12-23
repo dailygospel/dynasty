@@ -60,18 +60,31 @@ def blood(i):
     return dots(8, {q: light if n == 0 else dark if n == len(s) - 1 else mid for n, q in enumerate(s)})
 
 
+GLINT = """
+................
+.......a........
+.......a........
+.......b........
+.......b........
+......bcb.......
+.....bcdcb......
+.aabbcdedcbbaa..
+.....bcdcb......
+......bcb.......
+.......b........
+.......b........
+.......a........
+.......a........
+................
+................
+"""
+
+
 def glint():
-    """A four-pointed star, warm at the rim: the reserved colour for a heavy blow on its way."""
-    im = Image.new("RGBA", (32, 32))
-    for y in range(32):
-        for x in range(32):
-            dx, dy = abs(x - 15.5) / 15.5, abs(y - 15.5) / 15.5
-            star = max(0, 1 - (math.sqrt(dx) + math.sqrt(dy)))
-            halo = max(0, 1 - math.hypot(dx, dy) * 1.6) ** 2 * 0.45
-            v = min(1, star * 2.6 + halo)
-            if v > 0.03:
-                k = min(1, star * 3)
-                im.putpixel((x, y), (255, round(196 + 56 * k), round(104 + 130 * k), round(255 * v)))
+    """The flash of a heavy blow: a star with four rays, in Minecraft's pixels."""
+    warm = {"a": (150, 96, 40, 255), "b": (238, 178, 88, 255), "c": (255, 226, 150, 255), "d": (255, 246, 214, 255), "e": (255, 255, 255, 255), ".": (0, 0, 0, 0)}
+    im = Image.new("RGBA", (16, 16))
+    im.putdata([warm[c] for c in GLINT.replace("\n", "")])
     return im
 
 
@@ -214,16 +227,33 @@ def surge():
     return grey(np.exp(-((r - 0.92) / 0.025) ** 2) + tail * 0.8)
 
 
+FINE = 4  # Magic is drawn large and then set in pixels as big as those of a block.
+
+
+def coarse(im, n, alphas=4, greys=6):
+    """The same picture in pixels: a cell of `n` times fewer, with few shades and clear edges."""
+    a = np.asarray(im, float) / 255
+    h, w = a.shape[0] // n, a.shape[1] // n
+    a = a[:h * n, :w * n].reshape(h, n, w, n, 4)
+    weight = a[..., 3:4]
+    total = weight.sum((1, 3))
+    rgb = (a[..., :3] * weight).sum((1, 3)) / np.maximum(total, 1e-6)
+    alpha = total / n ** 2
+    out = np.concatenate([np.round(rgb * greys) / greys, np.round(np.clip(alpha * 1.12, 0, 1) * alphas) / alphas], -1)
+    return Image.fromarray((out * 255 + 0.5).astype(np.uint8), "RGBA")
+
+
 def magic():
     sheet = Image.new("RGBA", (512, 512))
     for i, im in enumerate(cells()):
         sheet.paste(im, (i % 8 * CELL, i // 8 * CELL))
     sheet.paste(circle(), (0, 256))
     sheet.paste(surge(), (256, 256))
+    sheet = coarse(sheet, FINE)
     folder = OUT / "textures/fx"
     folder.mkdir(parents=True, exist_ok=True)
     sheet.save(folder / "magic.png")
-    (folder / "magic.png.mcmeta").write_text(json.dumps({"texture": {"blur": True}}) + "\n")
+    (folder / "magic.png.mcmeta").write_text(json.dumps({"texture": {"blur": False}}) + "\n")
     return sheet
 
 
@@ -240,9 +270,9 @@ def cut():
     body = (1 - v) ** 1.7
     last = np.clip((u - 0.86) / 0.14, 0, 1) ** 2 * (0.35 + 0.65 * body)
     a = u ** 1.3 * (edge * 1.0 + body * (0.16 + 0.62 * np.clip(lines, 0, 1)[:, None] * (0.35 + 0.65 * torn))) + last * 0.5
-    im = grey(a)
+    im = coarse(grey(a), 8)
     im.save(OUT / "textures/fx/cut.png")
-    (OUT / "textures/fx/cut.png.mcmeta").write_text(json.dumps({"texture": {"blur": True, "clamp": True}}) + "\n")
+    (OUT / "textures/fx/cut.png.mcmeta").write_text(json.dumps({"texture": {"blur": False, "clamp": True}}) + "\n")
     return im
 
 

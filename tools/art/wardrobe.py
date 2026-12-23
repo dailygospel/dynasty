@@ -547,8 +547,7 @@ GILT = S.cloth(S.BRASS, 0.3, 3, 0.48)
 
 def diapered(base):
     """Woven with small lozenges in gold thread."""
-    y = lambda p: np.floor(p[..., 1] / 0.5).astype(int)  # noqa: E731
-    return S.over(base, (lambda p, s: ((y(p) + np.floor((p[..., 0] + p[..., 2]) / 0.5).astype(int)) % 6 == 0) & ((y(p) - np.floor((p[..., 0] - p[..., 2]) / 0.5).astype(int)) % 6 == 0), S.even(S.BRASS, 0.56)))
+    return S.over(base, (lambda p, s: ((np.floor(p[..., 1] / s.fine) + np.floor((p[..., 0] + p[..., 2]) / s.fine)) % 6 == 0) & ((np.floor(p[..., 1] / s.fine) - np.floor((p[..., 0] - p[..., 2]) / s.fine)) % 6 == 0), S.even(S.BRASS, 0.56)))
 
 
 def merchants_gold(m):
@@ -1546,7 +1545,7 @@ def bake(name):
     """Both meshes of a piece with their pictures: what is painted already, and what is dyed later."""
     p = PIECES[name]
     out = []
-    for detail, fine in ((1, 2), (0, 1)):
+    for detail, fine in ((1, 1), (0, 1)):
         made = []
         for on in (False, True):
             S.marked(on)

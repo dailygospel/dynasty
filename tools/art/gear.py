@@ -25,7 +25,7 @@ def hose(m):
 
 def studs(base, metal, every=4):
     """Rivets in rows, as they hold plates under cloth or hide."""
-    return S.over(base, (lambda p, s: ((p[..., 1] / 0.5).astype(int) % every == 0) & ((flat_around(p, s) / 0.5 + 40).astype(int) % every == 0), metal))
+    return S.over(base, (lambda p, s: ((p[..., 1] / s.fine).astype(int) % every == 0) & ((flat_around(p, s) / s.fine + 40).astype(int) % every == 0), metal))
 
 
 def closed(base, seam, stud, every=3):
@@ -165,7 +165,7 @@ def fine_plate(m):
     hose(m)
     mail(m, S.STEEL, 5, 5.6, light=0.42)
     m.skirt(12.3, 5.0, S.over(S.cloth(CLOTH, 1, 4, 0.5), (S.band(4.9, 5.8), GILT)), 0.46, 0.8, keep=slit)
-    fluted = S.over(POLISHED, (lambda p, s: (abs(s.n[2]) > 0.5) & ((abs(p[..., 0]) / 0.5).astype(int) % 4 == 2) & (p[..., 1] > 15) & (p[..., 1] < 21.5) & (abs(p[..., 0]) < 3.5), lambda p, s: POLISHED(p, s) * 0.7))
+    fluted = S.over(POLISHED, (lambda p, s: (abs(s.n[2]) > 0.5) & ((abs(p[..., 0]) / s.fine).astype(int) % 4 == 2) & (p[..., 1] > 15) & (p[..., 1] < 21.5) & (abs(p[..., 0]) < 3.5), lambda p, s: POLISHED(p, s) * 0.7))
     harness(m, POLISHED, GILT, 1.24)
     cuirass(m, fluted, GILT, 13.4, 0.76)
     belt(m, LEATHER, S.BRASS, 12.4, 1.3, 0.92, 0)
@@ -216,7 +216,7 @@ def fine_nasal_helm(m):
 def visored(m, steel, rim):
     coif(m, S.mail(S.STEEL, 5, 0.38))
     helmet(m, steel, nasal=False, rim=rim, cheeks=True)
-    bill = S.over(steel, (lambda p, s: (abs(s.n[2]) < 0.5) & (abs(s.n[0]) < 0.5) & ((p[..., 0] / 0.5 + 40).astype(int) % 3 == 0) & (abs(p[..., 0]) < 3) & (p[..., 2] > 5), S.SOOT[1]))
+    bill = S.over(steel, (lambda p, s: (abs(s.n[2]) < 0.5) & (abs(s.n[0]) < 0.5) & ((p[..., 0] / s.fine + 40).astype(int) % 3 == 0) & (abs(p[..., 0]) < 3) & (p[..., 2] > 5), S.SOOT[1]))
     m.box((-4, 31, 4.6), (4, 33.25, 6.25), bill, "head").box((-2.5, 31.25, 6.25), (2.5, 32.75, 7.25), bill, "head")
     return m.mirrored(lambda: m.box((-5.1, 30, -0.75), (-4.6, 31.5, 0.75), rim, "head", small=True))
 

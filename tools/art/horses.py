@@ -307,7 +307,7 @@ def trunk_cloth(livery, trim=True, low=6.0):
                 out = np.where(H.sign(livery, a, b, 6.5)[..., None], S.tone(livery.sign, light + 0.14), out)
         if trim:
             hem = p[..., 1] < low + 1.0
-            out = np.where(hem[..., None], S.tone(livery.sign, light + 0.05 + 0.12 * ((np.floor(u / 0.5) % 2) - 0.5)), out)
+            out = np.where(hem[..., None], S.tone(livery.sign, light + 0.05 + 0.12 * ((np.floor(u) % 2) - 0.5)), out)
         return out
     return f
 
@@ -383,7 +383,7 @@ def chanfron(m, livery):
 
 # ---- together
 
-def finished(m, per_pixel=2):
+def finished(m, per_pixel=1):
     p, pic, _ = F.finish(m, per_pixel)
     return p, pic
 
@@ -470,7 +470,7 @@ def write():
 
     def both(build, name, variants):
         meshes, sizes = [], set()
-        for detail, per in ((1, 2), (0, 1)):
+        for detail, per in ((1, 1), (0, 1)):
             for i, v in enumerate(variants):
                 m = build(v, detail)
                 p, pic = finished(m, per)
