@@ -70,7 +70,8 @@ Art and data that are drawn by scripts, run from the repository root (Python 3 w
 python3 tools/gen_blocks.py           # thatch and plaster
 python3 tools/gen_ui.py               # interface sprites
 python3 tools/gen_worldgen_data.py    # biomes, trees, plants
-python3 tools/structures/ostrane.py   # Ostrane buildings and their blueprints
+python3 tools/structures/ostrane.py   # all buildings and their blueprints
+python3 tools/structures/looks.py     # what each people builds with
 python3 tools/art/weapons.py          # weapon and shield models (needs NumPy)
 python3 tools/art/people.py           # people with a name
 python3 tools/art/wardrobe.py         # faces, hair, clothes and hats for everybody else
