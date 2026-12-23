@@ -1,6 +1,7 @@
 package dev.dynasty.mod.client.screen;
 
 import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.mod.client.render.Portrait;
 import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.client.sound.Chimes;
 import dev.dynasty.mod.client.ui.Area;
@@ -27,6 +28,8 @@ public final class CounterScreen extends Screen {
 
     private static final int HEAD = 46;
     private static final int SIDE = 142;
+    /** How high the picture of a horse is. */
+    private static final int STALL = 88;
 
     private Topics.Counter counter;
     private String chosen = "";
@@ -192,6 +195,8 @@ public final class CounterScreen extends Screen {
         String id = r.id();
         if (isMarket()) {
             Skin.emblem(g, id, x, y, size);
+        } else if (id.startsWith("horse:")) {
+            Skin.emblem(g, "horse", x, y, size);
         } else if (id.startsWith("spell:")) {
             Skin.emblem(g, id.substring(6), x, y, size);
         } else if (counter.kind().startsWith("shop")) {
@@ -244,8 +249,14 @@ public final class CounterScreen extends Screen {
         int x = left + wide - SIDE - 4;
         int w = SIDE - 6;
         g.fill(x - 7, top + 36, x - 6, top + tall - 10, 0x60A8752A);
-        picture(g, r, x + w / 2 - 16, top + 36, 32);
         int y = top + 71;
+        if (r.id().startsWith("horse:")) {
+            String[] horse = r.id().split(":");
+            Portrait.horse(g, horse[1], Integer.parseInt(horse[2]), x, top + 34, x + w, top + 34 + STALL);
+            y = top + 37 + STALL;
+        } else {
+            picture(g, r, x + w / 2 - 16, top + 36, 32);
+        }
         for (var line : Skin.lines(r.title().show(), Lettering.BOLD, w)) {
             g.text(font, line, x + (w - font.width(line)) / 2, y, Skin.INK, false);
             y += Lettering.BOLD.line();

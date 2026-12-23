@@ -41,12 +41,15 @@ import net.minecraft.world.item.ItemStack;
 /** A player as the campaign knows them: what they can do, what they own, and how the stories they are in go on. */
 public final class Hero implements Facts {
     private static final int SYNC = 10;
+    private static final int LOOK = 20;
 
     private final Campaign campaign;
     private final ServerPlayer player;
     private final Saga saga;
     private final Retinue retinue;
     private final Presence presence;
+    private final Warpath warpath;
+    private final Stable stable;
     private Talk talk;
     private Counters.Desk desk;
     private JsonElement told;
@@ -58,6 +61,8 @@ public final class Hero implements Facts {
         this.saga = campaign.saga(player);
         this.retinue = new Retinue(this);
         this.presence = new Presence(this);
+        this.warpath = new Warpath(this);
+        this.stable = new Stable(this);
     }
 
     /** @return the campaign */
@@ -146,6 +151,10 @@ public final class Hero implements Facts {
                 saga.mana(Math.min(most, saga.mana() + sheet().manaPerTick()));
             }
             retinue.tick();
+            stable.tick();
+            if (player.tickCount % LOOK == 7) {
+                warpath.look();
+            }
         }
         if (talk != null && !talk.stands()) {
             hush();
@@ -509,6 +518,16 @@ public final class Hero implements Facts {
      */
     public void notice(String icon, Line title, Line text) {
         Topics.tell(player, new Topics.Notice(icon, title, text));
+    }
+
+    /** @return their part in the wars */
+    Warpath warpath() {
+        return warpath;
+    }
+
+    /** @return their horse */
+    public Stable stable() {
+        return stable;
     }
 
     /** @return where they are and what is around them */

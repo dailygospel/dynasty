@@ -138,6 +138,45 @@ public final class DynastySounds {
     /** A broom draws. */
     public static final SoundEvent BROOM = sound("life.broom");
 
+    /** Hooves on grass, at a walk or a trot. */
+    public static final SoundEvent HOOVES_WALK = sound("horse.walk");
+    /** Hooves on stone. */
+    public static final SoundEvent HOOVES_STONE = sound("horse.stone");
+    /** Hooves at a gallop. */
+    public static final SoundEvent HOOVES_GALLOP = sound("horse.gallop");
+    /** Leather and buckles, as somebody gets into the saddle. */
+    public static final SoundEvent SADDLE = sound("horse.saddle");
+    /** Two fingers and a lot of breath. */
+    public static final SoundEvent WHISTLE = sound("horse.whistle");
+    /** A horse blowing through its nose. */
+    public static final SoundEvent HORSE_SNORT = sound("horse.snort");
+    /** A horse that has nothing to do. */
+    public static final SoundEvent HORSE_IDLE = sound("horse.idle");
+    /** A horse in pain. */
+    public static final SoundEvent HORSE_HURT = sound("horse.hurt");
+    /** A horse goes down. */
+    public static final SoundEvent HORSE_DEATH = sound("horse.death");
+    /** A lance strikes home and breaks. */
+    public static final SoundEvent LANCE = sound("war.lance");
+    /** Somebody is ridden down. */
+    public static final SoundEvent TRAMPLE = sound("war.trample");
+    /** The horns that begin a battle. */
+    public static final SoundEvent HORN_CHARGE = sound("war.horn_charge");
+    /** The horns that bring up a reserve. */
+    public static final SoundEvent HORN_RESERVE = sound("war.horn_reserve");
+    /** The horn of a host that is beaten. */
+    public static final SoundEvent HORN_RETREAT = sound("war.horn_retreat");
+    /** A player's own horn. */
+    public static final SoundEvent HORN_SHORT = sound("war.horn_short");
+    /** Everybody who has won, at once. */
+    public static final SoundEvent VICTORY = sound("war.victory");
+    /** Many arrows leaving at once. */
+    public static final SoundEvent VOLLEY = sound("war.volley");
+    /** A line of soldiers that begins to run. */
+    public static final SoundEvent ROAR = sound("war.roar");
+    /** A battle beyond the next hill. */
+    public static final SoundEvent DIN = sound("war.din");
+
     /** What a throat can do. Men and women have voices of their own. */
     public enum Voice {
         /** A cry of pain. */

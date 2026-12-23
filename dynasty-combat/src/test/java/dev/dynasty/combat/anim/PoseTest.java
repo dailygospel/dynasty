@@ -1,0 +1,51 @@
+package dev.dynasty.combat.anim;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import dev.dynasty.combat.CombatContent;
+import java.util.Map;
+import org.joml.Quaternionf;
+import org.junit.jupiter.api.Test;
+
+/** Half of a body can do one thing while the other half does another. */
+class PoseTest {
+    private static final Map<String, Clip> CLIPS = CombatContent.loadBundled().rules().clips();
+
+    private static Pose clip(String name, double at) {
+        return CLIPS.get(name).sample(at, new Pose());
+    }
+
+    private static double apart(Pose a, Pose b, Bone bone) {
+        Quaternionf d = a.turn(bone).difference(b.turn(bone), new Quaternionf());
+        return Math.toDegrees(2 * Math.acos(Math.min(1, Math.abs(d.w))));
+    }
+
+    @Test
+    void oneArmCarriesAStandardWhileTheOtherSwings() {
+        Pose swings = clip("attack_one_handed_light_1", 0.2);
+        Pose carries = clip("bear_standard", 0);
+        Pose both = clip("attack_one_handed_light_1", 0.2).blendLeftArm(carries, 1);
+        for (Bone b : new Bone[] {Bone.ARM_L, Bone.FOREARM_L, Bone.HAND_L}) {
+            assertEquals(0, apart(both, carries, b), 0.1, b + " carries");
+        }
+        for (Bone b : new Bone[] {Bone.ARM_R, Bone.FOREARM_R, Bone.CHEST, Bone.HIPS, Bone.HEAD}) {
+            assertEquals(0, apart(both, swings, b), 0.1, b + " swings");
+        }
+    }
+
+    @Test
+    void aRiderSitsStillBelowAndFightsAbove() {
+        Pose saddle = clip("ride", 0);
+        Pose rides = clip("attack_one_handed_light_1", 0.2).sit(saddle, 0);
+        for (Bone b : Bone.values()) {
+            if (b.isLeg() || b == Bone.HIPS || b == Bone.ROOT) {
+                assertEquals(0, apart(rides, saddle, b), 0.1, b + " is the rider's");
+                assertEquals(0, rides.shift(b).distance(saddle.shift(b)), 1e-4, b + " is where the saddle is");
+            }
+        }
+        assertEquals(0, apart(rides, clip("attack_one_handed_light_1", 0.2), Bone.ARM_R), 0.1, "the arm swings as it would on foot");
+        Pose turned = clip("attack_one_handed_light_1", 0.2).sit(saddle, 60);
+        assertTrue(apart(rides, turned, Bone.CHEST) > 20 && apart(rides, turned, Bone.HIPS) < 0.1, "only the trunk follows the eyes");
+    }
+}

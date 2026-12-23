@@ -91,6 +91,15 @@ public record Settlement(SettlementId id, SettlementType type, String name, Dyna
                 Math.clamp(security + change, 0.0, 100.0), hunger, tax, purse, market);
     }
 
+    /**
+     * @param dead people who will not come back from a war
+     * @return updated settlement; somebody always stays to light the fires
+     */
+    public Settlement withFewer(int dead) {
+        return new Settlement(id, type, name, culture, owner, ruined, Math.max(Math.min(population, 20), population - dead), garrison, prosperity, loyalty,
+                security, hunger, tax, purse, market);
+    }
+
     Settlement razed(Market empty) {
         return new Settlement(id, type, name, culture, owner, true, 0, 0, 0, 0, 0, 0, tax, 0, empty);
     }

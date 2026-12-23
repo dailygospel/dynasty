@@ -23,13 +23,14 @@ import dev.dynasty.strategy.realm.WorldState;
 import dev.dynasty.strategy.travel.OutlawBand;
 import dev.dynasty.strategy.travel.Party;
 import dev.dynasty.strategy.travel.Wayfaring;
+import dev.dynasty.strategy.war.Warfare;
 import dev.dynasty.strategy.worldgen.CampaignSettings;
 import dev.dynasty.strategy.worldgen.ContinentMap;
 import dev.dynasty.strategy.worldgen.Genesis;
 
 /**
  * Default {@link StrategicWorld}. Each tick runs in the order documented in SYSTEMS.md §1: clock, economy, noble
- * lives and outlaws (daily, at midnight), parties on the road, then events. All state is in the clock and {@link WorldState}; daily randomness is derived
+ * lives, outlaws and quarrels (daily, at midnight), parties and hosts on the road, battles, then events. All state is in the clock and {@link WorldState}; daily randomness is derived
  * from the seed and the date. So saving and loading at any tick cannot change what happens next.
  */
 public final class Simulation implements StrategicWorld {
@@ -42,6 +43,7 @@ public final class Simulation implements StrategicWorld {
     private final EconomySystem economy;
     private final Houses houses;
     private final Wayfaring wayfaring;
+    private final Warfare warfare;
     private final GameContent content;
     private final RandomStreams streams;
     private final EventBus events;
@@ -64,6 +66,7 @@ public final class Simulation implements StrategicWorld {
         this.economy = new EconomySystem(content, map, streams);
         this.houses = new Houses(content, state);
         this.wayfaring = new Wayfaring(map, streams);
+        this.warfare = new Warfare(content, map, streams);
         this.content = content;
         this.events = events;
         // A new campaign, or one saved before lords took to the road.
@@ -129,8 +132,10 @@ public final class Simulation implements StrategicWorld {
                 economy.day(state);
                 houses.birthdays(streams.stream("houses/day", state.day()));
                 wayfaring.day(state, tick);
+                warfare.day(state, tick);
             }
             wayfaring.hour(state, tick);
+            warfare.hour(state, tick);
             publish();
         }
     }
@@ -221,6 +226,21 @@ public final class Simulation implements StrategicWorld {
                     yield new CommandResult.Rejected("No such party");
                 }
                 state.put(p.withSoldiers(Math.max(0, p.soldiers() - c.fallen())));
+                yield new CommandResult.Accepted();
+            }
+            case StrategicCommand.Provoke c -> {
+                if (!state.kingdoms().containsKey(c.kingdom()) || !warfare.provoke(state, c.kingdom())) {
+                    yield new CommandResult.Rejected("Nobody to quarrel with");
+                }
+                publish();
+                yield new CommandResult.Accepted();
+            }
+            case StrategicCommand.HoldBattle c -> warfare.hold(state, c.battle(), c.until()) ? new CommandResult.Accepted() : new CommandResult.Rejected("No such battle");
+            case StrategicCommand.ConcludeBattle c -> {
+                if (!warfare.conclude(state, c.battle(), c.toll(), clock.tick())) {
+                    yield new CommandResult.Rejected("No such battle");
+                }
+                publish();
                 yield new CommandResult.Accepted();
             }
         };

@@ -11,6 +11,7 @@ import java.io.Reader;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -34,16 +35,24 @@ final class PersonMesh {
     static final int SPEAK = 4;
     /** Hair that stands up from the head; whoever puts on a hat presses it down. */
     static final int CROWN = 8;
+    /** A horse's saddle and bridle. */
+    static final int SADDLE = 16;
+    /** What leads from its bit to a rider's fist. */
+    static final int REINS = 32;
+    /** A cloth under the saddle. */
+    static final int BLANKET = 64;
+    /** Cloth or scales all over it. */
+    static final int TRAPPER = 128;
+    /** Plates on its face and neck. */
+    static final int STEEL = 256;
     /** Everything there is when eyes and mouth do nothing in particular. */
     static final int ALWAYS = BODY | CROWN;
-    /** Bones of the skeleton and of the cloth and hair that swing after it. */
-    static final int BONES = Skeleton.BONES;
-
     /** The same person twice: to be looked at closely, and from afar. */
     record Pair(PersonMesh near, PersonMesh far) {
     }
 
-    private static final Map<String, Integer> PARTS = Map.of("body", BODY, "blink", BLINK, "speak", SPEAK, "crown", CROWN);
+    private static final Map<String, Integer> PARTS = Map.of("body", BODY, "blink", BLINK, "speak", SPEAK, "crown", CROWN,
+            "saddle", SADDLE, "reins", REINS, "blanket", BLANKET, "trapper", TRAPPER, "steel", STEEL);
     private static final Map<String, Optional<Pair>> ALL = new ConcurrentHashMap<>();
     private static final float CORNER = 1 / 256F;
     private static final float TEXEL = 1 / 64F;
@@ -54,13 +63,13 @@ final class PersonMesh {
     /** Rows of its picture. */
     private final int high;
     private final int corners;
-    private final float[] at;
-    private final byte[] bones;
-    private final float[] weights;
-    private final int faces;
-    private final short[] face;
-    private final float[] uv;
-    private final byte[] part;
+    final float[] at;
+    final byte[] bones;
+    final float[] weights;
+    final int faces;
+    final short[] face;
+    final float[] uv;
+    final short[] part;
     private final boolean[] glows;
     private final boolean[] arm;
 
@@ -90,12 +99,12 @@ final class PersonMesh {
         faces = f.remaining() / 25;
         face = new short[faces * 4];
         uv = new float[faces * 8];
-        part = new byte[faces];
+        part = new short[faces];
         glows = new boolean[faces];
         arm = new boolean[faces];
         for (int i = 0; i < faces; i++) {
             int p = f.get();
-            part[i] = (byte) known[p & 127];
+            part[i] = (short) known[p & 127];
             glows[i] = p < 0;
             arm[i] = true;
             for (int k = 0; k < 4; k++) {
@@ -109,6 +118,22 @@ final class PersonMesh {
         }
     }
 
+    /** Nothing but a body, given corner by corner. */
+    PersonMesh(int high, float[] at, byte[] bones, float[] weights, short[] face, float[] uv) {
+        this.high = high;
+        this.corners = at.length / 3;
+        this.at = at;
+        this.bones = bones;
+        this.weights = weights;
+        this.faces = face.length / 4;
+        this.face = face;
+        this.uv = uv;
+        this.part = new short[faces];
+        Arrays.fill(part, (short) BODY);
+        this.glows = new boolean[faces];
+        this.arm = new boolean[faces];
+    }
+
     private PersonMesh(List<PersonMesh> pieces, int hidden) {
         int c = pieces.stream().mapToInt(m -> m.corners).sum();
         int f = pieces.stream().mapToInt(m -> m.faces).sum();
@@ -119,7 +144,7 @@ final class PersonMesh {
         weights = new float[c * 3];
         face = new short[f * 4];
         uv = new float[f * 8];
-        part = new byte[f];
+        part = new short[f];
         glows = new boolean[f];
         arm = new boolean[f];
         int first = 0;
@@ -177,18 +202,26 @@ final class PersonMesh {
      * @return its meshes; empty if nobody has drawn it
      */
     static Optional<Pair> of(String who) {
-        return ALL.computeIfAbsent(who, PersonMesh::load);
+        return at("people/" + who);
     }
 
-    private static Optional<Pair> load(String who) {
-        Identifier id = DynastyMod.id("people/" + who + ".json");
+    /**
+     * @param path where a mesh lies among the assets, without its ending
+     * @return its meshes; empty if nobody has drawn it
+     */
+    static Optional<Pair> at(String path) {
+        return ALL.computeIfAbsent(path, PersonMesh::load);
+    }
+
+    private static Optional<Pair> load(String path) {
+        Identifier id = DynastyMod.id(path + ".json");
         try (Reader in = Minecraft.getInstance().getResourceManager().openAsReader(id)) {
             JsonObject o = JsonParser.parseReader(in).getAsJsonObject();
             List<PersonMesh> all = new ArrayList<>();
             o.getAsJsonArray("meshes").forEach(m -> all.add(new PersonMesh(m.getAsJsonObject())));
             return Optional.of(new Pair(all.getFirst(), all.getLast()));
         } catch (IOException | RuntimeException e) {
-            DynastyMod.LOG.error("Nobody looks like {}", who, e);
+            DynastyMod.LOG.error("Nothing looks like {}", path, e);
             return Optional.empty();
         }
     }
@@ -247,8 +280,8 @@ final class PersonMesh {
         if (moved.length < corners * 3) {
             moved = new float[corners * 3];
         }
-        Matrix4f[] m = new Matrix4f[BONES];
-        for (int i = 0; i < BONES; i++) {
+        Matrix4f[] m = new Matrix4f[skeleton.length];
+        for (int i = 0; i < m.length; i++) {
             m[i] = to.mul(skeleton[i], new Matrix4f());
         }
         for (int i = 0; i < corners * 3; i += 3) {

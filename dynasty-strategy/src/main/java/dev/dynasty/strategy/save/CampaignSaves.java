@@ -22,6 +22,10 @@ import dev.dynasty.strategy.realm.WorldState;
 import dev.dynasty.strategy.sim.Simulation;
 import dev.dynasty.strategy.travel.OutlawBand;
 import dev.dynasty.strategy.travel.Party;
+import dev.dynasty.strategy.war.Aftermath;
+import dev.dynasty.strategy.war.Battle;
+import dev.dynasty.strategy.war.Host;
+import dev.dynasty.strategy.war.War;
 import dev.dynasty.strategy.worldgen.ContinentMap;
 import java.io.IOException;
 import java.util.LinkedHashMap;
@@ -43,6 +47,7 @@ public final class CampaignSaves {
     private final SectionCodec<Diplomacy> diplomacy;
     private final SectionCodec<Chronicle> chronicle;
     private final SectionCodec<Travel> travel;
+    private final SectionCodec<Wars> war;
     private final List<SectionCodec<?>> extras;
 
     record Clock(long tick) {
@@ -67,6 +72,9 @@ public final class CampaignSaves {
     }
 
     record Travel(List<Party> parties, List<OutlawBand> outlaws) {
+    }
+
+    record Wars(List<War> wars, List<Host> hosts, List<Battle> battles, List<Aftermath> aftermaths, int raised) {
     }
 
     /**
@@ -123,9 +131,10 @@ public final class CampaignSaves {
         diplomacy = new RecordCodec<>("diplomacy", 1, Diplomacy.class, gson);
         chronicle = new RecordCodec<>("chronicle", 1, Chronicle.class, gson);
         travel = new RecordCodec<>("travel", 1, Travel.class, gson, () -> new Travel(List.of(), List.of()));
+        war = new RecordCodec<>("war", 1, Wars.class, gson, () -> new Wars(List.of(), List.of(), List.of(), List.of(), 0));
         this.extras = List.copyOf(extras);
         persistence = new CampaignPersistence(store, new MigrationRegistry(), gameVersion);
-        List.of(clock, continent, realms, lords, settlements, economy, diplomacy, chronicle, travel).forEach(persistence::register);
+        List.of(clock, continent, realms, lords, settlements, economy, diplomacy, chronicle, travel, war).forEach(persistence::register);
         extras.forEach(persistence::register);
     }
 
@@ -159,6 +168,8 @@ public final class CampaignSaves {
                 .map(e -> new Relation(e.getKey(), e.getValue())).toList()));
         out.put(chronicle.sectionId(), new Chronicle(List.copyOf(s.chronicle())));
         out.put(travel.sectionId(), new Travel(List.copyOf(s.parties().values()), List.copyOf(s.outlaws().values())));
+        out.put(war.sectionId(), new Wars(List.copyOf(s.wars().values()), List.copyOf(s.hosts().values()), List.copyOf(s.battles().values()),
+                List.copyOf(s.aftermaths()), s.raised()));
         out.putAll(more);
         return new Snapshot(out);
     }
@@ -207,6 +218,11 @@ public final class CampaignSaves {
         s.recordAll(c.get(chronicle).entries());
         c.get(travel).parties().forEach(s::put);
         c.get(travel).outlaws().forEach(s::put);
+        c.get(war).wars().forEach(s::put);
+        c.get(war).hosts().forEach(s::put);
+        c.get(war).battles().forEach(s::put);
+        c.get(war).aftermaths().forEach(s::remember);
+        s.setRaised(c.get(war).raised());
         Map<String, Object> more = new LinkedHashMap<>();
         extras.forEach(x -> more.put(x.sectionId(), c.sections().get(x.sectionId())));
         return new Loaded(new Simulation(content, c.get(continent), s, tick, events), more, c.problems());
@@ -285,7 +301,7 @@ public final class CampaignSaves {
      */
     public Map<String, String> fingerprint(Snapshot snapshot) {
         Map<String, String> out = new LinkedHashMap<>();
-        for (SectionCodec<?> c : List.of(clock, continent, realms, lords, settlements, economy, diplomacy, chronicle, travel)) {
+        for (SectionCodec<?> c : List.of(clock, continent, realms, lords, settlements, economy, diplomacy, chronicle, travel, war)) {
             out.put(c.sectionId(), hash(encode(c, snapshot.sections().get(c.sectionId()))));
         }
         return out;

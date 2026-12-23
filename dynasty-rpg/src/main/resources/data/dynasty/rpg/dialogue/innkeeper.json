@@ -29,6 +29,10 @@
      "to": "food"
     },
     {
+     "say": "I'm looking for a horse.",
+     "to": "horse"
+    },
+    {
      "say": "Gossip.",
      "to": "gossip"
     },
@@ -115,6 +119,18 @@
     {
      "say": "And a bed, while I'm here.",
      "to": "hello"
+    }
+   ]
+  },
+  "horse": {
+   "say": "Round the back. Three stalls, three tempers. The brown one bites, the grey one kicks, and the big one has never been told no.",
+   "do": [
+    "shop stable"
+   ],
+   "answers": [
+    {
+     "say": "Show me.",
+     "to": "end"
     }
    ]
   }

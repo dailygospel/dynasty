@@ -12,6 +12,10 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
+sys.path.insert(0, str(Path(__file__).parent / "art"))
+import heraldry as H  # noqa: E402
+import stuff as ST  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1] / "dynasty-mod/src/main/resources/assets/dynasty/textures"
 S = 256
 SIZE = 32
@@ -185,7 +189,70 @@ def crown_small():
     return out
 
 
+def men(places, r=2.6):
+    """A formation seen from above, the enemy at the top."""
+    p = P()
+    for x, y in places:
+        p.oval(x, y, r)
+    return p
+
+
+def shaft(p, x0, y0, x1, y1, width=1.5, head=4.4):
+    """An arrow from one place to another."""
+    a = math.atan2(y1 - y0, x1 - x0)
+    c, s = math.cos(a), math.sin(a)
+    tip = [(x1 + c * head, y1 + s * head), (x1 - s * head * 0.62, y1 + c * head * 0.62), (x1 + s * head * 0.62, y1 - c * head * 0.62)]
+    return p.line(width, (x0, y0), (x1, y1)).poly(*tip)
+
+
+def horse_head():
+    return smooth(P().poly((9, 30), (14.4, 20), (14.2, 16.6), (11.4, 17.2), (7.2, 23.4), (3.4, 23.6), (2, 20), (6, 13), (9.4, 7.4), (10.4, 1.6), (13.6, 5.6), (19, 6.4), (25, 12), (27.6, 20), (27.6, 30)), 2)
+
+
+def crest(name):
+    """A people's arms, on the shield under which its hosts march."""
+    livery = H.LIVERIES[name]
+    n = 26
+    y, x = np.mgrid[0:n * 4, 0:n * 4] / 4 + 0.125
+    u, v = x - 13, y - 12
+    light = 0.62 - (u + v) * 0.012
+    rgb = np.where(H.parted(livery, u, v)[..., None], ST.tone(livery.second, light), ST.tone(livery.field, light))
+    if livery.parted != "border":
+        ring = np.hypot(u, v)
+        rgb = np.where((ring < 9.6)[..., None], ST.tone(livery.field, light), rgb)
+    rgb = np.where(H.sign(livery, u, v, 13)[..., None], ST.tone(livery.sign, light + 0.2), rgb)
+    face = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)).resize((n * 8, n * 8), Image.NEAREST)
+    plate = P().poly((4, 3), (28, 3), (28, 15), (26, 21), (22, 26), (16, 30), (10, 26), (6, 21), (4, 15))
+    inner = P().poly((5.6, 4.6), (26.4, 4.6), (26.4, 14.8), (24.6, 20.2), (21, 24.6), (16, 28), (11, 24.6), (7.4, 20.2), (5.6, 14.8))
+    out = strike(plate, GOLD)
+    art = Image.new("RGBA", (S, S))
+    art.paste(face, (24, 28))
+    art.putalpha(ImageChops.multiply(art.getchannel("A"), inner.im))
+    return Image.alpha_composite(out, art)
+
+
 EMBLEMS = {
+    # ---- war
+    **{f"crest_{n}": (lambda n=n: crest(n)) for n in H.LIVERIES},
+    "battle": lambda: stack(*sword(45), *sword(-45)),
+    "battle_foe": lambda: stack(*[(p, WAX if m is STEEL else ASH) for t in (45, -45) for p, m in sword(t)]),
+    "host": lambda: stack((P().poly((18, 11), (31, 28), (7, 28)), HIDE), (P().poly((18, 18), (22.4, 28), (14.6, 28)), ((22, 12, 8), (44, 26, 16), (70, 44, 28))),
+                          (P().box(5, 2, 7, 29, 0.8), WOOD), (P().poly((7, 3), (21, 4.6), (17, 8.6), (21, 13), (7, 13.6)), WAX)),
+    "foot": lambda: stack((P().line(1.8, (25, 30), (25, 8)).poly((25, 0.6), (27.8, 8), (25, 10), (22.2, 8)), STEEL), (P().poly((3, 8), (21, 8), (21, 18), (17.6, 24.4), (12, 29), (6.4, 24.4), (3, 18)), WOOD),
+                          (P().oval(12, 16, 3.4), STEEL)),
+    "horse": lambda: stack((horse_head(), GOLD), (P().oval(11, 11.4, 1.1).oval(4.6, 20.4, 0.7).line(1.3, (15.4, 6.8), (21, 10.6), (23.6, 16.4), (24, 24)), ((20, 12, 8), (40, 26, 16), (60, 40, 26)))),
+    "follow": lambda: stack((shaft(P(), 16, 14, 16, 7.4, 2.4, 6), WAX), (person(P(), 16, 25, 1.0), GOLD), (men([(6.4, 27), (25.6, 27)], 2.8), STEEL)),
+    "hold": lambda: stack((P().box(14.6, 3, 17, 27, 0.8), WOOD), (P().poly((17, 4), (29, 6), (25, 10), (29, 14.6), (17, 15)), WAX), (P().box(4, 26, 28, 29.4, 1.4), STEEL)),
+    "charge": lambda: stack((P().poly((16, 2), (28, 13), (28, 18.4), (16, 8.4), (4, 18.4), (4, 13)), FIRE), (P().poly((16, 14), (28, 25), (28, 30.4), (16, 20.4), (4, 30.4), (4, 25)), WAX)),
+    "retreat": lambda: stack((P().arc(17, 13, 8, -180, 0, 3.4).line(3.4, (25, 13), (25, 27)).box(7.3, 12, 10.7, 19), WHITE), (P().poly((9, 28.4), (2, 17.6), (16, 17.6)), WHITE)),
+    "line": lambda: stack((men([(4.6 + 5.7 * i, 12) for i in range(5)]), GOLD), (men([(4.6 + 5.7 * i, 20) for i in range(5)]), STEEL)),
+    "wall": lambda: stack((P().poly(*[(x, y) for x, y in ((2, 8), (30, 8), (30, 20), (2, 20))]), WOOD), (men([(6 + 6.6 * i, 14) for i in range(4)], 1.7), STEEL), (P().box(8.6, 8, 9.6, 20).box(15.3, 8, 16.3, 20).box(22, 8, 23, 20), ((30, 18, 10), (60, 38, 22), (90, 60, 36))),
+                          (men([(6 + 6.6 * i, 25) for i in range(4)], 2.6), GOLD)),
+    "loose": lambda: stack((men([(5, 8), (16, 6), (27, 9), (10, 16), (22, 16), (5, 25), (16, 26), (27, 24)], 2.4), GOLD)),
+    "wedge": lambda: stack((men([(16, 5)], 3), WAX), (men([(12, 12), (20, 12), (8, 19), (16, 19), (24, 19), (4, 26), (12, 26), (20, 26), (28, 26)], 2.6), GOLD)),
+    "fire": lambda: stack((shaft(shaft(shaft(P(), 3, 29, 11, 15), 11, 30, 19, 14), 19, 30, 27, 14), STEEL), (P().poly((3, 5), (5, 2), (30, 2), (28, 5)), WAX)),
+    "cease": lambda: stack((shaft(P(), 7, 27, 22, 9, 2, 6), STEEL), (P().line(3.4, (6, 7), (26, 27)), WAX)),
+    "delegate": lambda: stack((P().line(4.6, (7, 26), (25, 8)), WAX), (P().line(5.4, (6, 27), (8.4, 24.6)).line(5.4, (23.6, 9.4), (26, 7)), GOLD), (men([(12, 21), (16, 17), (20, 13)], 0.9), LIGHT)),
     # ---- deeds and news
     "quest": lambda: stack((P().poly((16, 2), (24, 16), (16, 30), (8, 16)), GOLD), (P().poly((16, 8), (20.6, 16), (16, 24), (11.4, 16)), WAX)),
     "side": lambda: stack((P().poly((16, 3), (23, 16), (16, 29), (9, 16)), STEEL), (P().poly((16, 9), (19.8, 16), (16, 23), (12.2, 16)), LEY)),

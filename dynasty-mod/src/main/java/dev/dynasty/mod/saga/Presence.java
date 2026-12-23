@@ -182,6 +182,9 @@ final class Presence {
             }
             out.add(new Topics.Mark("work", Counters.title(hero, w), x, at.getY(), z));
         }
+        if (hero.isMade()) {
+            hero.warpath().marks(at, out);
+        }
         for (SitePlan p : c.land().plans()) {
             SettlementSite s = p.info().site();
             if (!p.info().ruined() && Math.hypot(s.x() - at.getX(), s.z() - at.getZ()) < SIGHT) {
@@ -203,7 +206,7 @@ final class Presence {
         }
         Map<Integer, String> owners = new HashMap<>();
         s.settlements().values().forEach(x -> owners.put(x.id().value(), x.ruined() ? "" : s.kingdoms().get(s.kingdomOf(x)).name()));
-        Topics.Realm now = new Topics.Realm(riders, owners);
+        Topics.Realm now = new Topics.Realm(riders, owners, hero.warpath().armies(), hero.warpath().wars());
         if (!now.equals(realm)) {
             realm = now;
             Topics.tell(hero.player(), now);

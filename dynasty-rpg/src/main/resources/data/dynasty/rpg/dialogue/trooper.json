@@ -1,0 +1,10 @@
+{
+  "greetings": [["host:foe", "foe"], ["host:facing", "facing"], ["host:homeward", "homeward"], ["", "road"]],
+  "nodes": {
+    "foe": {"say": "Wrong side, friend. Your lot are over there. I'd offer you a drink, but I'd have to spill it on you later.", "answers": [{"say": "Another time.", "to": "end"}]},
+    "facing": {"say": "{march}", "answers": [{"say": "Who commands here?", "to": "who"}, {"say": "Keep your shield up.", "to": "end"}]},
+    "road": {"say": "{march}", "answers": [{"say": "Who commands here?", "to": "who"}, {"say": "Keep walking.", "to": "end"}]},
+    "homeward": {"say": "There were more of us on the way out. Mostly I notice at mealtimes.", "answers": [{"say": "Safe roads.", "to": "end"}]},
+    "who": {"say": "The marshal does. Out in front, best horse, worst temper. If you want to fight, that's who you tell.", "answers": [{"say": "I'll do that.", "to": "end"}, {"say": "Thank you.", "to": "end"}]}
+  }
+}

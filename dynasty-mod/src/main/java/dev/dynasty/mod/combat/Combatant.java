@@ -14,15 +14,18 @@ import dev.dynasty.combat.Role;
 import dev.dynasty.combat.Swing;
 import dev.dynasty.combat.Weapon;
 import dev.dynasty.combat.WeaponClass;
+import dev.dynasty.combat.mounted.Impact;
 import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.combat.net.CombatFx;
 import dev.dynasty.mod.combat.net.FighterState;
 import dev.dynasty.mod.entity.DynastyArrow;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.magic.Magic;
+import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.saga.Hero;
 import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.vault.VaultDirector;
+import dev.dynasty.mod.war.Battles;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -32,6 +35,7 @@ import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -155,7 +159,12 @@ public final class Combatant {
                     lunge(body, Math.min(s.move().lunge(), room()));
                 }
             }
-            case FightEvent.Loosed l -> loose(level, l);
+            case FightEvent.Loosed l -> {
+                loose(level, l);
+                if (body instanceof HumanoidNpc npc && npc.service() != null) {
+                    npc.service().soldier().loosed();
+                }
+            }
             case FightEvent.Cast c -> Magic.release(level, body, c.casting().id());
             case FightEvent.Exhausted x -> sound(level, DynastySounds.EXHAUSTED, 0.7F, pitch);
         }
@@ -196,7 +205,7 @@ public final class Combatant {
      * @param blocks how far
      */
     public static void lunge(LivingEntity body, double blocks) {
-        if (body.onGround()) {
+        if (body.onGround() && !body.isPassenger()) {
             double yaw = Math.toRadians(body.getYRot());
             body.setDeltaMovement(body.getDeltaMovement().add(-Math.sin(yaw) * blocks * 0.4, 0, Math.cos(yaw) * blocks * 0.4));
         }
@@ -210,7 +219,9 @@ public final class Combatant {
             }
             p.getInventory().removeItem(slot, 1);
         }
-        sound(level, DynastySounds.BOW_LOOSE, 0.9F, 0.9F + 0.2F * (float) l.power());
+        if (!(body instanceof HumanoidNpc npc && npc.service() != null && npc.service().battle().loosed(npc))) {
+            sound(level, DynastySounds.BOW_LOOSE, 0.9F, 0.9F + 0.2F * (float) l.power());
+        }
         level.addFreshEntity(DynastyArrow.shoot(level, body, fighter.loadout().weapon(), l.power(), l.spread()));
     }
 
@@ -233,19 +244,17 @@ public final class Combatant {
         AABB around = body.getBoundingBox().inflate(reach);
         for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, around, v -> Combat.mayStrike(body, v))) {
             AABB b = victim.getBoundingBox();
-            Box box = new Box(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ);
-            Vector3d hit = null;
-            for (int i = 1; i < path.size() && hit == null; i++) {
-                hit = Swing.contact(path.get(i - 1), path.get(i), box, girth);
-            }
-            if (hit == null) {
+            Vector3d hit = contact(path, b, girth);
+            if (hit == null || victim instanceof Warhorse h && h.rider() != null && meets(path, h.rider(), girth)) {
                 continue;
             }
             Vec3 at = new Vec3(hit.x, hit.y, hit.z);
             if (wall(level, body.getEyePosition(), b.getCenter()) != null && wall(level, body.getEyePosition(), at) != null) {
                 continue;
             }
-            if (fighter.claim(victim)) {
+            // A rider and a horse are one to a blade: it bites into whichever it meets first.
+            Entity whole = victim.getVehicle() instanceof Warhorse h ? h : victim;
+            if (fighter.claim(whole)) {
                 meet(victim, at);
                 if (!fighter.isCutting()) {
                     return;
@@ -263,13 +272,32 @@ public final class Combatant {
         }
     }
 
+    private static Vector3d contact(List<Swing.Blade> path, AABB b, double girth) {
+        Box box = new Box(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ);
+        for (int i = 1; i < path.size(); i++) {
+            Vector3d hit = Swing.contact(path.get(i - 1), path.get(i), box, girth);
+            if (hit != null) {
+                return hit;
+            }
+        }
+        return null;
+    }
+
+    /** Whoever hits the rider has not hit the horse as well. */
+    private static boolean meets(List<Swing.Blade> path, LivingEntity rider, double girth) {
+        return contact(path, rider.getBoundingBox(), girth) != null;
+    }
+
     private Vec3 wall(ServerLevel level, Vec3 from, Vec3 to) {
         HitResult r = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, body));
         return r.getType() == HitResult.Type.BLOCK ? r.getLocation() : null;
     }
 
     private void meet(LivingEntity victim, Vec3 at) {
-        Blow blow = fighter.blow(Combat.angle(victim, body.position()));
+        Blow blow = Battles.tempered(body, victim, fighter.blow(Combat.angle(victim, body.position())), fighter.loadout().weapon());
+        if (body.getVehicle() instanceof Warhorse h) {
+            blow = Impact.carried(blow, h.gait());
+        }
         if (body instanceof Player p) {
             p.setLastHurtMob(victim);
         }

@@ -1,0 +1,23 @@
+{
+  "rouncey": {
+    "health": 105,
+    "speed": 0.5,
+    "acceleration": 0.0105,
+    "weight": 1.0,
+    "armour": "cloth"
+  },
+  "courser": {
+    "health": 125,
+    "speed": 0.54,
+    "acceleration": 0.0125,
+    "weight": 1.05,
+    "armour": "padded"
+  },
+  "destrier": {
+    "health": 170,
+    "speed": 0.47,
+    "acceleration": 0.0095,
+    "weight": 1.35,
+    "armour": "mail"
+  }
+}

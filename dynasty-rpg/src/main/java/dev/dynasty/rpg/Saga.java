@@ -2,6 +2,7 @@ package dev.dynasty.rpg;
 
 import dev.dynasty.rpg.character.Sheet;
 import dev.dynasty.rpg.company.Company;
+import dev.dynasty.rpg.company.Mount;
 import dev.dynasty.rpg.company.CompanionProfile;
 import dev.dynasty.rpg.standing.Rank;
 import dev.dynasty.rpg.standing.Standing;
@@ -36,6 +37,7 @@ public final class Saga {
     private final Map<String, Long> tried = new TreeMap<>();
     private long paidDay = -1;
     private double mana = -1;
+    private Mount horse;
 
     /** @return the wanderer; empty until the player has made one */
     public Optional<Sheet> sheet() {
@@ -192,6 +194,16 @@ public final class Saga {
     public void spend(String attempt, long today) {
         tried.values().removeIf(d -> today - d >= PATIENCE);
         tried.put(attempt, today);
+    }
+
+    /** @return the player's own horse; empty if they go on foot */
+    public Optional<Mount> horse() {
+        return Optional.ofNullable(horse);
+    }
+
+    /** @param now the player's own horse from now on; null for none */
+    public void horse(Mount now) {
+        horse = now;
     }
 
     /** @return mana left */

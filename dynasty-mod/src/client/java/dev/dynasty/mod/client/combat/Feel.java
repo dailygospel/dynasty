@@ -15,10 +15,17 @@ public final class Feel {
     private static final Spring YAW = new Spring(0.42F, 0.42F);
     private static final Spring ROLL = new Spring(0.34F, 0.36F);
 
+    private static float rumble;
+
     private Feel() {
     }
 
     static void tick() {
+        if (rumble > 0.04F) {
+            RandomSource r = RandomSource.create();
+            kick((r.nextFloat() - 0.5F) * rumble, (r.nextFloat() - 0.3F) * rumble);
+        }
+        rumble = 0;
         PITCH.tick();
         YAW.tick();
         ROLL.tick();
@@ -73,6 +80,15 @@ public final class Feel {
         }
     }
 
+    /**
+     * Lets the ground tremble for a tick. However much runs by, only the nearest is felt.
+     *
+     * @param degrees how hard
+     */
+    public static void rumble(float degrees) {
+        rumble = Math.max(rumble, Math.min(degrees, 0.8F));
+    }
+
     static void show(Minecraft client, CombatFx fx) {
         ClientLevel level = client.level;
         if (level == null || client.player == null) {
@@ -97,6 +113,7 @@ public final class Feel {
             case SEAR -> 2;
             case WALL -> 1.2;
             case WARNING -> 0;
+            case LANCE -> 5;
         };
         if (mine) {
             // The eye follows the blade; where that is stopped, it bounces.

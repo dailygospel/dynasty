@@ -6,6 +6,7 @@ import dev.dynasty.combat.Weapon;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.DynastyItems;
 import dev.dynasty.mod.combat.DynastySounds;
+import dev.dynasty.mod.war.Battles;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
@@ -68,8 +69,8 @@ public final class DynastyArrow extends AbstractArrow {
         }
         LivingEntity archer = getOwner() instanceof LivingEntity l ? l : null;
         Vec3 from = victim.position().subtract(getDeltaMovement());
-        Outcome o = Combat.strike(victim, new Blow(blow.damage(), blow.poiseDamage(), blow.guardDamage(), false, true, Combat.angle(victim, from)),
-                archer, this, hit.getLocation());
+        Outcome o = Combat.strike(victim, Battles.tempered(archer, victim,
+                new Blow(blow.damage(), blow.poiseDamage(), blow.guardDamage(), false, true, Combat.angle(victim, from)), null), archer, this, hit.getLocation());
         switch (o.result()) {
             case PERFECT_BLOCK, EVADED -> deflect(ProjectileDeflection.REVERSE, victim, null, false, 0.35);
             case HIT, GUARD_BROKEN -> {

@@ -5,11 +5,13 @@ import dev.dynasty.combat.CombatContent;
 import dev.dynasty.combat.Damage;
 import dev.dynasty.combat.DamageType;
 import dev.dynasty.combat.Outcome;
+import dev.dynasty.combat.mounted.Impact;
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.combat.net.CombatFx;
 import dev.dynasty.mod.combat.net.FightIntent;
 import dev.dynasty.mod.combat.net.FighterState;
 import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.saga.Heroes;
 import java.util.Map;
 import java.util.Set;
@@ -138,6 +140,10 @@ public final class Combat {
         if (o.result() == Outcome.Result.EVADED) {
             return o;
         }
+        if (victim instanceof Warhorse h) {
+            // It cannot parry, and does not know what is happening; what it wears helps a little.
+            o = new Outcome(Outcome.Result.HIT, Impact.HORSEFLESH * blow.damage().against(h.steed().armour()), false);
+        }
         DamageType type = blow.damage().mainType();
         var holder = level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE)
                 .getOrThrow(ResourceKey.create(Registries.DAMAGE_TYPE, DynastyMod.id(type.key())));
@@ -181,10 +187,38 @@ public final class Combat {
             return false;
         }
         if (attacker instanceof Player a) {
-            return victim instanceof Player b ? a.canHarmPlayer(b) : !(victim instanceof HumanoidNpc npc) || npc.mayBeStruck();
+            if (victim instanceof Warhorse h) {
+                return h.rider() != null && h.owner() != a && mayStrike(attacker, h.rider());
+            }
+            return victim instanceof Player b ? a.canHarmPlayer(b) : !(victim instanceof HumanoidNpc npc) || npc.mayBeStruck(a);
         }
         return !(attacker instanceof HumanoidNpc npc) || npc.isEnemy(victim);
     }
+
+    /**
+     * Harms somebody without a blow: they ran into something.
+     *
+     * @param level level
+     * @param who who is hurt
+     * @param by whom they have to thank for it
+     * @param points points of harm
+     */
+    public static void wound(ServerLevel level, LivingEntity who, LivingEntity by, double points) {
+        var holder = level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(ResourceKey.create(Registries.DAMAGE_TYPE, DynastyMod.id(DamageType.PIERCE.key())));
+        who.hurtServer(level, new DamageSource(holder, by, by), (float) (points / POINTS));
+    }
+
+    /**
+     * A lance breaks on somebody.
+     *
+     * @param level level
+     * @param at where
+     * @param way where it was going
+     */
+    public static void splinter(ServerLevel level, Vec3 at, Vec3 way) {
+        show(level, new CombatFx(CombatFx.Kind.LANCE, -1, -1, at.add(way.scale(0.1)), true, false));
+    }
+
 
     private static void push(LivingEntity victim, Entity cause, Blow blow, Outcome o, DamageSource source) {
         double power = switch (o.result()) {

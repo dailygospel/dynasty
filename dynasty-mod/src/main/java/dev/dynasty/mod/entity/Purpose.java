@@ -65,6 +65,11 @@ public interface Purpose {
         return null;
     }
 
+    /** @return text key of what they are called besides their name, if that is not their role; null otherwise */
+    default String title() {
+        return null;
+    }
+
     /**
      * A tick passed.
      *

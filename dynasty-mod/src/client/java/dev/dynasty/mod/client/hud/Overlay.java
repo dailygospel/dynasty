@@ -81,23 +81,31 @@ public final class Overlay {
         float ticks = elapsed();
         boolean talking = client.gui.screen() instanceof TalkScreen;
         if (!talking) {
-            compass(g, me);
-            int y = tale(g, me);
-            company(g, y);
+            // The groups of a battle stand where the tape is while the wheel is open.
+            if (Orders.shown() < 0.95F) {
+                compass(g, me, 1 - Orders.shown());
+            }
+            // On a battlefield stories can wait.
+            int y = BattleHud.isOn() ? 10 : tale(g, me);
+            BattleHud.draw(g, company(g, y), ticks);
             great(g, me, ticks);
             before(g, client, ticks);
             Wheel.draw(g, ticks);
+            Orders.draw(g, ticks);
+            BattleHud.aftermath(g, ticks);
         }
         Notices.draw(g, ticks);
-        Hints.draw(g, ticks);
+        if (!talking) {
+            Hints.draw(g, ticks);
+        }
     }
 
     // ---- compass
 
-    private static void compass(GuiGraphicsExtractor g, LocalPlayer me) {
+    private static void compass(GuiGraphicsExtractor g, LocalPlayer me, float all) {
         int mid = g.guiWidth() / 2;
         int y = 5;
-        Skin.sprite(g, "hud/tape", mid - TAPE / 2 - 14, y, TAPE + 28, 15);
+        Skin.sprite(g, "hud/tape", mid - TAPE / 2 - 14, y, TAPE + 28, 15, Notices.tint(-1, all));
         float yaw = me.getViewYRot(1) + 180;
         List<Pin> pins = new ArrayList<>();
         // Only what lies straight ahead gets words, or two names would be written over each other.
@@ -137,8 +145,9 @@ public final class Overlay {
             // A letter makes room for a mark, or neither could be read.
             float k = edge(off);
             for (Pin p : pins) {
-                k = Math.min(k, Math.clamp((Math.abs(p.x - x) - p.size / 2F - (letters ? main ? 1 : 4 : -2)) / 5, 0, 1));
+                k = Math.min(k, Math.clamp((Math.abs(p.x - x) - p.size / 2F - (letters ? main ? 3 : 5 : -2)) / 5, 0, 1));
             }
+            k *= all;
             if (k <= 0.02) {
                 continue;
             }
@@ -150,12 +159,12 @@ public final class Overlay {
             }
         }
         for (Pin p : pins) {
-            Skin.emblem(g, p.kind, p.x - p.size / 2, y + 8 - p.size / 2, p.size, ARGB.color((int) (255 * p.shown), 0xFFFFFF));
+            Skin.emblem(g, p.kind, p.x - p.size / 2, y + 8 - p.size / 2, p.size, ARGB.color((int) (255 * p.shown * all), 0xFFFFFF));
         }
-        if (words != null) {
-            Skin.centred(g, words, mid, y + 17, ink, true);
+        if (words != null && !BattleHud.isOn()) {
+            Skin.centred(g, words, mid, y + 17, Notices.tint(ink, all), true);
         }
-        g.fill(mid, y + 13, mid + 1, y + 16, Skin.GOLD);
+        g.fill(mid, y + 13, mid + 1, y + 16, Notices.tint(Skin.GOLD, all));
     }
 
     /** A mark on the tape. */
@@ -195,11 +204,11 @@ public final class Overlay {
     private static final int NAMED = 3;
     private static final int ABREAST = 6;
 
-    private static void company(GuiGraphicsExtractor g, int y) {
+    private static int company(GuiGraphicsExtractor g, int y) {
         Company company = Known.saga().company();
         List<Follower> people = company.people();
         if (people.isEmpty()) {
-            return;
+            return y;
         }
         List<Follower> ranks = people.stream().filter(f -> !f.isCompanion()).toList();
         boolean many = ranks.size() > NAMED;
@@ -227,8 +236,12 @@ public final class Overlay {
         if (many) {
             y += (ranks.size() + ABREAST - 1) / ABREAST * 17 + 2;
         }
+        if (BattleHud.isOn()) {
+            return y + 4;
+        }
         int x = LEFT + Keys.cap(g, Keys.order(), LEFT, y) + 4;
         Skin.text(g, Lettering.SMALL.key("dynasty.order." + company.order().name().toLowerCase(java.util.Locale.ROOT)), x, y + 2, Skin.DIM);
+        return y + 18;
     }
 
     // ---- mana
@@ -294,9 +307,9 @@ public final class Overlay {
             e = n.meant(client.player, o -> o.hasCustomName() && Known.saga().company().people().stream().anyMatch(f -> f.name().equals(o.getCustomName().getString())));
         }
         boolean seen = false;
-        if (e instanceof HumanoidNpc n && n.isAlive() && !n.isAggressive() && n.distanceTo(client.player) < 5) {
+        if (e instanceof HumanoidNpc n && n.isAlive() && !n.isAggressive() && n.distanceTo(client.player) < 5 && !Known.battle().stage().equals("fighting")) {
             promptName = n.hasCustomName() ? n.getCustomName() : Component.translatable("dynasty.role." + n.role().id());
-            promptTitle = n.hasCustomName() ? Component.translatable("dynasty.role." + n.role().id()) : Component.empty();
+            promptTitle = n.hasCustomName() ? Component.translatable(n.title()) : Component.empty();
             promptOpen = n.isOpen();
             promptIcon = "talk";
             seen = true;
@@ -311,7 +324,7 @@ public final class Overlay {
         if (prompt <= 0) {
             return;
         }
-        float k = Notices.smooth(prompt) * (1 - bossShown);
+        float k = Notices.smooth(prompt) * (1 - bossShown) * (1 - Orders.shown());
         int x = g.guiWidth() / 2;
         int y = g.guiHeight() / 2 + 18;
         Component name = Lettering.BOLD.of(promptName);
@@ -321,7 +334,7 @@ public final class Overlay {
             Skin.centred(g, Lettering.SMALL.of(promptTitle), x, y, Notices.tint(Skin.DIM, k), true);
             y += 11;
         }
-        if (promptOpen && k > 0.6F) {
+        if (promptOpen && k > 0.6F && !Orders.isOpen()) {
             Component verb = Lettering.SMALL.key("dynasty.hud." + promptIcon);
             Component key = client.options.keyUse.getTranslatedKeyMessage();
             int w = Math.max(13, Skin.width(Lettering.SMALL.of(key)) + 8) + 4 + Skin.width(verb);

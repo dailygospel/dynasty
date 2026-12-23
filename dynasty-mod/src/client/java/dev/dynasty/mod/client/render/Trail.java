@@ -9,6 +9,7 @@ import dev.dynasty.combat.anim.Clip;
 import dev.dynasty.combat.anim.Pose;
 import dev.dynasty.mod.client.combat.Onlooker;
 import dev.dynasty.mod.client.combat.Onlookers;
+import dev.dynasty.mod.client.mount.Canter;
 import dev.dynasty.mod.client.fx.Glow;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.WeaponItem;
@@ -58,13 +59,19 @@ public final class Trail {
             }
             Vec3 at = o.body().getPosition(partial).subtract(eye);
             double size = o.body() instanceof HumanoidNpc npc ? npc.role().size() : 1;
-            var stand = new Swing.Stand(at.x, at.y, at.z, o.facing(partial), o.body().getXRot(partial), size);
+            var stand = new Swing.Stand(at.x, at.y, at.z, o.aimed(partial), o.body().getXRot(partial), size);
             Move move = o.move();
+            Matrix4f seat = Canter.carry(o.body(), partial);
             draw(o, partial, Combat.content().rules().clips().get(move.id()), context.poseStack(), context.submitNodeCollector(), pose -> {
                 Swing.Blade b = Swing.blade(pose.aim((float) stand.pitch()), move.hand(), weapon, stand);
-                return new Edge(new Vector3f(b.base().lerp(b.tip(), 0.15)), new Vector3f(b.tip()));
+                return new Edge(carried(seat, at, new Vector3f(b.base().lerp(b.tip(), 0.15))), carried(seat, at, new Vector3f(b.tip())));
             }, 0.85F);
         }
+    }
+
+    /** A rider's blade goes up and down with the horse. */
+    private static Vector3f carried(Matrix4f seat, Vec3 at, Vector3f p) {
+        return seat == null ? p : seat.transformPosition(p.sub((float) at.x, (float) at.y, (float) at.z)).add((float) at.x, (float) at.y, (float) at.z);
     }
 
     /** Draws the gleam of the player's own blade. The stack stands in the model's space, as for the arms. */

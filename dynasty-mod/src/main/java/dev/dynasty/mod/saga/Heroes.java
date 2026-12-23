@@ -15,6 +15,8 @@ import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.News;
 import dev.dynasty.mod.net.Topics;
 import dev.dynasty.mod.net.Wish;
+import dev.dynasty.mod.war.Battles;
+import dev.dynasty.mod.war.FieldBattle;
 import dev.dynasty.mod.people.Footing;
 import dev.dynasty.mod.people.Retinue.Comrade;
 import dev.dynasty.mod.worldgen.LiveLand;
@@ -92,6 +94,7 @@ public final class Heroes {
             if (h != null) {
                 h.talk(null);
                 h.company().disband();
+                h.stable().away();
             }
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> HERE.clear());
@@ -223,6 +226,14 @@ public final class Heroes {
                     h.notice("order", Line.of("dynasty.order." + o.name().toLowerCase(Locale.ROOT)), Line.NONE);
                 }
             }
+            case COMMAND -> {
+                FieldBattle b = Battles.of(h.player());
+                int colon = w.what().indexOf(':');
+                if (b != null && colon > 0) {
+                    b.order(h.player(), w.what().substring(0, colon), w.what().substring(colon + 1));
+                }
+            }
+            case WHISTLE -> h.stable().whistle();
             case DISMISS -> h.saga().company().leave(w.count());
             case PROMOTE -> Counters.promote(h, w.count(), w.what());
             case BUY -> Counters.buy(h, w.what(), w.count());
@@ -311,7 +322,7 @@ public final class Heroes {
      */
     public static void slain(HumanoidNpc who, LivingEntity by) {
         Hero h = victor(who, by);
-        if (h == null || !h.isMade() || !who.mayBeStruck()) {
+        if (h == null || !h.isMade() || !who.mayBeStruck(h.player())) {
             return;
         }
         h.company().learn();

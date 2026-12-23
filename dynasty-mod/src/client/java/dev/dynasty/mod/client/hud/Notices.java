@@ -72,8 +72,14 @@ public final class Notices {
         while (SIDE.size() < MOST && !WAITING.isEmpty()) {
             SIDE.add(WAITING.poll());
         }
-        int y = 58;
-        for (Shown s : SIDE) {
+        if (Orders.isOpen()) {
+            // The wheel needs the room, and whoever turns it reads nothing.
+            return;
+        }
+        // Above the panel of a conversation there is room for one at a time.
+        boolean talking = Minecraft.getInstance().gui.screen() instanceof TalkScreen;
+        int y = talking ? 21 : BattleHud.isOn() ? BattleHud.BELOW : 58;
+        for (Shown s : talking && !SIDE.isEmpty() ? List.of(SIDE.getFirst()) : SIDE) {
             s.age += ticks;
             float in = smooth(s.age / 8);
             float out = smooth((STAY - s.age) / 14);

@@ -55,7 +55,7 @@ public final class Topics {
     /**
      * A place on compass and map.
      *
-     * @param kind what is there: quest, side, work, village, town, castle
+     * @param kind what is there: quest, side, work, battle, host, village, town, castle
      * @param label what it is called
      * @param x block x
      * @param y block y
@@ -69,8 +69,10 @@ public final class Topics {
      *
      * @param parties lords on the road
      * @param owners ruling kingdom's name by settlement
+     * @param armies hosts of crowns at war
+     * @param wars crowns that are at war, by twos
      */
-    public record Realm(List<Rider> parties, Map<Integer, String> owners) {
+    public record Realm(List<Rider> parties, Map<Integer, String> owners, List<Army> armies, List<String> wars) {
     }
 
     /**
@@ -82,6 +84,23 @@ public final class Topics {
      * @param z block z
      */
     public record Rider(String name, int soldiers, int x, int z) {
+    }
+
+    /**
+     * A host of a crown.
+     *
+     * @param crown whose it is
+     * @param arms whose colours it wears
+     * @param against whom it is raised against
+     * @param marshal who leads it
+     * @param soldiers how many there are
+     * @param stage gathering, marching, waiting, facing or homeward
+     * @param side -1 if the player's own crown fights it, 1 if it is theirs, 0 otherwise
+     * @param x block x
+     * @param z block z
+     * @param hours hours until it fights; -1 if nobody knows
+     */
+    public record Army(String crown, String arms, String against, String marshal, int soldiers, String stage, int side, int x, int z, int hours) {
     }
 
     /**
@@ -150,6 +169,60 @@ public final class Topics {
     public record Acquaintance(String name, String house, String crown, int opinion, Line where, String trait) {
     }
 
+    /**
+     * A battle the player takes part in.
+     *
+     * @param stage forming, fighting or over; empty if there is none any more
+     * @param side which side is theirs, 0 or 1
+     * @param hosts both sides
+     * @param bands groups that take their orders
+     */
+    public record Battle(String stage, int side, List<Host> hosts, List<Band> bands) {
+        /** No battle. */
+        public static final Battle NONE = new Battle("", 0, List.of(), List.of());
+    }
+
+    /**
+     * One side of a battle.
+     *
+     * @param title whose it is
+     * @param arms whose colours it wears
+     * @param came everybody it brought
+     * @param left those who still stand, reserves included
+     * @param reserve those who wait behind the field
+     */
+    public record Host(String title, String arms, int came, int left, int reserve) {
+    }
+
+    /**
+     * A group that takes the player's orders.
+     *
+     * @param name foot, bows, horse, leaders, or company and a number for the player's own people
+     * @param count how many still stand
+     * @param order follow, hold, charge or retreat
+     * @param formation line, wall, loose or wedge
+     * @param fire whether its archers shoot as they see fit
+     * @param bows whether they are archers
+     */
+    public record Band(String name, int count, String order, String formation, boolean fire, boolean bows) {
+    }
+
+    /**
+     * How a battle ended.
+     *
+     * @param won whether the player's side won
+     * @param side which side was theirs
+     * @param hosts both sides, as they left the field
+     * @param felled enemies who fell by the player's own hand
+     * @param ordered orders they gave
+     * @param seconds how long it took
+     * @param renown renown it brought
+     * @param influence influence it brought
+     * @param coin pence it brought
+     */
+    public record Aftermath(boolean won, int side, List<Host> hosts, int felled, int ordered, int seconds, int renown, int influence, long coin) {
+    }
+
     /** The conversation is over. */
     public record Hush() {
     }
@@ -158,7 +231,7 @@ public final class Topics {
      * Something to celebrate or to know, shown at the edge of the screen.
      *
      * @param icon picture: quest, done, skill, level, perk, coin, spell, company, place, work, lost, hint, crown,
-     *     favour, slight, honour, honour_lost, influence, approve, disapprove, won, unmoved
+     *     favour, slight, honour, honour_lost, influence, approve, disapprove, won, unmoved, battle, battle_foe
      * @param title headline
      * @param text more about it
      */

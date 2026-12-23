@@ -114,13 +114,17 @@ public final class Wayfaring {
                 && !state.holdings(clan.id()).isEmpty();
     }
 
-    private static int size(Clan clan) {
+    /**
+     * @param clan a house
+     * @return soldiers its head keeps
+     */
+    public static int size(Clan clan) {
         return 6 + clan.renown() / 60;
     }
 
     private void raise(WorldState state, long tick) {
         for (Clan c : state.clans().values()) {
-            if (!c.extinct() && !state.parties().containsKey(c.head()) && leads(state, c, c.head())) {
+            if (!c.extinct() && !state.parties().containsKey(c.head()) && !state.isCalled(c.head()) && leads(state, c, c.head())) {
                 Settlement seat = state.holdings(c.id()).get(0);
                 state.put(new Party(c.head(), size(c), seat.id(), List.of(), 0, tick + 6 + c.id().value() * 7L % 40));
             }
@@ -146,7 +150,7 @@ public final class Wayfaring {
                 Party moved = march(p, own, tick);
                 state.put(moved);
                 patrol(state, moved, own);
-            } else if (tick >= p.restUntil()) {
+            } else if (tick >= p.restUntil() && !state.isCalled(p.leader())) {
                 state.put(depart(state, p, own, tick));
             }
         }
@@ -216,18 +220,51 @@ public final class Wayfaring {
     }
 
     /**
+     * Where somebody is who follows the roads.
+     *
+     * @param map continent
+     * @param at settlement they rest in, or left last
+     * @param route settlements still to pass
+     * @param along blocks covered on the way to the first of them
+     * @return blocks: x, z and heading x, z
+     */
+    public static double[] position(ContinentMap map, SettlementId at, List<SettlementId> route, double along) {
+        if (route.isEmpty()) {
+            return new double[] {map.site(at).x(), map.site(at).z(), 0, 1};
+        }
+        Road road = road(map, at, route.get(0));
+        List<Road.Point> points = road.from().equals(at) ? road.points() : road.points().reversed();
+        double left = along;
+        for (int i = 1; i < points.size(); i++) {
+            Road.Point a = points.get(i - 1);
+            Road.Point b = points.get(i);
+            double step = StrictMath.hypot(b.x() - a.x(), b.z() - a.z());
+            if (left <= step && step > 0) {
+                double t = left / step;
+                return new double[] {a.x() + t * (b.x() - a.x()), a.z() + t * (b.z() - a.z()), (b.x() - a.x()) / step, (b.z() - a.z()) / step};
+            }
+            left -= step;
+        }
+        Road.Point end = points.get(points.size() - 1);
+        return new double[] {end.x(), end.z(), 0, 1};
+    }
+
+    /**
      * @param map continent
      * @param a one settlement
      * @param b its neighbour
      * @return the shortest road that joins them
      */
-    static Road road(ContinentMap map, SettlementId a, SettlementId b) {
+    public static Road road(ContinentMap map, SettlementId a, SettlementId b) {
         return map.roads().stream().filter(r -> r.from().equals(a) && r.to().equals(b) || r.from().equals(b) && r.to().equals(a))
                 .min(Comparator.comparingDouble(Road::length)).orElseThrow();
     }
 
-    /** Length along the points, which is what a party walks; {@link Road#length()} also weighs the slopes. */
-    private static double length(Road r) {
+    /**
+     * @param r road
+     * @return blocks along its points, which is what a party walks; {@link Road#length()} also weighs the slopes
+     */
+    public static double length(Road r) {
         double sum = 0;
         for (int i = 1; i < r.points().size(); i++) {
             sum += StrictMath.hypot(r.points().get(i).x() - r.points().get(i - 1).x(), r.points().get(i).z() - r.points().get(i - 1).z());

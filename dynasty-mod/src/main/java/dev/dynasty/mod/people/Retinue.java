@@ -7,6 +7,7 @@ import dev.dynasty.mod.entity.DynastyEntities;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Purpose;
 import dev.dynasty.mod.magic.Magic;
+import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.saga.Hero;
 import dev.dynasty.rpg.company.CompanionProfile;
@@ -36,6 +37,9 @@ public final class Retinue {
     private static final int CHECK = 10;
     /** Ticks somebody who was knocked down needs to get up again. */
     private static final int DAZED = 360;
+    /** Checks for which their leader has to sit in the saddle before the others climb into theirs, and what they ride if they have nothing better. */
+    private static final int MOUNTING = 2;
+    private static final String NAG = "rouncey";
     /** Checks without a fight before it counts as won. */
     private static final int BREATH = 3;
     private static final String CHEER = "cheer";
@@ -55,6 +59,7 @@ public final class Retinue {
     private boolean won;
     /** Checks since anybody last fought, and checks the cheer still lasts. */
     private int calm;
+    private int ridden;
     private int cheering;
 
     /** @param hero whose company */
@@ -163,8 +168,33 @@ public final class Retinue {
         ServerPlayer p = hero.player();
         if (p.tickCount % CHECK == 0 && p.isAlive() && !p.isSpectator() && p.level() == hero.campaign().level()) {
             gather();
+            saddle();
             cheer();
         }
+    }
+
+    /** Whoever follows a rider rides, and gets off when there is something to do on foot. */
+    private void saddle() {
+        ServerPlayer p = hero.player();
+        boolean rides = p.getVehicle() instanceof Warhorse && hero.saga().company().order() != Company.Order.HOLD;
+        ridden = rides ? ridden + 1 : 0;
+        for (HumanoidNpc n : everybody()) {
+            if (n.service() != null) {
+                continue;
+            }
+            boolean up = n.getVehicle() instanceof Warhorse;
+            if (up && (!rides || n.isAggressive() || n.isPermanentlyInvulnerable())) {
+                Warhorse h = (Warhorse) n.getVehicle();
+                n.stopRiding();
+                h.discard();
+            } else if (!up && ridden > MOUNTING && !n.isAggressive() && !n.isPermanentlyInvulnerable() && n.partner() == null) {
+                Warhorse.under(hero.campaign().level(), n, n.role().steed().isPresent() ? null : NAG, "");
+            }
+        }
+    }
+
+    private List<HumanoidNpc> everybody() {
+        return Stream.concat(here.values().stream(), guests.values().stream()).filter(HumanoidNpc::isAlive).toList();
     }
 
     /** Whoever is still standing when a fight is won lets the hills know. */
@@ -189,7 +219,7 @@ public final class Retinue {
         Company company = hero.saga().company();
         here.entrySet().removeIf(e -> {
             if (company.find(e.getKey()).isEmpty() && e.getValue().isAlive()) {
-                e.getValue().discard();
+                Warhorse.dismiss(e.getValue());
             }
             return e.getValue().isRemoved() || company.find(e.getKey()).isEmpty();
         });
@@ -198,7 +228,7 @@ public final class Retinue {
             HumanoidNpc npc = here.get(f.id());
             String role = role(f);
             if (npc != null && !npc.role().id().equals(role)) {
-                npc.discard();
+                Warhorse.dismiss(npc);
                 here.remove(f.id());
                 npc = null;
             }
@@ -211,7 +241,7 @@ public final class Retinue {
                     here.put(f.id(), npc);
                 }
             } else if (npc.level() != level) {
-                npc.discard();
+                Warhorse.dismiss(npc);
             } else if (npc.position().distanceTo(p.position()) > 60 && !down.containsKey(f.id()) && company.order() != Company.Order.HOLD) {
                 FollowGoal.appear(level, npc, p);
             }
@@ -325,6 +355,14 @@ public final class Retinue {
         }
     }
 
+    /**
+     * @param npc one of the company
+     * @return who that is; empty if it is a guest
+     */
+    public Optional<Follower> follower(HumanoidNpc npc) {
+        return here.entrySet().stream().filter(e -> e.getValue() == npc).findFirst().flatMap(e -> hero.saga().company().find(e.getKey()));
+    }
+
     /** @return health of everybody in per cent, by number; -1 while knocked down */
     public Map<Integer, Integer> health() {
         Map<Integer, Integer> out = new HashMap<>();
@@ -345,8 +383,8 @@ public final class Retinue {
 
     /** Lets everybody go when the player leaves the world. */
     public void disband() {
-        here.values().forEach(HumanoidNpc::discard);
-        guests.values().forEach(HumanoidNpc::discard);
+        here.values().forEach(Warhorse::dismiss);
+        guests.values().forEach(Warhorse::dismiss);
         here.clear();
         guests.clear();
     }

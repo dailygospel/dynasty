@@ -233,11 +233,15 @@ Bows with draw-time accuracy, crossbows with reload, thrown weapons. Projectile 
 
 Custom horse entity with momentum-based charge damage (speed × weapon type), couched lance, and mounted archery. Mounted combat is a mid-roadmap milestone, not part of the first playable.
 
+Horses are bought from innkeepers in towns. **H** whistles for one's own. It walks, trots, canters and gallops, and needs room to turn at speed. A lance is lowered by itself at a gallop and strikes whatever its tip meets, harder the faster the horse is.
+
 ### 6.5 Battles
 
 - **Small encounters** (≤ 20 units): fully simulated as physical entities in the world.
 - **Field battles** (up to ~150 units on-field): physical; armies larger than the on-field cap are fed as **reinforcement waves**.
 - **Commands**: follow, hold, charge, form line, shield wall, loose formation, fire at will. Issued via radial menu keyed to troop groups.
+- **Controls**: hold **G** for the orders wheel, point with the mouse and let go. The mouse wheel or a number chooses which group is meant. A tap on **G** repeats the last order.
+- **Taking part**: a host on the road or in its camp can be walked up to. Its marshal says what the war is about, takes the player along, and hands them a wing or the whole host if they are known well enough. Before the horn sounds the player may ask how the host is feeling, and say something to it: once, and well or badly. Whoever fights for a crown is paid in silver, renown and influence, and for the enemy's crown in anger.
 - **Auto-resolve**: battles the player is not present for are resolved by the strategic simulation (see SYSTEMS.md §Battle Resolver).
 
 ---

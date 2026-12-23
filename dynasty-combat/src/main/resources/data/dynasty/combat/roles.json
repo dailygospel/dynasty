@@ -52,7 +52,8 @@
       "combo": 1
     },
     "side": "outlaw",
-    "looks": 65536
+    "looks": 65536,
+    "sidearm": "falchion"
   },
   "commoner": {
     "weapon": "unarmed",
@@ -459,7 +460,8 @@
       "aggression": 0.12,
       "heavy": 0,
       "combo": 1
-    }
+    },
+    "sidearm": "arming_sword"
   },
   "ostrane_longbowman": {
     "weapon": "hunting_bow",
@@ -477,13 +479,14 @@
       "aggression": 0.14,
       "heavy": 0,
       "combo": 1
-    }
+    },
+    "sidearm": "arming_sword"
   },
   "vaelmark_bondi": {
     "weapon": "falchion",
     "shield": "round_shield",
     "armour": "leather",
-    "health": 106,
+    "health": 94,
     "speed": 0.22,
     "size": 1.02,
     "side": "crown",
@@ -501,7 +504,7 @@
   "vaelmark_huscarl": {
     "weapon": "bearded_axe",
     "armour": "mail",
-    "health": 150,
+    "health": 135,
     "speed": 0.215,
     "size": 1.05,
     "side": "crown",
@@ -519,7 +522,7 @@
   "vaelmark_oathsworn": {
     "weapon": "bearded_axe",
     "armour": "plate",
-    "health": 205,
+    "health": 175,
     "speed": 0.21,
     "size": 1.09,
     "side": "crown",
@@ -550,7 +553,8 @@
       "aggression": 0.12,
       "heavy": 0,
       "combo": 1
-    }
+    },
+    "sidearm": "falchion"
   },
   "vaelmark_wolfbow": {
     "weapon": "hunting_bow",
@@ -568,13 +572,14 @@
       "aggression": 0.14,
       "heavy": 0,
       "combo": 1
-    }
+    },
+    "sidearm": "falchion"
   },
   "sarith_guardsman": {
     "weapon": "falchion",
     "shield": "round_shield",
     "armour": "cloth",
-    "health": 94,
+    "health": 112,
     "speed": 0.23,
     "size": 0.99,
     "side": "crown",
@@ -593,7 +598,7 @@
     "weapon": "falchion",
     "shield": "round_shield",
     "armour": "mail",
-    "health": 138,
+    "health": 178,
     "speed": 0.225,
     "size": 1.0,
     "side": "crown",
@@ -612,7 +617,7 @@
     "weapon": "falchion",
     "shield": "heater_shield",
     "armour": "plate",
-    "health": 176,
+    "health": 204,
     "speed": 0.225,
     "size": 1.02,
     "side": "crown",
@@ -643,7 +648,8 @@
       "aggression": 0.12,
       "heavy": 0,
       "combo": 1
-    }
+    },
+    "sidearm": "falchion"
   },
   "sarith_sunbow": {
     "weapon": "hunting_bow",
@@ -661,12 +667,14 @@
       "aggression": 0.14,
       "heavy": 0,
       "combo": 1
-    }
+    },
+    "sidearm": "falchion"
   },
   "druhmar_clansman": {
-    "weapon": "bearded_axe",
+    "weapon": "spear",
+    "shield": "round_shield",
     "armour": "leather",
-    "health": 100,
+    "health": 73,
     "speed": 0.225,
     "size": 1.0,
     "side": "crown",
@@ -684,7 +692,7 @@
   "druhmar_warrior": {
     "weapon": "greatsword",
     "armour": "leather",
-    "health": 142,
+    "health": 202,
     "speed": 0.225,
     "size": 1.03,
     "side": "crown",
@@ -702,7 +710,7 @@
   "druhmar_grovewarden": {
     "weapon": "greatsword",
     "armour": "mail",
-    "health": 188,
+    "health": 253,
     "speed": 0.225,
     "size": 1.06,
     "side": "crown",
@@ -733,7 +741,8 @@
       "aggression": 0.12,
       "heavy": 0,
       "combo": 1
-    }
+    },
+    "sidearm": "falchion"
   },
   "druhmar_greenbow": {
     "weapon": "hunting_bow",
@@ -751,13 +760,14 @@
       "aggression": 0.14,
       "heavy": 0,
       "combo": 1
-    }
+    },
+    "sidearm": "falchion"
   },
   "celestine_auxiliary": {
     "weapon": "imperial_sword",
     "shield": "heater_shield",
     "armour": "padded",
-    "health": 98,
+    "health": 74,
     "speed": 0.215,
     "size": 0.99,
     "side": "crown",
@@ -776,7 +786,7 @@
     "weapon": "imperial_sword",
     "shield": "heater_shield",
     "armour": "mail",
-    "health": 146,
+    "health": 128,
     "speed": 0.21,
     "size": 1.0,
     "side": "crown",
@@ -795,7 +805,7 @@
     "weapon": "imperial_sword",
     "shield": "heater_shield",
     "armour": "plate",
-    "health": 186,
+    "health": 153,
     "speed": 0.21,
     "size": 1.03,
     "side": "crown",
@@ -826,12 +836,13 @@
       "aggression": 0.12,
       "heavy": 0,
       "combo": 1
-    }
+    },
+    "sidearm": "imperial_sword"
   },
   "celestine_starbow": {
     "weapon": "hunting_bow",
     "armour": "mail",
-    "health": 112,
+    "health": 91,
     "speed": 0.23,
     "size": 1.0,
     "side": "crown",
@@ -844,12 +855,14 @@
       "aggression": 0.14,
       "heavy": 0,
       "combo": 1
-    }
+    },
+    "sidearm": "imperial_sword"
   },
   "grael_marcher": {
-    "weapon": "bearded_axe",
+    "weapon": "spear",
+    "shield": "round_shield",
     "armour": "padded",
-    "health": 104,
+    "health": 76,
     "speed": 0.22,
     "size": 1.0,
     "side": "crown",
@@ -867,7 +880,7 @@
   "grael_reaver": {
     "weapon": "greatsword",
     "armour": "mail",
-    "health": 146,
+    "health": 140,
     "speed": 0.22,
     "size": 1.02,
     "side": "crown",
@@ -885,7 +898,7 @@
   "grael_blackguard": {
     "weapon": "greatsword",
     "armour": "plate",
-    "health": 200,
+    "health": 190,
     "speed": 0.21,
     "size": 1.05,
     "side": "crown",
@@ -916,7 +929,8 @@
       "aggression": 0.12,
       "heavy": 0,
       "combo": 1
-    }
+    },
+    "sidearm": "falchion"
   },
   "grael_marksman": {
     "weapon": "hunting_bow",
@@ -934,7 +948,8 @@
       "aggression": 0.14,
       "heavy": 0,
       "combo": 1
-    }
+    },
+    "sidearm": "falchion"
   },
   "brannoc": {
     "weapon": "bearded_axe",
@@ -988,6 +1003,251 @@
       "aggression": 0.18,
       "heavy": 0.2,
       "combo": 2
+    }
+  },
+  "ostrane_outrider": {
+    "weapon": "arming_sword",
+    "shield": "heater_shield",
+    "armour": "mail",
+    "health": 138,
+    "speed": 0.215,
+    "size": 1.0,
+    "side": "crown",
+    "looks": 65536,
+    "steed": "rouncey",
+    "temper": {
+      "reaction": 4,
+      "defence": 0.78,
+      "timing": 0.35,
+      "dodging": 0.12,
+      "aggression": 0.24,
+      "heavy": 0.22,
+      "combo": 3
+    }
+  },
+  "ostrane_lancer": {
+    "weapon": "lance",
+    "shield": "heater_shield",
+    "armour": "plate",
+    "health": 184,
+    "speed": 0.21,
+    "size": 1.03,
+    "side": "crown",
+    "looks": 65536,
+    "steed": "destrier",
+    "sidearm": "arming_sword",
+    "temper": {
+      "reaction": 3,
+      "defence": 0.84,
+      "timing": 0.5,
+      "dodging": 0.15,
+      "aggression": 0.28,
+      "heavy": 0.28,
+      "combo": 3
+    }
+  },
+  "vaelmark_outrider": {
+    "weapon": "falchion",
+    "shield": "round_shield",
+    "armour": "mail",
+    "health": 194,
+    "speed": 0.215,
+    "size": 1.02,
+    "side": "crown",
+    "looks": 65536,
+    "steed": "rouncey",
+    "temper": {
+      "reaction": 4,
+      "defence": 0.78,
+      "timing": 0.35,
+      "dodging": 0.12,
+      "aggression": 0.24,
+      "heavy": 0.22,
+      "combo": 3
+    }
+  },
+  "vaelmark_thane": {
+    "weapon": "lance",
+    "shield": "round_shield",
+    "armour": "plate",
+    "health": 252,
+    "speed": 0.21,
+    "size": 1.05,
+    "side": "crown",
+    "looks": 65536,
+    "steed": "rouncey",
+    "sidearm": "falchion",
+    "temper": {
+      "reaction": 3,
+      "defence": 0.84,
+      "timing": 0.5,
+      "dodging": 0.15,
+      "aggression": 0.28,
+      "heavy": 0.28,
+      "combo": 3
+    }
+  },
+  "sarith_horse_archer": {
+    "weapon": "hunting_bow",
+    "armour": "padded",
+    "health": 100,
+    "speed": 0.225,
+    "size": 0.99,
+    "side": "crown",
+    "looks": 65536,
+    "steed": "courser",
+    "sidearm": "falchion",
+    "temper": {
+      "reaction": 5,
+      "defence": 0.4,
+      "timing": 0,
+      "dodging": 0.6,
+      "aggression": 0.12,
+      "heavy": 0,
+      "combo": 1
+    }
+  },
+  "sarith_faris": {
+    "weapon": "lance",
+    "shield": "round_shield",
+    "armour": "plate",
+    "health": 194,
+    "speed": 0.22,
+    "size": 1.01,
+    "side": "crown",
+    "looks": 65536,
+    "steed": "courser",
+    "sidearm": "falchion",
+    "temper": {
+      "reaction": 3,
+      "defence": 0.84,
+      "timing": 0.5,
+      "dodging": 0.15,
+      "aggression": 0.28,
+      "heavy": 0.28,
+      "combo": 3
+    }
+  },
+  "druhmar_ridgerider": {
+    "weapon": "falchion",
+    "shield": "round_shield",
+    "armour": "mail",
+    "health": 140,
+    "speed": 0.215,
+    "size": 1.0,
+    "side": "crown",
+    "looks": 65536,
+    "steed": "courser",
+    "temper": {
+      "reaction": 4,
+      "defence": 0.78,
+      "timing": 0.35,
+      "dodging": 0.12,
+      "aggression": 0.24,
+      "heavy": 0.22,
+      "combo": 3
+    }
+  },
+  "druhmar_stagward": {
+    "weapon": "lance",
+    "shield": "round_shield",
+    "armour": "plate",
+    "health": 206,
+    "speed": 0.22,
+    "size": 1.04,
+    "side": "crown",
+    "looks": 65536,
+    "steed": "courser",
+    "sidearm": "falchion",
+    "temper": {
+      "reaction": 3,
+      "defence": 0.84,
+      "timing": 0.5,
+      "dodging": 0.15,
+      "aggression": 0.28,
+      "heavy": 0.28,
+      "combo": 3
+    }
+  },
+  "celestine_equite": {
+    "weapon": "imperial_sword",
+    "shield": "heater_shield",
+    "armour": "mail",
+    "health": 120,
+    "speed": 0.215,
+    "size": 1.0,
+    "side": "crown",
+    "looks": 65536,
+    "steed": "rouncey",
+    "temper": {
+      "reaction": 4,
+      "defence": 0.78,
+      "timing": 0.35,
+      "dodging": 0.12,
+      "aggression": 0.24,
+      "heavy": 0.22,
+      "combo": 3
+    }
+  },
+  "celestine_cataphract": {
+    "weapon": "lance",
+    "shield": "heater_shield",
+    "armour": "plate",
+    "health": 164,
+    "speed": 0.21,
+    "size": 1.02,
+    "side": "crown",
+    "looks": 65536,
+    "steed": "destrier",
+    "sidearm": "imperial_sword",
+    "temper": {
+      "reaction": 3,
+      "defence": 0.84,
+      "timing": 0.5,
+      "dodging": 0.15,
+      "aggression": 0.28,
+      "heavy": 0.28,
+      "combo": 3
+    }
+  },
+  "grael_pricker": {
+    "weapon": "falchion",
+    "armour": "mail",
+    "health": 156,
+    "speed": 0.215,
+    "size": 1.0,
+    "side": "crown",
+    "looks": 65536,
+    "steed": "courser",
+    "temper": {
+      "reaction": 4,
+      "defence": 0.78,
+      "timing": 0.35,
+      "dodging": 0.12,
+      "aggression": 0.24,
+      "heavy": 0.22,
+      "combo": 3
+    }
+  },
+  "grael_lancer": {
+    "weapon": "lance",
+    "shield": "heater_shield",
+    "armour": "plate",
+    "health": 190,
+    "speed": 0.21,
+    "size": 1.04,
+    "side": "crown",
+    "looks": 65536,
+    "steed": "destrier",
+    "sidearm": "falchion",
+    "temper": {
+      "reaction": 3,
+      "defence": 0.84,
+      "timing": 0.5,
+      "dodging": 0.15,
+      "aggression": 0.28,
+      "heavy": 0.28,
+      "combo": 3
     }
   }
 }

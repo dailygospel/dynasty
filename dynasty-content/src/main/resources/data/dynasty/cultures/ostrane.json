@@ -13,6 +13,15 @@
     "cautious": 1,
     "ambitious": 1
   },
+  "muster": {
+    "levy": 10,
+    "footman": 6,
+    "guardsman": 2,
+    "bowman": 5,
+    "marksman": 1,
+    "rider": 2,
+    "lancer": 2
+  },
   "kingdom_patterns": [
     "Kingdom of {place}",
     "Crown of {place}",

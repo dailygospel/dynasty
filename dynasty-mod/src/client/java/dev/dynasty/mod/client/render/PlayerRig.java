@@ -8,6 +8,7 @@ import dev.dynasty.combat.anim.Bone;
 import dev.dynasty.combat.anim.Pose;
 import dev.dynasty.mod.client.combat.Onlooker;
 import dev.dynasty.mod.client.combat.Onlookers;
+import dev.dynasty.mod.client.mount.Canter;
 import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.entity.Guise;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
@@ -46,6 +47,7 @@ public final class PlayerRig {
 
     private static final RenderStateDataKey<Seen> SEEN = RenderStateDataKey.create(() -> "dynasty pose");
     private static final RenderStateDataKey<Costume> DRESS = RenderStateDataKey.create(() -> "dynasty dress");
+    private static final RenderStateDataKey<Matrix4f> SEAT = RenderStateDataKey.create(() -> "dynasty saddle");
     private static final float ELBOW = 5;
     private static final float KNEE = 6;
     private static final float WAIST = 7;
@@ -76,6 +78,7 @@ public final class PlayerRig {
      */
     public static void extract(Avatar who, AvatarRenderState state, float partial) {
         Onlooker o = Onlookers.of(who);
+        state.setData(SEAT, Canter.carry(who, partial));
         String worn = Guise.worn(who);
         state.setData(DRESS, worn.isEmpty() ? null : new Costume(worn, parts(who, o, state.ageInTicks), who));
         if (!worn.isEmpty()) {
@@ -92,6 +95,19 @@ public final class PlayerRig {
         state.yRot = Mth.wrapDegrees(head - state.bodyRot);
         // DYNASTY's own fall replaces Minecraft's tipping over.
         state.deathTime = 0;
+    }
+
+    /**
+     * Carries a player along with the horse they sit on.
+     *
+     * @param state what is being drawn
+     * @param stack where they would stand, in the axes of the world
+     */
+    public static void sit(AvatarRenderState state, PoseStack stack) {
+        Matrix4f seat = state.getData(SEAT);
+        if (seat != null) {
+            stack.mulPose(seat);
+        }
     }
 
     /**

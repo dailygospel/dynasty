@@ -7,6 +7,7 @@ import dev.dynasty.core.id.DynastyId;
 import dev.dynasty.mod.band.Bands;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.campaign.CampaignManager;
+import dev.dynasty.mod.client.campaign.Atlas;
 import dev.dynasty.mod.client.campaign.NewCampaignScreen;
 import dev.dynasty.mod.client.combat.OwnFight;
 import dev.dynasty.mod.client.saga.Known;
@@ -34,9 +35,12 @@ import dev.dynasty.mod.saga.Hero;
 import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.stage.Marks;
 import dev.dynasty.mod.vault.VaultDirector;
+import dev.dynasty.mod.war.Hosts;
 import dev.dynasty.rpg.company.Company;
 import dev.dynasty.rpg.work.Contract;
 import dev.dynasty.strategy.id.SettlementId;
+import dev.dynasty.strategy.war.Battle;
+import dev.dynasty.strategy.war.Host;
 import dev.dynasty.terrain.Spot;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -51,6 +55,7 @@ import java.util.function.Predicate;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -108,6 +113,8 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("parade", this::parade);
         chapter("service", this::service);
         chapter("oath", this::oath);
+        chapter("muster", this::muster);
+        chapter("war", this::war);
         if (System.getProperty("dynasty.chapters", "").contains("reel")) {
             reel();
         }
@@ -144,6 +151,7 @@ public final class WandererTour implements FabricClientGameTest {
                     });
                     context.waitTicks(5);
                 }
+                case "muster" -> List.of("coin 30000", "renown 200", "influence 60").forEach(this::deed);
                 default -> { }
             }
             return;
@@ -736,6 +744,199 @@ public final class WandererTour implements FabricClientGameTest {
         shoot("m5-book-realm");
         over();
         land();
+    }
+
+    /** Buys a horse and visits the camp in which the crown it serves gathers its host. */
+    private void muster() {
+        deed("coin 30000");
+        deed("renown 200");
+        deed("influence 60");
+        go(campaignMark("corvane"), 4);
+        context.waitTicks(40);
+        talk(n -> n.role().id().equals("innkeeper"));
+        say("looking for a horse");
+        say("Show me");
+        context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
+        context.waitTicks(10);
+        shoot("m6-stable");
+        pick(Component.translatable("entity.dynasty.courser").getString());
+        Guide.press(context, "dynasty.counter.do.buy");
+        context.waitTicks(20);
+        close();
+        for (int i = 0; i < 14 && ours() < 0; i++) {
+            night();
+        }
+        require("a host is raised", h -> host(h) != null);
+        System.out.printf("[tour] a host is raised on day %d%n", standing(h -> (int) h.campaign().day()));
+        context.setScreen(() -> new Book(Book.Page.MAP));
+        context.waitTicks(60);
+        shoot("m6-map");
+        close();
+        if (ours() == Host.Stage.GATHERING.ordinal()) {
+            for (int i = 0; i < 30 && standing(h -> host(h).troops().size()) < 40; i++) {
+                hour();
+            }
+            visit(14);
+            shoot("m6-host-camp");
+            context.setScreen(() -> new Book(Book.Page.MAP));
+            context.waitTicks(30);
+            context.runOnClient(m -> {
+                for (int i = 0; i < 2; i++) {
+                    Atlas.zoom(m.getWindow().getGuiScaledWidth() / 2.0, m.getWindow().getGuiScaledHeight() / 2.0, 1);
+                }
+            });
+            double gui = context.computeOnClient(m -> (double) m.getWindow().getGuiScale());
+            context.getInput().setCursorPos(Guide.WIDTH / 2.0 + 13 * gui, Guide.HEIGHT / 2.0 + 12 * gui);
+            context.waitTicks(10);
+            shoot("m6-map-host");
+            close();
+            visit(9);
+            talk(n -> "dynasty.title.marshal".equals(n.purpose().title()));
+            context.waitTicks(40);
+            shoot("m6-host-marshal");
+            say("What is this about");
+            context.waitTicks(40);
+            say("It usually is");
+            over();
+            context.getInput().pressKey(InputConstants.KEY_H);
+            context.waitTicks(120);
+            shoot("m6-whistle");
+        }
+    }
+
+    /** Rides with the host that gathered: along the road and into the line. */
+    private void war() {
+        boolean seen = false;
+        for (int i = 0; i < 700 && ours() != Host.Stage.FACING.ordinal(); i++) {
+            // A war may end before anybody has met; then there will be another.
+            hour();
+            if (!seen && marches()) {
+                seen = true;
+                visit(-26);
+                Guide.onServer(context, (server, player) -> Guide.command(server, "gamerule minecraft:advance_time true"));
+                for (int k = 0; k < 5; k++) {
+                    context.waitTicks(30);
+                    shoot("m6-host-road-" + k);
+                }
+                Guide.onServer(context, (server, player) -> Guide.command(server, "gamerule minecraft:advance_time false"));
+            }
+        }
+        require("two hosts face each other", h -> host(h) != null && host(h).stage() == Host.Stage.FACING);
+        field();
+    }
+
+    /** Takes command of the line and fights until one side runs. */
+    private void field() {
+        Guide.onServer(context, (server, player) -> {
+            Battle b = battle(Heroes.of(player));
+            int side = b.attacker() == host(Heroes.of(player)).id() ? -1 : 1;
+            BlockPos g = Footing.ground(player.level(), (int) (b.x() + side * b.faceX() * 52), (int) (b.z() + side * b.faceZ() * 52));
+            turn(player, Vec3.atBottomCenterOf(g), new Vec3(b.x(), g.getY() + 1, b.z()));
+        });
+        context.waitTicks(160);
+        shoot("m6-lines");
+        talk(n -> "dynasty.title.marshal".equals(n.purpose().title()) && n.purpose().lord() != null && n.service() != null && n.service().battle().side(n.level().getServer().getPlayerList().getPlayers().getFirst()) == n.service().side());
+        context.waitTicks(40);
+        shoot("m6-marshal");
+        if (offered("I'm here to fight")) {
+            say("I'm here to fight");
+        }
+        say("How are your people");
+        context.waitTicks(30);
+        shoot("m6-spirits");
+        say("Let me say something");
+        context.waitTicks(30);
+        shoot("m6-speech");
+        say("Give me some of yours");
+        context.waitTicks(20);
+        shoot("m6-wings");
+        say("All of it");
+        say("Why wait");
+        say("Go!");
+        // Beside the line, with an eye on everybody.
+        Guide.onServer(context, (server, player) -> {
+            Battle b = battle(Heroes.of(player));
+            int side = b.attacker() == host(Heroes.of(player)).id() ? -1 : 1;
+            BlockPos g = Footing.ground(player.level(), (int) (b.x() + side * b.faceX() * 46 - b.faceZ() * 24), (int) (b.z() + side * b.faceZ() * 46 + b.faceX() * 24));
+            turn(player, Vec3.atBottomCenterOf(g), new Vec3(b.x() + side * b.faceX() * 24, g.getY() + 1, b.z() + side * b.faceZ() * 24));
+        });
+        context.waitTicks(20);
+        shoot("m6-command");
+        // The game overlooks the first move of the mouse after a page was closed.
+        context.getInput().moveCursor(1, 0);
+        context.waitTicks(2);
+        context.getInput().holdKey(InputConstants.KEY_G);
+        context.waitTicks(9);
+        context.getInput().moveCursor(60, -44);
+        context.waitTicks(4);
+        shoot("m6-orders");
+        context.getInput().moveCursor(-60, -30);
+        context.waitTicks(3);
+        context.getInput().releaseKey(InputConstants.KEY_G);
+        for (int i = 0; i < 90 && context.computeOnClient(m -> !Known.battle().stage().equals("over") && !Known.battle().stage().isEmpty()); i++) {
+            heal();
+            boolean behind = i % 2 == 1;
+            Guide.onServer(context, (server, player) -> {
+                Vec3 heart = BattleTour.heart(server, player);
+                double a = Math.toRadians(70 + 25 * (System.nanoTime() / 1_000_000_000L % 14));
+                Vec3 at = heart.add(Math.sin(a) * 7, 0, Math.cos(a) * 7);
+                turn(player, Vec3.atBottomCenterOf(Footing.ground(player.level(), (int) at.x, (int) at.z)), heart.add(0, 1, 0));
+            });
+            context.runOnClient(m -> m.options.setCameraType(behind ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON));
+            context.waitTicks(16);
+            if (i % 3 == 0) {
+                shoot("m6-battle-" + (i < 30 ? "0" : "") + i / 3);
+            }
+            context.waitTicks(24);
+        }
+        context.runOnClient(m -> m.options.setCameraType(CameraType.FIRST_PERSON));
+        System.out.printf("[tour] the battle is over: %s%n", (Object) context.computeOnClient(m -> Known.battle().toString()));
+        for (int i = 0; i < 9; i++) {
+            context.waitTicks(60);
+            shoot("m6-aftermath-" + i);
+        }
+    }
+
+    private int told = -1;
+
+    private void hour() {
+        Guide.onServer(context, (server, player) -> Guide.command(server, "time add 1000"));
+        context.waitTicks(4);
+        int now = ours();
+        if (now != told) {
+            told = now;
+            System.out.printf("[tour] day %d: the host is %s%n", standing(h -> (int) h.campaign().day()), now < 0 ? "gone" : Host.Stage.values()[now]);
+        }
+    }
+
+    /** What the host of one's own crown does; -1 if there is none. */
+    private int ours() {
+        return standing(h -> host(h) == null ? -1 : host(h).stage().ordinal());
+    }
+
+    private boolean marches() {
+        return ours() == Host.Stage.MARCHING.ordinal() && standing(h -> h.campaign().isNight() ? 0 : 1) == 1;
+    }
+
+    private static Host host(Hero h) {
+        return h.campaign().sim().state().hosts().values().stream().filter(o -> o.crown().value() == h.saga().standing().crown()).findFirst().orElse(null);
+    }
+
+    private static Battle battle(Hero h) {
+        return h.campaign().sim().state().battles().values().stream().filter(b -> b.attacker() == host(h).id() || b.defender() == host(h).id()).findFirst().orElseThrow();
+    }
+
+    /** Goes to the host, some blocks before it, and looks at whoever leads it. */
+    private void visit(double before) {
+        Guide.onServer(context, (server, player) -> {
+            double[] at = Hosts.where(campaign(), host(Heroes.of(player)));
+            boolean beside = before < 0;
+            double x = at[0] + (beside ? at[2] * 14 + at[3] * 9 : at[2] * before);
+            double z = at[1] + (beside ? at[3] * 14 - at[2] * 9 : at[3] * before);
+            BlockPos g = Footing.ground(player.level(), (int) x, (int) z);
+            turn(player, Vec3.atBottomCenterOf(g), new Vec3(at[0], g.getY() + 1, at[1]));
+        });
+        context.waitTicks(110);
     }
 
     /** Rides to the village just received and settles its taxes. */
@@ -1511,10 +1712,11 @@ public final class WandererTour implements FabricClientGameTest {
                 });
                 context.waitTicks(60);
             }
-            if (i == 30) {
+            if (i == 12) {
                 AtomicReference<String> found = new AtomicReference<>();
                 Guide.onServer(context, (server, player) -> found.set(player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(4)).stream()
-                        .map(n -> n.role().id() + " '" + n.pastime() + "' " + n.rest() + " " + n.position()).toList() + " at " + player.level().getOverworldClockTime() % 24000));
+                        .map(n -> n.role().id() + " '" + n.pastime() + "' " + n.rest() + " " + n.position() + (who.test(n) ? " '" + n.purpose().talk(n, player) + "' with " + n.partner() : "")).toList()
+                        + " at " + player.level().getOverworldClockTime() % 24000));
                 context.waitFor(m -> found.get() != null, 100);
                 throw new AssertionError("Nobody answers: " + found.get());
             }
@@ -1636,6 +1838,6 @@ public final class WandererTour implements FabricClientGameTest {
         if (FAST && !name.matches(System.getProperty("tour.pictures", ""))) {
             return;
         }
-        context.takeScreenshot(TestScreenshotOptions.of(name.startsWith("m5-") ? name : "m4-" + name).withSize(Guide.WIDTH, Guide.HEIGHT).disableCounterPrefix());
+        context.takeScreenshot(TestScreenshotOptions.of(name.matches("m[56]-.*") ? name : "m4-" + name).withSize(Guide.WIDTH, Guide.HEIGHT).disableCounterPrefix());
     }
 }

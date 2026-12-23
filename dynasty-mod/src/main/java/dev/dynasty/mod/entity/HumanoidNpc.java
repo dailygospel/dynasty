@@ -2,14 +2,17 @@ package dev.dynasty.mod.entity;
 
 import dev.dynasty.combat.Role.Side;
 import dev.dynasty.combat.Role;
+import dev.dynasty.combat.Weapon;
 import dev.dynasty.combat.WeaponClass;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.DynastyItems;
 import dev.dynasty.mod.combat.DynastySounds;
 import dev.dynasty.mod.combat.WeaponItem;
+import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.people.Retinue.Comrade;
 import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.saga.Talks;
+import dev.dynasty.mod.war.Service;
 import dev.dynasty.terrain.people.Stop.Rest;
 import java.util.Comparator;
 import java.util.List;
@@ -22,6 +25,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -43,6 +47,7 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
@@ -58,6 +63,13 @@ public final class HumanoidNpc extends PathfinderMob {
     private static final EntityDataAccessor<String> PASTIME = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> REST = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> OPEN = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.BOOLEAN);
+    /** Which side of a battle they are on: 0 for none, otherwise 1 or 2. */
+    private static final EntityDataAccessor<Integer> RANKS = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.INT);
+    /** Whose standard they carry; empty if none. */
+    private static final EntityDataAccessor<String> TITLE = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<String> ARMS = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Boolean> SIGNED = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<String> STANDARD = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Boolean> SHIELDED = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.BOOLEAN);
 
     /** Trades that men and women follow alike; every other look is a woman. */
@@ -71,6 +83,8 @@ public final class HumanoidNpc extends PathfinderMob {
     /** Tick until which nobody shouts again. */
     private int hoarse;
     private Goal task;
+    private Service service;
+    private Goal duty;
     private Player partner;
 
     HumanoidNpc(EntityType<HumanoidNpc> type, Level level, Role role) {
@@ -159,6 +173,7 @@ public final class HumanoidNpc extends PathfinderMob {
      */
     public void give(Purpose why, Goal business) {
         purpose = why;
+        entityData.set(TITLE, why.title() == null ? "" : why.title());
         setPersistenceRequired();
         goalSelector.removeAllGoals(g -> g == task);
         task = business;
@@ -167,12 +182,165 @@ public final class HumanoidNpc extends PathfinderMob {
         }
     }
 
+    /** @return key of what they are called besides their name: their office, or else their trade */
+    public String title() {
+        String office = entityData.get(TITLE);
+        return office.isEmpty() ? "dynasty.role." + role.id() : office;
+    }
+
     /**
      * @param priority lower comes first
      * @param goal another way to pick an enemy
      */
     public void targets(int priority, Goal goal) {
         targetSelector.addGoal(priority, goal);
+    }
+
+    // ---- battle
+
+    /**
+     * Sends somebody into a battle. Until they are discharged it decides where they go and whom they fight.
+     *
+     * @param serves their place in it
+     * @param orders goal that carries out what the battle wants
+     */
+    public void enlist(Service serves, Goal orders) {
+        discharge();
+        service = serves;
+        duty = orders;
+        setTarget(null);
+        getNavigation().stop();
+        goalSelector.addGoal(1, orders);
+        targetSelector.disableControlFlag(Goal.Flag.TARGET);
+    }
+
+    /** The battle is over for them. */
+    public void discharge() {
+        if (service != null) {
+            service = null;
+            goalSelector.removeGoal(duty);
+            duty = null;
+            targetSelector.enableControlFlag(Goal.Flag.TARGET);
+            setAggressive(false);
+            setRanks(0);
+            bear("");
+            wear("", false);
+            draw(false);
+        }
+    }
+
+    /** @return their place in a battle; null if they are in none */
+    public Service service() {
+        return service;
+    }
+
+    /** @param side 0 if they are in no battle, otherwise 1 or 2 */
+    public void setRanks(int side) {
+        entityData.set(RANKS, side);
+    }
+
+    /** @return which side of a battle they are on: 0 for none, otherwise 1 or 2 */
+    public int ranks() {
+        return entityData.get(RANKS);
+    }
+
+    /**
+     * Takes a standard into the left hand, which has to let go of a shield for it.
+     *
+     * @param culture whose colours it shows, without namespace; empty to put it down
+     */
+    public void bear(String culture) {
+        entityData.set(STANDARD, culture);
+        if (!culture.isEmpty()) {
+            setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        }
+    }
+
+    /** @return whose standard they carry, without namespace; empty if none */
+    public String bears() {
+        return entityData.get(STANDARD);
+    }
+
+    /**
+     * Puts on the colours of a house. Only those who are dressed out of the wardrobe have anything to change into.
+     *
+     * @param arms whose, see {@link dev.dynasty.mod.war.Heraldry}; empty for what they usually wear
+     * @param signed whether they bind its colour around chest and arms as well, as people do who face others in the same clothes
+     */
+    public void wear(String arms, boolean signed) {
+        entityData.set(ARMS, arms);
+        entityData.set(SIGNED, signed);
+    }
+
+    /** @return whose colours they wear; empty for what they usually wear */
+    public String arms() {
+        return entityData.get(ARMS);
+    }
+
+    /** @return whether they have bound the colour of their own side around themselves */
+    public boolean isSigned() {
+        return entityData.get(SIGNED);
+    }
+
+    /** Puts weapon and shield aside, until there is somebody to use them on. */
+    public void layDownArms() {
+        setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+    }
+
+    @Override
+    public void setAggressive(boolean aggressive) {
+        if (aggressive && !isAggressive() && getMainHandItem().isEmpty()) {
+            dress();
+        }
+        super.setAggressive(aggressive);
+    }
+
+    /**
+     * Takes another weapon into the hand.
+     *
+     * @param side whether it is their second one; false for the first
+     */
+    public void draw(boolean side) {
+        Weapon w = side && role.sidearm().isPresent() ? role.sidearm().get() : role.weapon();
+        if (w.type() != WeaponClass.UNARMED && !getMainHandItem().is(DynastyItems.get(w.id()))) {
+            setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(DynastyItems.get(w.id())));
+            if (w.isBlade()) {
+                playSound(DynastySounds.DRAW, 0.6F, 1);
+            }
+        }
+    }
+
+    /**
+     * Steps during this tick.
+     *
+     * @param forward share ahead
+     * @param left share to the left
+     * @param blocks blocks per tick
+     */
+    public void feet(double forward, double left, double blocks) {
+        ((Footwork) moveControl).step(forward, left, blocks);
+    }
+
+    /**
+     * Turns towards something. The game's own way of doing so fails when it goes from nought to minus nought.
+     *
+     * @param from degrees
+     * @param to degrees
+     * @param most how far at most
+     * @return where that ends
+     */
+    public static float turn(float from, float to, float most) {
+        return from + Math.clamp(Mth.wrapDegrees(to - from), -most, most);
+    }
+
+    /** @param times how many times as much they can take as others of their kind */
+    public void toughen(double times) {
+        var health = getAttribute(Attributes.MAX_HEALTH);
+        if (health != null) {
+            health.setBaseValue(role.health() / Combat.POINTS * times);
+            setHealth(getMaxHealth());
+        }
     }
 
     /** @return why they are here */
@@ -194,8 +362,14 @@ public final class HumanoidNpc extends PathfinderMob {
         if (isPermanentlyInvulnerable() || other instanceof HumanoidNpc beaten && beaten.isPermanentlyInvulnerable()) {
             return false;
         }
+        if (other instanceof Warhorse horse) {
+            return horse.rider() != null && isEnemy(horse.rider());
+        }
+        if (service != null && (other instanceof HumanoidNpc || other instanceof Player)) {
+            return service.battle().isEnemy(service.side(), other);
+        }
         if (other instanceof HumanoidNpc npc) {
-            return npc.role.side() != role.side() && !purpose.truce(this, other) && !npc.purpose.truce(npc, this);
+            return npc.service == null && npc.role.side() != role.side() && !purpose.truce(this, other) && !npc.purpose.truce(npc, this);
         }
         return other instanceof Player ? role.side() != Side.CROWN && !purpose.truce(this, other) : other instanceof Enemy || other == getLastHurtByMob();
     }
@@ -204,10 +378,11 @@ public final class HumanoidNpc extends PathfinderMob {
      * Whether a player's blow may land. Neighbours and comrades are safe from a careless swing; an outlaw who keeps a truce
      * is not, and will remember it.
      *
+     * @param by the player
      * @return whether it may
      */
-    public boolean mayBeStruck() {
-        return role.side() != Side.CROWN && !isPermanentlyInvulnerable();
+    public boolean mayBeStruck(Player by) {
+        return !isPermanentlyInvulnerable() && (service != null ? service.battle().isEnemy(service.side(), by) : role.side() != Side.CROWN);
     }
 
     @Override
@@ -220,7 +395,7 @@ public final class HumanoidNpc extends PathfinderMob {
         super.customServerAiStep(level);
         Combat.of(this).tick();
         purpose.tick(this);
-        if (getTarget() != null && !isEnemy(getTarget())) {
+        if (service == null && getTarget() != null && !isEnemy(getTarget())) {
             setTarget(null);
         }
     }
@@ -371,7 +546,11 @@ public final class HumanoidNpc extends PathfinderMob {
         if (damage >= getHealth() && purpose.spared(this, by)) {
             return false;
         }
-        return super.hurtServer(level, source, damage);
+        boolean hurt = super.hurtServer(level, source, damage);
+        if (hurt && service != null) {
+            service.battle().hurt(this, source.getDirectEntity() instanceof Projectile);
+        }
+        return hurt;
     }
 
     // ---- voice
@@ -422,9 +601,17 @@ public final class HumanoidNpc extends PathfinderMob {
         return Math.max(0, role.size() - 1.1) * 2.6;
     }
 
+    /** In a battle everybody keeps their distance on their own; asking everybody about everybody would take too long. */
+    @Override
+    protected void pushEntities() {
+        if (service == null) {
+            super.pushEntities();
+        }
+    }
+
     @Override
     public boolean isPushable() {
-        return rest() == Rest.STAND && role.size() < 1.2 && super.isPushable();
+        return service == null && rest() == Rest.STAND && role.size() < 1.2 && super.isPushable();
     }
 
     @Override
@@ -434,6 +621,9 @@ public final class HumanoidNpc extends PathfinderMob {
             LivingEntity by = source.getEntity() instanceof LivingEntity l ? l : null;
             Heroes.slain(this, by);
             purpose.fallen(this, by);
+            if (service != null) {
+                service.battle().fallen(this, by);
+            }
         }
     }
 
@@ -488,6 +678,11 @@ public final class HumanoidNpc extends PathfinderMob {
         data.define(REST, 0);
         data.define(OPEN, false);
         data.define(SHIELDED, false);
+        data.define(RANKS, 0);
+        data.define(STANDARD, "");
+        data.define(TITLE, "");
+        data.define(ARMS, "");
+        data.define(SIGNED, false);
     }
 
     @Override

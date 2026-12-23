@@ -12,6 +12,15 @@
     "wrathful": 2,
     "ambitious": 1
   },
+  "muster": {
+    "levy": 9,
+    "footman": 8,
+    "guardsman": 4,
+    "bowman": 4,
+    "marksman": 1,
+    "rider": 1,
+    "lancer": 0.5
+  },
   "kingdom_patterns": [
     "{place} Holds",
     "High Kingdom of {place}",

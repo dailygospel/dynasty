@@ -170,6 +170,25 @@ public final class Atlas {
                 tip.add(Lettering.SMALL.key("dynasty.map.riders", r.soldiers()));
             }
         }
+        for (Topics.Army a : Known.realm().armies()) {
+            int px = (int) Math.round(sx(pixel(s, a.x())));
+            int py = (int) Math.round(sy(pixel(s, a.z())));
+            if (a.stage().equals("gathering") || a.stage().equals("waiting")) {
+                // Outside the walls, not on top of the town.
+                px += 13;
+                py += 4;
+            }
+            boolean fights = a.stage().equals("facing");
+            Skin.emblem(g, fights ? a.side() == 0 ? "battle_foe" : "battle" : "crest_" + a.arms(), px - 8, py - 8, 16);
+            if (Math.hypot(g.mouseX() - px, g.mouseY() - py) < 9) {
+                tip.add(Lettering.BOLD.key("dynasty.map.host", a.crown()).withColor(a.side() > 0 ? 0xFF9CCB7A : a.side() < 0 ? 0xFFE8907A : Skin.GOLD));
+                tip.add(Lettering.SMALL.key("dynasty.map.host.led", a.marshal(), a.soldiers()));
+                tip.add(Lettering.SMALL.key("dynasty.map.host." + a.stage(), a.against()));
+                if (a.hours() >= 0) {
+                    tip.add(Lettering.SMALL.key("dynasty.map.host.hours", a.hours()));
+                }
+            }
+        }
         for (Topics.Mark m : Known.world().marks()) {
             if (!m.kind().equals("quest") && !m.kind().equals("side") && !m.kind().equals("work")) {
                 continue;

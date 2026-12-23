@@ -18,10 +18,16 @@ public final class Brain {
     private static final double BOW_NEAR = 7;
     private static final double BOW_FAR = 20;
 
+    /** How much of a good day goes into the arms. */
+    static final double EAGER = 0.6;
+
     private enum Answer { NONE, BLOCK, DODGE }
 
     private final Fighter self;
-    private final Temper temper;
+    private final Temper nature;
+    private Temper temper;
+    /** How long it takes its time between two blows; more on a bad day. */
+    private double doubt = 1;
     private final RandomGenerator random;
 
     private double circle = 1;
@@ -33,6 +39,7 @@ public final class Brain {
     private boolean sharp;
     private int nerve;
     private int steady;
+    private double range = BOW_FAR;
 
     /** How predictable the enemy has become: grows with every blow that follows hard on another, fades in a pause. */
     private double rhythm;
@@ -48,8 +55,29 @@ public final class Brain {
      */
     public Brain(Fighter self, Temper temper, RandomGenerator random) {
         this.self = self;
+        this.nature = temper;
         this.temper = temper;
         this.random = random;
+    }
+
+    /**
+     * Archers in a battle shoot over the heads of others at a crowd, further than anybody would aim at one person.
+     *
+     * @param blocks how far away an enemy may be to be shot at
+     */
+    public void range(double blocks) {
+        range = blocks;
+    }
+
+    /**
+     * What sort of day it is: whoever expects to win strikes sooner and keeps their guard up, and whoever expects to lose
+     * thinks about it for too long.
+     *
+     * @param spirit 1 on a day like any other
+     */
+    public void cheer(double spirit) {
+        temper = nature.on(spirit);
+        doubt = Math.pow(spirit, -EAGER);
     }
 
     /** Forgets the fight. */
@@ -183,7 +211,7 @@ public final class Brain {
             combo--;
             attack(0);
         } else if (self.actTick() == self.move().activeEnd() && combo <= 1) {
-            patience = 10 + random.nextInt(22);
+            patience = (int) (doubt * (10 + random.nextInt(22)));
         }
         return new Steps(s.distance() > reach(self) * 0.9 ? 1 : 0, 0, false);
     }
@@ -213,13 +241,13 @@ public final class Brain {
         }
         if (close && s.distance() < 3 && self.stamina() > 40 && random.nextInt(14) == 0) {
             self.dodge(Direction.BACK);
-        } else if (self.act() == Act.READY && patience <= 0 && s.clear() && s.distance() < BOW_FAR + 4 && !self.isExhausted()) {
+        } else if (self.act() == Act.READY && patience <= 0 && s.clear() && s.distance() < range + 4 && !self.isExhausted()) {
             self.press(Direction.NONE);
             steady = 2 + random.nextInt(10);
         } else if (self.act() == Act.LOOSE && patience <= 0) {
-            patience = 14 + random.nextInt(26);
+            patience = (int) (doubt * (14 + random.nextInt(26)));
         }
         // Walking backwards is slower than running forwards: whoever makes it to the archer has earned a few blows.
-        return new Steps(close ? -0.75 : s.distance() > BOW_FAR || !s.clear() ? 0.9 : 0, circle * 0.4, false);
+        return new Steps(close ? -0.75 : s.distance() > range || !s.clear() ? 0.9 : 0, circle * 0.4, false);
     }
 }

@@ -69,9 +69,15 @@ export SDL_VIDEO_FORCE_EGL=1 SDL_VIDEO_X11_FORCE_EGL=1 LIBGL_ALWAYS_SOFTWARE=1
 xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew :dynasty-mod:runClientGameTest
 ```
 
-`-Ddynasty.tour=wanderer` (or `campaign`, `combat`, `resume`) picks one tour, and `-Ddynasty.chapters=vault,bell` some chapters of the wanderer's: `village`, `book`, `magic`, `town`, `camp`, `vault`, `bell`, `home`, `company`, `banner`, `work`, `friends`, `parade`, `service`, `oath`. Chapters that are left out are replaced by what they would have changed. `-Dtour.width=640` makes window and pictures smaller, which a shader pack drawn in software needs. All of them go into `JAVA_TOOL_OPTIONS`.
+`-Ddynasty.tour=wanderer` (or `campaign`, `combat`, `battle`, `resume`) picks one tour, and `-Ddynasty.chapters=vault,bell` some chapters of the wanderer's: `village`, `book`, `magic`, `town`, `camp`, `vault`, `bell`, `home`, `company`, `banner`, `work`, `friends`, `parade`, `service`, `oath`, `muster`, `war`. Chapters that are left out are replaced by what they would have changed. `-Dtour.width=640` makes window and pictures smaller, which a shader pack drawn in software needs. All of them go into `JAVA_TOOL_OPTIONS`.
 
 `python3 tools/verify/playthroughs.py` plays all chapters in one go, once in each of five new worlds, and reports crashes and dead ends. Run it alone: `runGameTest`, and so `build`, empties the folder the client plays in. The chapter `reel` films staged scenes tick by tick and writes down every sound the game plays; `python3 tools/verify/reel.py out.mp4` cuts them into a video. `-Dtour.scenes=brawl,bout` films only the scenes named; a full reel takes about 25 minutes without a graphics card.
+
+The tour `battle` puts up what an army is made of and films it. `-Dtour.scenes=` picks from `stable` (horses of all peoples), `riders`, `ride`, `camp`, `field` (a battle from its lines to its end), `inside` (a battle as whoever fights in it sees it, and how the beaten leave), `afar` (the same soldiers in full and as the simple figures one sees from far away) and `pace` (what a frame costs with fifty and with a hundred on each side). `-Dtour.sides=druhmar,grael` says who fights.
+
+### Battles without the game
+
+`./gradlew :dynasty-simharness:battles --args="fight ostrane:footman=40,bowman=10 grael:levy=60 100"` fights a battle a hundred times, soldier by soldier, in a few seconds, and says what the resolver would have made of it. SYSTEMS.md §8 tells how the resolver is measured.
 
 ## 5. In-Game Verification Procedure
 

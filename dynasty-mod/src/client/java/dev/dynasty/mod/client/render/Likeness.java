@@ -20,6 +20,8 @@ record Likeness(String who, Matrix4f[] bones, int parts, boolean shines) {
     private static final int BRIGHT = 0xF000F0;
     /** Squared blocks beyond which the simpler mesh does. */
     private static final double FAR = 18 * 18;
+    /** Squared blocks beyond which a few blocks do. */
+    private static final double AFAR = 28 * 28;
 
     /**
      * @param blinks eyes are shut
@@ -53,25 +55,25 @@ record Likeness(String who, Matrix4f[] bones, int parts, boolean shines) {
      * @param overlay packed overlay
      */
     void submit(PoseStack stack, SubmitNodeCollector out, double distance, int light, int overlay) {
-        submit(stack, out, distance > FAR, false, light, overlay);
+        submit(stack, out, distance > AFAR ? Dress.Sight.AFAR : distance > FAR ? Dress.Sight.FAR : Dress.Sight.NEAR, false, light, overlay);
     }
 
     /** Draws nothing but the arms, for the view through one's own eyes. */
     void submitArms(PoseStack stack, SubmitNodeCollector out, int light) {
-        submit(stack, out, false, true, light, OverlayTexture.NO_OVERLAY);
+        submit(stack, out, Dress.Sight.NEAR, true, light, OverlayTexture.NO_OVERLAY);
     }
 
-    private void submit(PoseStack stack, SubmitNodeCollector out, boolean far, boolean arms, int light, int overlay) {
+    private void submit(PoseStack stack, SubmitNodeCollector out, Dress.Sight sight, boolean arms, int light, int overlay) {
         Dress dress = Dress.of(who);
-        Optional<PersonMesh> body = dress.mesh(far);
+        Optional<PersonMesh> body = dress.mesh(sight);
         if (body.isEmpty()) {
             return;
         }
         PersonMesh mesh = body.get();
-        out.submitCustomGeometry(stack, RenderTypes.entityCutoutCull(dress.picture(far)),
+        out.submitCustomGeometry(stack, RenderTypes.entityCutoutCull(dress.picture(sight)),
                 (pose, buffer) -> mesh.draw(bones, inPixels(pose), parts, arms, false, buffer, light, overlay));
         if (shines) {
-            out.submitCustomGeometry(stack, RenderTypes.eyes(dress.glow(far)),
+            out.submitCustomGeometry(stack, RenderTypes.eyes(dress.glow(sight)),
                     (pose, buffer) -> mesh.draw(bones, inPixels(pose), parts, arms, true, buffer, BRIGHT, overlay));
         }
     }

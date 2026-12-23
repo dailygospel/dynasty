@@ -28,12 +28,15 @@ import org.jspecify.annotations.Nullable;
  * looks the same, and goes on doing so when new pieces are added, unless one of those suits them better.
  */
 public final class Wardrobe {
+    private static final String YOUNGER = "_cadet";
     private static @Nullable Wardrobe loaded;
 
     /** Seven colours from the deepest shadow to the brightest light. */
     private final Map<String, int[]> ramps = new HashMap<>();
     private final Map<String, Map<String, Double>> dyes = new HashMap<>();
     private final Set<String> dark = new HashSet<>();
+    /** Pieces that look different on the soldiers of a younger house. */
+    private final Set<String> cadet = new HashSet<>();
     private final Map<String, Piece> pieces = new HashMap<>();
     private final JsonObject roles;
     private final JsonObject wanderer;
@@ -53,9 +56,13 @@ public final class Wardrobe {
      * A piece that somebody wears.
      *
      * @param name name, like {@code hat/straw}
+     * @param picture name of its picture, which is the same for most
      * @param dyes colours for every slot, seven each
      */
-    record Worn(String name, Map<String, int[]> dyes) {
+    record Worn(String name, String picture, Map<String, int[]> dyes) {
+        Worn(String name, Map<String, int[]> dyes) {
+            this(name, name, dyes);
+        }
     }
 
     /**
@@ -71,6 +78,7 @@ public final class Wardrobe {
         o.getAsJsonObject("ramps").asMap().forEach((k, v) -> ramps.put(k, strings(v).stream().mapToInt(c -> Integer.parseInt(c, 16)).toArray()));
         o.getAsJsonObject("dyes").asMap().forEach((k, v) -> dyes.put(k, weights(v.getAsJsonObject())));
         dark.addAll(strings(o.get("dark")));
+        cadet.addAll(strings(o.get("cadet")));
         o.getAsJsonObject("pieces").asMap().forEach((k, v) -> {
             JsonObject p = v.getAsJsonObject();
             Map<String, String> slots = new LinkedHashMap<>();
@@ -100,9 +108,11 @@ public final class Wardrobe {
      *
      * @param role role of a person, or {@code wanderer_} and a past
      * @param number any number; odd ones are women wherever a role has both
+     * @param arms whose colours they wear, if not those of the oldest house of their people; empty for any
+     * @param signed whether they have bound that colour around chest and arms
      * @return what they wear; empty if everybody in this role looks as they were drawn
      */
-    Optional<Outfit> dress(String role, int number) {
+    Optional<Outfit> dress(String role, int number, String arms, boolean signed) {
         if (role.startsWith("wanderer_")) {
             return Optional.of(wanderer(role.substring(role.indexOf('_') + 1), Appearance.of(number)));
         }
@@ -111,7 +121,17 @@ public final class Wardrobe {
         }
         JsonObject both = roles.getAsJsonObject(role);
         JsonObject pool = both.getAsJsonObject(both.has("women") && ((number & 1) == 1 || !both.has("men")) ? "women" : "men");
-        return Optional.of(new Fate(number).dress(pool));
+        Outfit usual = new Fate(number).dress(pool);
+        List<Worn> all = new ArrayList<>(usual.pieces());
+        if (arms.endsWith(YOUNGER)) {
+            all.replaceAll(w -> cadet.contains(w.name()) ? new Worn(w.name(), w.name() + YOUNGER, w.dyes()) : w);
+        }
+        if (signed) {
+            Map<String, int[]> dye = new HashMap<>(all.getFirst().dyes());
+            dye.put("c", ramps.get("arms_" + arms));
+            all.add(new Worn("extra/field_sign_" + pieces.get(all.getFirst().name()).size, dye));
+        }
+        return Optional.of(new Outfit(all, usual.crushed()));
     }
 
     // ---- the player
