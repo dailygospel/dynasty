@@ -279,6 +279,8 @@ public final class Mote {
                 up = new Vector3f(0, s * stretch, 0);
             }
             default -> {
+                // Pictures made of pixels stand upright like those of all other particles; they turn by quarters.
+                turn = Math.round(turn / Mth.HALF_PI) * Mth.HALF_PI;
                 right = new Vector3f(Mth.cos(turn) * s, Mth.sin(turn) * s, 0).rotate(camera);
                 up = new Vector3f(-Mth.sin(turn) * s, Mth.cos(turn) * s, 0).rotate(camera);
             }

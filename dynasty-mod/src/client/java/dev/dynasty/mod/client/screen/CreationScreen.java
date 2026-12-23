@@ -42,6 +42,7 @@ import org.jspecify.annotations.Nullable;
 public final class CreationScreen extends Screen {
     private static final String KEY = "dynasty.creation.";
     private static final int ROW = 21;
+    private static final int GIFT = 19;
     /** Width of the picture of the character. */
     private static final int PORTRAIT = 132;
     /** Width of what is written in front of every choice. */
@@ -119,9 +120,9 @@ public final class CreationScreen extends Screen {
         x += column + 10;
         for (int i = 0; i < ATTRIBUTES.size(); i++) {
             Attribute a = ATTRIBUTES.get(i);
-            int ry = y + i * ROW;
-            OakButton less = addRenderableWidget(new OakButton(x + column - 60, ry, 18, Component.literal("-"), () -> spend(a, -1)));
-            OakButton more = addRenderableWidget(new OakButton(x + column - 18, ry, 18, Component.literal("+"), () -> spend(a, 1)));
+            int ry = y + i * GIFT;
+            OakButton less = addRenderableWidget(new OakButton(x + column - 46, ry, 15, Component.literal("-"), () -> spend(a, -1)));
+            OakButton more = addRenderableWidget(new OakButton(x + column - 15, ry, 15, Component.literal("+"), () -> spend(a, 1)));
             less.active = spent.getOrDefault(a, 0) > 0;
             more.active = left() > 0 && value(a) < Creation.CEILING;
             Tooltip tip = Tooltip.create(Lettering.BODY.key("dynasty.attribute." + a.key() + ".text"));
@@ -322,18 +323,18 @@ public final class CreationScreen extends Screen {
         Skin.right(g, Lettering.SMALL.key(KEY + "points", left()), x + column, y + 1, left() > 0 ? Skin.WAX : Skin.FADED, false);
         for (int i = 0; i < ATTRIBUTES.size(); i++) {
             Attribute a = ATTRIBUTES.get(i);
-            int ry = top + 48 + i * ROW;
+            int ry = top + 48 + i * GIFT;
             Skin.emblem(g, a.key(), x, ry + 2, 16);
-            Skin.ink(g, Lettering.BOLD.key("dynasty.attribute." + a.key()), x + 19, ry + 5, Skin.INK);
-            Skin.centred(g, Lettering.TITLE.plain(Integer.toString(value(a))), x + column - 30, ry + 6, spent.getOrDefault(a, 0) > 0 ? Skin.WAX : Skin.INK, false);
+            Skin.ink(g, Lettering.BOLD.key("dynasty.attribute." + a.key()), x + 18, ry + 5, Skin.INK);
+            Skin.centred(g, Lettering.TITLE.plain(Integer.toString(value(a))), x + column - 23, ry + 5, spent.getOrDefault(a, 0) > 0 ? Skin.WAX : Skin.INK, false);
         }
         Background b = pasts.get(past);
         int bx = left + 14 + column + 10;
         int by = top + 48 + pasts.size() * 17 + 6;
-        by = Skin.paragraph(g, Line.fill("dynasty.background." + b.id() + ".text", b.text(), Map.of()).show(), Lettering.ITALIC, bx, by, column, Skin.INK, false) + 3;
+        Skin.paragraph(g, Line.fill("dynasty.background." + b.id() + ".text", b.text(), Map.of()).show(), Lettering.ITALIC, bx, by, column, Skin.INK, false);
         String skills = b.skills().entrySet().stream().map(e -> Component.translatable("dynasty.skill." + e.getKey().key()).getString() + " " + e.getValue())
                 .collect(Collectors.joining(", "));
-        Skin.paragraph(g, Component.translatable(KEY + "starts", skills, Coins.of(b.purse())), Lettering.SMALL, bx, by, column, Skin.FADED, false);
+        Skin.paragraph(g, Component.translatable(KEY + "starts", skills, Coins.of(b.purse())), Lettering.SMALL, x, top + 48 + ATTRIBUTES.size() * GIFT + 3, column, Skin.FADED, false);
         Skin.paragraph(g, Component.translatable("dynasty.culture." + cultures.get(culture).id().path() + ".text"), Lettering.SMALL, left + 14,
                 top + 86 + cultures.size() * 17 + 4, column, Skin.FADED, false);
         super.extractRenderState(g);

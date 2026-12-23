@@ -5,7 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.MutableComponent;
 
-/** DYNASTY's two typefaces: Cinzel for titles, Alegreya for everything that is read. */
+/** DYNASTY's typefaces: hand-drawn medieval capitals for titles, Minecraft's own letters for everything that is read. */
 public enum Lettering {
     /** The name of the game and of great places. */
     DISPLAY(32),
@@ -14,13 +14,13 @@ public enum Lettering {
     /** Small headings. */
     CAPTION(10),
     /** Running text. */
-    BODY(11),
+    BODY(10),
     /** Side notes. */
     SMALL(9),
     /** Voices and asides. */
-    ITALIC(11),
+    ITALIC(10),
     /** Labels and names. */
-    BOLD(11);
+    BOLD(10);
 
     private final FontDescription font;
     private final int line;

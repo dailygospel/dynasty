@@ -15,14 +15,21 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.FormattedCharSequence;
 
 /** News at the right edge of the screen; the great ones, one at a time, across the top. */
 public final class Notices {
     private static final Set<String> GREAT = Set.of("quest", "triumph", "level", "place", "perk", "crown");
     private static final Set<String> BAD = Set.of("lost", "slight", "disapprove", "honour_lost", "unmoved");
     private static final int MOST = 5;
+    /** Longer news is written in several lines, so that it stays on its side of the screen. */
+    private static final int WIDEST = 170;
     private static final float STAY = 110;
     private static final float GREAT_STAY = 84;
+    private static final int BANNER_HEIGHT = 49;
+
+    /** How much of a banner is to be seen, 0 to 1. */
+    private static float unrolled;
 
     private static final class Shown {
         private final Topics.Notice what;
@@ -67,6 +74,11 @@ public final class Notices {
         return !BANNERS.isEmpty();
     }
 
+    /** @return whether any news is on the screen or about to be */
+    static boolean hasAny() {
+        return hasBanner() || !SIDE.isEmpty() || !WAITING.isEmpty();
+    }
+
     static void draw(GuiGraphicsExtractor g, float ticks) {
         banner(g, ticks);
         while (SIDE.size() < MOST && !WAITING.isEmpty()) {
@@ -78,25 +90,28 @@ public final class Notices {
         }
         // Above the panel of a conversation there is room for one at a time.
         boolean talking = Minecraft.getInstance().gui.screen() instanceof TalkScreen;
-        int y = talking ? 21 : BattleHud.isOn() ? BattleHud.BELOW : 58;
+        int y = talking ? 21 : Math.max(BattleHud.isOn() ? BattleHud.BELOW : 58, Hints.below());
+        // Makes way for a banner.
+        y += Math.round(Math.max(0, bannerTop(g) + BANNER_HEIGHT + 3 - y) * unrolled);
         for (Shown s : talking && !SIDE.isEmpty() ? List.of(SIDE.getFirst()) : SIDE) {
             s.age += ticks;
             float in = smooth(s.age / 8);
             float out = smooth((STAY - s.age) / 14);
             float k = Math.min(in, out);
             boolean more = !s.text.getString().isEmpty();
-            int h = more ? 26 : 17;
+            var lines = more ? Skin.lines(s.text, Lettering.SMALL, WIDEST) : List.<FormattedCharSequence>of();
+            int h = 17 + (more ? 9 : 0) + 10 * Math.max(0, lines.size() - 1);
             if (k > 0.01F) {
                 Component title = Lettering.BOLD.of(s.title);
-                Component text = Lettering.SMALL.of(s.text);
-                int w = Math.max(Skin.width(title), Skin.width(text)) + 30;
+                var font = Minecraft.getInstance().font;
+                int w = Math.max(Skin.width(title), lines.stream().mapToInt(font::width).max().orElse(0)) + 30;
                 int x = g.guiWidth() - Math.round((w + 6) * in);
                 int fade = ARGB.color((int) (255 * k), 0xFFFFFF);
-                Skin.sprite(g, "panel/ribbon", x - 26, y, w + 32, h, fade);
+                Skin.sprite(g, "hud/plate", x - 5, y, w + 16, h, fade);
                 Skin.emblem(g, s.what.icon(), x, y + (h - 16) / 2, 16, fade);
                 Skin.text(g, title, x + 20, y + 3, tint(BAD.contains(s.what.icon()) ? 0xFFE8907A : Skin.PARCHMENT, k));
-                if (more) {
-                    Skin.text(g, text, x + 20, y + 14, tint(Skin.DIM, k));
+                for (int i = 0; i < lines.size(); i++) {
+                    g.text(font, lines.get(i), x + 20, y + 14 + 10 * i, tint(Skin.DIM, k), true);
                 }
             }
             y += Math.round((h + 3) * Math.min(1, out));
@@ -105,9 +120,10 @@ public final class Notices {
     }
 
     private static void banner(GuiGraphicsExtractor g, float ticks) {
+        unrolled = 0;
         Shown s = BANNERS.peek();
         // Great news waits until people have finished speaking and the swords are down, unless the fight came later.
-        if (s == null || Curtain.isShut() || Minecraft.getInstance().gui.screen() instanceof TalkScreen || s.age == 0 && Score.isFighting()) {
+        if (s == null || Curtain.isShut() || Minecraft.getInstance().gui.screen() instanceof TalkScreen || s.age == 0 && (Score.isFighting() || Hints.below() > 0)) {
             return;
         }
         if (s.age == 0) {
@@ -119,14 +135,20 @@ public final class Notices {
             BANNERS.poll();
             return;
         }
+        unrolled = k;
         int mid = g.guiWidth() / 2;
-        int y = g.guiHeight() / 5;
+        int y = bannerTop(g) + 9;
         int spread = Math.round(24 * (1 - smooth(s.age / 26)));
-        Skin.sprite(g, "panel/banner", mid - 170, y - 16, 340, 58, ARGB.color((int) (255 * k), 0xFFFFFF));
+        int half = Math.max(114, Math.max(Skin.width(Lettering.TITLE.of(s.title)), Skin.width(Lettering.ITALIC.of(s.text))) / 2) + 12;
+        Skin.sprite(g, "hud/plate", mid - half, y - 9, 2 * half, BANNER_HEIGHT, ARGB.color((int) (255 * k), 0xFFFFFF));
         Skin.emblem(g, s.what.icon(), mid - 10, y - 18, 20, ARGB.color((int) (255 * k), 0xFFFFFF));
         Skin.centred(g, Lettering.TITLE.of(s.title), mid, y + 4, tint(Skin.GOLD, k), true);
         Skin.rule(g, mid - 90 - spread, y + 21, 180 + 2 * spread, tint(0xFFB08A44, k));
         Skin.centred(g, Lettering.ITALIC.of(s.text), mid, y + 25, tint(Skin.PARCHMENT, k), true);
+    }
+
+    private static int bannerTop(GuiGraphicsExtractor g) {
+        return g.guiHeight() / 5 - 9;
     }
 
     static int tint(int argb, float k) {

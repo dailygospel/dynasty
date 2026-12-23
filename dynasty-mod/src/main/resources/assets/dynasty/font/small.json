@@ -1,34 +1,19 @@
 {
   "providers": [
     {
-      "type": "space",
-      "advances": {
-        " ": 2.16
-      }
-    },
-    {
-      "type": "ttf",
-      "file": "dynasty:alegreya.ttf",
-      "size": 9,
-      "oversample": 4.0,
-      "shift": [
-        0.0,
-        0.5
-      ]
-    },
-    {
-      "type": "ttf",
-      "file": "dynasty:alegreya_ext.ttf",
-      "size": 9,
-      "oversample": 4.0,
-      "shift": [
-        0.0,
-        0.5
-      ]
+      "type": "reference",
+      "id": "minecraft:include/space"
     },
     {
       "type": "reference",
-      "id": "minecraft:default"
+      "id": "minecraft:include/default",
+      "filter": {
+        "uniform": false
+      }
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/unifont"
     }
   ]
 }

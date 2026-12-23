@@ -27,6 +27,7 @@ import dev.dynasty.rpg.standing.Rank;
 import dev.dynasty.rpg.standing.Standing;
 import dev.dynasty.rpg.story.QuestLog;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -55,7 +56,7 @@ public final class Book extends Screen {
         }
     }
 
-    private static final int TAB = 78;
+    private static final int TAB = 22;
 
     private Page page;
     private String story = "";
@@ -90,10 +91,14 @@ public final class Book extends Screen {
         top = (height - tall) / 2 + 8;
         tall -= 14;
         seen = Known.saga();
-        int w = Math.min(TAB, (wide - 20) / Page.values().length);
+        List<Component> labels = Arrays.stream(Page.values()).<Component>map(p -> Component.translatable("dynasty.book." + p.key())).toList();
+        // Every tab is as wide as its name, and what is left over is shared out.
+        int spare = (wide - 20 - labels.stream().mapToInt(l -> Skin.width(Lettering.SMALL.of(l)) + TAB).sum()) / labels.size();
+        int x = left + 10;
         for (Page p : Page.values()) {
-            addRenderableWidget(new Area(left + 10 + p.ordinal() * w, top - 17, w - 2, 19, Component.translatable("dynasty.book." + p.key()), (g, a, lit) -> tab(g, a, p, lit),
-                    () -> turn(p)));
+            int w = Skin.width(Lettering.SMALL.of(labels.get(p.ordinal()))) + TAB + Math.clamp(spare, 0, 16);
+            addRenderableWidget(new Area(x, top - 17, w - 2, 19, labels.get(p.ordinal()), (g, a, lit) -> tab(g, a, p, lit), () -> turn(p)));
+            x += w;
         }
         if (Known.sheet().isEmpty()) {
             return;
@@ -124,20 +129,12 @@ public final class Book extends Screen {
         g.fill(x, y, x + a.getWidth(), y + h, p == page ? 0xFFDCC9A0 : lit ? 0xFF6B4C30 : 0xFF46311F);
         g.outline(x, y, a.getWidth(), h + 1, 0xFF1E1B1B);
         g.fill(x + 1, y + 1, x + a.getWidth() - 1, y + 2, p == page ? 0xFFF3E6C4 : 0xFF8A6A34);
-        Skin.emblem(g, p.icon, x + 4, y + 2, 13);
-        Component label = Lettering.CAPTION.of(a.getMessage());
-        float fits = Math.min(1, (a.getWidth() - 22F) / Skin.width(label));
-        if (fits > 0.6F) {
-            var pose = g.pose();
-            pose.pushMatrix();
-            pose.translate(x + 20, y + 5 + 4 * (1 - fits));
-            pose.scale(fits);
-            if (p == page) {
-                Skin.ink(g, label, 0, 0, Skin.INK);
-            } else {
-                Skin.text(g, label, 0, 0, Skin.PARCHMENT);
-            }
-            pose.popMatrix();
+        Skin.emblem(g, p.icon, x + 3, y + 2, 12);
+        Component label = Lettering.SMALL.of(a.getMessage());
+        if (p == page) {
+            Skin.ink(g, label, x + 17, y + 5, Skin.INK);
+        } else {
+            Skin.text(g, label, x + 17, y + 4, Skin.PARCHMENT);
         }
     }
 
@@ -156,7 +153,7 @@ public final class Book extends Screen {
         int half = attributesWide();
         for (int i = 0; i < Attribute.values().length; i++) {
             Attribute a = Attribute.values()[i];
-            OakButton more = new OakButton(x + half - 18, top + 60 + i * 21, 18, Component.literal("+"), () -> Known.wish(Wish.Kind.RAISE, a.key(), 1));
+            OakButton more = new OakButton(x + half - 18, top + 58 + i * 20, 18, Component.literal("+"), () -> Known.wish(Wish.Kind.RAISE, a.key(), 1));
             more.active = sheet().points() > 0 && sheet().get(a) < Attribute.MOST;
             if (sheet().points() > 0) {
                 addRenderableWidget(more);
@@ -171,7 +168,7 @@ public final class Book extends Screen {
             for (int n = 0; n < perks.size(); n++) {
                 Perk p = perks.get(n);
                 int need = n == 0 ? Skill.FIRST_NODE : Skill.SECOND_NODE;
-                Area a = new Area(sx + w - 44 + n * 22, top + 36 + i * 31, 20, 20, title(p), (g, area, lit) -> perk(g, area, p, lit), () -> Known.wish(Wish.Kind.PERK, p.id(), 1));
+                Area a = new Area(sx + w - 44 + n * 22, top + 34 + i * 30, 20, 20, title(p), (g, area, lit) -> perk(g, area, p, lit), () -> Known.wish(Wish.Kind.PERK, p.id(), 1));
                 a.setTooltip(Tooltip.create(Lettering.BODY.of(Component.empty().append(title(p).copy().withColor(Skin.GOLD)).append("\n")
                         .append(Component.translatableWithFallback("dynasty.perk." + p.id().replace('/', '.') + ".text", p.text())).append("\n")
                         .append(Component.translatable(sheet().perks().contains(p.id()) ? "dynasty.book.perk.taken" : sheet().canTake(p) ? "dynasty.book.perk.take" : "dynasty.book.perk.needs", need)
@@ -211,10 +208,10 @@ public final class Book extends Screen {
         Skin.ink(g, Lettering.SMALL.key(s.points() > 0 ? "dynasty.book.points" : "dynasty.book.next", s.points()), x, top + 46, s.points() > 0 ? Skin.WAX : Skin.FADED);
         for (int i = 0; i < Attribute.values().length; i++) {
             Attribute a = Attribute.values()[i];
-            int y = top + 60 + i * 21;
+            int y = top + 58 + i * 20;
             Skin.emblem(g, a.key(), x, y + 2, 16);
             Skin.ink(g, Lettering.BOLD.key("dynasty.attribute." + a.key()), x + 20, y + 5, Skin.INK);
-            Skin.right(g, Lettering.TITLE.plain(Integer.toString(s.get(a))), x + half - 24, y + 6, Skin.INK, false);
+            Skin.right(g, Lettering.TITLE.plain(Integer.toString(s.get(a))), x + half - 24, y + 5, Skin.INK, false);
             if (g.mouseX() >= x && g.mouseX() < x + half - 20 && g.mouseY() >= y && g.mouseY() < y + 20) {
                 g.setTooltipForNextFrame(Lettering.BODY.key("dynasty.attribute." + a.key() + ".text"), g.mouseX(), g.mouseY());
             }
@@ -230,7 +227,7 @@ public final class Book extends Screen {
         Skin.ink(g, Lettering.CAPTION.key("dynasty.book.skills"), sx, top + 14, Skin.FADED);
         for (int i = 0; i < Skill.values().length; i++) {
             Skill k = Skill.values()[i];
-            int sy = top + 32 + i * 31;
+            int sy = top + 30 + i * 30;
             double v = s.get(k);
             Skin.emblem(g, k.key(), sx, sy + 3, 22);
             Skin.ink(g, Lettering.BOLD.key("dynasty.skill." + k.key()), sx + 28, sy + 4, Skin.INK);
@@ -401,7 +398,7 @@ public final class Book extends Screen {
                 int approval = Known.saga().approval(f.kind());
                 Component trust = Lettering.SMALL.key("dynasty.book.trust", approval);
                 int end = x + cellWide() - 25;
-                Skin.ink(g, trust, end - Skin.width(trust), y + h / 2 - 3, approval < 0 ? Skin.WAX : Skin.INK);
+                Skin.ink(g, trust, end - Skin.width(trust), y + (slim ? 1 : 3), approval < 0 ? Skin.WAX : Skin.INK);
                 if (g.mouseX() >= x && g.mouseX() < end && g.mouseY() >= y && g.mouseY() < y + h) {
                     g.setTooltipForNextFrame(font, font.split(Component.empty().append(Lettering.BODY.key("dynasty.companion." + f.kind())).append("\n")
                             .append(Lettering.BODY.key("dynasty.book.approval", approval).copy().withColor(Skin.GOLD)), 200), g.mouseX(), g.mouseY());
@@ -478,22 +475,35 @@ public final class Book extends Screen {
             Skin.paragraph(g, Component.translatable("dynasty.realm.no_lords"), Lettering.ITALIC, x, top + 30, w, Skin.FADED, false);
         }
         int y = top + 28;
+        // Whoever knows many lords reads their realm by pointing at them; otherwise there is room for all of it.
+        boolean slim = c.lords().size() * 39 > tall - 40;
+        int h = slim ? 27 : 37;
         for (Topics.Acquaintance l : c.lords()) {
-            if (y > top + tall - 32) {
+            if (y > top + tall - h - 5) {
                 break;
             }
-            Skin.well(g, x - 2, y, w + 4, 27, l.crown().equals(c.crown()), false);
-            Skin.emblem(g, l.crown().equals(c.crown()) ? "crown" : "rider", x + 1, y + 5, 16);
+            Skin.well(g, x - 2, y, w + 4, h, l.crown().equals(c.crown()), false);
+            Skin.emblem(g, l.crown().equals(c.crown()) ? "crown" : "rider", x + 1, y + (h - 16) / 2, 16);
             Skin.ink(g, Lettering.BOLD.plain(l.name()), x + 21, y + 3, Skin.INK);
             Component about = Component.translatable("dynasty.realm.lord", l.crown(), Component.translatable(l.trait().substring(1)), l.where().show());
-            g.text(font, font.split(Lettering.SMALL.of(about), w - 24).getFirst(), x + 21, y + 14, Skin.FADED, false);
+            if (slim) {
+                g.text(font, font.split(Lettering.SMALL.of(l.where().show()), w - 24).getFirst(), x + 21, y + 14, Skin.FADED, false);
+                if (g.mouseX() >= x && g.mouseX() < x + w && g.mouseY() >= y && g.mouseY() < y + h) {
+                    g.setTooltipForNextFrame(font, font.split(Lettering.BODY.of(about), 200), g.mouseX(), g.mouseY());
+                }
+            } else {
+                var lines = font.split(Lettering.SMALL.of(about), w - 24);
+                for (int i = 0; i < Math.min(2, lines.size()); i++) {
+                    g.text(font, lines.get(i), x + 21, y + 14 + i * 10, Skin.FADED, false);
+                }
+            }
             // From dislike on the left to friendship on the right.
             int mid = x + w - 32;
             g.fill(mid - 25, y + 7, mid + 25, y + 9, 0x40A8752A);
             int to = l.opinion() / 4;
             g.fill(Math.min(mid, mid + to), y + 6, Math.max(mid, mid + to), y + 10, to < 0 ? Skin.WAX : Skin.MOSS);
             g.fill(mid, y + 5, mid + 1, y + 11, Skin.INK);
-            y += 29;
+            y += h + 2;
         }
     }
 
@@ -506,7 +516,7 @@ public final class Book extends Screen {
             story = now != null ? now.id() : tales.isEmpty() ? "" : tales.getFirst().id();
         }
         int y = top + 34;
-        int w = wide * 2 / 5 - 20;
+        int w = wide / 3 - 20;
         for (Tales.Tale t : tales) {
             if (y > top + tall - 24) {
                 break;
@@ -536,12 +546,12 @@ public final class Book extends Screen {
 
     private void drawJournal(GuiGraphicsExtractor g) {
         Skin.ink(g, Lettering.TITLE.key("dynasty.book.journal"), left + 14, top + 11, Skin.WAX);
-        int x = left + wide * 2 / 5 + 6;
+        int x = left + wide / 3 + 6;
         int w = wide - (x - left) - 16;
         g.fill(x - 8, top + 12, x - 7, top + tall - 12, 0x60A8752A);
         List<Tales.Tale> tales = new ArrayList<>(Tales.all());
         if (tales.isEmpty()) {
-            Skin.paragraph(g, Component.translatable("dynasty.journal.empty"), Lettering.ITALIC, left + 16, top + 40, wide * 2 / 5 - 30, Skin.FADED, false);
+            Skin.paragraph(g, Component.translatable("dynasty.journal.empty"), Lettering.ITALIC, left + 16, top + 40, wide / 3 - 30, Skin.FADED, false);
         }
         tales.stream().filter(t -> t.id().equals(story)).findFirst().ifPresent(t -> {
             int y = top + 14;
@@ -575,7 +585,7 @@ public final class Book extends Screen {
 
     // ---- guide
 
-    private static final int ENTRIES = 126;
+    private static final int ENTRIES = 122;
 
     private void guide() {
         Lore[] all = Lore.values();
@@ -593,15 +603,15 @@ public final class Book extends Screen {
         Skin.well(g, a.getX(), a.getY(), a.getWidth(), a.getHeight(), l == Lore.latest(), lit);
         int size = Math.min(12, a.getHeight() - 1);
         Skin.emblem(g, l.icon(), a.getX() + 3, a.getY() + (a.getHeight() - size) / 2, size);
-        Skin.ink(g, Lettering.SMALL.of(l.title()), a.getX() + 20, a.getY() + (a.getHeight() - 8) / 2, Skin.INK);
+        Skin.ink(g, Lettering.SMALL.of(l.title()), a.getX() + 18, a.getY() + (a.getHeight() - 8) / 2, Skin.INK);
     }
 
     private void drawGuide(GuiGraphicsExtractor g) {
         Skin.ink(g, Lettering.TITLE.key("dynasty.guide"), left + 14, top + 11, Skin.WAX);
-        int x = left + ENTRIES + 28;
+        int x = left + ENTRIES + 24;
         g.fill(x - 8, top + 12, x - 7, top + tall - 12, 0x60A8752A);
         Skin.ink(g, Lettering.TITLE.of(Lore.latest().title()), x, top + 14, Skin.WAX);
-        Skin.paragraph(g, Lore.latest().text(), Lettering.BODY, x, top + 33, wide - ENTRIES - 44, Skin.INK, false);
+        Skin.paragraph(g, Lore.latest().text(), Lettering.BODY, x, top + 30, wide - ENTRIES - 36, Skin.INK, false);
     }
 
     // ---- the whole

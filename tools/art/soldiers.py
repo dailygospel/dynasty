@@ -71,8 +71,8 @@ def fish(colours, seed=0, light=0.46):
     tip = np.array([[-0.26, 0.24, 0.24, -0.26], [-0.02, 0.08, 0.08, -0.02], [-0.12, -0.03, -0.03, -0.12]])
 
     def f(p, s):
-        row = np.floor(p[..., 1] / 0.5 + 1e-3).astype(int)
-        col = np.floor(flat_around(p, s) / 0.5 + 1e-3).astype(int) + 2 * ((row // 3) % 2)
+        row = np.floor(p[..., 1] / s.fine + 1e-3).astype(int)
+        col = np.floor(flat_around(p, s) / s.fine + 1e-3).astype(int) + 2 * ((row // 3) % 2)
         v = light + tip[row % 3, col % 4] + 0.18 * (S._hash(col // 4, row // 3, col * 0, seed) - 0.5)
         return S.tone(colours, S.lit(p, s, v) + 0.14 * s.edge)
     return f
@@ -87,8 +87,8 @@ def foliage(seed=0, hem=None):
     ramps = (GROVE, S.MOSS, S.FOREST, GROVE, S.MOSS, S.OCHRE)
 
     def leaf(p, s):
-        v = np.floor(p[..., 1] / 0.5 + 1e-3).astype(int)
-        u = np.floor(flat_around(p, s) / 0.5 + 1e-3).astype(int) + 2 * ((v // 3) % 2)
+        v = np.floor(p[..., 1] / s.fine + 1e-3).astype(int)
+        u = np.floor(flat_around(p, s) / s.fine + 1e-3).astype(int) + 2 * ((v // 3) % 2)
         return u // 4, v // 3, u % 4, v % 3
 
     def f(p, s):
@@ -145,13 +145,13 @@ def strips(colours, tip, seed=0, wide=1.5):
 
     def stud(p, s):
         a = (flat_around(p, s) / wide) % 1.0
-        return (a >= 0.5 / wide) & (np.floor(p[..., 1] / 0.5 + 1e-3).astype(int) % 6 == 3)
+        return (a >= 0.5 / wide) & (np.floor(p[..., 1] / s.fine + 1e-3).astype(int) % 6 == 3)
     return S.over(base, (gap, S.tone(colours, np.array(0.08))), (stud, tip))
 
 
 def turban(m, paint, high=1.0, tail=True, jewel=None, low=30.0):
     """Wound around the head in blocks, each turn a little aside of the one below; the last crosses over the brow."""
-    wound = S.over(paint, (lambda p, s: (abs(s.n[1]) < 0.5) & (np.floor((p[..., 1] + 0.25 * np.floor(flat_around(p, s) + 1e-3)) / 0.5 + 1e-3).astype(int) % 4 == 0), lambda p, s: paint(p, s) * 0.82))
+    wound = S.over(paint, (lambda p, s: (abs(s.n[1]) < 0.5) & (np.floor((p[..., 1] + 0.25 * np.floor(flat_around(p, s) + 1e-3)) / s.fine + 1e-3).astype(int) % 4 == 0), lambda p, s: paint(p, s) * 0.82))
     hat(m, [(5.0, 5.0, low, low + 1.5), (5.5, 5.5, low + 1.5, low + 3, 0.25, -0.25), (4.5, 4.5, low + 3, low + 4, -0.25, -0.25)] + ([(2.5, 2.5, low + 4, low + 4.75, 0, -0.25)] if high > 0.7 else []), wound)
     for i in range(4):
         m.box((2 * i - 4, low + 0.25 + 0.5 * i, 4.5), (2 * i - 2, low + 1.75 + 0.5 * i, 5.75), paint, "head")
@@ -224,7 +224,7 @@ def sallet(m, paint, rim=None, visor=None, tail=2.0):
     if visor is not None:
         slit = S.over(visor, (S.ahead(-3.5, 3.5, 27.5, 28), np.array([9, 7, 9.0])), (S.band(24, 24.5), edge), (S.band(28.5, 29.25), edge))
         m.box((-4.7, 24, 0.5), (4.7, 29.25, 5.0), slit, "head")
-        holes = S.over(visor, (lambda p, s: (s.n[2] > 0.5) & (p[..., 1] > 24.5) & (p[..., 1] < 26.5) & (np.floor(p[..., 1] / 0.5).astype(int) % 2 == 0) & (np.floor(p[..., 0] / 0.5).astype(int) % 2 == 0), np.array([12, 10, 12.0])))
+        holes = S.over(visor, (lambda p, s: (s.n[2] > 0.5) & (p[..., 1] > 24.5) & (p[..., 1] < 26.5) & (np.floor(p[..., 1] / s.fine).astype(int) % 2 == 0) & (np.floor(p[..., 0] / s.fine).astype(int) % 2 == 0), np.array([12, 10, 12.0])))
         m.box((-2.5, 24, 4.9), (2.5, 27, 5.75), holes, "head")
         m.mirrored(lambda: m.box((-5.1, 28, -0.5), (-4.6, 29.5, 1), edge, "head", small=True))
     return m
@@ -278,7 +278,7 @@ def fly(m, paint, x, half, low, clear=0.9, top=24):
 def braids(m, colours, seed=0, low=18.5, top=28.0, ring=None):
     """One on either side of the face, down in front of the shoulders."""
     h = S.hair(colours, seed)
-    plaited = S.over(h, (lambda p, s: np.floor(p[..., 1] / 0.5 + 1e-3).astype(int) % 3 == 0, lambda p, s: h(p, s) * 0.66))
+    plaited = S.over(h, (lambda p, s: np.floor(p[..., 1] / s.fine + 1e-3).astype(int) % 3 == 0, lambda p, s: h(p, s) * 0.66))
     m.mirrored(lambda: m.wrap([Ring((-3.9, y, 3.5), 0.7, 1.05, 0, bone) for y, bone in ((top, "head"), (24, "head"), (low, "chest"))], plaited))
     return m.mirrored(lambda: m.box((-4.75, low + 0.5, 2.3), (-3.05, low + 1.25, 4.7), ring or GOLD, "chest", small=True))
 
@@ -291,7 +291,7 @@ def shoulder_straps(m, paint, x0, x1, low, grow, thick=0.35):
 
 def torc(m, metal=None, grow=0.55):
     metal = metal or S.metal(BRONZE, 5, 0.6)
-    twist = S.over(metal, (lambda p, s: np.floor((p[..., 0] + p[..., 1]) / 0.5).astype(int) % 2 == 0, S.metal(BRONZE, 5, 0.38)))
+    twist = S.over(metal, (lambda p, s: np.floor((p[..., 0] + p[..., 1]) / s.fine).astype(int) % 2 == 0, S.metal(BRONZE, 5, 0.38)))
     f, b = m.front(grow), m.back(grow)
     m.mirrored(lambda: m.box((-3.25, 22.75, f - 0.2), (-1, 23.5, f + 0.5), twist, "chest").box((-1.5, 22.5, f - 0.1), (-0.75, 23.75, f + 0.75), metal, "chest"))
     return m.box((-3.25, 22.75, b - 0.5), (3.25, 23.5, b + 0.2), twist, "chest", small=True)
@@ -408,7 +408,7 @@ def armband(m):
 def bedroll(m):
     """Rolled up across the back, with two straps around it."""
     b = m.back(0.95)
-    wool = S.over(S.cloth(PRIDE, 0.6, 8, 0.48), (lambda p, s: (abs(s.n[0]) > 0.5) & (np.floor(np.maximum(np.abs(p[..., 1] - 21.5), np.abs(p[..., 2] - b + 1.25)) / 0.5).astype(int) % 2 == 0), S.LINEN[4]))
+    wool = S.over(S.cloth(PRIDE, 0.6, 8, 0.48), (lambda p, s: (abs(s.n[0]) > 0.5) & (np.floor(np.maximum(np.abs(p[..., 1] - 21.5), np.abs(p[..., 2] - b + 1.25)) / s.fine).astype(int) % 2 == 0), S.LINEN[4]))
     m.box((-4.25, 20.25, b - 2.5), (4.25, 22.75, b), wool, "chest")
     return m.mirrored(lambda: m.box((-3, 20.1, b - 2.65), (-2.25, 22.9, b + 0.1), hide(4), "chest"))
 
@@ -435,7 +435,7 @@ def horn(m):
 
 
 def rope(m):
-    coil = S.over(S.cloth(S.LINEN, 0.4, 3, 0.44), (lambda p, s: (np.floor(p[..., 1] / 0.5).astype(int) + np.floor(p[..., 2] / 0.5).astype(int)) % 3 == 0, S.LINEN[1]))
+    coil = S.over(S.cloth(S.LINEN, 0.4, 3, 0.44), (lambda p, s: (np.floor(p[..., 1] / s.fine).astype(int) + np.floor(p[..., 2] / s.fine).astype(int)) % 3 == 0, S.LINEN[1]))
     return m.box((4.9, 7, -2), (5.9, 11, 2), S.cut(coil, lambda p, s: (abs(s.n[0]) > 0.5) & (np.abs(p[..., 1] - 9) < 1) & (np.abs(p[..., 2]) < 1)), HIP)
 
 
@@ -484,7 +484,7 @@ def great_helm(m):
     rim = S.metal(S.BRASS, 3, 0.52)
     coif(m, S.mail(S.STEEL, 5, 0.34))
     front = S.over(STEEL, (S.ahead(-4, 4, 27.5, 28), np.array([10, 9, 12.0])),
-                   (lambda p, s: (s.n[2] > 0.5) & (p[..., 1] < 26.5) & (p[..., 1] > 24.5) & (np.abs(p[..., 0]) > 1) & (np.floor(p[..., 1] / 0.5).astype(int) % 2 == 0) & (np.floor(p[..., 0] / 0.5).astype(int) % 2 == 0), np.array([12, 11, 14.0])),
+                   (lambda p, s: (s.n[2] > 0.5) & (p[..., 1] < 26.5) & (p[..., 1] > 24.5) & (np.abs(p[..., 0]) > 1) & (np.floor(p[..., 1] / s.fine).astype(int) % 2 == 0) & (np.floor(p[..., 0] / s.fine).astype(int) % 2 == 0), np.array([12, 11, 14.0])),
                    (S.every(S.band(31.5, 32), 4), S.STEEL[6]))
     hat(m, [(4.75, 4.75, 23.75, 32.75), (3.75, 3.75, 32.75, 33.75)], front)
     m.box((-0.5, 24.25, 4.6), (0.5, 32.25, 5.15), rim, "head").box((-4.9, 28.25, 2.5), (4.9, 29, 5.05), rim, "head")
@@ -496,7 +496,7 @@ def visored_helm(m):
     rim = S.metal(S.BRASS, 3, 0.52)
     coif(m, S.mail(S.STEEL, 5, 0.36))
     helmet(m, STEEL, nasal=False, rim=rim, cheeks=True)
-    bill = S.over(STEEL, (lambda p, s: (abs(s.n[2]) < 0.5) & (abs(s.n[0]) < 0.5) & (np.floor(p[..., 0] / 0.5).astype(int) % 3 == 0) & (np.abs(p[..., 0]) < 3) & (p[..., 2] > 5), np.array([20, 20, 26.0])))
+    bill = S.over(STEEL, (lambda p, s: (abs(s.n[2]) < 0.5) & (abs(s.n[0]) < 0.5) & (np.floor(p[..., 0] / s.fine).astype(int) % 3 == 0) & (np.abs(p[..., 0]) < 3) & (p[..., 2] > 5), np.array([20, 20, 26.0])))
     m.box((-4, 31, 4.6), (4, 33.25, 6.25), bill, "head").box((-2.5, 31.25, 6.25), (2.5, 32.75, 7.25), bill, "head")
     m.mirrored(lambda: m.box((-5.1, 30, -0.75), (-4.6, 31.5, 0.75), rim, "head", small=True))
     return plume(m, S.hair(PRIDE, 5, 0.56, 40), 3.0, 6, 1, (0, 33.75, -1))
@@ -541,7 +541,7 @@ def ostrane_longbowman(m):
     """A brigandine in the crown's colours."""
     hose(m)
     linen = S.cloth(S.LINEN, 1, 17, 0.54, joints=(17,))
-    studs = S.over(S.cloth(S.MADDER, 0.7, 5, 0.48), (lambda p, s: (np.floor(p[..., 1] / 0.5).astype(int) % 3 == 0) & (np.floor(flat_around(p, s) / 0.5).astype(int) % 3 == 0), S.BRASS[6]), (S.ahead(-0.5, 0.5, 12, 23), S.HIDE[1]))
+    studs = S.over(S.cloth(S.MADDER, 0.7, 5, 0.48), (lambda p, s: (np.floor(p[..., 1] / s.fine).astype(int) % 3 == 0) & (np.floor(flat_around(p, s) / s.fine).astype(int) % 3 == 0), S.BRASS[6]), (S.ahead(-0.5, 0.5, 12, 23), S.HIDE[1]))
     shirt(m, linen, puff=0.3)
     mail(m, S.STEEL, 5, 6.4, 16.4)
     m.mirrored(lambda: m.arm(17.2, 13.3, linen, 0.3, caps=(True, True)))
@@ -572,7 +572,7 @@ def archers_sallet(m):
 # ---- Vaelmark: sea blue, wolf and iron
 
 NORTH = dyed(SEA, 451, 0.48)
-BORDER = S.over(S.cloth(S.OCHRE, 0.4, 3, 0.5), (lambda p, s: (np.floor(p[..., 1] / 0.5).astype(int) + np.floor(np.abs(flat_around(p, s)) / 0.5).astype(int)) % 3 == 0, SEA[1]))
+BORDER = S.over(S.cloth(S.OCHRE, 0.4, 3, 0.5), (lambda p, s: (np.floor(p[..., 1] / s.fine).astype(int) + np.floor(np.abs(flat_around(p, s)) / s.fine).astype(int)) % 3 == 0, SEA[1]))
 WINDING = S.over(S.cloth(S.WOOL, 0.5, 6, 0.46), (lambda p, s: ((p[..., 1] + 0.3 * p[..., 2] + 0.2 * p[..., 0]) % 1.0) < 0.36, S.WOOL[1]))
 PELT = S.fur(PRIDE, 4, 0.5)
 
@@ -584,7 +584,7 @@ def wound_shoes(m, cuff=None):
 
 def farmers_coat(m, coat, stripe):
     shirt(m, S.cloth(S.LINEN, 1, 3, 0.52, joints=(17,)), puff=0.3)
-    coat = S.over(coat, (lambda p, s: (np.floor(p[..., 1] / 0.5).astype(int) % 8 == 0) & (p[..., 1] < 18), stripe))
+    coat = S.over(coat, (lambda p, s: (np.floor(p[..., 1] / s.fine).astype(int) % 8 == 0) & (p[..., 1] < 18), stripe))
     return tunic(m, coat, 5.8, 0.36, 0.62, coat, 14.8, BORDER)
 
 
@@ -677,7 +677,7 @@ def boar_helm(m):
     m.box((-0.75, 30.75, -5.1), (0.75, 34.5, -3.5), gold, "head")
     m.mirrored(lambda: m.box((-1.1, 33, 4.5), (-0.6, 34.25, 5.25), S.even(S.BONE, 0.7), "head", small=True))
     m.mirrored(lambda: m.box((-1.25, 35, 1.25), (-0.5, 36.25, 2.25), gold, "head", small=True))
-    return m.box((-0.25, 35.5, -3.25), (0.25, 36.75, 1), S.over(S.metal(S.BRASS, 4, 0.7), (lambda p, s: (abs(s.n[0]) > 0.5) & (np.floor(p[..., 2] / 0.5 + 1e-3).astype(int) % 2 == 0), S.BRASS[2])), "head")
+    return m.box((-0.25, 35.5, -3.25), (0.25, 36.75, 1), S.over(S.metal(S.BRASS, 4, 0.7), (lambda p, s: (abs(s.n[0]) > 0.5) & (np.floor(p[..., 2] / s.fine + 1e-3).astype(int) % 2 == 0), S.BRASS[2])), "head")
 
 
 def raven_helm(m):
@@ -685,7 +685,7 @@ def raven_helm(m):
     gold = S.metal(S.BRASS, 4, 0.56)
     mail_curtain(m)
     helmet(m, IRON, nasal=True, rim=gold, cheeks=True)
-    black = S.over(S.even(JET, 0.4), (lambda p, s: (abs(s.n[0]) > 0.5) & (np.floor(p[..., 2] / 0.5 + 1e-3).astype(int) % 3 == 0), JET[1]))
+    black = S.over(S.even(JET, 0.4), (lambda p, s: (abs(s.n[0]) > 0.5) & (np.floor(p[..., 2] / s.fine + 1e-3).astype(int) % 3 == 0), JET[1]))
     m.box((-1, 33.5, 0), (1, 35.25, 4), black, "head").box((-0.5, 33.75, 4), (0.5, 34.75, 5.75), gold, "head")
     m.mirrored(lambda: m.box((-1.1, 34.5, 2.5), (-0.9, 35, 3), S.plain((214, 160, 60)), "head", small=True))
     return m.mirrored(lambda: m.box((-5.25, 31, -3.5), (-4.65, 33.5, 1.5), black, "head").box((-5.4, 32.5, -6), (-4.8, 35, -1.5), black, "head"))
@@ -739,7 +739,7 @@ def white_wolf(m):
 # ---- Sarith: sun gold and white linen against the heat
 
 DESERT = dyed(SAND, 485, 0.6, 1.2)
-HEM = S.over(S.cloth(S.MADDER, 0.4, 3, 0.46), (lambda p, s: (np.floor(p[..., 1] / 0.5).astype(int) + np.floor(np.abs(flat_around(p, s)) / 0.5).astype(int)) % 4 == 0, S.BRASS[6]))
+HEM = S.over(S.cloth(S.MADDER, 0.4, 3, 0.46), (lambda p, s: (np.floor(p[..., 1] / s.fine).astype(int) + np.floor(np.abs(flat_around(p, s)) / s.fine).astype(int)) % 4 == 0, S.BRASS[6]))
 
 
 def desert_boots(m):
@@ -844,7 +844,7 @@ def golden_mask(m, young=False):
     lips = S.stamp((".xx.", "xxxx"), -1.0, 25.5, letter="x") if young else S.stamp((".xxxxxx.", "xxxxxxxx"), -2.0, 25.5, letter="x")
     mask = S.over(gold, (S.stamp(("xxxxxx",), 0.5, 28.5, mirror=True, letter="x"), S.BRASS[2]), (S.stamp(("xxxx", "xxxx"), 1.0, 28.0, mirror=True, letter="x"), np.array([14, 9, 7.0])), (S.stamp(("x",), 1.5, 28.0, mirror=True, letter="x"), np.array([232, 226, 206.0])),
                   (S.stamp((".xxxxx", "xxx..."), 0.5, 30.0, mirror=True, letter="x"), S.BRASS[2]), (lips, S.BRASS[2]), (S.stamp(("xxxx",), 1.0, 27.0, mirror=True, letter="x"), S.BRASS[6]),
-                  (lambda p, s: (s.n[2] > 0.5) & (p[..., 1] < 24.75) & (np.floor(p[..., 0] / 0.5).astype(int) % 2 == 0) & (not young), S.BRASS[2]))
+                  (lambda p, s: (s.n[2] > 0.5) & (p[..., 1] < 24.75) & (np.floor(p[..., 0] / s.fine).astype(int) % 2 == 0) & (not young), S.BRASS[2]))
     shell(m, mask)
     hat(m, [(4.7, 4.7, 30, 33), (3.5, 3.5, 33, 34.25), (2, 2, 34.25, 35.25), (0.75, 0.75, 35.25, 37)],
         S.over(gold, (lambda p, s: (p[..., 1] > 31.4) & (np.floor(flat_around(p, s) + 0.5).astype(int) % 2 == 0), S.metal(S.BRASS, 4, 0.46)), (S.every(S.band(30.5, 31.0), 3), S.MADDER[3])))
@@ -880,7 +880,7 @@ def veiled_turban(m):
 def sarith_sunbow(m):
     """The sun's own archers: brocade and scales of brass."""
     sun, brass, scale = dyed(SUN, 5, 0.5), S.metal(S.BRASS, 5, 0.5), fish(S.BRASS, 5, 0.52)
-    brocade = S.over(sun, (lambda p, s: ((np.floor(p[..., 1] / 0.5).astype(int) + np.floor(flat_around(p, s) / 0.5).astype(int)) % 8 == 0) & (np.floor(p[..., 1] / 0.5).astype(int) % 4 < 2), S.MADDER[3]), (lambda p, s: (np.floor(p[..., 1] / 0.5).astype(int) % 8 == 4) & (np.floor(flat_around(p, s) / 0.5).astype(int) % 8 == 4), SAND[6]))
+    brocade = S.over(sun, (lambda p, s: ((np.floor(p[..., 1] / s.fine).astype(int) + np.floor(flat_around(p, s) / s.fine).astype(int)) % 8 == 0) & (np.floor(p[..., 1] / s.fine).astype(int) % 4 < 2), S.MADDER[3]), (lambda p, s: (np.floor(p[..., 1] / s.fine).astype(int) % 8 == 4) & (np.floor(flat_around(p, s) / s.fine).astype(int) % 8 == 4), SAND[6]))
     desert_boots(m)
     shirt(m, DESERT, puff=0.5)
     robe(m, brocade, HEM, sleeves=False, low=3.6, flare=0.75, band=1.2)
@@ -921,7 +921,7 @@ def woad(kind):
             # One half of the face; the eye looks out of it.
             [(lambda p, s: (s.n[2] > 0.5) & (p[..., 0] > 0) & ((p[..., 1] < 27) | (p[..., 1] > 28.5) | (p[..., 0] < 1) | (p[..., 0] > 3)) & ((p[..., 1] > 25.5) | (p[..., 0] > 1)), INK)],
             # A band across the eyes, its lower edge run.
-            [(lambda p, s: (s.n[2] > 0.5) & (p[..., 1] < 29) & ((p[..., 1] > 28.5) | (p[..., 1] < 27) | (np.abs(p[..., 0]) < 1) | (np.abs(p[..., 0]) > 3)) & (p[..., 1] > 26.5 - 1.5 * (np.floor(np.abs(p[..., 0]) / 0.5).astype(int) % 3 == 2)), INK)],
+            [(lambda p, s: (s.n[2] > 0.5) & (p[..., 1] < 29) & ((p[..., 1] > 28.5) | (p[..., 1] < 27) | (np.abs(p[..., 0]) < 1) | (np.abs(p[..., 0]) > 3)) & (p[..., 1] > 26.5 - 1.5 * (np.floor(np.abs(p[..., 0]) / s.fine).astype(int) % 3 == 2)), INK)],
             [(S.stamp(("x..x", "x..x", "x..x", "x..x", "x..."), 1.0, 27.0, mirror=True, letter="x"), INK), (S.ahead(-1, 1, 29.5, 30), INK)]][kind % 4]
 
 
@@ -954,7 +954,7 @@ def druhmar_warrior(m):
     shirt(m, CHECK, puff=0.3)
     m.mirrored(lambda: m.arm(17.6, 12.9, inked(), 0.1))
     m.skirt(12.6, 5.6, CHECK, 0.42, 0.85)
-    studs = S.over(hide(5), (lambda p, s: (np.floor(p[..., 1] / 0.5).astype(int) % 4 == 0) & (np.floor(flat_around(p, s) / 0.5).astype(int) % 4 == 0), BRIGHT_BRONZE))
+    studs = S.over(hide(5), (lambda p, s: (np.floor(p[..., 1] / s.fine).astype(int) % 4 == 0) & (np.floor(flat_around(p, s) / s.fine).astype(int) % 4 == 0), BRIGHT_BRONZE))
     m.trunk(22.9, 12.2, studs, 0.5, caps=(True, True))
     m.skirt(12.4, 9.0, studs, 0.62, 0.7)
     pauldrons(m, BRONZED, 1.0, 2, rim=BRIGHT_BRONZE)
@@ -970,7 +970,7 @@ def druhmar_warrior(m):
 def heron_helm(m):
     """A bronze cap with three rows of feathers on either side, each reaching further back."""
     helmet(m, BRONZED, nasal=False, rim=BRIGHT_BRONZE)
-    white = S.over(S.even(S.LINEN, 0.7), (lambda p, s: (abs(s.n[0]) > 0.5) & (np.floor(p[..., 2] / 0.5 + 1e-3).astype(int) % 4 == 0), S.LINEN[3]), (lambda p, s: p[..., 2] < -4.5, S.LINEN[2]))
+    white = S.over(S.even(S.LINEN, 0.7), (lambda p, s: (abs(s.n[0]) > 0.5) & (np.floor(p[..., 2] / s.fine + 1e-3).astype(int) % 4 == 0), S.LINEN[3]), (lambda p, s: p[..., 2] < -4.5, S.LINEN[2]))
     for i, (y, a, b) in enumerate(((30.5, -2, 2), (32.5, -4, 1), (34.5, -6, -1))):
         m.mirrored(lambda i=i, y=y, a=a, b=b: m.box((-5.4 - 0.25 * i, y, a), (-4.75 - 0.25 * i, y + 2.25, b), white, "head"))
     return m
@@ -992,7 +992,7 @@ def druhmar_grovewarden(m):
     m.skirt(12.4, 7.6, scale, 0.64, 0.75, keep=slit)
     belt(m, LEATHER, BRONZE, 12.0, 1.4, 0.8, 1)
     pauldrons(m, BRONZED, 1.14, 3, rim=BRIGHT_BRONZE)
-    ringed = S.over(BRONZED, (lambda p, s: np.floor(p[..., 1] / 0.5 + 1e-3).astype(int) % 4 == 0, S.tone(BRONZE, np.array(0.24))), (lambda p, s: np.floor(p[..., 1] / 0.5 + 1e-3).astype(int) % 4 == 1, BRIGHT_BRONZE))
+    ringed = S.over(BRONZED, (lambda p, s: np.floor(p[..., 1] / s.fine + 1e-3).astype(int) % 4 == 0, S.tone(BRONZE, np.array(0.24))), (lambda p, s: np.floor(p[..., 1] / s.fine + 1e-3).astype(int) % 4 == 1, BRIGHT_BRONZE))
     bracers(m, ringed, 16.8, 13.4, 0.5)
     greaves(m, ringed, rim=BRIGHT_BRONZE)
     boots(m, LEATHER, 4.6, PELT, 5)
@@ -1069,7 +1069,7 @@ BRAID = S.cloth(S.BRASS, 0.3, 3, 0.52)
 
 
 def starred(p, s):
-    return S._hash(np.floor(p[..., 0] / 0.5).astype(int), np.floor(p[..., 1] / 0.5).astype(int), np.floor(p[..., 2] / 0.5).astype(int), 9) > 0.985
+    return S._hash(np.floor(p[..., 0] / s.fine).astype(int), np.floor(p[..., 1] / s.fine).astype(int), np.floor(p[..., 2] / s.fine).astype(int), 9) > 0.985
 
 
 def sandals(m):
@@ -1438,9 +1438,9 @@ def esmeray(look, detail=1):
     m = Body(detail, **WARRIOR)
     skin, hue = S.DEEP, S.BLACK_HAIR
     linen, silk = S.cloth(SAND, 1.1, 720, 0.6, joints=(17,)), dyed(SUN, 721, 0.5)
-    pattern = S.over(silk, (lambda p, s: ((np.floor(p[..., 1] / 0.5).astype(int) + np.floor(flat_around(p, s) / 0.5).astype(int)) % 7 == 0) & (np.floor(p[..., 1] / 0.5).astype(int) % 3 == 0), S.MADDER[3]))
+    pattern = S.over(silk, (lambda p, s: ((np.floor(p[..., 1] / s.fine).astype(int) + np.floor(flat_around(p, s) / s.fine).astype(int)) % 7 == 0) & (np.floor(p[..., 1] / s.fine).astype(int) % 3 == 0), S.MADDER[3]))
     night = dyed(S.NIGHT, 722, 0.52)
-    hem = S.over(S.cloth(S.BRASS, 0.4, 3, 0.54), (lambda p, s: (np.floor(p[..., 1] / 0.5).astype(int) + np.floor(np.abs(flat_around(p, s)) / 0.5).astype(int)) % 3 == 0, S.NIGHT[2]))
+    hem = S.over(S.cloth(S.BRASS, 0.4, 3, 0.54), (lambda p, s: (np.floor(p[..., 1] / s.fine).astype(int) + np.floor(np.abs(flat_around(p, s)) / s.fine).astype(int)) % 3 == 0, S.NIGHT[2]))
     pants = S.cloth(SAND, 1.3, 8, 0.52, joints=(6,))
     m.trunk(13.2, 10.0, pants, 0.26, caps=(False, True))
     m.mirrored(lambda: m.leg(12.2, 4.4, pants, lambda y: 0.3 + 0.42 * np.exp(-((y - 6.6) / 1.7) ** 2), caps=(False, True)))
@@ -1473,7 +1473,7 @@ def esmeray(look, detail=1):
     face(m, skin, (176, 122, 48), hue, 731, woman=True, lips=np.array([140, 62, 58.0]), warpaint=[(S.stamp(("x",), -0.25, 30.0, letter="x"), S.BRASS[5])])
     long_hair(m, hue, 732, braid=True, fringe=False)
     # A scarf over the crown of the head, thrown across one shoulder.
-    scarf = S.over(S.cloth(SUN, 1.2, 9, 0.52), (lambda p, s: (abs(s.n[1]) < 0.5) & (np.floor(p[..., 1] / 0.5).astype(int) % 5 == 0), S.MADDER[3]))
+    scarf = S.over(S.cloth(SUN, 1.2, 9, 0.52), (lambda p, s: (abs(s.n[1]) < 0.5) & (np.floor(p[..., 1] / s.fine).astype(int) % 5 == 0), S.MADDER[3]))
     m.crown(33.1, {FRONT: 31.9, FRONT_L: 31.2, FRONT_R: 31.2, LEFT: 28.4, RIGHT: 28.4, BACK_L: 24.4, BACK_R: 24.4, BACK: 24.2}, scarf, 0.75)
     m.trunk(24.8, 22.6, scarf, lambda y: 0.75 + 0.35 * (24.8 - y), caps=(True, True), extra=(23.8,))
     m.box((1.5, 16, m.front(0.7)), (3.75, 23.5, m.front(1.3)), scarf, "chest").box((1.5, 23, m.back(1.4)), (3.75, 24.5, m.front(1.3)), scarf, "chest")

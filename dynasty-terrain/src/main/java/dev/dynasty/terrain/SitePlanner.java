@@ -83,6 +83,9 @@ final class SitePlanner {
                 }
             }
         }
+        if (layout >= 3) {
+            p.lamps(streams.stream("terrain/lamps", frame.info().site().id().value()));
+        }
         p.verges();
         return new SitePlan(frame.info(), frame.palette().base(), p.pieces, p.reach, p.cover);
     }
@@ -625,6 +628,93 @@ final class SitePlanner {
 
     private boolean open(int x, int z) {
         return lie.open(frame.x() + x, frame.z() + z);
+    }
+
+    /**
+     * Lights every street, lane and green that has no lamp yet, so that nobody walks home in the dark. Comes after everything
+     * else and takes one column each, so a world of the third edition that was begun without these
+     * lamps can go on with them: nothing else moves, and no lamp is ever cut in half between old land and new.
+     */
+    private void lamps(SplittableRandom random) {
+        boolean village = frame.info().site().type() == SettlementType.VILLAGE;
+        // Footpaths round the inner wall of a castle are too narrow to stand a lamp on.
+        boolean paths = layout >= 4 && frame.info().site().type() == SettlementType.CASTLE;
+        int every = frame.info().site().type() == SettlementType.TOWN ? 12 : 10;
+        Blueprint lamp = kit.get("town/lamp");
+        List<int[]> lit = new ArrayList<>();
+        for (SitePlan.Piece p : pieces) {
+            if (p.blueprint() == lamp) {
+                lit.add(new int[] {p.x() - frame.x(), p.z() - frame.z()});
+            }
+        }
+        List<int[]> spots = new ArrayList<>();
+        for (int z = -frame.plateau(); z <= frame.plateau(); z++) {
+            for (int x = -frame.plateau(); x <= frame.plateau(); x++) {
+                if (inPlateau(x, z) && (village ? wayside(x, z) : kerb(x, z) || paths && beside(x, z)) && clearOfHouses(x, z)) {
+                    spots.add(new int[] {x, z});
+                }
+            }
+        }
+        while (!spots.isEmpty()) {
+            int[] at = spots.get(random.nextInt(spots.size()));
+            if (lit.stream().allMatch(l -> Math.hypot(l[0] - at[0], l[1] - at[1]) >= every)) {
+                pieces.add(new SitePlan.Piece(lamp, frame.x() + at[0], frame.z() + at[1], frame.groundY(), 0, frame.palette().base()));
+                set(at[0], at[1], Ground.BUILDING);
+                lit.add(at);
+            }
+            spots.removeIf(q -> Math.hypot(q[0] - at[0], q[1] - at[1]) < every || q == at);
+        }
+    }
+
+    /** Whether a column is the edge of a street that stays wide enough to pass. */
+    private boolean kerb(int x, int z) {
+        if (!at(x, z).isRoad()) {
+            return false;
+        }
+        for (int s = 0; s < 4; s++) {
+            int dx = SiteFrame.DX[s];
+            int dz = SiteFrame.DZ[s];
+            Ground side = at(x + dx, z + dz);
+            if ((side == Ground.BUILDING || side == Ground.VERGE || side == Ground.WILD || side == Ground.MOAT) && at(x - dx, z - dz).isRoad() && at(x - 2 * dx, z - 2 * dz).isRoad()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether a column is grass inside the walls right beside a path. */
+    private boolean beside(int x, int z) {
+        return at(x, z) == Ground.VERGE && (at(x + 1, z).isRoad() || at(x - 1, z).isRoad() || at(x, z + 1).isRoad() || at(x, z - 1).isRoad());
+    }
+
+    /** Whether a column is free ground right beside a path or a road that runs through the village. */
+    private boolean wayside(int x, int z) {
+        if (at(x, z) != Ground.WILD || !open(x, z)) {
+            return false;
+        }
+        for (int s = 0; s < 4; s++) {
+            int nx = x + SiteFrame.DX[s];
+            int nz = z + SiteFrame.DZ[s];
+            if (at(nx, nz).isRoad() || !open(nx, nz) && nearestRoad(frame.x() + nx, frame.z() + nz)[2] < 5) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether a column is out of the way of every door and not in the passage of a gate, which counts as street. */
+    private boolean clearOfHouses(int x, int z) {
+        for (SitePlan.Piece p : pieces) {
+            int bx = frame.x() + x;
+            int bz = frame.z() + z;
+            if (bx >= p.x() && bx <= p.maxX() && bz >= p.z() && bz <= p.maxZ()) {
+                return false;
+            }
+            if (Math.abs(p.doorX() - frame.x() - x) + Math.abs(p.doorZ() - frame.z() - z) <= 3) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Keeps a strip of clear ground around everything built. */

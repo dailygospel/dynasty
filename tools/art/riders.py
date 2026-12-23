@@ -136,7 +136,7 @@ def winged_helm(m):
     A.mail_curtain(m)
     helmet(m, A.IRON, nasal=True, rim=gold, cheeks=True)
     A.spectacles(m, gold)
-    white = S.over(S.even(H.CHALK, 0.66), (lambda p, s: (abs(s.n[0]) > 0.5) & (np.floor((p[..., 2] - 0.4 * p[..., 1]) / 0.5 + 1e-3).astype(int) % 3 == 0), H.CHALK[2]), (S.band(36.5, 40), S.SLATE[2]))
+    white = S.over(S.even(H.CHALK, 0.66), (lambda p, s: (abs(s.n[0]) > 0.5) & (np.floor((p[..., 2] - 0.4 * p[..., 1]) / s.fine + 1e-3).astype(int) % 3 == 0), H.CHALK[2]), (S.band(36.5, 40), S.SLATE[2]))
     for i, (y, a, b, high) in enumerate(((31, -1.5, 1.5, 4.0), (33, -3.5, -0.5, 4.5), (35, -5.5, -2.5, 4.0))):
         m.mirrored(lambda i=i, y=y, a=a, b=b, high=high: m.box((-5.5 - 0.15 * i, y, a), (-4.8 - 0.15 * i, y + high, b), white, "head"))
     return m.mirrored(lambda: m.box((-5.75, 30.5, -1.25), (-4.65, 32, 1.25), gold, "head", small=True))
@@ -162,7 +162,7 @@ def sarith_horse_archer(m):
     # A second quiver at the hip.
     hang = [("hips", 0.7), ("leg_r", 0.3)]
     m.box((-6.0, 6.5, -2.4), (-4.4, 12.0, -0.2), S.over(S.leather(LEATHER, 5, 0.5), (S.band(10.6, 11.4), S.BRASS[4])), hang)
-    return m.box((-5.8, 12.0, -2.2), (-4.6, 13.8, -0.4), S.over(S.even(S.LINEN, 0.66), (lambda p, s: np.floor(p[..., 0] / 0.5 + p[..., 2] / 0.5).astype(int) % 2 == 0, S.MADDER[3])), hang, small=True)
+    return m.box((-5.8, 12.0, -2.2), (-4.6, 13.8, -0.4), S.over(S.even(S.LINEN, 0.66), (lambda p, s: np.floor(p[..., 0] / s.fine + p[..., 2] / s.fine).astype(int) % 2 == 0, S.MADDER[3])), hang, small=True)
 
 
 def steppe_hat(m):
@@ -176,7 +176,7 @@ def steppe_hat(m):
 def sarith_faris(m):
     """Gilded plates over red silk; the cloak is white, and stays white."""
     plates, gold, steel = lamellar(S.BRASS, S.MADDER, 5, 0.5), S.metal(S.BRASS, 4, 0.6), S.metal(S.STEEL, 4, 0.5)
-    silk = S.over(S.cloth(S.MADDER, 1.1, 5, 0.5), (lambda p, s: ((np.floor(p[..., 1] / 0.5).astype(int) + np.floor(A.flat_around(p, s) / 0.5).astype(int)) % 7 == 0) & (np.floor(p[..., 1] / 0.5).astype(int) % 3 == 0), S.BRASS[5]))
+    silk = S.over(S.cloth(S.MADDER, 1.1, 5, 0.5), (lambda p, s: ((np.floor(p[..., 1] / s.fine).astype(int) + np.floor(A.flat_around(p, s) / s.fine).astype(int)) % 7 == 0) & (np.floor(p[..., 1] / s.fine).astype(int) % 3 == 0), S.BRASS[5]))
     A.desert_boots(m)
     shirt(m, silk, puff=0.45)
     mail(m, S.STEEL, 5, 6.6, 15.4, 0.42)
@@ -310,7 +310,7 @@ def masked_galea(m):
 
 def grael_pricker(m):
     """Rust-red leather with iron sewn into it, and a scarf against the ash."""
-    studs = S.over(S.leather(H.RUSTRED, 841, 0.44), (lambda p, s: (np.floor(p[..., 1] / 0.5).astype(int) % 3 == 0) & (np.floor(A.flat_around(p, s) / 0.5).astype(int) % 3 == 0), S.IRON[5]))
+    studs = S.over(S.leather(H.RUSTRED, 841, 0.44), (lambda p, s: (np.floor(p[..., 1] / s.fine).astype(int) % 3 == 0) & (np.floor(A.flat_around(p, s) / s.fine).astype(int) % 3 == 0), S.IRON[5]))
     hose(m)
     rings = mail(m, H.JET, 5, 7.0, 13.6, 0.52)
     m.trunk(23.0, 11.8, studs, 0.5)

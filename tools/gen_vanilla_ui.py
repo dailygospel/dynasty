@@ -137,8 +137,7 @@ def hud():
     for i in range(9):
         for y in range(3, 19):
             for x in range(16):
-                k = 1 + 0.55 * (1 - abs(x - 7.5) / 8) * (1 - abs(y - 10.5) / 9)
-                im.putpixel((3 + 20 * i + x, y), full(shade((32, 24, 18), k), 215))
+                im.putpixel((3 + 20 * i + x, y), full((44, 33, 25) if 4 <= x < 12 and 7 <= y < 15 else (36, 27, 20), 215))
     for x in (1, 179):
         for y in (1, 19):
             rivet(im, x, y, GOLD)
@@ -199,15 +198,15 @@ def backgrounds():
 
 
 def paper(w, h):
+    """The parchment of the menus, see gen_ui.parchment: flat, flecked, two steps darker at the edge."""
     r = random.Random(w * 1000 + h)
-    cells = [[r.uniform(-1, 1) for _ in range(w // 14 + 3)] for _ in range(h // 14 + 3)]
-    im = Image.new("RGBA", (w, h))
-    for y in range(h):
-        for x in range(w):
-            i, j, fx, fy = x // 14, y // 14, x % 14 / 14, y % 14 / 14
-            v = (cells[j][i] * (1 - fx) + cells[j][i + 1] * fx) * (1 - fy) + (cells[j + 1][i] * (1 - fx) + cells[j + 1][i + 1] * fx) * fy
-            edge = min(x, y, w - 1 - x, h - 1 - y)
-            im.putpixel((x, y), full(shade(PAPER, 1 + 0.03 * v + r.uniform(-0.01, 0.01) - 0.2 * max(0, (9 - edge) / 9) ** 2)))
+    im = Image.new("RGBA", (w, h), full(PAPER))
+    for _ in range(w * h // 700):
+        x, y = r.randrange(6, w - 12), r.randrange(6, h - 6)
+        for i in range(r.randint(2, 4)):
+            im.putpixel((x + i, y), full(shade(PAPER, 0.96)))
+    ring(im, 4, full(shade(PAPER, 0.96)), full(shade(PAPER, 0.96)))
+    ring(im, 3, full(shade(PAPER, 0.88)), full(shade(PAPER, 0.88)))
     ring(im, 0, full(IRON[0]), full(IRON[0]))
     ring(im, 1, full(GOLD[2]), full(GOLD[1]))
     ring(im, 2, full(GOLD[0]), full(GOLD[0]))
@@ -219,7 +218,7 @@ def slot(im, x, y, size=18):
     for j in range(size):
         for i in range(size):
             edge = i in (0, size - 1) or j in (0, size - 1)
-            c = (GOLD[0] if i + j < size else GOLD[1]) if edge else shade((150, 124, 88), 0.84 + 0.2 * (i + j) / (2 * size))
+            c = (GOLD[0] if i + j < size else GOLD[1]) if edge else (144, 118, 84)
             im.putpixel((x + i, y + j), full(c))
 
 
@@ -262,7 +261,7 @@ def containers():
     for y in range(7, 79):
         for x in range(25, 76):
             edge = x in (25, 75) or y in (7, 78)
-            im.putpixel((x, y), full(GOLD[1] if edge else shade((44, 33, 25), 1.25 - 0.4 * (y - 7) / 72)))
+            im.putpixel((x, y), full(GOLD[1] if edge else shade((44, 33, 25), 1.2 if y < 31 else 1.05 if y < 55 else 0.9)))
     sheet("inventory", im)
 
     im = paper(176, 222)
@@ -305,19 +304,9 @@ def containers():
         save(f"sprites/container/slot_highlight_{name}", im)
 
 
-def letters():
-    """The body type becomes the letters of the whole game."""
-    font = json.loads((ROOT.parent / "dynasty/font/bold.json").read_text())
-    font["providers"] = [p for p in font["providers"] if p["type"] != "reference"]
-    path = ROOT / "font/default.json"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(font, indent=2) + "\n")
-
-
 if __name__ == "__main__":
     widgets()
     hud()
     tooltip()
     backgrounds()
     containers()
-    letters()

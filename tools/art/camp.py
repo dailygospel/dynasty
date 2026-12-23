@@ -236,7 +236,7 @@ def look(path):
     for kind, name, zoom, yaw, y in (("tent", "ostrane", 6, 35, 14), ("tent", "vaelmark", 6, 215, 14), ("pavilion", "ostrane", 4.2, 25, 30), ("pavilion", "sarith", 4.2, 200, 30),
                                      ("rack", "grael", 8, 30, 14), ("rack", "vaelmark", 8, 205, 14), ("pot", None, 9, 20, 14), ("pole", None, 6, 20, 30), ("pavilion", "grael", 4.2, 0, 30), ("foot", None, 14, 20, 4)):
         m = THINGS[kind](name)
-        p, pic = finished(m, 1 if kind in ("tent", "pavilion") else 2)
+        p, pic = finished(m, 1)
         print(kind, len(m.faces), pic.shape)
         shots.append(F.draw([(p, m.faces, pic)], (480, 400), yaw=yaw, pitch=16, zoom=zoom, centre=(0, y, 0)))
     sheet = Image.new("RGB", (480 * 5, 400 * 2 + 480))
@@ -254,7 +254,7 @@ def write():
     pictures.mkdir(parents=True, exist_ok=True)
     for kind, build in THINGS.items():
         meshes, sizes = [], set()
-        for detail, per in ((1, 1 if kind in ("tent", "pavilion") else 2), (0, 1)):
+        for detail, per in ((1, 1), (0, 1)):
             for i, name in enumerate(H.LIVERIES if kind in LIVERIED else [None]):
                 m = build(name, detail)
                 p, pic = finished(m, per)
