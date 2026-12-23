@@ -1493,10 +1493,10 @@ public final class WandererTour implements FabricClientGameTest {
             use();
             context.waitTicks(14);
             if (context.computeOnClient(m -> m.gui.screen() instanceof TalkScreen)) {
-                // Somebody of the company may have stepped in between.
-                if (context.computeOnClient(m -> !(TalkScreen.partner(m) instanceof HumanoidNpc n) || who.test(n))) {
+                if (isWith(who)) {
                     return;
                 }
+                // One of the company has stepped in between.
                 close();
             }
             if (i % 6 == 5) {
@@ -1520,6 +1520,18 @@ public final class WandererTour implements FabricClientGameTest {
             }
             context.waitTicks(50);
         }
+    }
+
+    /** Whether the open conversation is with somebody like that, or with nobody in particular. */
+    private boolean isWith(Predicate<HumanoidNpc> who) {
+        int id = context.computeOnClient(m -> {
+            Entity partner = TalkScreen.partner(m);
+            return partner == null ? -1 : partner.getId();
+        });
+        AtomicReference<Boolean> right = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> right.set(id < 0 || player.level().getEntity(id) instanceof HumanoidNpc n && who.test(n)));
+        context.waitFor(m -> right.get() != null, 100);
+        return right.get();
     }
 
     private <T extends Entity> void look(Class<T> type, Predicate<T> which) {
