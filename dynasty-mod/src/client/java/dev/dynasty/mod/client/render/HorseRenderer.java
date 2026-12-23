@@ -3,6 +3,7 @@ package dev.dynasty.mod.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.dynasty.mod.DynastyMod;
+import dev.dynasty.mod.client.fx.ShaderPacks;
 import dev.dynasty.mod.client.mount.Canter;
 import dev.dynasty.mod.mount.Horses;
 import dev.dynasty.mod.mount.Warhorse;
@@ -79,23 +80,26 @@ public final class HorseRenderer extends EntityRenderer<Warhorse, HorseState> {
             stack.rotateDegrees(Axis.YP, -state.facing);
             stack.scale(state.size, state.size, state.size);
             stack.translate(0, -0.7F * state.sunk, 0);
-            boolean far = state.distanceToCameraSq > FAR;
+            // A shadow shows no more than an outline.
+            boolean far = ShaderPacks.inShadows() || state.distanceToCameraSq > FAR;
+            // Nobody stands in the world whose picture is drawn in a book.
+            PersonMesh.View view = PersonMesh.View.now(state.distanceToCameraSq > 0);
             boolean clad = !state.colours.isEmpty();
-            draw("horse", "horse_" + state.coat, far, BARE | (state.ridden ? PersonMesh.REINS : 0), state, stack, out);
+            draw("horse", "horse_" + state.coat, far, BARE | (state.ridden ? PersonMesh.REINS : 0), view, state, stack, out);
             if (clad) {
-                draw("barding", "barding_" + state.colours, far, PersonMesh.BLANKET | (state.barded ? PersonMesh.TRAPPER | PersonMesh.STEEL : 0), state, stack, out);
+                draw("barding", "barding_" + state.colours, far, PersonMesh.BLANKET | (state.barded ? PersonMesh.TRAPPER | PersonMesh.STEEL : 0), view, state, stack, out);
             }
             stack.popPose();
         }
         super.submit(state, stack, out, camera);
     }
 
-    private static void draw(String mesh, String picture, boolean far, int parts, HorseState state, PoseStack stack, SubmitNodeCollector out) {
+    private static void draw(String mesh, String picture, boolean far, int parts, PersonMesh.View view, HorseState state, PoseStack stack, SubmitNodeCollector out) {
         PersonMesh.at("horses/" + mesh).ifPresent(pair -> {
             PersonMesh m = far ? pair.far() : pair.near();
             Identifier id = PICTURES.computeIfAbsent(picture + (far ? "_far" : ""), p -> DynastyMod.id("textures/entity/horse/" + p + ".png"));
             out.submitCustomGeometry(stack, RenderTypes.entityCutoutCull(id),
-                    (pose, buffer) -> m.draw(state.bones, new Matrix4f(pose.pose()).scale(1 / 16F), parts, false, false, buffer, state.lightCoords, state.overlay));
+                    (pose, buffer) -> m.draw(state.bones, new Matrix4f(pose.pose()).scale(1 / 16F), parts, false, false, PersonMesh.Place.ALL, view, buffer, state.lightCoords, state.overlay));
         });
     }
 }

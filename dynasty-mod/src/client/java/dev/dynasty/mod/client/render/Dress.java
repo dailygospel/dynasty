@@ -99,7 +99,17 @@ final class Dress {
      * @return where its picture is
      */
     Identifier picture(Sight sight) {
-        return outfit.isEmpty() ? DynastyMod.id("textures/entity/" + plain() + (sight == Sight.NEAR ? ".png" : "_far.png")) : sewn(sight).id;
+        return outfit.isEmpty() ? DynastyMod.id("textures/entity/" + plain() + (sight == Sight.NEAR ? ".png" : "_far.png")) : sewn(sight).picture();
+    }
+
+    /**
+     * To be asked before {@link #picture}, because it decides whether they share one with others.
+     *
+     * @param sight how closely they are looked at
+     * @return where on that picture they are
+     */
+    PersonMesh.Place place(Sight sight) {
+        return outfit.isEmpty() ? PersonMesh.Place.ALL : sewn(sight).place();
     }
 
     /**
@@ -126,21 +136,30 @@ final class Dress {
 
     private void discard() {
         if (outfit.isPresent()) {
-            Minecraft.getInstance().getTextureManager().release(near.id);
-            Minecraft.getInstance().getTextureManager().release(far.id);
-            Minecraft.getInstance().getTextureManager().release(afar.id);
+            near.discard();
+            far.discard();
+            afar.discard();
         }
     }
 
     /** One of the three sizes. */
     private final class Sewn extends TextureProvider2d {
         private final Sight sight;
+        private final Sheet sheet;
+        /** Name of a picture of its own, for whoever finds no room on the sheet. */
         private final Identifier id;
+        private boolean alone;
+        private boolean known;
         private PersonMesh mesh;
         private Afar blocks;
 
         Sewn(Sight sight) {
             this.sight = sight;
+            sheet = switch (sight) {
+                case NEAR -> Sheet.NEAR;
+                case FAR -> Sheet.FAR;
+                case AFAR -> Sheet.AFAR;
+            };
             id = DynastyMod.id("dressed/" + who + (sight == Sight.NEAR ? "" : "_" + sight.name().toLowerCase(Locale.ROOT)));
         }
 
@@ -157,13 +176,38 @@ final class Dress {
                     blocks = new Afar(mesh);
                     mesh = blocks.mesh();
                 }
-                Minecraft.getInstance().getTextureManager().registerProvider(id, this);
             }
             return mesh;
         }
 
+        PersonMesh.Place place() {
+            // Every piece is as wide as all others, and a tile was made to hold that.
+            PersonMesh.Place on = sheet.place(this, sight == Sight.NEAR ? 256 : sight == Sight.FAR ? 128 : Afar.WIDE, blocks != null ? blocks.high() : mesh().high, this::paint);
+            alone = on == null;
+            if (alone && !known) {
+                known = true;
+                Minecraft.getInstance().getTextureManager().registerProvider(id, this);
+            }
+            return alone ? PersonMesh.Place.ALL : on;
+        }
+
+        Identifier picture() {
+            return alone ? id : sheet.id();
+        }
+
+        void discard() {
+            sheet.forget(this);
+            if (known) {
+                Minecraft.getInstance().getTextureManager().release(id);
+            }
+        }
+
         @Override
         public TextureContents prepareState(ResourceManager resources, Identifier at) throws IOException {
+            return new TextureContents(paint(resources), null);
+        }
+
+        private NativeImage paint(ResourceManager resources) throws IOException {
             List<NativeImage> pictures = new ArrayList<>();
             try {
                 int high = 0;
@@ -184,7 +228,7 @@ final class Dress {
                         out = blocks.paint(whole);
                     }
                 }
-                return new TextureContents(out, null);
+                return out;
             } finally {
                 pictures.forEach(NativeImage::close);
             }
