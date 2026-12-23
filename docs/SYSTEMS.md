@@ -389,6 +389,14 @@ An oath (`cue oath`) is played while the conversation is still open: the client'
 - Quest engine subscribes to events; objectives are pluggable `ObjectiveType`s.
 - Quest state persisted per instance; quest definitions are versioned so in-progress quests survive content updates (stage ids are stable keys).
 
+### Keeping track
+
+`Chronicle` is the part of a saga that remembers: places visited, feats that are counted (`Feat`), and stashes. It is saved with the saga; sagas from before it start with an empty one.
+
+- **Stashes.** `Belongings` compares a chest, barrel or shulker box when it is opened and when it is closed. What the player adds is theirs, what they take they take from their own first, and nobody owns more than there is (`Stash.settle`). So a chest with somebody else's things in it never appears by being looked into. In the wilds, away from settlements, ruins, outlaw camps and the vault, everything in a chest is the player's. A stash is forgotten when it is empty, or when its chest is gone the next time its chunk is loaded. What other people or hoppers change shows when the player closes the chest again.
+- **Places** are the settlements that still stand, the outlaw camps and the vault: wherever the game greets the player by name.
+- **Progress** (`Progress.all`) is worked out from the saga whenever it is shown and never saved.
+
 ---
 
 ## 19. Construction (G/P)

@@ -130,6 +130,7 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("guide", this::guide);
         chapter("village", this::village);
         chapter("book", this::book);
+        chapter("belongings", this::belongings);
         chapter("magic", this::magic);
         chapter("town", this::town);
         chapter("smith", this::smith);
@@ -495,6 +496,185 @@ public final class WandererTour implements FabricClientGameTest {
             shoot("screen-" + name);
         });
         context.setScreen(() -> null);
+    }
+
+    /** What is put away is found again, and only what is one's own is listed. */
+    private void belongings() {
+        AtomicReference<Vec3> wild = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            Campaign c = campaign();
+            Vec3 from = player.position();
+            for (int i = 0; wild.get() == null; i++) {
+                Vec3 at = from.add(Math.cos(i) * (150 + 5 * i), 0, Math.sin(i) * (150 + 5 * i));
+                boolean lonely = c.land().plans().stream().noneMatch(p -> Math.hypot(p.info().site().x() - at.x, p.info().site().z() - at.z) < p.reach() + 40)
+                        && c.sim().map().pointsOfInterest().stream().noneMatch(p -> Math.hypot(p.x() - at.x, p.z() - at.z) < 80);
+                BlockPos ground = lonely ? Footing.ground(server.overworld(), (int) at.x, (int) at.z) : null;
+                if (lonely && server.overworld().getFluidState(ground).isEmpty() && server.overworld().getFluidState(ground.below()).isEmpty()) {
+                    wild.set(Vec3.atBottomCenterOf(ground));
+                }
+            }
+        });
+        context.waitFor(m -> wild.get() != null, 400);
+        go(wild.get(), 3);
+        BlockPos chest = BlockPos.containing(wild.get());
+        Guide.onServer(context, (server, player) -> {
+            server.overworld().setBlockAndUpdate(chest, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+            // As if it had been filled before anybody kept track.
+            ((net.minecraft.world.Container) server.overworld().getBlockEntity(chest)).setItem(5, new ItemStack(Items.COAL, 30));
+            Hero h = Heroes.of(player);
+            h.saga().horse(new dev.dynasty.rpg.company.Mount("rouncey", 1, 0));
+            h.saga().load("wine", 4);
+            h.saga().load("cloth", 7);
+        });
+        context.waitTicks(5);
+        store(chest, new ItemStack(Items.IRON_INGOT, 12), dev.dynasty.mod.saga.Forge.storied("meridian"));
+        require("a chest far from everybody is the player's own", h -> h.saga().chronicle().stashes().size() == 1 && h.saga().chronicle().stashes().getFirst().count() == 43
+                && !h.saga().chronicle().stashes().getFirst().within());
+
+        // Two chests side by side are one, whichever half is clicked.
+        BlockPos half = chest.offset(0, 0, -4);
+        Guide.onServer(context, (server, player) -> {
+            var state = net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, net.minecraft.core.Direction.SOUTH);
+            server.overworld().setBlockAndUpdate(half, state.setValue(net.minecraft.world.level.block.ChestBlock.TYPE, net.minecraft.world.level.block.state.properties.ChestType.RIGHT));
+            server.overworld().setBlockAndUpdate(half.east(), state.setValue(net.minecraft.world.level.block.ChestBlock.TYPE, net.minecraft.world.level.block.state.properties.ChestType.LEFT));
+        });
+        context.waitTicks(5);
+        AtomicReference<Integer> slots = new AtomicReference<>();
+        for (BlockPos at : List.of(half, half.east())) {
+            Guide.onServer(context, (server, player) -> {
+                player.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 2.5);
+                player.openMenu(server.overworld().getBlockState(at).getMenuProvider(server.overworld(), at));
+            });
+            context.waitTicks(5);
+            Guide.onServer(context, (server, player) -> {
+                slots.set(player.containerMenu.slots.size());
+                player.containerMenu.slots.get(at.equals(half) ? 2 : 50).set(new ItemStack(Items.APPLE, 7));
+            });
+            context.waitTicks(3);
+            Guide.onServer(context, (server, player) -> player.closeContainer());
+            context.waitTicks(5);
+        }
+        Guide.onServer(context, (server, player) -> System.out.println("[tour] large chest: " + slots.get() + " slots, " + Heroes.of(player).saga().chronicle().stashes()));
+        require("a large chest is one stash with everything in it", h -> slots.get() == 90 && h.saga().chronicle().stashes().size() == 2
+                && h.saga().chronicle().stashes().getFirst().count() == 14);
+        Guide.onServer(context, (server, player) -> {
+            server.overworld().destroyBlock(half, false);
+            server.overworld().destroyBlock(half.east(), false);
+        });
+
+        // Under a roof nobody comes, under a tree the horse does.
+        var tree = net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+        for (var above : List.of(net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState(), net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState(), tree)) {
+            Guide.onServer(context, (server, player) -> {
+                BlockPos head = player.blockPosition().above();
+                BlockPos.betweenClosed(head.offset(-2, 3, -2), head.offset(2, 3, 2)).forEach(p -> server.overworld().setBlockAndUpdate(p, above));
+                // Whatever grows there already must not decide it.
+                for (int y = head.getY() + 4; y < head.getY() + 40; y++) {
+                    server.overworld().setBlockAndUpdate(head.atY(y), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                }
+            });
+            // The light takes a moment.
+            context.waitTicks(20);
+            require(above + " overhead", h -> !h.player().level().canSeeSky(h.player().blockPosition().above())
+                    && Footing.outside(h.player().level(), h.player().blockPosition().above()) == (above == tree));
+        }
+        // The horse comes from afar, and until it is there the compass knows where it is.
+        context.runOnClient(m -> Known.wish(Wish.Kind.WHISTLE, "", 0));
+        // A server that has fallen behind needs a while.
+        context.waitFor(m -> Known.world().marks().stream().anyMatch(k -> k.kind().equals("horse")), 400);
+        Guide.onServer(context, (server, player) -> server.overworld().getEntitiesOfClass(dev.dynasty.mod.mount.Warhorse.class, player.getBoundingBox().inflate(40)).stream()
+                .min(Comparator.comparingDouble(player::distanceToSqr)).ifPresent(e -> turn(player, player.position(), e)));
+        context.waitTicks(3);
+        shoot("belongings-horse");
+        context.waitTicks(40);
+
+        // In a village somebody else's things stay theirs.
+        go(campaignMark("maud"), 4);
+        AtomicReference<BlockPos> barrel = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            BlockPos at = player.blockPosition().offset(1, 0, 1);
+            server.overworld().setBlockAndUpdate(at, net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState());
+            ((net.minecraft.world.Container) server.overworld().getBlockEntity(at)).setItem(9, new ItemStack(Items.EMERALD, 3));
+            barrel.set(at);
+        });
+        context.waitTicks(5);
+        store(barrel.get());
+        require("looking into a barrel makes nothing the player's", h -> h.saga().chronicle().stashes().size() == 1);
+        store(barrel.get(), new ItemStack(Items.BREAD, 5));
+        require("only the bread is the player's", h -> h.saga().chronicle().stashes().size() == 2 && h.saga().chronicle().stashes().getFirst().things().size() == 1
+                && h.saga().chronicle().stashes().getFirst().within());
+
+        context.runOnClient(m -> m.gui.setScreen(new Book(Book.Page.BELONGINGS)));
+        context.waitTicks(10);
+        shoot("belongings");
+        String far = chest.getX() + "," + chest.getY() + "," + chest.getZ();
+        context.runOnClient(m -> {
+            int right = Guide.widgets(m.gui.screen(), Area.class).stream().mapToInt(a -> a.getX() + a.getWidth()).max().orElse(0);
+            int edge = (m.getWindow().getGuiScaledWidth() + Math.min(450, m.getWindow().getGuiScaledWidth() - 16)) / 2;
+            if (right > edge) {
+                throw new AssertionError("The tabs of the book end " + (right - edge) + " pixels beside it");
+            }
+            Known.wish(Wish.Kind.SEEK, far, 0);
+        });
+        context.waitFor(m -> Known.saga().chronicle().sought().isPresent(), 100);
+        context.waitTicks(5);
+        shoot("belongings-sought");
+        // The world stands still while the book is open.
+        context.setScreen(() -> null);
+        context.waitFor(m -> Known.world().marks().stream().anyMatch(k -> k.kind().equals("stash")), 100);
+        shoot("belongings-compass");
+        context.runOnClient(m -> m.gui.setScreen(new Book(Book.Page.MAP)));
+        context.waitTicks(60);
+        shoot("belongings-map");
+        context.runOnClient(m -> m.gui.setScreen(new Book(Book.Page.JOURNAL)));
+        context.waitTicks(5);
+        context.runOnClient(m -> Guide.widgets(m.gui.screen(), Area.class).stream().filter(a -> a.getMessage().equals(Component.translatable("dynasty.road"))).findFirst().orElseThrow().onPress(null));
+        context.waitTicks(10);
+        shoot("belongings-road");
+
+        // More than fit, and more in one than fits.
+        context.setScreen(() -> null);
+        Guide.onServer(context, (server, player) -> {
+            var c = Heroes.of(player).saga().chronicle();
+            List<dev.dynasty.rpg.chronicle.Stash.Thing> lots = java.util.stream.Stream.of("bread", "iron_ingot", "coal", "oak_log", "stone", "arrow", "apple", "string", "bone", "leather", "paper", "book", "torch", "flint")
+                    .map(i -> new dev.dynasty.rpg.chronicle.Stash.Thing("minecraft:" + i, 0, "", 64)).toList();
+            for (int i = 0; i < 6; i++) {
+                c.keep(new dev.dynasty.rpg.chronicle.Stash(10000 + 300 * i, 70, 9000, "Lyonville", i % 2 == 0, lots.subList(0, 2 + 2 * i)));
+            }
+        });
+        context.waitTicks(20);
+        context.runOnClient(m -> m.gui.setScreen(new Book(Book.Page.BELONGINGS)));
+        context.waitTicks(10);
+        context.runOnClient(m -> m.gui.screen().mouseScrolled(0, 0, 0, -1));
+        context.waitTicks(5);
+        shoot("belongings-many");
+        close();
+
+        // Whoever stands before it needs no compass, and a chest that is gone is forgotten.
+        go(Vec3.atBottomCenterOf(chest), 1.5);
+        require("the compass let go", h -> h.saga().chronicle().sought().isEmpty() && h.saga().chronicle().stash(far).isPresent());
+        Guide.onServer(context, (server, player) -> server.overworld().destroyBlock(chest, false));
+        context.waitTicks(30);
+        require("a broken chest is forgotten", h -> h.saga().chronicle().stash(far).isEmpty());
+        heal();
+    }
+
+    /** Opens a chest the way a click does, puts something in and closes it. */
+    private void store(BlockPos at, ItemStack... things) {
+        Guide.onServer(context, (server, player) -> {
+            player.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 2.5);
+            player.openMenu((net.minecraft.world.MenuProvider) server.overworld().getBlockEntity(at));
+        });
+        context.waitTicks(5);
+        Guide.onServer(context, (server, player) -> {
+            var slots = player.containerMenu.slots;
+            for (int i = 0; i < things.length; i++) {
+                slots.get(i).set(things[i]);
+            }
+        });
+        context.waitTicks(3);
+        Guide.onServer(context, (server, player) -> player.closeContainer());
+        context.waitTicks(5);
     }
 
     private void magic() {

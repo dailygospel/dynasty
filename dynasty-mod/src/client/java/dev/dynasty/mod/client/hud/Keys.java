@@ -26,6 +26,7 @@ public final class Keys {
     private static KeyMapping order;
     private static KeyMapping whistle;
     private static KeyMapping guide;
+    private static KeyMapping belongings;
 
     private Keys() {
     }
@@ -38,6 +39,7 @@ public final class Keys {
         order = key("order", InputConstants.KEY_G);
         whistle = key("whistle", InputConstants.KEY_H);
         guide = key("guide", InputConstants.KEY_B);
+        belongings = key("belongings", InputConstants.KEY_I);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> clear());
         ClientTickEvents.END_CLIENT_TICK.register(Keys::tick);
     }
@@ -69,6 +71,7 @@ public final class Keys {
         page(client, journal, made ? Book.Page.JOURNAL : null);
         page(client, map, made ? Book.Page.MAP : null);
         page(client, guide, made ? Book.Page.GUIDE : null);
+        page(client, belongings, made ? Book.Page.BELONGINGS : null);
         while (whistle.consumeClick()) {
             if (made) {
                 Known.wish(Wish.Kind.WHISTLE, "", 0);
@@ -118,6 +121,7 @@ public final class Keys {
             case JOURNAL -> journal;
             case MAP -> map;
             case GUIDE -> guide;
+            case BELONGINGS -> belongings;
             default -> character;
         };
     }

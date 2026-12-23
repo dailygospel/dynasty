@@ -65,7 +65,7 @@ public final class Topics {
     /**
      * A place on compass and map.
      *
-     * @param kind what is there: quest, side, work, battle, host, village, town, castle
+     * @param kind what is there: quest, side, work, battle, host, stash, horse, village, town, castle
      * @param label what it is called
      * @param x block x
      * @param y block y

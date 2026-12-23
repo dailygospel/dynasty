@@ -31,6 +31,8 @@ public record Wish(Kind kind, String what, int count) implements CustomPacketPay
         PERK,
         /** Follow a story on the compass. */
         FOLLOW,
+        /** Have the compass point to something that was put away, or stop pointing to it. */
+        SEEK,
         /** Give the company an order. */
         ORDER,
         /** Give groups on a battlefield an order: their names, a colon and the order. */

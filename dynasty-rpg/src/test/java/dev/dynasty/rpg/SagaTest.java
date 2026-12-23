@@ -125,12 +125,15 @@ class SagaTest {
     }
 
     @Test
-    void sagasSavedBeforeThereWereMealsStillLoad() {
+    void sagasSavedBeforeThereWereMealsOrAChronicleStillLoad() {
         com.google.gson.JsonElement old = wrap(lived());
         old.getAsJsonObject().getAsJsonObject("me").remove("meal");
         old.getAsJsonObject().getAsJsonObject("me").remove("mealEnds");
+        old.getAsJsonObject().getAsJsonObject("me").remove("chronicle");
         Saga s = Sagas.read(old).of("me");
         assertEquals(0, s.fed(0));
+        assertTrue(s.chronicle().stashes().isEmpty());
+        assertTrue(s.chronicle().visit("vault"));
         assertTrue(s.meal(RULES, 0).isEmpty());
         assertTrue(s.hungry(RULES, RULES.meal("minecraft:bread"), 0));
     }

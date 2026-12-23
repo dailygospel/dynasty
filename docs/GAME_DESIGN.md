@@ -482,7 +482,8 @@ The Celestine Imperium shattered a century ago when its last emperor died withou
 | Kingdom | Holdings, laws, vassals, finances, council |
 | Diplomacy | Kingdom relations, proposals, treaties |
 | Settlement | Stats, buildings, projects, governor, market |
-| Journal | Quests, "What next?" (what is worth doing now, from `leads.json`), lore, encyclopedia of lords and places |
+| Journal | "Your road so far" (story, side stories, places visited, rank, level, perks, spells and deeds), quests, "What next?" (what is worth doing now, from `leads.json`), lore, encyclopedia of lords and places |
+| Belongings | Everything the player owns and where it is: gear, purse, horse, trade goods, chests they filled, people and land. Opened with I; a chest clicked there shows on the compass |
 | Guide | One short page for each system, opened with B or from the book. A tip shown at first contact names its page |
 | Dialogue | Character portrait (rendered 3D head/bust), branching options, skill check odds |
 | Battle Orders | Radial menu for troop commands |
