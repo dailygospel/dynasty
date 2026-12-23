@@ -13,6 +13,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.SplittableRandom;
 
 /** What a lord would like to have done: always something that ails their own land just now. */
@@ -31,9 +32,10 @@ public final class Errands {
      * @param sim world
      * @param clan the lord's house
      * @param goods goods that change hands on market day
+     * @param told hideouts that belong to a story; nobody is sent there for silver
      * @return what they ask for; empty if they have no land, or nothing ails it
      */
-    public static Optional<Contract> of(Simulation sim, ClanId clan, List<Good> goods) {
+    public static Optional<Contract> of(Simulation sim, ClanId clan, List<Good> goods, Set<Integer> told) {
         List<Settlement> land = sim.state().holdings(clan);
         if (land.isEmpty()) {
             return Optional.empty();
@@ -41,15 +43,15 @@ public final class Errands {
         long round = sim.state().day() / LASTS;
         SplittableRandom rng = new RandomStreams(sim.map().settings().seed()).stream("errand/" + clan.value(), round);
         String id = "lord/" + clan.value() + "/" + round;
-        Optional<Contract> hunt = hunt(sim, land, clan, id, rng.split());
+        Optional<Contract> hunt = hunt(sim, land, clan, id, told, rng.split());
         Optional<Contract> fetch = fetch(sim, land, clan, id, goods, rng.split());
         // Outlaws are the more pressing trouble, but nobody talks of nothing else.
         return rng.nextInt(3) > 0 ? hunt.or(() -> fetch) : fetch.or(() -> hunt);
     }
 
-    private static Optional<Contract> hunt(Simulation sim, List<Settlement> land, ClanId clan, String id, SplittableRandom rng) {
+    private static Optional<Contract> hunt(Simulation sim, List<Settlement> land, ClanId clan, String id, Set<Integer> told, SplittableRandom rng) {
         ContinentMap map = sim.map();
-        return sim.state().outlaws().values().stream().filter(b -> b.strength() >= BAND)
+        return sim.state().outlaws().values().stream().filter(b -> b.strength() >= BAND && !told.contains(b.hideout()))
                 .flatMap(b -> land.stream().map(s -> Map.entry(Map.entry(b, s), distance(map.site(s.id()), map.pointsOfInterest().get(b.hideout())))))
                 .filter(e -> e.getValue() < REACH)
                 .min(Comparator.comparingDouble((Map.Entry<Map.Entry<OutlawBand, Settlement>, Double> e) -> e.getValue())

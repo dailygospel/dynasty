@@ -58,6 +58,55 @@ BEAR = ramp("150d0a", "322117", "553a28", "7e5b40", "aa8661")
 FOX = ramp("2b0f07", "672b10", "a9551f", "d58943", "f2c288")
 
 
+# More of all that, for people who should not look alike
+ROSY = ramp("632d2a", "9c5447", "d18b72", "ecb79d", "f9d9c4")
+OLIVE = ramp("3d2a18", "6d4c2c", "a07a4a", "c39c68", "ddbf8d")
+GOLDEN = ramp("4c2a18", "845030", "bd8450", "dcab74", "f0cd9c")
+UMBER = ramp("331a12", "5c3220", "87543a", "ab7550", "cc9a72")
+EBONY = ramp("150b0b", "2c1814", "4b2b20", "6b4231", "8f6048")
+AUBURN = ramp("1f0b08", "481a10", "72301b", "97502c", "c07f4c")
+CHESTNUT = ramp("1c0e08", "432412", "6b4021", "916034", "bb8d58")
+ASH = ramp("33291e", "5f4f3a", "8f7b5c", "b8a581", "dccda9")
+WHITE_HAIR = ramp("4b4a4e", "7d7c7f", "b2b0ae", "d8d5cf", "f1eee6")
+TEAL = ramp("0a1c20", "163a3f", "27605f", "468783", "7fb0a6")
+PLUM = ramp("190e1e", "35203f", "57385f", "7a5682", "a585a8")
+SAGE = ramp("23281e", "444d38", "6e785a", "96a07e", "bec4a4")
+SLATE = ramp("15191f", "2b333d", "485462", "6b7988", "98a4ae")
+BRICK = ramp("2b120d", "5a261a", "8c412c", "b36247", "d59174")
+SAND = ramp("40311f", "755d3d", "a88b60", "cdb286", "e8d5af")
+UMBRA = ramp("1c130d", "3b2a1c", "5f4631", "836548", "ab8c69")
+ROSE = ramp("3b1a20", "6f3840", "a45f63", "c98a88", "e6b7ae")
+SKY = ramp("22303e", "456078", "7396ac", "9fbcc9", "cbdde0")
+RAM = ramp("4a4034", "857861", "bfb193", "ded3b8", "f3ecd9")
+
+# Cloth, hair and skin that are dyed only when somebody puts them on. A paint uses them like any other colours; what it makes of
+# them is written down as a place between shadow and light instead of a colour, see Dyes.
+SLOTS = ("skin", "hair", "eyes", "a", "b", "c", "d")
+DYE = {k: np.zeros((7, 3)) for k in SLOTS}
+MARK = 1000.0
+
+
+def marked(on):
+    """While marked, a dye paints (light, share, number of the slot) times MARK; otherwise nothing at all."""
+    for n, k in enumerate(SLOTS):
+        for i in range(7):
+            DYE[k][i] = np.array([i / 6, 1, n + 1]) * MARK if on else 0
+
+
+def dyed(plain_, dye, ramps):
+    """The picture that results when every slot gets its colours; the game does the same in Dyes.java."""
+    out = plain_[..., :3].astype(float)
+    for n, k in enumerate(SLOTS):
+        there = dye[..., 2] == n + 1
+        if there.any():
+            c = ramps[k]
+            v = dye[there][:, 0] / 255 * 6
+            i = np.minimum(v.astype(int), 5)
+            f = (v - i)[:, None]
+            out[there] += (c[i] * (1 - f) + c[i + 1] * f) * (dye[there][:, 1:2] / 127.0)
+    return np.dstack([np.clip(np.round(out), 0, 255).astype(np.uint8), plain_[..., 3]])
+
+
 def tone(colours, v):
     """Between two steps of a ramp, in eighteen shades altogether: smooth, but still paint."""
     v = np.clip(np.round(np.clip(v, 0, 1) * 17) / 17, 0, 1) * (len(colours) - 1)
@@ -236,6 +285,24 @@ def over(base, *layers):
             c = np.where(m[..., None], d, c)
         return c
     return f
+
+
+def cut(base, test):
+    """Leaves out what the test covers: a hole, through which one sees what lies under it."""
+    def f(p, s):
+        c = np.array(base(p, s), float)
+        c[np.broadcast_to(test(p, s), c.shape[:-1])] = np.nan
+        return c
+    return f
+
+
+def torn(base, top, long, seed=0):
+    """A hem in tatters: strips a pixel wide, the longest `long` below `top`."""
+    def gone(p, s):
+        strip = np.floor(around(p, s) + 1e-3).astype(int)
+        deep = 0.25 + 0.75 * _hash(strip, strip * 0 + int(round(s.n[2] * 2 + s.n[0])), strip * 0, seed)
+        return p[..., 1] < top - np.round(deep * long * 2) / 2
+    return cut(base, gone)
 
 
 # ---- tests for layers

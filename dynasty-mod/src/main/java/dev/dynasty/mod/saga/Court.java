@@ -108,7 +108,7 @@ final class Court {
     }
 
     private static Optional<Contract> errand(Hero hero, LordId id) {
-        return Errands.of(hero.campaign().sim(), house(hero, id).id(), hero.campaign().goods());
+        return Errands.of(hero.campaign().sim(), house(hero, id).id(), hero.campaign().goods(), hero.campaign().told());
     }
 
     private static boolean free(Hero hero, Contract w) {

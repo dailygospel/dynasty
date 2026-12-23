@@ -239,8 +239,8 @@ final class Counters {
             return;
         }
         var random = hero.player().getRandom();
-        int look = random.nextInt(8);
-        // Every other look is a woman's.
+        // Nearly never the same person twice; every other look is a woman's.
+        int look = random.nextInt(1 << 16);
         var pool = c.sim().content().culture(s.culture()).names();
         List<String> names = look % 2 == 1 ? pool.female() : pool.male();
         long price = charmed(hero, t.bounty());
@@ -262,7 +262,7 @@ final class Counters {
     // ---- work
 
     private static List<Contract> offers(Hero hero, SettlementId at) {
-        return Board.offers(hero.campaign().sim(), at, hero.campaign().goods());
+        return Board.offers(hero.campaign().sim(), at, hero.campaign().goods(), hero.campaign().told());
     }
 
     static void accept(Hero hero, String id) {

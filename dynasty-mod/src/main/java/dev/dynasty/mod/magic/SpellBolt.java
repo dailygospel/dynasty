@@ -28,7 +28,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -37,6 +39,8 @@ import net.minecraft.world.phys.Vec3;
 /** A spell in flight: a ball of fire or a spear of ice, as its spell says. */
 public final class SpellBolt extends Projectile {
     private static final EntityDataAccessor<String> SPELL = SynchedEntityData.defineId(SpellBolt.class, EntityDataSerializers.STRING);
+    /** How near it has to pass. */
+    private static final float WIDTH = 0.2F;
 
     private final Set<Entity> met = new HashSet<>();
     private double power = 1;
@@ -57,13 +61,14 @@ public final class SpellBolt extends Projectile {
         b.setOwner(caster);
         b.power = power;
         b.setPos(from);
-        // Hands are beside the eyes, so the bolt flies towards what the eyes look at.
+        // Hands are beside the eyes, so the bolt flies towards what the eyes look at: somebody, or else what stands behind.
+        Vec3 look = caster.getLookAngle();
         Vec3 eye = caster.getEyePosition();
-        Vec3 far = eye.add(caster.getLookAngle().scale(32));
-        HitResult hit = level.clip(new net.minecraft.world.level.ClipContext(eye, far, net.minecraft.world.level.ClipContext.Block.COLLIDER,
-                net.minecraft.world.level.ClipContext.Fluid.NONE, caster));
-        Vec3 way = hit.getLocation().subtract(from);
-        way = way.length() < 3 ? caster.getLookAngle() : way.normalize();
+        Vec3 wall = level.clip(new ClipContext(eye, eye.add(look.scale(32)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster)).getLocation();
+        EntityHitResult who = ProjectileUtil.getEntityHitResult(level, b, eye, wall, new AABB(eye, wall).inflate(1), b::canHitEntity, 0);
+        Vec3 way = who != null ? who.getLocation().add(look.scale(0.2)).subtract(from) : wall.subtract(from);
+        // Nobody bends their arm for a wall in front of their nose.
+        way = way.dot(look) < (who != null ? 0.3 : 3) ? look : way.normalize();
         b.setDeltaMovement(way.scale(spell.bolt().orElseThrow().speed()));
         b.turn(way);
         return b;
@@ -98,7 +103,7 @@ public final class SpellBolt extends Projectile {
         }
         Vec3 v = getDeltaMovement();
         if (level() instanceof ServerLevel level) {
-            HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
+            HitResult hit = ahead(level, v);
             if (hit instanceof EntityHitResult e) {
                 meet(level, rules, e);
             } else if (hit instanceof BlockHitResult b && b.getType() == HitResult.Type.BLOCK) {
@@ -115,6 +120,20 @@ public final class SpellBolt extends Projectile {
         }
         setPos(position().add(v));
         setDeltaMovement(v.x, v.y - rules.drop(), v.z);
+    }
+
+    /** What the bolt meets during this tick. Whoever it is already inside counts as well, because a ray that starts inside a body finds nothing. */
+    private HitResult ahead(ServerLevel level, Vec3 v) {
+        Vec3 from = position();
+        BlockHitResult wall = level.clipIncludingBorder(new ClipContext(from, from.add(v), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        AABB way = getBoundingBox().expandTowards(v).inflate(1);
+        for (Entity e : level.getEntities(this, way, this::canHitEntity)) {
+            if (e.getBoundingBox().inflate(WIDTH).contains(from)) {
+                return new EntityHitResult(e, from);
+            }
+        }
+        EntityHitResult who = ProjectileUtil.getEntityHitResult(level, this, from, wall.getLocation(), way, this::canHitEntity, WIDTH);
+        return who == null ? wall : who;
     }
 
     @Override

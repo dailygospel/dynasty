@@ -15,7 +15,7 @@ import java.util.Optional;
  * @param speed walking speed as Minecraft's attribute
  * @param size size relative to a grown human
  * @param side whom it fights for
- * @param looks how many faces and suits of clothes it comes in
+ * @param looks how many different people it comes in; odd ones are women, if the role has any
  * @param spells what it can cast, by name
  * @param temper how it fights
  */

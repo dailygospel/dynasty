@@ -8,6 +8,7 @@ import dev.dynasty.combat.anim.Bone;
 import dev.dynasty.mod.client.combat.Onlooker;
 import dev.dynasty.mod.client.combat.Onlookers;
 import dev.dynasty.mod.client.hud.Overlay;
+import dev.dynasty.mod.client.screen.Gaze;
 import dev.dynasty.mod.client.screen.TalkScreen;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import java.util.Set;
@@ -38,6 +39,8 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
     /** Everybody is drawn as large as Minecraft draws a player. */
     private static final float SCALE = 0.9375F;
     private static final float SINKS = 8;
+    /** Light on the face of somebody who is speaking, however dark the room. */
+    private static final int FOOTLIGHT = 11;
     /** Ticks after a last breath until the eyes close. */
     private static final int LAST_LOOK = 9;
 
@@ -86,6 +89,10 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
     @Override
     protected int getBlockLightLevel(HumanoidNpc person, BlockPos at) {
         int light = super.getBlockLightLevel(person, at);
+        if (person == TalkScreen.partner(Minecraft.getInstance())) {
+            // It comes up as the camera turns to them.
+            light = Math.max(light, Math.round(FOOTLIGHT * Gaze.share()));
+        }
         return GLOWING.contains(role) ? Math.max(light, Overlay.GREAT.contains(role) ? 10 : 7) : light;
     }
 
@@ -101,9 +108,8 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
         state.size = SCALE * (float) person.role().size();
         state.facing = o.facing(partial);
         state.sunk = Math.clamp((person.deathTime + partial - person.lies() + SINKS) / SINKS, 0, 1);
-        // A blow flushes whoever it hits for a moment; the fallen keep their own colours.
         // A blow makes them flash for a moment; the rest is told by how they give way.
-        state.overlay = OverlayTexture.pack(OverlayTexture.u(person.hurtTime > 8 ? 0.28F : 0), OverlayTexture.v(false));
+        state.overlay = OverlayTexture.pack(OverlayTexture.u(person.hurtTime > 8 ? 0.16F : 0), OverlayTexture.v(false));
         state.pose = o.pose(partial);
 
         boolean dead = person.isDeadOrDying();
@@ -113,12 +119,9 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
             Skeleton.look(bones, state.pose, Math.clamp(yaw, -75, 75), person.getXRot(partial));
         }
         Cloth.of(person).hang(bones, now, new Vec3(state.x, state.y, state.z), state.facing, person.getId());
-        boolean fists = o.act() == Act.STRIKE || o.act() == Act.GUARD || person.isAggressive() && state.main.isEmpty();
-        boolean bow = state.mainHand == Bone.HAND_L;
         boolean shut = dead ? person.deathTime > LAST_LOOK : Likeness.blinks(now, person.getId());
         state.likeness = new Likeness(role + "_" + person.look(), bones,
-                Likeness.parts(fists || !state.main.isEmpty() && !bow || o.act() == Act.DRAW, fists || !state.off.isEmpty() || bow && !state.main.isEmpty(),
-                        shut, o.act() == Act.STAGGER || dead && !shut || TalkScreen.speaks(Minecraft.getInstance(), person, now)), GLOWING.contains(role));
+                Likeness.parts(shut, o.act() == Act.STAGGER || dead && !shut || TalkScreen.speaks(Minecraft.getInstance(), person, now)), GLOWING.contains(role));
     }
 
     @Override

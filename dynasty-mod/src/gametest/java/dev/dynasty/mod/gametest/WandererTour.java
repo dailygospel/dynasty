@@ -1,6 +1,8 @@
 package dev.dynasty.mod.gametest;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.dynasty.combat.Act;
+import dev.dynasty.combat.Fighter;
 import dev.dynasty.core.id.DynastyId;
 import dev.dynasty.mod.band.Bands;
 import dev.dynasty.mod.campaign.Campaign;
@@ -19,6 +21,7 @@ import dev.dynasty.mod.client.screen.TalkScreen;
 import dev.dynasty.mod.client.ui.Area;
 import dev.dynasty.mod.client.ui.OakButton;
 import dev.dynasty.mod.client.ui.TextField;
+import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.entity.DynastyEntities;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Keepsake;
@@ -35,17 +38,13 @@ import dev.dynasty.rpg.company.Company;
 import dev.dynasty.rpg.work.Contract;
 import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.terrain.Spot;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -56,13 +55,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
-import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.HitResult;
@@ -129,7 +128,8 @@ public final class WandererTour implements FabricClientGameTest {
                 case "vault" -> List.of("event open:vault", "event find:odo").forEach(this::deed);
                 case "bell" -> List.of("event slay:prelate", "give dynasty:crown_shard 1", "set shard_kept", "event choose:shard").forEach(this::deed);
                 case "home" -> List.of("finish bell", "set met_maud").forEach(this::deed);
-                case "company" -> List.of("join isolde", "start iron").forEach(this::deed);
+                // In front of the camera the wanderer fights alone.
+                case "company" -> (only.contains("reel") ? List.<String>of() : List.of("join isolde", "start iron")).forEach(this::deed);
                 case "banner" -> deed("finish iron");
                 case "friends" -> List.of("join brannoc", "join esmeray", "join evander").forEach(this::deed);
                 case "service" -> {
@@ -175,6 +175,12 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(10);
         shoot("creation");
         Guide.create(context);
+        shoot("creation-looks");
+        for (int i = 0; i < Integer.getInteger("tour.surprises", 1); i++) {
+            Guide.press(context, "dynasty.creation.surprise");
+            shoot("creation-surprise" + i);
+        }
+        Guide.press(context, "dynasty.creation.begin");
         context.waitFor(m -> m.gui.screen() == null, 200);
         context.waitTicks(30);
         shoot("begin");
@@ -587,7 +593,7 @@ public final class WandererTour implements FabricClientGameTest {
         });
         go(campaignMark("corvane"), 4);
         Guide.onServer(context, (server, player) -> {
-            Vec3 to = glade(player);
+            Vec3 to = glade(player, 5);
             player.teleportTo(server.overworld(), to.x, to.y, to.z, Set.of(), 0, 8, true);
         });
         context.waitTicks(260);
@@ -666,6 +672,9 @@ public final class WandererTour implements FabricClientGameTest {
             go(campaignMark(mark), 6);
             rest(120);
         }
+        // Outlaws live by the last of them: a conversation waits until everybody is back in town.
+        go(campaignMark("captain"), 3);
+        rest(60);
         meet("esmeray", "Give it to the guild", "more than they had");
     }
 
@@ -819,7 +828,15 @@ public final class WandererTour implements FabricClientGameTest {
                 return;
             }
         }
-        throw new AssertionError("The outlaws of " + w.id() + " are not to be found");
+        AtomicReference<String> about = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            var p = campaign().sim().map().pointsOfInterest().get(w.to());
+            about.set("band " + campaign().sim().state().outlaws().get(w.to()) + " at " + p.x() + " " + p.z() + ", player at " + player.position() + ", tick " + server.getTickCount() + ", people "
+                    + player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(160), n -> n.isEnemy(player)).stream()
+                            .map(n -> n.role().id() + " " + n.position() + (n.isAlive() ? "" : " dead")).toList());
+        });
+        context.waitFor(m -> about.get() != null, 200);
+        throw new AssertionError("The outlaws of " + w.id() + " are not to be found: " + about.get());
     }
 
     /** Speaks to the lord of the castle, not to one who rides by; if they are on the road themselves, they are waited for. */
@@ -890,46 +907,34 @@ public final class WandererTour implements FabricClientGameTest {
         }
     }
 
-    // ---- the reel: staged scenes, a picture for every tick, to be put together as a video
+    // ---- the reel: staged scenes, filmed to be put together as a video
 
-    /** The picture being taken, by which {@code tools/verify/reel.py} finds the place of a sound. */
-    private volatile String frame = "";
+    /** Whoever was put on stage for a scene. */
+    private final List<HumanoidNpc> cast = new CopyOnWriteArrayList<>();
+    private boolean settled;
+    private Film film;
 
-    /** One picture a tick, and a list of every sound the game played meanwhile: where, how loud and how high. */
+    /** Scenes for `tools/verify/reel.py`, filmed at the game's own speed with a list of every sound the game played meanwhile. */
     private void reel() {
-        context.getInput().resizeWindow(1280, 720);
-        context.runOnClient(m -> m.getSoundManager().addListener((sound, event, range, loaded) -> {
-            if (frame.isEmpty()) {
-                return;
-            }
-            Vec3 d = new Vec3(sound.getX(), sound.getY(), sound.getZ()).subtract(sound.isRelative() ? Vec3.ZERO : m.player.getEyePosition());
-            boolean everywhere = sound.isRelative() || sound.getAttenuation() == SoundInstance.Attenuation.NONE;
-            double gain = Math.min(1, sound.getVolume()) * (everywhere ? 1 : Math.max(0, 1 - d.length() / range));
-            double yaw = Math.toRadians(m.player.getYRot());
-            double right = everywhere ? 0 : (-d.x * Math.cos(yaw) - d.z * Math.sin(yaw)) / Math.max(1, d.length());
-            try {
-                Files.createDirectories(Path.of("screenshots"));
-                Files.writeString(Path.of("screenshots/reel-sounds.txt"), "%s %s %.3f %.3f %.3f%n".formatted(frame, sound.getSound().getPath(), gain, right,
-                        Math.clamp(sound.getPitch(), 0.5F, 2F)), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
-        }));
+        film = new Film(context);
         deed("teach firebolt");
         deed("teach frost_lance");
         deed("teach mend");
         String only = System.getProperty("tour.scenes", "");
-        scene(only, "village", () -> fly(campaignMark("maud").add(0, 9, 0), 34, 0.2, 70, 130));
-        scene(only, "town", () -> fly(campaignMark("corvane").add(0, 12, 0), 46, 2.4, 70, 260));
+        scene(only, "village", () -> fly(campaignMark("maud").add(0, 9, 0), 34, 0.2, 150, 390));
+        scene(only, "town", () -> fly(campaignMark("corvane").add(0, 12, 0), 46, 2.4, 150, 780));
+        scene(only, "folk", this::folk);
+        scene(only, "brawl", this::brawl);
+        scene(only, "bout", this::bout);
         scene(only, "spells", this::spells);
         scene(only, "fallen", this::fallen);
         scene(only, "seal", () -> {
             view("step", 0, "seal", 5);
             context.waitTicks(100);
             context.getInput().pressKey(o -> o.keyUse);
-            roll("seal", 105);
+            roll("seal", 130);
         });
-        scene(only, "warden", () -> duel("warden", "foe/warden/warden", "gate/enter", 150));
+        scene(only, "warden", () -> duel("warden", "foe/warden/warden", "gate/enter", 340));
         scene(only, "prelate", () -> {
             // The Warden has to fall before the Prelate rises.
             view("gate/enter", 0, "foe/warden/warden", 0);
@@ -937,30 +942,25 @@ public final class WandererTour implements FabricClientGameTest {
             near("foe/warden/warden", 9);
             context.waitTicks(20);
             clear();
-            duel("prelate", "foe/bell/prelate", "return", 190);
+            duel("prelate", "foe/bell/prelate", "return", 440);
         });
     }
 
     private void scene(String only, String name, Runnable play) {
         if (only.isEmpty() || List.of(only.split(",")).contains(name)) {
             play.run();
-            frame = "";
         }
-    }
-
-    private void picture(String scene, int i) {
-        frame = scene + "-" + i;
-        context.takeScreenshot(TestScreenshotOptions.of("reel-" + scene + "-%04d".formatted(i)).withSize(1280, 720).disableCounterPrefix());
     }
 
     private void roll(String name, int ticks) {
+        film.begin(name);
         for (int i = 0; i < ticks; i++) {
-            picture(name, i);
-            if (i % 4 == 0) {
+            if (i % 10 == 0) {
                 heal();
             }
-            context.waitTick();
+            film.tick();
         }
+        film.cut();
     }
 
     /** Circles a place from above. */
@@ -968,7 +968,7 @@ public final class WandererTour implements FabricClientGameTest {
         context.runOnClient(m -> m.gui.hud.toggle());
         Guide.onServer(context, (server, player) -> player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR));
         for (int i = -settle; i < ticks; i++) {
-            double a = from + Math.max(0, i) * 0.011;
+            double a = from + Math.max(0, i) * 0.0045;
             Vec3 eye = at.add(Math.cos(a) * off, off * 0.24, Math.sin(a) * off);
             Vec3 d = at.subtract(0, 6, 0).subtract(eye);
             float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
@@ -982,35 +982,235 @@ public final class WandererTour implements FabricClientGameTest {
                 m.player.setYRot(yaw);
                 m.player.setXRot(pitch);
             });
-            if (i >= 0) {
-                picture("fly" + (int) off, i);
+            if (i == 0) {
+                film.begin("fly" + (int) off);
             }
-            context.waitTick();
+            if (i >= 0) {
+                film.tick();
+            } else {
+                context.waitTick();
+            }
         }
+        film.cut();
         Guide.onServer(context, (server, player) -> player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
         context.runOnClient(m -> m.gui.hud.toggle());
         context.waitTicks(10);
     }
 
     /** Leads the player to open ground, away from people, and waits until the screen is empty. */
-    private Vec3 clearing() {
-        go(campaignMark("chapel").add(0, 0, 60), 0);
+    private Vec3 clearing(int wide) {
+        go(campaignMark("chapel").add(0, 0, 60 + 5 * wide), 0);
+        List<HumanoidNpc> before = List.copyOf(cast);
+        cast.clear();
+        Guide.onServer(context, (server, player) -> before.forEach(HumanoidNpc::discard));
         AtomicReference<Vec3> stand = new AtomicReference<>();
         Guide.onServer(context, (server, player) -> {
-            stand.set(glade(player));
+            stand.set(glade(player, wide));
             player.teleportTo(stand.get().x, stand.get().y, stand.get().z);
+            player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(40), n -> !(n instanceof HumanoidNpc)).forEach(Mob::discard);
         });
         // Until the banners of the skipped chapters and the first hints have gone.
-        for (int i = 0; i < 60; i++) {
+        for (int i = settled ? 54 : 0; i < 60; i++) {
             heal();
             context.waitTicks(10);
         }
+        settled = true;
         return stand.get();
+    }
+
+    /** Whoever lives, rules and prays here, in three rows that the eye passes along. No two of them look alike. */
+    private void folk() {
+        Vec3 stand = clearing(9);
+        List<List<String>> rows = List.of(
+                List.of("commoner", "commoner", "smith", "merchant", "commoner", "priest", "commoner", "innkeeper", "commoner", "merchant", "guard", "commoner", "reeve"),
+                List.of("commoner", "levy", "commoner", "commoner", "guard", "commoner", "innkeeper", "commoner", "footman", "commoner", "commoner", "levy"),
+                List.of("cutthroat", "archer", "brute", "commoner", "cutthroat", "commoner", "archer", "commoner", "brute", "cutthroat", "archer", "commoner", "cutthroat"));
+        Guide.onServer(context, (server, player) -> {
+            int n = 0;
+            for (int r = 0; r < rows.size(); r++) {
+                List<String> who = rows.get(r);
+                for (int i = 0; i < who.size(); i++) {
+                    stage(player, who.get(i), n++, stand.add((i - who.size() / 2.0 + 0.5) * 1.3, 0, -4 - 1.7 * r), 0).setNoAi(true);
+                }
+            }
+        });
+        unseen(() -> {
+            watch(stand.add(0, 4.2, 3.4), stand.add(0, 0.9, -5.4));
+            context.waitTicks(30);
+            shoot("crowd");
+            for (int i = -20; i < 340; i++) {
+                double x = Mth.lerp(Math.clamp(i / 330.0, 0.0, 1.0), -7.2, 7.2);
+                watch(stand.add(x - 0.9, 1.75, -1.6), stand.add(x + 0.35, 1.3, -4));
+                if (i == 0) {
+                    film.begin("folk");
+                }
+                if (i >= 0) {
+                    film.tick();
+                } else {
+                    context.waitTick();
+                }
+            }
+            film.cut();
+        });
+    }
+
+    /** The watch meets outlaws. The eye stays beside one pair, with the others behind them, and turns to the next when it is decided. */
+    private void brawl() {
+        Vec3 stand = clearing(6);
+        unseen(() -> {
+            Guide.onServer(context, (server, player) -> {
+                List<String> law = List.of("guard", "captain", "guard");
+                List<String> band = List.of("cutthroat", "brute", "cutthroat");
+                for (int k = 0; k < 3; k++) {
+                    stage(player, law.get(k), k, stand.add(-2.6, 0, -9 + 3.5 * k), -90);
+                    stage(player, band.get(k), k, stand.add(2.6, 0, -9 + 3.5 * k), 90);
+                }
+            });
+            context.waitTicks(4);
+            Vec3 middle = stand.add(0, 1, -2);
+            Vec3 beside = new Vec3(0, 0, 1);
+            HumanoidNpc one = null;
+            HumanoidNpc other = null;
+            int over = 0;
+            film.begin("brawl");
+            for (int i = 0; i < 420 && over < 50; i++) {
+                List<HumanoidNpc> up = cast.stream().filter(HumanoidNpc::isAlive).toList();
+                boolean decided = one == null || !one.isAlive() || !other.isAlive();
+                if (decided && (one == null || ++over > 28)) {
+                    double best = 99;
+                    for (HumanoidNpc a : up) {
+                        for (HumanoidNpc b : up) {
+                            double far = a.distanceTo(b) + 0.2 * a.position().distanceTo(middle);
+                            if (a.role().side() != b.role().side() && far < best) {
+                                best = far;
+                                one = a;
+                                other = b;
+                                over = 0;
+                            }
+                        }
+                    }
+                }
+                Vec3 heart = one.position().add(other.position()).scale(0.5).add(0, 1.05, 0);
+                Vec3 along = other.position().subtract(one.position()).multiply(1, 0, 1).normalize();
+                Vec3 side = new Vec3(-along.z, 0, along.x);
+                side = side.dot(beside) < 0 ? side.scale(-1) : side;
+                middle = middle.lerp(heart, 0.07);
+                beside = beside.lerp(side.add(along.scale(0.45)).normalize(), 0.03).normalize();
+                double off = 2.2 + 0.35 * Math.min(4, one.distanceTo(other));
+                watch(middle.add(beside.x * off, 0.55, beside.z * off), middle);
+                film.tick();
+            }
+            film.cut();
+        });
+        clear();
+    }
+
+    /** One against one, through the player's own eyes: shield up against what comes, then an answer. */
+    private void bout() {
+        Vec3 stand = clearing(3);
+        AtomicReference<HumanoidNpc> foe = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            foe.set(stage(player, "cutthroat", 1, stand.add(0, 0, -7), 0));
+            turn(player, stand, stand.add(0, 1.4, -7));
+        });
+        context.waitTicks(4);
+        // The server answers a tick later, as it does for anybody who plays.
+        AtomicReference<Boolean> danger = new AtomicReference<>(false);
+        AtomicReference<Boolean> open = new AtomicReference<>(false);
+        boolean guarding = false;
+        int held = 0;
+        int waited = 0;
+        int busy = 0;
+        film.begin("bout");
+        for (int i = 0; i < 480 && foe.get().isAlive(); i++) {
+            Guide.onServer(context, (server, player) -> {
+                Fighter f = Combat.of(foe.get()).fighter();
+                // As late as a good player dares, so that the blow is turned and not just stopped.
+                danger.set(f.isCutting() || f.isWindingUp() && f.move().activeStart() - f.actTick() <= 6);
+                open.set(f.act() == Act.REEL || f.act() == Act.STAGGER || f.act() == Act.STRIKE && f.actTick() >= f.move().activeEnd());
+                if (player.getHealth() < player.getMaxHealth() * 0.45) {
+                    player.setHealth(player.getMaxHealth() * 0.7F);
+                }
+            });
+            waited = open.get() ? 99 : waited + 1;
+            held++;
+            boolean up = danger.get() || guarding && held < 8 && !open.get();
+            if (up != guarding) {
+                guarding = up;
+                held = 0;
+                if (up) {
+                    context.getInput().holdKey(o -> o.keyUse);
+                } else {
+                    context.getInput().releaseKey(o -> o.keyUse);
+                }
+            }
+            double off = context.computeOnClient(m -> {
+                Entity n = m.level.getEntity(foe.get().getId());
+                if (n == null) {
+                    return 9.0;
+                }
+                Vec3 to = n.getEyePosition().subtract(m.player.getEyePosition());
+                m.player.setYRot(Mth.rotLerp(0.3F, m.player.getYRot(), (float) Math.toDegrees(Math.atan2(-to.x, to.z))));
+                m.player.setXRot(Mth.lerp(0.3F, m.player.getXRot(), (float) -Math.toDegrees(Math.atan2(to.y - 0.4, Math.hypot(to.x, to.z)))));
+                return Math.hypot(to.x, to.z);
+            });
+            if (off > 2.1) {
+                context.getInput().holdKey(o -> o.keyUp);
+            } else {
+                context.getInput().releaseKey(o -> o.keyUp);
+            }
+            if (--busy <= 0 && !guarding && off < 2.6 && waited > 34) {
+                context.getInput().pressKey(o -> o.keyAttack);
+                busy = 9;
+                waited = open.get() ? 99 : 0;
+            }
+            film.tick();
+        }
+        context.getInput().releaseKey(o -> o.keyUp);
+        context.getInput().releaseKey(o -> o.keyUse);
+        for (int i = 0; i < 50; i++) {
+            film.tick();
+        }
+        film.cut();
+        clear();
+    }
+
+    private HumanoidNpc stage(ServerPlayer player, String role, int look, Vec3 at, float yaw) {
+        HumanoidNpc n = DynastyEntities.person(role).create(player.level(), EntitySpawnReason.EVENT);
+        n.setLook(look);
+        n.snapTo(at.x, Footing.ground(player.level(), Mth.floor(at.x), Mth.floor(at.z)).getY(), at.z, yaw, 0);
+        n.setYHeadRot(yaw);
+        n.yBodyRot = yaw;
+        n.setPersistenceRequired();
+        player.level().addFreshEntity(n);
+        cast.add(n);
+        return n;
+    }
+
+    /** Plays something while the player is only a pair of eyes. */
+    private void unseen(Runnable play) {
+        context.runOnClient(m -> m.gui.hud.toggle());
+        Guide.onServer(context, (server, player) -> player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR));
+        context.waitTicks(4);
+        play.run();
+        Guide.onServer(context, (server, player) -> player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
+        context.runOnClient(m -> m.gui.hud.toggle());
+        context.waitTicks(10);
+    }
+
+    private void watch(Vec3 eye, Vec3 at) {
+        Vec3 d = at.subtract(eye);
+        context.runOnClient(m -> {
+            m.player.setPos(eye.subtract(0, m.player.getEyeHeight(), 0));
+            m.player.setDeltaMovement(Vec3.ZERO);
+            m.player.setYRot((float) Math.toDegrees(Math.atan2(-d.x, d.z)));
+            m.player.setXRot((float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z))));
+        });
     }
 
     /** How the living go, and how the drowned do. */
     private void fallen() {
-        Vec3 stand = clearing();
+        Vec3 stand = clearing(3);
         Guide.onServer(context, (server, player) -> {
             for (String who : List.of("cutthroat", "drowned_sentinel")) {
                 HumanoidNpc n = DynastyEntities.person(who).create(player.level(), EntitySpawnReason.EVENT);
@@ -1023,17 +1223,18 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(20);
         Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(6), n -> n.isEnemy(player))
                 .forEach(n -> n.hurtServer(player.level(), player.damageSources().playerAttack(player), 200)));
-        roll("fallen", 60);
+        roll("fallen", 120);
     }
 
     private void spells() {
-        Vec3 stand = clearing();
+        Vec3 stand = clearing(3);
         // Targets that stand still, set out only now: a passing guard would not leave them alone for long.
-        Guide.onServer(context, (server, player) -> Bands.spawn(player.level(), BlockPos.containing(stand.add(0, 0, -9)), 2, 2, Purpose.NONE)
-                .forEach(n -> n.setNoAi(true)));
+        Guide.onServer(context, (server, player) -> {
+            stage(player, "brute", 1, stand.add(0.3, 0, -6.2), 0).setNoAi(true);
+            stage(player, "cutthroat", 2, stand.add(-2.6, 0, -7.4), 20).setNoAi(true);
+        });
         for (int slot = 0; slot < 3; slot++) {
-            Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(30), n -> n.isEnemy(player)).stream()
-                    .findFirst().ifPresent(e -> turn(player, stand, e)));
+            Guide.onServer(context, (server, player) -> turn(player, stand, cast.getFirst()));
             context.waitTicks(6);
             String spell = List.of("firebolt", "frost_lance", "mend").get(slot);
             int at = context.computeOnClient(m -> Known.sheet().orElseThrow().wheel().indexOf(spell));
@@ -1042,22 +1243,22 @@ public final class WandererTour implements FabricClientGameTest {
                 context.waitTicks(4);
             }
             context.runOnClient(m -> OwnFight.cast(at, Magic.casting(spell)));
-            roll("spell" + slot, slot == 2 ? 48 : 44);
+            roll("spell" + slot, slot == 2 ? 62 : 80);
         }
         context.runOnClient(m -> m.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
         clear();
     }
 
     /** The nearest open ground with nothing between the caster and a target nine blocks to the north. */
-    private static Vec3 glade(ServerPlayer player) {
-        for (int r = 0; r < 60; r += 3) {
+    private static Vec3 glade(ServerPlayer player, int wide) {
+        for (int r = 0; r < 110; r += 3) {
             for (int k = 0; k < 16; k++) {
                 BlockPos here = Footing.ground(player.level(), (int) (player.getX() + Math.cos(k * Math.PI / 8) * r), (int) (player.getZ() + Math.sin(k * Math.PI / 8) * r));
                 boolean open = true;
-                for (int x = -3; x <= 3 && open; x++) {
+                for (int x = -wide; x <= wide && open; x++) {
                     for (int z = -13; z <= 4 && open; z++) {
                         BlockPos p = here.offset(x, 0, z);
-                        open = player.level().canSeeSky(p.above(2)) && Math.abs(Footing.ground(player.level(), p.getX(), p.getZ()).getY() - here.getY()) <= 1;
+                        open = player.level().canSeeSky(p.above(2)) && player.level().isEmptyBlock(p.above(2)) && player.level().isEmptyBlock(p.above(3)) && Math.abs(Footing.ground(player.level(), p.getX(), p.getZ()).getY() - here.getY()) <= 1;
                     }
                 }
                 if (open) {
@@ -1077,20 +1278,21 @@ public final class WandererTour implements FabricClientGameTest {
             context.waitFor(m -> m.gui.screen() instanceof TalkScreen, 100);
             close();
         }
+        film.begin(who);
         for (int i = 0; i < ticks; i++) {
-            if (i % 3 == 0) {
+            if (i % 9 == 0) {
                 heal();
             }
             // The eyes follow the great one without jumping.
             context.runOnClient(m -> m.level.getEntitiesOfClass(HumanoidNpc.class, m.player.getBoundingBox().inflate(40), n -> n.role().id().equals(who)).stream()
                     .findFirst().ifPresent(n -> {
                         Vec3 to = n.getEyePosition().subtract(m.player.getEyePosition());
-                        m.player.setYRot(Mth.rotLerp(0.22F, m.player.getYRot(), (float) Math.toDegrees(Math.atan2(-to.x, to.z))));
-                        m.player.setXRot(Mth.lerp(0.22F, m.player.getXRot(), (float) -Math.toDegrees(Math.atan2(to.y - 0.5, Math.hypot(to.x, to.z)))));
+                        m.player.setYRot(Mth.rotLerp(0.1F, m.player.getYRot(), (float) Math.toDegrees(Math.atan2(-to.x, to.z))));
+                        m.player.setXRot(Mth.lerp(0.1F, m.player.getXRot(), (float) -Math.toDegrees(Math.atan2(to.y - 0.5, Math.hypot(to.x, to.z)))));
                     }));
-            picture(who, i);
-            context.waitTick();
+            film.tick();
         }
+        film.cut();
     }
 
     /** Stands some way off a marked place, on the player's side of it, and faces it. */
@@ -1303,7 +1505,7 @@ public final class WandererTour implements FabricClientGameTest {
                     boolean own = player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(130), who).stream()
                             .anyMatch(n -> Campaign.rules().companions().containsKey(n.role().id()) && Heroes.of(player).value("companion:" + n.role().id()) > 0);
                     if (own) {
-                        Vec3 to = glade(player);
+                        Vec3 to = glade(player, 5);
                         player.teleportTo(to.x, to.y, to.z);
                     }
                 });
@@ -1419,7 +1621,7 @@ public final class WandererTour implements FabricClientGameTest {
     }
 
     private void shoot(String name) {
-        if (FAST) {
+        if (FAST && !name.matches(System.getProperty("tour.pictures", ""))) {
             return;
         }
         context.takeScreenshot(TestScreenshotOptions.of(name.startsWith("m5-") ? name : "m4-" + name).withSize(Guide.WIDTH, Guide.HEIGHT).disableCounterPrefix());

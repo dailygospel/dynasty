@@ -1,0 +1,41 @@
+DYNASTY is built on the generosity of others.
+
+SOUND EFFECTS
+Made from recordings that their authors put into the public domain (Creative Commons 0 1.0) on freesound.org:
+000600, ahriik, Ali_6868, ALLANZ10D, altfuture, antonsoederberg, areischen, Artmasterrich, Aurelon, BenjaminNelan, Bird_man, Blankened, bolkmar, bone666138, Breviceps, calvarychurchatlanta, CamoMano, CheatinSloth, ChuckChuckGoof, chungkury, colorsCrimsonTears, cubix, cylon8472, CZghost, Danjocross, dasebr, daytripper, Deathscyp, deleted_user_2104797, deleted_user_6479820, dersinnsspace, dr19, dsp9000, Duasun, DylanTheFish, EminYILDIRIM, Empiremonkey, ericnorcross81, esperar, Fabrizio84, flarn2006, fribergmusic2024, GameAudio, Guinamun, harrisonlace, Hope-Sounds, humanoide9000, IENBA, ihitokage, JarredGibb, jashstudios, Jo000, joelcarrsound, Jofae, jordivburgel, julianmateo_, Kastenfrosch, kevinkace, Kinoton, Kodack, kyles, leonelmail, LewisEmmott5, MadamVicious, Mafon2, Magnesus, marchelonia, martian, minituffy, MrFossy, Mrthenoronha, nebulasnails, nekoninja, NeoSpica, newagesoup, Nox_Sound, olver, Omnisis, OverlookHotelRecords, Paveroux, plasterbrain, Plutoniumisotop, PorkMuncher, PostProdDog, Qat, qubodup, ralph.whitehead, ramonmineiro, Randi_McRando, ranman22, raoul_slayer, raubana, RavenWolfProds, roboroo, rockittt, Rudmer_Rotteveel, SamsterBirdies, saturdaysoundguy, scarbelly25, Sclolex, scorpion67890, SecureSubset, sentryx86, Sheyvan, SMuntsinger, speedygonzo, spookymodem, steprock, Thanra, trezz77, Twisted_Euphoria, vibe_crc, Volonda, Vrymaa, wjl, WolffVisuals, xkeril, ZacMakesLOUDNoises.
+
+MUSIC
+Composed for DYNASTY, played on the sampled instruments of MuseScore General (MIT licence, parts public domain):
+Copyright (c) 2018-2021 S. Christian Collins
+Fluid (R3) Mono, Copyright (c) 2014-2017 Michael Cowgill
+Fluid (R3), Copyright (c) 2000-2002, 2008 Frank Wen
+Temple Blocks, Copyright (c) 2002 Ethan Winer
+Drumline Cymbals, Copyright (c) 2016 Michael Schorsch
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+
+MOVEMENT
+Partly adapted from public domain animations (Creative Commons 0 1.0): KayKit Character Animations by Kay Lousberg
+(kaylousberg.com) and the Universal Animation Library by Quaternius (quaternius.com).
+
+LETTERING
+Cinzel and Alegreya, SIL Open Font License 1.1; the licences lie beside this file.

@@ -299,6 +299,8 @@ Spell definition (data):
 
 An answer can also be a gamble (`Gamble`): flattery, reason, honesty or threat, with the chance shown, which depends on the player's gifts and the lord's traits. Whoever was not convinced will not hear the same attempt again for 5 days. Lords ask for errands of their own (`Errands`), drawn from what ails their land.
 
+An oath (`cue oath`) is played while the conversation is still open: the client's `Vow` keeps the words back for six seconds, lowers the eyes to those of somebody kneeling and tells `Spectacle` and `Curtain` when the blade touches and when the hall answers, at the same ticks as in the recording. A key or a click goes on at once.
+
 `Audit` reads every conversation when the content is loaded and refuses it if a node cannot be reached or never ends, an answer leads nowhere, a condition can never be so, a deed is unknown, or more than seven answers can be open at once.
 
 - Dialogue graphs: nodes `{speaker, text_key, conditions[], effects[], options[]}`; all text via translation keys (localisation-ready).

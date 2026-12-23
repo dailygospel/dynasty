@@ -32,14 +32,10 @@ final class PersonMesh {
     static final int BLINK = 2;
     /** An open mouth. */
     static final int SPEAK = 4;
-    /** Right hand closed around something. */
-    static final int FIST_R = 8;
-    /** Right hand open. */
-    static final int OPEN_R = 16;
-    /** Left hand closed around something. */
-    static final int FIST_L = 32;
-    /** Left hand open. */
-    static final int OPEN_L = 64;
+    /** Hair that stands up from the head; whoever puts on a hat presses it down. */
+    static final int CROWN = 8;
+    /** Everything there is when eyes and mouth do nothing in particular. */
+    static final int ALWAYS = BODY | CROWN;
     /** Bones of the skeleton and of the cloth and hair that swing after it. */
     static final int BONES = Skeleton.BONES;
 
@@ -47,8 +43,7 @@ final class PersonMesh {
     record Pair(PersonMesh near, PersonMesh far) {
     }
 
-    private static final Map<String, Integer> PARTS = Map.of("body", BODY, "blink", BLINK, "speak", SPEAK, "fist_r", FIST_R, "open_r", OPEN_R,
-            "fist_l", FIST_L, "open_l", OPEN_L);
+    private static final Map<String, Integer> PARTS = Map.of("body", BODY, "blink", BLINK, "speak", SPEAK, "crown", CROWN);
     private static final Map<String, Optional<Pair>> ALL = new ConcurrentHashMap<>();
     private static final float CORNER = 1 / 256F;
     private static final float TEXEL = 1 / 64F;
@@ -56,6 +51,8 @@ final class PersonMesh {
     // Only the render thread draws.
     private static float[] moved = new float[8192];
 
+    /** Rows of its picture. */
+    private final int high;
     private final int corners;
     private final float[] at;
     private final byte[] bones;
@@ -86,6 +83,7 @@ final class PersonMesh {
         }
         int[] known = o.getAsJsonArray("parts").asList().stream().mapToInt(p -> PARTS.get(p.getAsString())).toArray();
         JsonArray size = o.getAsJsonArray("texture");
+        high = size.get(1).getAsInt();
         float u = TEXEL / size.get(0).getAsFloat();
         float v = TEXEL / size.get(1).getAsFloat();
         ByteBuffer f = bytes(o, "faces");
@@ -111,6 +109,57 @@ final class PersonMesh {
         }
     }
 
+    private PersonMesh(List<PersonMesh> pieces, int hidden) {
+        int c = pieces.stream().mapToInt(m -> m.corners).sum();
+        int f = pieces.stream().mapToInt(m -> m.faces).sum();
+        high = pieces.stream().mapToInt(m -> m.high).sum();
+        corners = c;
+        at = new float[c * 3];
+        bones = new byte[c * 3];
+        weights = new float[c * 3];
+        face = new short[f * 4];
+        uv = new float[f * 8];
+        part = new byte[f];
+        glows = new boolean[f];
+        arm = new boolean[f];
+        int first = 0;
+        int n = 0;
+        int top = 0;
+        for (PersonMesh m : pieces) {
+            System.arraycopy(m.at, 0, at, first * 3, m.corners * 3);
+            System.arraycopy(m.bones, 0, bones, first * 3, m.corners * 3);
+            System.arraycopy(m.weights, 0, weights, first * 3, m.corners * 3);
+            for (int i = 0; i < m.faces; i++) {
+                if ((m.part[i] & hidden) != 0) {
+                    continue;
+                }
+                part[n] = m.part[i];
+                glows[n] = m.glows[i];
+                arm[n] = m.arm[i];
+                for (int j = 0; j < 4; j++) {
+                    face[n * 4 + j] = (short) (m.face[i * 4 + j] + first);
+                    uv[n * 8 + 2 * j] = m.uv[i * 8 + 2 * j];
+                    uv[n * 8 + 2 * j + 1] = (m.uv[i * 8 + 2 * j + 1] * m.high + top) / high;
+                }
+                n++;
+            }
+            first += m.corners;
+            top += m.high;
+        }
+        faces = n;
+    }
+
+    /**
+     * Makes one mesh of several. Their pictures, all equally wide, lie below each other in the picture it needs.
+     *
+     * @param pieces meshes to join
+     * @param hidden parts to leave out, as the sum of their numbers
+     * @return one mesh
+     */
+    static PersonMesh join(List<PersonMesh> pieces, int hidden) {
+        return new PersonMesh(pieces, hidden);
+    }
+
     private boolean isArm(int corner) {
         float w = 0;
         for (int k = 0; k < 3; k++) {
@@ -124,16 +173,11 @@ final class PersonMesh {
     }
 
     /**
-     * @param who name of a look, like {@code smith_0}
+     * @param who name of a look, like {@code odo_0}, or of a piece, like {@code wardrobe/hat/straw}
      * @return its meshes; empty if nobody has drawn it
      */
     static Optional<Pair> of(String who) {
         return ALL.computeIfAbsent(who, PersonMesh::load);
-    }
-
-    /** Forgets everything, because the resources have changed. */
-    static void clear() {
-        ALL.clear();
     }
 
     private static Optional<Pair> load(String who) {
@@ -164,6 +208,8 @@ final class PersonMesh {
     void draw(Matrix4f[] bones, Matrix4fc to, int parts, boolean arms, boolean shining, VertexConsumer out, int light, int overlay) {
         move(bones, to);
         float[] p = moved;
+        // A screen draws its people mirrored, which turns every face inside out.
+        float side = to.determinant3x3() < 0 ? -1 : 1;
         for (int i = 0; i < faces; i++) {
             if ((part[i] & parts) == 0 || arms && !arm[i] || shining && !glows[i]) {
                 continue;
@@ -186,6 +232,7 @@ final class PersonMesh {
             if (n < 1e-12F) {
                 continue;
             }
+            n *= side;
             nx /= n;
             ny /= n;
             nz /= n;

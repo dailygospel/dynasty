@@ -161,7 +161,7 @@ public final class CombatTour implements FabricClientGameTest {
         equip(context, world, weapon, null);
         server(world, (s, p) -> {
             command(s, "kill @e[type=!player]");
-            Guise.wear(p, seen ? "wanderer_0" : "wanderer_4");
+            Guise.wear(p, Guise.of(seen ? "squire" : "huntsman", 0));
             p.teleportTo(s.overworld(), 400.5, GROUND, 0.5, Set.of(), 0, 8, true);
             HumanoidNpc n = person(s, role, 1, 400.5, 2.4, 180);
             n.setHealth(heavy ? 1 : n.getMaxHealth());

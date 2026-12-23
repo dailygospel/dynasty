@@ -1,9 +1,10 @@
-"""Meshes for DYNASTY's people: shapes drawn through rings, skinned to the skeleton, unwrapped, painted and written for the game.
+"""Meshes for DYNASTY's people: blocks, skinned to the skeleton, unwrapped, painted and written for the game.
 
-Body space, as everywhere: pixels, X to the figure's left, Y up, Z ahead. A loft is a skin over a row of rings; a ring is a
-rectangle with cut corners, so that limbs taper and shoulders are round. Every corner may hang on two bones, which bends
-elbows, knees and skirts without a gap. Each face gets its own patch of the texture, flat and undistorted, and a patch asks
-its paint for the colour at a place on the body, so that patterns run on from face to face.
+Body space, as everywhere: pixels, X to the figure's left, Y up, Z ahead. Everybody is built the way Minecraft builds a player,
+from upright blocks; nothing is round and nothing runs to a point. What bends (limbs, coats, capes) is one skin over a row of
+rectangles, whose corners may hang on two bones, so that elbows and knees fold without a gap. Each face gets its own patch of
+the texture with a whole number of texels to either side, and a patch asks its paint for the colour at a place on the body, so
+that patterns run on from face to face.
 """
 import base64
 import json
@@ -40,11 +41,17 @@ def mix(a, b, t):
     return a + (b - a) * t
 
 
-class Ring:
-    """A cross-section: centre, half width, half depth, how much of the corners is cut off, and the bones it hangs on."""
+def whole(v, step=0.5):
+    """The nearest place on the grid that everything is built on."""
+    return np.floor(np.asarray(v, float) / step + 0.5) * step
 
-    def __init__(self, at, a, b, cut=0.3, bones="chest", frame=None):
-        self.at, self.a, self.b, self.cut = np.array(at, float), a, b, cut
+
+class Ring:
+    """A cross-section: centre, half width, half depth, and the bones it hangs on. `split` is how far from the middle its front and
+    back are divided, so that the parts can be left out or follow different legs. `cut` is no longer used: corners are square."""
+
+    def __init__(self, at, a, b, cut=0.0, bones="chest", frame=None, split=0.0):
+        self.at, self.a, self.b, self.split = np.array(at, float), a, b, split
         self.bones = [(bones, 1.0)] if isinstance(bones, str) else bones
         self.frame = frame
 
@@ -52,11 +59,10 @@ class Ring:
         """Corners of one ring may hang on different bones."""
         return self.bones(p) if callable(self.bones) else self.bones
 
-    def corners(self, round_):
+    def corners(self, split):
         a, b = self.a, self.b
-        c = min(a, b) * self.cut * 2 if round_ else 0
-        flat = [(-(a - c), b), (a - c, b), (a, b - c), (a, -(b - c)), (a - c, -b), (-(a - c), -b), (-a, -(b - c)), (-a, b - c)] if round_ else \
-               [(-a, b), (a, b), (a, -b), (-a, -b)]
+        h = self.split or a / 2
+        flat = [(-h, b), (h, b), (a, b), (a, -b), (h, -b), (-h, -b), (-a, -b), (-a, b)] if split else [(-a, b), (a, b), (a, -b), (-a, -b)]
         if self.frame is None:
             return [self.at + [x, 0, z] for x, z in flat]
         return [self.at + self.frame @ np.array([x, 0, z], float) for x, z in flat]
@@ -92,53 +98,70 @@ class Figure:
         self.faces.append(f)
         return f
 
-    def loft(self, rings, paint, caps=(True, True), keep=None, small=False):
+    def wrap(self, rings, paint, caps=(True, True), keep=None, small=False):
         """A skin from the first ring down to the last. `keep(row, side)` leaves faces out; `small` leaves it all out far away."""
         if small and not self.detail:
             return self
-        round_ = self.detail and max(r.cut for r in rings) > 0.02
-        rows = [[self.vertex(p, r.hung(p)) for p in r.corners(round_)] for r in rings]
+        split = keep is not None or any(r.split > 0 and callable(r.bones) for r in rings)
+        rows = [[self.vertex(p, r.hung(p)) for p in r.corners(split)] for r in rings]
         n = len(rows[0])
         for k, (up, low) in enumerate(zip(rows, rows[1:])):
             for i in range(n):
-                if keep is None or keep(k, i if round_ else 2 * i):
+                if keep is None or keep(k, i if split else 2 * i):
                     j = (i + 1) % n
                     self.face([up[i], up[j], low[j], low[i]], paint)
         for row, wanted, flip in ((rows[0], caps[0], False), (rows[-1], caps[1], True)):
-            if not wanted:
-                continue
-            strips = [(5, 4, 3, 6), (6, 3, 2, 7), (7, 2, 1, 0)] if round_ else [(3, 2, 1, 0)]
-            for s in strips:
-                q = [row[i] for i in s]
+            if wanted:
+                q = [row[i] for i in ((6, 3, 2, 7) if split else (3, 2, 1, 0))]
                 self.face(q[::-1] if flip else q, paint)
         return self
 
-    def box(self, lo, hi, paint, bone, tilt=None, pivot=None, cut=0.0, small=False, taper=(1, 1)):
-        """A block, tapered towards the top, perhaps leaning."""
-        lo, hi = np.array(lo, float), np.array(hi, float)
-        m = np.eye(3) if tilt is None else turn(*tilt)
-        mid = (lo + hi) / 2
+    def loft(self, rings, paint, caps=(True, True), keep=None, small=False):
+        """A shape given by cross-sections, built from blocks: one for every step from ring to ring."""
+        steps = []
+        for up, low in zip(rings, rings[1:]):
+            a, b = (float(whole((p + q) / 2 + 0.05)) for p, q in ((up.a, low.a), (up.b, low.b)))
+            top, end = up.at.copy(), low.at.copy()
+            if up.frame is None:
+                top[0::2] = end[0::2] = whole((top + end)[0::2] / 2, 0.25)
+                top[1], end[1] = whole(top[1]), whole(end[1])
+                if top[1] - end[1] < 0.25:
+                    continue
+            if steps and up.frame is None and steps[-1][1].a == a and steps[-1][1].b == b and np.allclose(steps[-1][1].at, top):
+                steps[-1][1] = Ring(end, a, b, 0, low.bones)
+            else:
+                steps.append([Ring(at, max(0.25, a), max(0.25, b), 0, r.bones, up.frame) for at, r in ((top, up), (end, low))])
+        for step in steps:
+            self.wrap(step, paint, keep=keep, small=small)
+        return self
+
+    def box(self, lo, hi, paint, bone, tilt=None, pivot=None, cut=0.0, small=False, taper=None):
+        """A block, perhaps leaning."""
+        lo, hi = np.minimum(lo, hi).astype(float), np.maximum(lo, hi).astype(float)
+        m = None if tilt is None else turn(*tilt)
+        mid, half = (lo + hi) / 2, (hi - lo) / 2
         pivot = mid if pivot is None else np.array(pivot, float)
-        half = (hi - lo) / 2
         rings = []
-        for y, k in ((hi[1], taper), (lo[1], (1, 1))):
-            at = pivot + m @ (np.array([mid[0], y, mid[2]]) - pivot)
-            rings.append(Ring(at, half[0] * k[0], half[2] * k[1], cut, bone, m))
-        return self.loft(rings, paint, small=small)
+        for y in (hi[1], lo[1]):
+            at = np.array([mid[0], y, mid[2]])
+            rings.append(Ring(at if m is None else pivot + m @ (at - pivot), half[0], half[2], 0, bone, m))
+        return self.wrap(rings, paint, small=small)
 
     def lock(self, points, widths, paint, bone, depth=0.6, small=False, side=(1, 0, 0), cut=0.0):
-        """A tuft: runs along the points, as wide as told, flat across `side`, and ends in a point if the last width is small. One bone (or
-        share of bones) for all of it, or a list with one for every point."""
+        """A chain of blocks along the points, as wide as told and flat across `side`. One bone (or share of bones) for all of it, or a
+        list with one for every point."""
+        if small and not self.detail:
+            return self
         pts = [np.array(p, float) for p in points]
         each = isinstance(bone, list) and not isinstance(bone[0], tuple)
-        rings = []
-        for i, p in enumerate(pts):
-            along = unit(pts[max(0, i - 1)] - pts[min(len(pts) - 1, i + 1)])
+        for i, (p, q) in enumerate(zip(pts, pts[1:])):
+            along = unit(p - q)
             x = unit(np.array(side, float) - along * np.dot(side, along))
-            z = np.cross(x, along)
-            b = bone[i] if each else bone
-            rings.append(Ring(p, widths[i], max(0.04, widths[i] * depth), cut, b, np.column_stack([x, along, z])))
-        return self.loft(rings, paint, small=small)
+            m = np.column_stack([x, along, np.cross(x, along)])
+            w = max(0.25, float(whole(widths[i] + widths[i + 1], 0.25)) / 2)
+            d = max(0.12, float(whole((widths[i] + widths[i + 1]) * depth, 0.25)) / 2)
+            self.wrap([Ring(p, w, d, 0, bone[i] if each else bone, m), Ring(q, w, d, 0, bone[i + 1] if each else bone, m)], paint)
+        return self
 
     def sheet(self, grid, bones, paint, back=None):
         """A cloth of one thickness: rows of points from the top down, each from the wearer's right to the left, seen from behind."""
@@ -167,6 +190,41 @@ class Figure:
         return self
 
     # ---- finishing
+
+    def clashes(self, p):
+        """Pairs of faces that lie over one another in the same plane and would flicker in the game."""
+        planes = {}
+        for f in self.faces:
+            q = p[f.v]
+            n = unit(np.cross(q[2] - q[0], q[1] - q[3]))
+            if not f.part.startswith(("blink", "speak", "ghost")):
+                planes.setdefault(tuple((np.round(n, 2) + 0.0).tolist()), []).append((float(q.mean(axis=0) @ n), q, f, n))
+        for n, many in planes.items():
+            axes = [i for i in range(3) if i != int(np.argmax(np.abs(n)))]
+            many.sort(key=lambda m: m[0])
+            for i, (d, a, f, _) in enumerate(many):
+                for e, b, g, way in many[i + 1:]:
+                    if e - d > 0.025:
+                        break
+                    size = [min(a[:, k].max(), b[:, k].max()) - max(a[:, k].min(), b[:, k].min()) for k in axes]
+                    if min(size) > 0.1 and f.paint is not g.paint:
+                        yield f, g, way
+
+    def settle(self):
+        """Moves faces that would flicker apart by a hair, the one put on later outwards."""
+        order = {id(f): i for i, f in enumerate(self.faces)}
+        for _ in range(12):
+            p = np.array(self.at)
+            pushed = {}
+            for f, g, way in self.clashes(p):
+                later = f if order[id(f)] > order[id(g)] else g
+                pushed[id(later)] = (later, way)
+            if not pushed:
+                break
+            for f, way in pushed.values():
+                for i in f.v:
+                    self.at[i] = p[i] + way * 0.04
+        return self.prepare()
 
     def prepare(self):
         p = np.array(self.at)
@@ -252,15 +310,32 @@ class Spot:
         self.n, self.dark, self.edge, self.face, self.fine = n, dark, edge, face, fine
 
 
-def finish(fig, per_pixel):
-    """Unwraps and paints a figure. Returns corners, texture (RGBA) and which of it glows."""
-    p = fig.prepare()
+def texels(lo, hi, per_pixel):
+    """How many texels lie between two edges, and the places they stand for. A layer that stands off the body has as many as the body
+    beneath it, only wider ones, as in Minecraft; the places keep to the grid that patterns are drawn on."""
+    k, long = 1.0 / per_pixel, hi - lo
+    on = [abs(v / k - round(v / k)) < 0.02 for v in (lo, hi)]
+    n = max(1, int(round(long / k + 1e-3)))
+    if on[0] or on[1] or n < 5:
+        start = lo if on[0] else hi - n * k if on[1] else (lo + hi - n * k) / 2
+    else:
+        n = 2 * int(round(long / k / 2))
+        start = (lo + hi - n * k) / 2
+    return n, start + (np.arange(n) + 0.5) * k
+
+
+def finish(fig, per_pixel, twin=None, marked=None):
+    """Unwraps and paints a figure. Returns corners, texture (RGBA) and which of it glows.
+
+    Whatever is in the part "ghost" only throws its shadow. With a `twin`, the same figure made while `marked(True)` was in force,
+    a picture of the dyes comes fourth: light, share and slot of every texel that gets its colour later."""
+    p = fig.settle()
     arms = [f for f in fig.faces if f.group == "arm"]
     trunk = [f for f in fig.faces if f.group != "arm" and not f.part.startswith("open")]
     shade = {"body": Shade(p, trunk), "arm": Shade(p, arms or trunk)}
     patches = []
     for f in fig.faces:
-        if f.like is not None:
+        if f.like is not None or f.part == "ghost":
             continue
         q = p[f.v]
         flat = abs(f.n[1]) > 0.93
@@ -268,25 +343,19 @@ def finish(fig, per_pixel):
         down = unit(down - f.n * (down @ f.n))
         right = np.cross(down, f.n)
         s, t = q @ right, q @ down
-        # Rows of texels lie at the same heights all around the body.
-        k = 1.0 / per_pixel
-        s0 = math.floor(s.min() / k + 1e-4) * k
-        if flat:
-            t0 = math.floor(t.min() / k + 1e-4) * k
-        else:
-            top = q[:, 1].max()
-            t0 = t.min() - (math.ceil(top / k - 1e-4) * k - top) / max(0.2, -down[1])
-        w = max(1, math.ceil((s.max() - s0) / k - 1e-3)) + 1
-        h = max(1, math.ceil((t.max() - t0) / k - 1e-3)) + 1
-        patches.append((f, q, right, down, s0, t0, w, h, (s - s0) / k, (t - t0) / k))
+        (w, across), (h, along) = (texels(float(v.min()), float(v.max()), per_pixel) for v in (s, t))
+        patches.append((f, q, right, down, s, t, w, h, across, along))
     width = 256 if per_pixel > 1 else 128
     spots, rows = pack([(x[6], x[7]) for x in patches], width)
-    height = max(32, -(-rows // 32) * 32)
+    height = max(32, -(-rows // 32) * 32) if twin is None else max(8, -(-rows // 8) * 8)
     pic = np.zeros((height, width, 4), np.uint8)
+    dyes, again = np.zeros((height, width, 4), np.uint8), []
+    paints = {id(f): g.paint for f, g in zip(fig.faces, twin.faces)} if twin else {}
     shine = np.zeros((height, width), bool)
-    for (f, q, right, down, s0, t0, w, h, us, vs), (x, y) in zip(patches, spots):
+    for (f, q, right, down, s, t, w, h, across, along), (x, y) in zip(patches, spots):
         k = 1.0 / per_pixel
-        ss, tt = np.meshgrid(s0 + (np.arange(w) + 0.5) * k, t0 + (np.arange(h) + 0.5) * k)
+        wide, high = max(1e-6, s.max() - s.min()), max(1e-6, t.max() - t.min())
+        ss, tt = np.meshgrid(across, along)
         at = f.n * (q.mean(axis=0) @ f.n) + ss[..., None] * right + tt[..., None] * down
         edge = np.zeros(at.shape[:-1])
         for i in range(4):
@@ -299,17 +368,34 @@ def finish(fig, per_pixel):
         if f.group == "arm":
             dark = np.maximum(dark, 0.3 * shade["body"].at(at, f.n))
         c = f.paint(at, Spot(f.n, dark, edge, f, k))
-        pic[y:y + h, x:x + w, :3] = np.clip(c[..., :3], 0, 255)
-        pic[y:y + h, x:x + w, 3] = 255
+        if twin:
+            again.append((paints[id(f)], at, Spot(f.n, dark, edge, f, k), c, slice(y, y + h), slice(x, x + w)))
+        # What a paint leaves out is a hole.
+        there = ~np.isnan(c[..., 0])
+        pic[y:y + h, x:x + w, :3] = np.clip(np.nan_to_num(c[..., :3]), 0, 255)
+        pic[y:y + h, x:x + w, 3] = there * 255
         if c.shape[-1] == 4:
-            shine[y:y + h, x:x + w] = c[..., 3] > 0
+            shine[y:y + h, x:x + w] = there & (c[..., 3] > 0)
             f.glows = bool((c[..., 3] > 0).any())
-        f.uv = [(x + u, y + v) for u, v in zip(us, vs)]
+        inside = 1 / 32
+        f.uv = [(x + inside + u * (w - 2 * inside), y + inside + v * (h - 2 * inside)) for u, v in zip((s - s.min()) / wide, (t - t.min()) / high)]
     for f in fig.faces:
         if f.like is not None:
-            f.uv = [f.like.uv[k] for k in (1, 0, 3, 2)]
+            f.uv = [f.like.uv[k] for k in (1, 0, 3, 2)] if f.like.uv else None
             f.glows = f.like.glows
-    return p, pic, shine
+    if twin is None:
+        return p, pic, shine
+    marked(True)
+    for paint, at, spot, c, ys, xs in again:
+        d = np.nan_to_num((paint(at, spot) - c)[..., :3]) / 1000
+        there = d[..., 1] > 0.02
+        share = np.where(there, d[..., 1], 1)
+        slot = d[..., 2] / share
+        if there.any() and np.abs(slot - np.round(slot))[there].max() > 0.02:
+            raise ValueError(f"two dyes mixed on a {spot.face.part} at {at[there][0]}")
+        dyes[ys, xs] = np.dstack([np.clip(np.round(d[..., 0] / share * 255), 0, 255), np.clip(np.round(share * 127), 0, 255), np.round(slot), np.full(there.shape, 255)]) * there[..., None]
+    marked(False)
+    return p, pic, shine, dyes
 
 
 def pack(sizes, width):
@@ -334,16 +420,19 @@ def write(path, meshes):
     """All meshes of a look in one file, finest first. Numbers are packed; see PersonMesh.java for the layout."""
     out = []
     for fig, p, size in meshes:
-        parts = sorted({f.part for f in fig.faces})
+        faces = [f for f in fig.faces if f.part != "ghost"]
+        parts = sorted({f.part for f in faces})
+        used = sorted({i for f in faces for i in f.v})
+        place = {i: k for k, i in enumerate(used)}
         data = bytearray()
-        for at, bones in zip(p, fig.bones):
+        for at, bones in ((p[i], fig.bones[i]) for i in used):
             bones = sorted(bones, key=lambda b: -b[1])[:3]
             total = sum(w for _, w in bones)
             bones += [(bones[0][0], 0)] * (3 - len(bones))
             data += struct.pack("<3h5B", *(round(float(v) * 256) for v in at), *(INDEX[b] for b, _ in bones), *(round(w / total * 255) for _, w in bones[1:]))
         quads = bytearray()
-        for f in sorted(fig.faces, key=lambda f: parts.index(f.part)):
-            quads += struct.pack("<B4H", parts.index(f.part) + 128 * f.glows, *f.v)
+        for f in sorted(faces, key=lambda f: parts.index(f.part)):
+            quads += struct.pack("<B4H", parts.index(f.part) + 128 * f.glows, *(place[i] for i in f.v))
             for u, v in f.uv:
                 quads += struct.pack("<2H", round(min(max(u, 0), size[0]) * 64), round(min(max(v, 0), size[1]) * 64))
         out.append({"texture": list(size), "parts": parts, "corners": base64.b64encode(bytes(data)).decode(), "faces": base64.b64encode(bytes(quads)).decode()})
@@ -367,7 +456,7 @@ def skin(fig, p, bones):
     return out
 
 
-def draw(scene, size=(400, 500), yaw=30, pitch=10, zoom=11, centre=(0, 16, 0), back=(70, 78, 86), light=(-0.35, 0.85, 0.75), hidden=("open", "blink", "speak"), line=None):
+def draw(scene, size=(400, 500), yaw=30, pitch=10, zoom=11, centre=(0, 16, 0), back=(70, 78, 86), light=(-0.35, 0.85, 0.75), hidden=("open", "blink", "speak", "ghost"), line=None):
     """Renders [(corners, faces, picture)] without perspective."""
     w, h = size
     out = np.empty((h, w, 3), np.uint8)
@@ -409,7 +498,8 @@ def draw(scene, size=(400, 500), yaw=30, pitch=10, zoom=11, centre=(0, 16, 0), b
                 if not ok.any():
                     continue
                 tex = uv[t[0]] + s[ok][:, None] * (uv[t[1]] - uv[t[0]]) + v[ok][:, None] * (uv[t[2]] - uv[t[0]])
-                col = pic[np.clip(tex[:, 1].astype(int), 0, pic.shape[0] - 1), np.clip(tex[:, 0].astype(int), 0, pic.shape[1] - 1), :3]
-                out[o:u, l:r][ok] = np.minimum(255, col * k).astype(np.uint8)
+                col = pic[np.clip(tex[:, 1].astype(int), 0, pic.shape[0] - 1), np.clip(tex[:, 0].astype(int), 0, pic.shape[1] - 1)]
+                ok[ok] = there = col[:, 3] > 0
+                out[o:u, l:r][ok] = np.minimum(255, col[there, :3] * k).astype(np.uint8)
                 depth[o:u, l:r][ok] = z[ok]
     return Image.fromarray(out)
