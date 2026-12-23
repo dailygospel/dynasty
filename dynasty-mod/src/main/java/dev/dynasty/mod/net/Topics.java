@@ -176,10 +176,12 @@ public final class Topics {
      * @param side which side is theirs, 0 or 1
      * @param hosts both sides
      * @param bands groups that take their orders
+     * @param horn whether it begins when the player says so
+     * @param hours hours of the campaign until it begins anyway; -1 if it waits for the player
      */
-    public record Battle(String stage, int side, List<Host> hosts, List<Band> bands) {
+    public record Battle(String stage, int side, List<Host> hosts, List<Band> bands, boolean horn, int hours) {
         /** No battle. */
-        public static final Battle NONE = new Battle("", 0, List.of(), List.of());
+        public static final Battle NONE = new Battle("", 0, List.of(), List.of(), false, -1);
     }
 
     /**
@@ -190,8 +192,9 @@ public final class Topics {
      * @param came everybody it brought
      * @param left those who still stand, reserves included
      * @param reserve those who wait behind the field
+     * @param courage how far they are from running: 100 as long as they are as good as whole, 0 when they run
      */
-    public record Host(String title, String arms, int came, int left, int reserve) {
+    public record Host(String title, String arms, int came, int left, int reserve, int courage) {
     }
 
     /**

@@ -166,6 +166,13 @@ public final class Theatre {
         return Math.max(0, MEANT.getOrDefault(b.id(), b.at()) - c.sim().clock().tick());
     }
 
+    /** @return strategic hours until a battle begins; -1 if it is on no map and waits for whoever staged it */
+    static int hours(int battle) {
+        Campaign c = CampaignManager.campaign();
+        Battle b = c == null ? null : c.sim().state().battles().get(battle);
+        return b == null ? -1 : (int) hours(c, b);
+    }
+
     /**
      * @param host number of a host
      * @return whether its people still stand on a field of battle, be it that the battle is over

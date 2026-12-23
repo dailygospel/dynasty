@@ -40,7 +40,6 @@ final class Hints {
             new Hint("journal", Tale::exists, () -> List.of(Keys.page(Book.Page.JOURNAL), Keys.page(Book.Page.MAP), Keys.page(Book.Page.CHARACTER))),
             new Hint("points", () -> Known.sheet().orElseThrow().points() > 0, () -> List.of(Keys.page(Book.Page.CHARACTER))),
             new Hint("order", () -> !Known.saga().company().people().isEmpty(), () -> List.of(Keys.order())),
-            new Hint("battle", () -> Known.battle().stage().equals("forming") && Orders.areHeard(), () -> List.of(Keys.order())),
             new Hint("whistle", () -> CLIENT.player.getVehicle() instanceof Warhorse, () -> List.of(Keys.whistle())),
             new Hint("lance", () -> CLIENT.player.getVehicle() instanceof Warhorse && CLIENT.player.getMainHandItem().getItem() instanceof WeaponItem w && w.weapon().couched(), List::of));
 
@@ -67,8 +66,16 @@ final class Hints {
         }
     }
 
-    private static void seen(Hint h) {
-        SEEN.add(h.id);
+    /** @return whether the player has been told something, or has found it out */
+    static boolean knows(String id) {
+        return SEEN.contains(id);
+    }
+
+    /** @param id what nobody needs to tell the player any more */
+    static void learn(String id) {
+        if (!SEEN.add(id)) {
+            return;
+        }
         try {
             Files.write(FILE, SEEN);
         } catch (IOException e) {
@@ -88,7 +95,7 @@ final class Hints {
             if (now == null) {
                 return;
             }
-            seen(now);
+            learn(now.id);
         }
         age += ticks;
         float k = Math.min(Notices.smooth(age / 10), Notices.smooth((STAY - age) / 16));

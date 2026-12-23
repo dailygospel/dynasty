@@ -181,6 +181,11 @@ public final class Group {
         }
     }
 
+    /** @return blocks from the first to the last of its front rank, for those who still stand */
+    public double width() {
+        return formation.width(Math.max(1, steady()), scale());
+    }
+
     double scale() {
         return arm == Arm.HORSE && formation != Formation.WEDGE ? 1.7 : 1;
     }

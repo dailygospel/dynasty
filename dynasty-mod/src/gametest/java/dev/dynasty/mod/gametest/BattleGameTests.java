@@ -33,6 +33,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
@@ -232,6 +233,28 @@ public final class BattleGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(bearers(b, 0).size() == 1 && bearers(b, 0).getFirst() != first[0], "nobody picks it up"))
                 .thenExecute(() -> Battles.drop(b))
                 .thenExecuteAfter(2, () -> helper.assertTrue(level.getEntitiesOfClass(Baggage.class, new AABB(first[0].blockPosition()).inflate(120, 200, 120)).isEmpty(), "something was left behind"))
+                .thenSucceed();
+    }
+
+    /** A battle that somebody stages is between peoples, by the names they are known by, and waits until the horn sounds. */
+    @GameTest(maxTicks = PATIENCE)
+    public void aStagedBattleWaitsForTheHorn(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Vec3 at = field(level, 46);
+        MinecraftServer server = level.getServer();
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withLevel(level).withPosition(at).withSuppressedOutput(), "dynasty battle 12 ostrane vaelmark");
+        FieldBattle b = Battles.all().getLast();
+        helper.assertTrue(b.muster(0).title().equals("Ostrane") && b.muster(1).title().equals("Vaelmark"), b.muster(0).title() + " against " + b.muster(1).title());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(b.isReady(), "they still come"))
+                .thenExecuteAfter(100, () -> {
+                    helper.assertTrue(b.stage() == FieldBattle.Stage.FORMING, "nobody sounded the horn, and yet they are " + b.stage());
+                    b.soundIn(20);
+                })
+                .thenExecuteAfter(30, () -> {
+                    helper.assertTrue(b.stage() == FieldBattle.Stage.FIGHTING, "the horn has sounded, and they are " + b.stage());
+                    Battles.drop(b);
+                })
                 .thenSucceed();
     }
 

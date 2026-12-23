@@ -98,6 +98,18 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(20);
         shoot("title");
         create();
+        if (System.getProperty("dynasty.chapters", "").equals("drill")) {
+            drill();
+        } else {
+            play();
+        }
+        context.runOnClient(m -> m.disconnectFromWorld(Component.empty()));
+        context.waitFor(m -> m.getSingleplayerServer() == null && CampaignManager.simulation().isEmpty(), 400);
+        context.waitTicks(2);
+        Guide.finish(context);
+    }
+
+    private void play() {
         chapter("village", this::village);
         chapter("book", this::book);
         chapter("magic", this::magic);
@@ -118,10 +130,6 @@ public final class WandererTour implements FabricClientGameTest {
         if (System.getProperty("dynasty.chapters", "").contains("reel")) {
             reel();
         }
-        context.runOnClient(m -> m.disconnectFromWorld(Component.empty()));
-        context.waitFor(m -> m.getSingleplayerServer() == null && CampaignManager.simulation().isEmpty(), 400);
-        context.waitTicks(2);
-        Guide.finish(context);
     }
 
     private void chapter(String name, Runnable play) {
@@ -895,6 +903,78 @@ public final class WandererTour implements FabricClientGameTest {
             context.waitTicks(60);
             shoot("m6-aftermath-" + i);
         }
+    }
+
+    /** A battle staged on the spot, by somebody who has never been in one: every lesson, and every order they are taught. */
+    private void drill() {
+        go(campaignMark("chapel").add(0, 0, Integer.getInteger("tour.away", 90)), 0);
+        context.waitTicks(60);
+        Guide.onServer(context, (server, player) -> {
+            player.setXRot(0);
+            Guide.command(server, "execute as @a at @s run dynasty battle " + Integer.getInteger("tour.size", 50) + " ostrane vaelmark");
+        });
+        context.waitFor(m -> Known.battle().stage().equals("forming"), 200);
+        context.waitTicks(80);
+        shoot("m6-drill-bar");
+        context.waitTicks(190);
+        shoot("m6-drill-wheel");
+        // The game overlooks the first move of the mouse after a page was closed.
+        context.getInput().moveCursor(1, 0);
+        order(0, 67, -22, null);
+        context.waitTicks(80);
+        shoot("m6-drill-ground");
+        tilt(9);
+        order(0, -41, -57, null);
+        context.waitTicks(4);
+        shoot("m6-drill-mark");
+        context.waitTicks(80);
+        shoot("m6-drill-whom");
+        order(1, 67, 22, "m6-drill-some");
+        context.waitTicks(90);
+        shoot("m6-drill-arms");
+        context.waitTicks(210);
+        tilt(0);
+        order(0, 0, 70, "m6-drill-horn");
+        context.waitFor(m -> Known.battle().stage().equals("fighting"), 100);
+        context.waitTicks(80);
+        shoot("m6-drill-send");
+        order(0, 0, -70, null);
+        for (int i = 0; i < 40 && context.computeOnClient(m -> Known.battle().stage().equals("fighting")); i++) {
+            heal();
+            Guide.onServer(context, (server, player) -> {
+                Vec3 heart = BattleTour.heart(server, player);
+                double a = Math.toRadians(70 + 25 * (server.getTickCount() / 20 % 14));
+                Vec3 at = heart.add(Math.sin(a) * 9, 0, Math.cos(a) * 9);
+                turn(player, Vec3.atBottomCenterOf(Footing.ground(player.level(), (int) at.x, (int) at.z)), heart.add(0, 1, 0));
+            });
+            context.waitTicks(20);
+            shoot("m6-drill-fight-" + (char) ('a' + i / 26) + (char) ('a' + i % 26));
+            context.waitTicks(80);
+        }
+        context.waitTicks(130);
+        shoot("m6-drill-end");
+    }
+
+    private void tilt(float down) {
+        Guide.onServer(context, (server, player) -> player.teleportTo(player.level(), player.getX(), player.getY(), player.getZ(), Set.of(), player.getYRot(), down, true));
+        context.waitTicks(10);
+    }
+
+    /** Gives an order as a player does: holds the key, turns the wheel to whoever is meant, points and lets go. */
+    private void order(int group, double x, double y, String picture) {
+        context.getInput().holdKey(InputConstants.KEY_G);
+        context.waitTicks(8);
+        if (group > 0) {
+            context.getInput().scroll(-group);
+            context.waitTicks(2);
+        }
+        context.getInput().moveCursor(x, y);
+        context.waitTicks(6);
+        if (picture != null) {
+            shoot(picture);
+        }
+        context.getInput().releaseKey(InputConstants.KEY_G);
+        context.waitTicks(4);
     }
 
     private int told = -1;

@@ -209,6 +209,30 @@ def horse_head():
     return smooth(P().poly((9, 30), (14.4, 20), (14.2, 16.6), (11.4, 17.2), (7.2, 23.4), (3.4, 23.6), (2, 20), (6, 13), (9.4, 7.4), (10.4, 1.6), (13.6, 5.6), (19, 6.4), (25, 12), (27.6, 20), (27.6, 30)), 2)
 
 
+def war_horn():
+    """An ox horn with gilded rims, blown to the upper right."""
+    def at(t):
+        a, b, c = (3, 6), (4, 33), (26, 10)
+        return [(1 - t) ** 2 * a[i] + 2 * t * (1 - t) * b[i] + t * t * c[i] for i in (0, 1)]
+
+    def cut(p, a, b, more=0.0, n=30):
+        left, right = [], []
+        for i in range(n + 1):
+            t = a + (b - a) * i / n
+            (x0, y0), (x1, y1) = at(t - 0.01), at(t + 0.01)
+            d = math.hypot(x1 - x0, y1 - y0)
+            w = 1.1 + 4.4 * t ** 1.8 + more
+            x, y = at(t)
+            left.append((x - (y1 - y0) / d * w, y + (x1 - x0) / d * w))
+            right.append((x + (y1 - y0) / d * w, y - (x1 - x0) / d * w))
+        return p.poly(*left, *reversed(right))
+
+    bone = ((66, 40, 22), (188, 146, 92), (246, 224, 172))
+    rims = cut(cut(cut(P(), 0, 0.07, 0.5), 0.44, 0.52, 0.5), 0.9, 1, 1.1)
+    mouth = P().poly(*[(26 + 5 * math.cos(a) * 0.73 - 2.2 * math.sin(a) * 0.68, 9.6 + 5 * math.cos(a) * 0.68 + 2.2 * math.sin(a) * 0.73) for a in (i * math.pi / 12 for i in range(24))])
+    return stack((P().line(1.4, at(0.06), (12, 10), (19, 9), at(0.8)), WAX), (cut(P(), 0, 1), bone), (rims, GOLD), (mouth, ((22, 12, 8), (52, 32, 20), (92, 60, 36))))
+
+
 def crest(name):
     """A people's arms, on the shield under which its hosts march."""
     livery = H.LIVERIES[name]
@@ -245,6 +269,7 @@ EMBLEMS = {
     "hold": lambda: stack((P().box(14.6, 3, 17, 27, 0.8), WOOD), (P().poly((17, 4), (29, 6), (25, 10), (29, 14.6), (17, 15)), WAX), (P().box(4, 26, 28, 29.4, 1.4), STEEL)),
     "charge": lambda: stack((P().poly((16, 2), (28, 13), (28, 18.4), (16, 8.4), (4, 18.4), (4, 13)), FIRE), (P().poly((16, 14), (28, 25), (28, 30.4), (16, 20.4), (4, 30.4), (4, 25)), WAX)),
     "retreat": lambda: stack((P().arc(17, 13, 8, -180, 0, 3.4).line(3.4, (25, 13), (25, 27)).box(7.3, 12, 10.7, 19), WHITE), (P().poly((9, 28.4), (2, 17.6), (16, 17.6)), WHITE)),
+    "horn": lambda: war_horn(),
     "line": lambda: stack((men([(4.6 + 5.7 * i, 12) for i in range(5)]), GOLD), (men([(4.6 + 5.7 * i, 20) for i in range(5)]), STEEL)),
     "wall": lambda: stack((P().poly(*[(x, y) for x, y in ((2, 8), (30, 8), (30, 20), (2, 20))]), WOOD), (men([(6 + 6.6 * i, 14) for i in range(4)], 1.7), STEEL), (P().box(8.6, 8, 9.6, 20).box(15.3, 8, 16.3, 20).box(22, 8, 23, 20), ((30, 18, 10), (60, 38, 22), (90, 60, 36))),
                           (men([(6 + 6.6 * i, 25) for i in range(4)], 2.6), GOLD)),

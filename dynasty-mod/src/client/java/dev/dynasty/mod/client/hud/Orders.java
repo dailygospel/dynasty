@@ -139,12 +139,22 @@ public final class Orders {
     }
 
     private static void shout() {
-        Known.wish(Wish.Kind.COMMAND, (chosen(Known.battle().bands()) == 0 ? "all" : meant) + ":" + said(last), 0);
+        String order = said(last);
+        boolean all = chosen(Known.battle().bands()) == 0;
+        Known.wish(Wish.Kind.COMMAND, (all ? "all" : meant) + ":" + order, 0);
         Chimes.click();
+        Coach.heard(order, !all);
+        if (order.equals("horn")) {
+            // Whoever taps the key next means to go on, not to run.
+            last = "charge";
+        }
     }
 
-    /** Archers who shoot are told to stop, and those who do not, to shoot. */
+    /** Archers who shoot are told to stop, and those who do not, to shoot. Before the fight there is nothing to fall back from, but a horn to sound. */
     private static String said(String order) {
+        if (order.equals("retreat") && Known.battle().horn()) {
+            return "horn";
+        }
         return order.equals("fire") && Known.battle().bands().stream().filter(Orders::isMeant).anyMatch(b -> b.bows() && b.fire()) ? "cease" : order;
     }
 

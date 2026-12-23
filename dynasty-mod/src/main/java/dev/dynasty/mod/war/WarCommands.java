@@ -1,7 +1,9 @@
 package dev.dynasty.mod.war;
 
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+import dev.dynasty.content.GameContent;
 import dev.dynasty.content.TroopKind;
+import dev.dynasty.core.id.DynastyId;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.people.Footing;
 import dev.dynasty.strategy.war.Roster;
@@ -27,6 +29,8 @@ public final class WarCommands {
     private static final Map<TroopKind, Double> ALL_ARMS = new EnumMap<>(Map.of(TroopKind.LEVY, 0.3, TroopKind.FOOTMAN, 0.24, TroopKind.GUARDSMAN, 0.08,
             TroopKind.BOWMAN, 0.18, TroopKind.MARKSMAN, 0.06, TroopKind.RIDER, 0.09, TroopKind.LANCER, 0.05));
 
+    private static final GameContent CONTENT = GameContent.loadBundled();
+
     private WarCommands() {
     }
 
@@ -47,6 +51,11 @@ public final class WarCommands {
             return b.buildFuture();
         };
         return Commands.argument(name, StringArgument.word()).suggests(known.toBrigadier());
+    }
+
+    /** What a people is called, as the campaign has it. */
+    private static String title(String culture) {
+        return CONTENT.culture(DynastyId.of(culture)).name();
     }
 
     private static Stream<String> cultures() {
@@ -81,8 +90,7 @@ public final class WarCommands {
         double yaw = Math.toRadians(source.getRotation().y);
         BlockPos middle = Footing.ground(source.getLevel(), (int) (at.x - Math.sin(yaw) * 36), (int) (at.z + Math.cos(yaw) * 36));
         FieldBattle b = Battles.begin(source.getLevel(), -1, middle, -Math.sin(yaw), Math.cos(yaw),
-                new Muster(Component.translatable("dynasty.culture." + ours).getString(), ours, ours, 8, 0.5, allArms(size), List.of()),
-                new Muster(Component.translatable("dynasty.culture." + theirs).getString(), theirs, theirs, 8, 0.5, allArms(size), List.of()));
+                new Muster(title(ours), ours, ours, 8, 0.5, allArms(size), List.of()), new Muster(title(theirs), theirs, theirs, 8, 0.5, allArms(size), List.of()));
         if (source.getEntity() instanceof ServerPlayer p) {
             b.enter(p, 0, Set.of("foot", "bows", "horse"));
         }

@@ -40,6 +40,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.random.RandomGenerator;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -64,8 +65,14 @@ public final class FieldBattle implements Field.World {
     private static final int HOME = 60;
     /** People who get their bodies in the same tick; all at once would be felt. */
     private static final int AT_ONCE = 8;
+    /** Blocks around their place in which somebody may appear if a tree stands on it. */
+    private static final int SEARCH = 9;
+    /** People who may look for a path in the same tick. */
+    private static final int LOOKS = 3;
     /** Ticks a shout or horn keeps others from sounding right on top of it. */
     private static final int HUSH = 50;
+    /** Drawn on the ground where somebody is told to stand. */
+    private static final DustParticleOptions MARK = new DustParticleOptions(0xF2C75A, 1.7F);
     private static final int KEEP = 8;
     /** What good words are worth, and how long people shout about them. */
     private static final double WORDS = 1.3;
@@ -174,6 +181,7 @@ public final class FieldBattle implements Field.World {
     private int time;
     private int over;
     private int quiet;
+    private int looks;
     /** Ticks until the horn sounds; negative if nobody has reached for it. */
     private int horn = -1;
 
@@ -274,15 +282,23 @@ public final class FieldBattle implements Field.World {
         pending.add(npc);
     }
 
+    /** The nearest place where somebody can stand: on the ground, and not on a tree or in a pond. */
     private Vec3 spot(double x, double z) {
         int bx = (int) Math.floor(x);
         int bz = (int) Math.floor(z);
-        for (int r = 0; r < 5; r++) {
-            for (int[] d : new int[][] {{0, 0}, {r, 0}, {-r, 0}, {0, r}, {0, -r}}) {
-                int y = ground.height(bx + d[0], bz + d[1]);
-                if (Math.abs(y - ground.height((int) field.middleX(), (int) field.middleZ())) < 24 && !ground.wet(bx + d[0], bz + d[1])) {
-                    return new Vec3(x + d[0], y, z + d[1]);
+        int level = ground.height((int) field.middleX(), (int) field.middleZ());
+        for (int r = 0; r <= SEARCH; r++) {
+            Vec3 best = null;
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dz = -r; dz <= r; dz += Math.abs(dx) == r ? 1 : 2 * r) {
+                    int y = ground.height(bx + dx, bz + dz);
+                    if (ground.standable(bx + dx, bz + dz) && Math.abs(y - level) < 24 && (best == null || Math.hypot(dx, dz) < Math.hypot(best.x - x, best.z - z))) {
+                        best = new Vec3(x + dx, y, z + dz);
+                    }
                 }
+            }
+            if (best != null) {
+                return best;
             }
         }
         return new Vec3(x, ground.height(bx, bz), z);
@@ -312,6 +328,7 @@ public final class FieldBattle implements Field.World {
     /** @return whether the battle goes on; false once everybody may be forgotten */
     boolean tick() {
         time++;
+        looks = LOOKS;
         if (time % 20 == 0) {
             hold();
         }
@@ -587,7 +604,7 @@ public final class FieldBattle implements Field.World {
         int winner = field.winner();
         List<Topics.Host> hosts = new ArrayList<>();
         for (int i = 0; i < 2; i++) {
-            hosts.add(new Topics.Host(musters[i].title(), musters[i].arms(), field.force(i).came(), field.force(i).came() - down(i), field.force(i).reserve()));
+            hosts.add(new Topics.Host(musters[i].title(), musters[i].arms(), field.force(i).came(), field.force(i).came() - down(i), field.force(i).reserve(), courage(i)));
         }
         Warpath.Reward r = Warpath.fought(p, this, side, side == winner, part.felled);
         return new Topics.Aftermath(side == winner, side, hosts, part.felled, part.ordered, field.time() / 20, r.renown(), r.influence(), r.coin());
@@ -842,11 +859,18 @@ public final class FieldBattle implements Field.World {
      *
      * @param p who
      * @param names groups it is meant for, separated by commas; {@code all} for everybody they command
-     * @param order follow, hold, charge, retreat, line, wall, loose, wedge, fire, cease or delegate
+     * @param order follow, hold, charge, retreat, line, wall, loose, wedge, fire, cease or delegate; or horn, which begins the
+     *     fight and is meant for everybody
      */
     public void order(ServerPlayer p, String names, String order) {
         Part part = players.get(p);
         if (part == null || stage == Stage.OVER) {
+            return;
+        }
+        if (order.equals("horn")) {
+            if (begins(p) && !sound()) {
+                soundIn(20);
+            }
             return;
         }
         List<String> meant = List.of(names.split(","));
@@ -864,6 +888,7 @@ public final class FieldBattle implements Field.World {
                     Vec3 look = Vec3.directionFromRotation(0, p.getYRot());
                     double off = beside(part, f, g, meant);
                     g.hold(at.x + look.z * off, at.z - look.x * off, look.x, look.z);
+                    mark(p, g, at.x + look.z * off, at.z - look.x * off, look);
                 }
                 case "charge" -> g.charge();
                 case "retreat" -> g.retreat();
@@ -893,7 +918,7 @@ public final class FieldBattle implements Field.World {
         double before = 0;
         for (Group o : f.groups()) {
             if (part.groups.contains(o.name()) && (meant.contains("all") || meant.contains(o.name())) && o.steady() > 0) {
-                double w = o.formation().width(o.steady(), 1) + 3;
+                double w = o.width() + 3;
                 if (o == g) {
                     before = all + w / 2;
                 }
@@ -901,6 +926,16 @@ public final class FieldBattle implements Field.World {
             }
         }
         return before - all / 2;
+    }
+
+    /** Shows whoever gave the word, and nobody else, where the front of a group will stand. */
+    private void mark(ServerPlayer p, Group g, double x, double z, Vec3 look) {
+        double wide = g.width() + 1;
+        for (double d = -wide / 2; d <= wide / 2; d += 0.5) {
+            double px = x + look.z * d;
+            double pz = z - look.x * d;
+            level.sendParticles(p, MARK, true, true, px, ground.height((int) Math.floor(px), (int) Math.floor(pz)) + 0.2, pz, 2, 0.08, 0.12, 0.08, 0);
+        }
     }
 
     private void shout(ServerPlayer p, String order) {
@@ -931,7 +966,7 @@ public final class FieldBattle implements Field.World {
         List<Topics.Host> hosts = new ArrayList<>();
         for (int i = 0; i < 2; i++) {
             Force f = field.force(i);
-            hosts.add(new Topics.Host(musters[i].title(), musters[i].arms(), f.came(), f.steady() + f.reserve(), f.reserve()));
+            hosts.add(new Topics.Host(musters[i].title(), musters[i].arms(), f.came(), f.steady() + f.reserve(), f.reserve(), courage(i)));
         }
         List<Topics.Band> bands = new ArrayList<>();
         for (Group g : field.force(part.soldier.side()).groups()) {
@@ -939,11 +974,21 @@ public final class FieldBattle implements Field.World {
                 bands.add(new Topics.Band(g.name(), g.steady(), g.order().name().toLowerCase(Locale.ROOT), g.formation().name().toLowerCase(Locale.ROOT), g.fire(), g.arm() == Arm.BOW));
             }
         }
-        Topics.Battle now = new Topics.Battle(stage.name().toLowerCase(Locale.ROOT), part.soldier.side(), hosts, bands);
+        Topics.Battle now = new Topics.Battle(stage.name().toLowerCase(Locale.ROOT), part.soldier.side(), hosts, bands, stage == Stage.FORMING && begins(p), stage == Stage.FORMING ? Theatre.hours(id) : -1);
         if (!now.equals(part.told)) {
             part.told = now;
             Topics.tell(p, now);
         }
+    }
+
+    /** In steps, so that not every wound is news. */
+    private int courage(int side) {
+        return (int) Math.ceil(field.courage(side) * 25) * 4;
+    }
+
+    /** Whether it is for this player to say when the fight begins: they lead people into it, or have staged it. */
+    private boolean begins(ServerPlayer p) {
+        return id < 0 || leads(p);
     }
 
     // ---- what anybody may ask
@@ -964,6 +1009,11 @@ public final class FieldBattle implements Field.World {
 
     Terrain ground() {
         return ground;
+    }
+
+    /** @return whether somebody may look for a path in this tick; it takes more thought than a step does */
+    boolean mayLook() {
+        return looks-- > 0;
     }
 
     /** @return what it is doing */
