@@ -15,10 +15,16 @@ final class Afar {
     /** Bones that a block follows; whatever hangs on a bone that is not named here goes with the one before it. */
     private static final int[] BLOCKS = blocks();
     /** Width of the picture. */
-    private static final int WIDE = 64;
+    static final int WIDE = 64;
     /** A side of which less than this share is covered is no side. */
     private static final double BARE = 0.12;
+    /** The same for a weapon, much of whose outline is air. */
+    private static final double BARE_GEAR = 0.03;
 
+    /** Texels by which every face is taken for larger than it is, so that the edge of a blade does not fall between two of them. */
+    private final float slack;
+    private final int tall;
+    private final double bare;
     private final PersonMesh mesh;
     /** For every texel of the picture the place in the big picture that it shows, as shares of its size; negative for none. */
     private final float[] from;
@@ -53,7 +59,7 @@ final class Afar {
         }
 
         /** Where the side lies: as far out as most of what it shows. */
-        float plane() {
+        float plane(double bare) {
             float sum = 0;
             int n = 0;
             for (float d : depth) {
@@ -62,7 +68,7 @@ final class Afar {
                     n++;
                 }
             }
-            return n < 2 || n < BARE * depth.length ? Float.NaN : sign * sum / n;
+            return n < 2 || n < bare * depth.length ? Float.NaN : sign * sum / n;
         }
     }
 
@@ -88,6 +94,13 @@ final class Afar {
 
     /** @param whole the person as they look from nearby */
     Afar(PersonMesh whole) {
+        this(whole, WIDE, BARE, 0);
+    }
+
+    private Afar(PersonMesh whole, int tall, double bare, float slack) {
+        this.tall = tall;
+        this.bare = bare;
+        this.slack = slack;
         List<List<Integer>> on = new ArrayList<>();
         for (int i = 0; i < Skeleton.BONES; i++) {
             on.add(new ArrayList<>());
@@ -102,7 +115,7 @@ final class Afar {
             for (int axis = 0; axis < 3 && !on.get(b).isEmpty(); axis++) {
                 for (int sign = -1; sign <= 1; sign += 2) {
                     Side s = look(whole, on.get(b), b, axis, sign);
-                    if (s != null && !Float.isNaN(s.plane())) {
+                    if (s != null && !Float.isNaN(s.plane(bare))) {
                         sides.add(s);
                     }
                 }
@@ -114,8 +127,22 @@ final class Afar {
         mesh = build(sides);
     }
 
+    /**
+     * @param whole a weapon or shield, one texel of whose picture is as large as one unit
+     * @param tall how many texels it may be high
+     * @return the same as a few pictures of its sides
+     */
+    static Afar gear(PersonMesh whole, int tall) {
+        return new Afar(whole, tall, BARE_GEAR, 0.5F);
+    }
+
     PersonMesh mesh() {
         return mesh;
+    }
+
+    /** @return rows of the small picture */
+    int high() {
+        return high;
     }
 
     /**
@@ -156,7 +183,7 @@ final class Afar {
     }
 
     /** Looks at a block along an axis: 0 from the side, 1 from above or below, 2 from the front or back. */
-    private static Side look(PersonMesh m, List<Integer> faces, int bone, int axis, int sign) {
+    private Side look(PersonMesh m, List<Integer> faces, int bone, int axis, int sign) {
         int a = axis == 0 ? 2 : 0;
         int b = axis == 1 ? 2 : 1;
         float[] low = {Float.MAX_VALUE, Float.MAX_VALUE};
@@ -180,7 +207,7 @@ final class Afar {
         int u0 = (int) Math.floor(low[0] + 0.25F);
         int v0 = (int) Math.floor(low[1] + 0.25F);
         int wide = Math.clamp((int) Math.ceil(top[0] - 0.25F) - u0, 1, WIDE);
-        int high = Math.clamp((int) Math.ceil(top[1] - 0.25F) - v0, 1, WIDE);
+        int high = Math.clamp((int) Math.ceil(top[1] - 0.25F) - v0, 1, tall);
         Side s = new Side(bone, axis, sign, u0, v0, wide, high);
         for (int f : seen) {
             half(m, f, 0, 1, 2, a, b, s);
@@ -208,7 +235,7 @@ final class Afar {
     }
 
     /** One of the two triangles of a face, seen by a side. */
-    private static void half(PersonMesh m, int f, int i, int j, int k, int a, int b, Side s) {
+    private void half(PersonMesh m, int f, int i, int j, int k, int a, int b, Side s) {
         int ci = m.face[f * 4 + i] * 3;
         int cj = m.face[f * 4 + j] * 3;
         int ck = m.face[f * 4 + k] * 3;
@@ -226,13 +253,17 @@ final class Afar {
         int right = Math.min(s.wide - 1, (int) Math.ceil(x0 + Math.max(0, Math.max(x1, x2)) - 0.5F) - s.u0);
         int low = Math.max(0, (int) Math.floor(y0 + Math.min(0, Math.min(y1, y2)) - 0.5F) - s.v0);
         int top = Math.min(s.high - 1, (int) Math.ceil(y0 + Math.max(0, Math.max(y1, y2)) - 0.5F) - s.v0);
+        float far = slack / Math.abs(area);
+        float edgeP = -0.001F - far * (float) Math.hypot(x2, y2);
+        float edgeQ = -0.001F - far * (float) Math.hypot(x1, y1);
+        float edgeR = -0.001F - far * (float) Math.hypot(x1 - x2, y1 - y2);
         for (int v = low; v <= top; v++) {
             for (int u = left; u <= right; u++) {
                 float px = s.u0 + u + 0.5F - x0;
                 float py = s.v0 + v + 0.5F - y0;
                 float p = (px * y2 - x2 * py) / area;
                 float q = (x1 * py - px * y1) / area;
-                if (p < -0.001F || q < -0.001F || p + q > 1.001F) {
+                if (p < edgeP || q < edgeQ || 1 - p - q < edgeR) {
                     continue;
                 }
                 float r = 1 - p - q;
@@ -288,7 +319,7 @@ final class Afar {
             }
             int a = s.axis == 0 ? 2 : 0;
             int b = s.axis == 1 ? 2 : 1;
-            float plane = s.plane();
+            float plane = s.plane(bare);
             for (int k = 0; k < 4; k++) {
                 int right = k == 1 || k == 2 ? 1 : 0;
                 int up = k >> 1;

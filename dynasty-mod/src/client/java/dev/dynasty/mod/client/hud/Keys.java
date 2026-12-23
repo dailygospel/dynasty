@@ -11,6 +11,7 @@ import dev.dynasty.mod.net.Wish;
 import dev.dynasty.rpg.company.Company;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -24,6 +25,7 @@ public final class Keys {
     private static KeyMapping map;
     private static KeyMapping order;
     private static KeyMapping whistle;
+    private static KeyMapping guide;
 
     private Keys() {
     }
@@ -35,7 +37,18 @@ public final class Keys {
         map = key("map", InputConstants.KEY_M);
         order = key("order", InputConstants.KEY_G);
         whistle = key("whistle", InputConstants.KEY_H);
+        guide = key("guide", InputConstants.KEY_B);
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> clear());
         ClientTickEvents.END_CLIENT_TICK.register(Keys::tick);
+    }
+
+    /** Iris reloads its shader pack with R unless told otherwise, which would freeze the game with every spell. Whoever chose a key for it keeps that. */
+    private static void clear() {
+        KeyMapping reload = KeyMapping.get("iris.keybind.reload");
+        if (reload != null && reload.isDefault() && reload.same(cast)) {
+            reload.setKey(InputConstants.UNKNOWN);
+            KeyMapping.resetMapping();
+        }
     }
 
     private static KeyMapping key(String name, int code) {
@@ -55,6 +68,7 @@ public final class Keys {
         page(client, character, made ? Book.Page.CHARACTER : null);
         page(client, journal, made ? Book.Page.JOURNAL : null);
         page(client, map, made ? Book.Page.MAP : null);
+        page(client, guide, made ? Book.Page.GUIDE : null);
         while (whistle.consumeClick()) {
             if (made) {
                 Known.wish(Wish.Kind.WHISTLE, "", 0);
@@ -87,7 +101,7 @@ public final class Keys {
 
     /** @return name of the key for a page of the book */
     public static Component page(Book.Page page) {
-        return (page == Book.Page.JOURNAL ? journal : page == Book.Page.MAP ? map : character).getTranslatedKeyMessage();
+        return of(page).getTranslatedKeyMessage();
     }
 
     /**
@@ -96,7 +110,16 @@ public final class Keys {
      * @return whether the key belongs to the page
      */
     public static boolean isPage(Book.Page page, net.minecraft.client.input.KeyEvent event) {
-        return (page == Book.Page.JOURNAL ? journal : page == Book.Page.MAP ? map : character).matches(event);
+        return of(page).matches(event);
+    }
+
+    private static KeyMapping of(Book.Page page) {
+        return switch (page) {
+            case JOURNAL -> journal;
+            case MAP -> map;
+            case GUIDE -> guide;
+            default -> character;
+        };
     }
 
     /** @return name of the key that calls the horse */

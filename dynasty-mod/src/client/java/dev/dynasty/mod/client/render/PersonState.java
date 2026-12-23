@@ -8,8 +8,8 @@ import org.joml.Matrix4f;
 
 /** What is to be drawn of a person. */
 public final class PersonState extends EntityRenderState {
-    final ItemStackRenderState main = new ItemStackRenderState();
-    final ItemStackRenderState off = new ItemStackRenderState();
+    ItemStackRenderState main;
+    ItemStackRenderState off;
     Likeness likeness;
     Pose pose;
     /** From where they would stand to where they sit; null for whoever is on foot. */
@@ -25,4 +25,15 @@ public final class PersonState extends EntityRenderState {
     /** Share of the way into the ground, for the dead. */
     float sunk;
     int overlay;
+
+    /** Takes over all that costs much to find out, from what was found out for another look at the same moment. */
+    void copy(PersonState s) {
+        main = s.main;
+        off = s.off;
+        likeness = s.likeness;
+        pose = s.pose;
+        seat = s.seat;
+        flag = s.flag;
+        tilt = s.tilt;
+    }
 }

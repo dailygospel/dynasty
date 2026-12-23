@@ -54,6 +54,7 @@ public final class Overlay {
     /** Registers what is drawn, and takes away what DYNASTY has no use for. */
     public static void register() {
         Keys.register();
+        Homespun.register();
         // Neither experience orbs nor levels exist here; mana takes their place above the hotbar.
         HudElementRegistry.replaceElement(VanillaHudElements.INFO_BAR, old -> g -> mana(g));
         HudElementRegistry.removeElement(VanillaHudElements.EXPERIENCE_LEVEL);

@@ -12,7 +12,9 @@ import dev.dynasty.mod.client.mount.Canter;
 import dev.dynasty.mod.client.screen.Gaze;
 import dev.dynasty.mod.client.screen.TalkScreen;
 import dev.dynasty.mod.entity.HumanoidNpc;
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -50,6 +52,16 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
     /** Ticks after a last breath until the eyes close. */
     private static final int LAST_LOOK = 9;
 
+    /**
+     * What was last found out about somebody.
+     *
+     * @param now their clock at that moment
+     * @param state how they looked
+     */
+    private record Look(float now, PersonState state) {
+    }
+
+    private final Map<HumanoidNpc, Look> last = new WeakHashMap<>();
     private final String role;
     private final ItemModelResolver items;
 
@@ -107,18 +119,27 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
         super.extractRenderState(person, state, partial);
         Onlooker o = Onlookers.of(person);
         float now = o.clock(partial);
-        items.updateForLiving(state.main, person.getMainHandItem(), ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, person);
-        // A hand that shapes a spell or does some work has put the shield aside.
-        items.updateForLiving(state.off, o.isLeftHandBusy() ? ItemStack.EMPTY : person.getOffhandItem(), ItemDisplayContext.THIRD_PERSON_LEFT_HAND, person);
         state.mainHand = person.role().weapon().type() == WeaponClass.BOW ? Bone.HAND_L : Bone.HAND_R;
         state.size = SCALE * (float) person.role().size();
         state.facing = o.facing(partial);
         state.sunk = Math.clamp((person.deathTime + partial - person.lies() + SINKS) / SINKS, 0, 1);
         // A blow makes them flash for a moment; the rest is told by how they give way.
         state.overlay = OverlayTexture.pack(OverlayTexture.u(person.hurtTime > 8 ? 0.16F : 0), OverlayTexture.v(false));
+        state.standard = person.bears();
+        Look before = last.get(person);
+        if (before != null && before.now == now) {
+            // With shaders everybody is drawn twice in every picture, once for the sun.
+            state.copy(before.state);
+            return;
+        }
+        last.put(person, new Look(now, state));
+        state.main = new ItemStackRenderState();
+        state.off = new ItemStackRenderState();
+        items.updateForLiving(state.main, person.getMainHandItem(), ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, person);
+        // A hand that shapes a spell or does some work has put the shield aside.
+        items.updateForLiving(state.off, o.isLeftHandBusy() ? ItemStack.EMPTY : person.getOffhandItem(), ItemDisplayContext.THIRD_PERSON_LEFT_HAND, person);
         state.pose = o.pose(partial);
         state.seat = Canter.carry(person, partial);
-        state.standard = person.bears();
         if (!state.standard.isEmpty()) {
             state.flag = Flag.wave(person, state.facing, partial);
             state.tilt = o.tilt(partial);
@@ -147,7 +168,7 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
             stack.scale(state.size, state.size, state.size);
             // The last of a body goes into the ground, under its own dust.
             stack.translate(0, -0.4F * state.sunk, 0);
-            state.likeness.submit(stack, out, state.distanceToCameraSq, state.lightCoords, state.overlay);
+            state.likeness.submitSeen(stack, out, state.distanceToCameraSq, state.lightCoords, state.overlay);
             hold(state, state.main, state.mainHand, stack, out);
             hold(state, state.off, Bone.HAND_L, stack, out);
             bear(state, stack, out);
@@ -179,7 +200,7 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
         stack.pushPose();
         stack.mulPose(Bones.inBlocks(state.pose.transform(hand, new Matrix4f())));
         stack.mulPose(Bones.grip());
-        item.submit(stack, out, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+        Gear.submit(item, stack, out, state.distanceToCameraSq, state.lightCoords, state.outlineColor);
         stack.popPose();
     }
 }

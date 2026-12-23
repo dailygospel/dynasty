@@ -1,6 +1,7 @@
 package dev.dynasty.mod.client.hud;
 
 import dev.dynasty.mod.client.saga.Known;
+import dev.dynasty.mod.client.saga.Lore;
 import dev.dynasty.mod.client.sound.Chimes;
 import dev.dynasty.mod.client.ui.Lettering;
 import dev.dynasty.mod.client.ui.Skin;
@@ -133,6 +134,7 @@ final class Coach {
                 return;
             }
             Chimes.page();
+            Lore.latest(Lore.BATTLES);
         }
         age += ticks;
         if (learned >= 0) {
