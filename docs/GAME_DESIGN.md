@@ -286,6 +286,7 @@ Horses are bought from innkeepers in towns. **H** whistles for one's own. It wal
 - **Spells are learned** from tomes, trainers, or research (Intellect-gated).
 - **Casting**: each spell has a cast type — instant, charged, channeled, or placed.
 - **Spell slots**: a quick-cast wheel of 8; no 40-spell hotbar.
+- **Controls**: press **R** to cast the chosen spell. Hold **R** for the wheel, point with the mouse and let go to choose another; this casts nothing. The chosen spell is saved with the character and stays until another is chosen.
 - **Spell schema**: spells are data-driven compositions of **shape** (projectile, cone, area, self, touch, rune) × **effect** (damage, heal, buff, summon, terrain) × **modifiers**. This makes content cheap to produce and balance.
 
 ### 7.4 Strategic Magic

@@ -39,13 +39,15 @@ public final class Campaign {
     private final Simulation sim;
     private final CampaignSaves saves;
     private final Sagas sagas;
+    private final int layout;
     private final Map<SettlementId, List<Resident>> folk = new HashMap<>();
 
-    Campaign(MinecraftServer server, Simulation sim, CampaignSaves saves, Sagas sagas) {
+    Campaign(MinecraftServer server, Simulation sim, CampaignSaves saves, Sagas sagas, int layout) {
         this.server = server;
         this.sim = sim;
         this.saves = saves;
         this.sagas = sagas;
+        this.layout = layout;
     }
 
     /** @return rules and texts of the role-playing side */
@@ -71,6 +73,11 @@ public final class Campaign {
     /** @return the land and what stands on it */
     public LandModel land() {
         return LiveLand.model();
+    }
+
+    /** @return edition of the settlement plans this world is built by */
+    int layout() {
+        return layout;
     }
 
     /** @return where the story begins */

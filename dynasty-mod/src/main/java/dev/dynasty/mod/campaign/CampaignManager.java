@@ -76,16 +76,17 @@ public final class CampaignManager {
         CampaignStore store = new CampaignStore(server.getWorldPath(LevelResource.ROOT).resolve("dynasty"));
         String version = FabricLoader.getInstance().getModContainer(DynastyMod.MOD_ID).orElseThrow()
                 .getMetadata().getVersion().getFriendlyString();
-        CampaignSaves saves = new CampaignSaves(store, content, version, List.of(Sagas.CODEC));
+        CampaignSaves saves = new CampaignSaves(store, content, version, List.of(Sagas.CODEC, LayoutCodec.INSTANCE));
         SimpleEventBus events = new SimpleEventBus();
         try {
             boolean resumed = store.exists();
             CampaignSaves.Loaded loaded = resumed ? saves.loadAll(events) : null;
             Simulation sim = resumed ? loaded.simulation() : Simulation.create(settings, content, events);
             Sagas sagas = resumed ? Sagas.read((JsonElement) loaded.extras().get(Sagas.CODEC.sectionId())) : new Sagas();
+            int layout = resumed ? (Integer) loaded.extras().get(LayoutCodec.INSTANCE.sectionId()) : LandModel.LAYOUT;
             // The physical world must keep the shape it was generated with, whatever the realms do later.
-            LiveLand.bind(new LandModel(sim.map(), sim.state(), Blueprints.load("ostrane")));
-            current = new Campaign(server, sim, saves, sagas);
+            LiveLand.bind(new LandModel(sim.map(), sim.state(), Blueprints.load("ostrane"), layout));
+            current = new Campaign(server, sim, saves, sagas, layout);
             recovered = resumed && !loaded.problems().isEmpty();
             if (recovered) {
                 DynastyMod.LOG.warn("Recovered the campaign from the save before the last: {}", loaded.problems());
@@ -147,7 +148,7 @@ public final class CampaignManager {
     }
 
     private static CampaignSaves.Snapshot snapshot(Campaign c) {
-        return c.saves().snapshot(c.sim(), Map.of(Sagas.CODEC.sectionId(), c.sagas().write()));
+        return c.saves().snapshot(c.sim(), Map.of(Sagas.CODEC.sectionId(), c.sagas().write(), LayoutCodec.INSTANCE.sectionId(), c.layout()));
     }
 
     /** The realms live by the same sun as the player: whoever sleeps through a night finds that the world did not. */
