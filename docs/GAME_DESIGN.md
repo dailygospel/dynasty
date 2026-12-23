@@ -442,9 +442,12 @@ The Celestine Imperium shattered a century ago when its last emperor died withou
 | Kingdom | Holdings, laws, vassals, finances, council |
 | Diplomacy | Kingdom relations, proposals, treaties |
 | Settlement | Stats, buildings, projects, governor, market |
-| Journal | Quests, lore, encyclopedia of lords and places |
+| Journal | Quests, "What next?" (what is worth doing now, from `leads.json`), lore, encyclopedia of lords and places |
+| Guide | One short page for each system, opened with B or from the book. A tip shown at first contact names its page |
 | Dialogue | Character portrait (rendered 3D head/bust), branching options, skill check odds |
 | Battle Orders | Radial menu for troop commands |
+
+**Free, never lost.** Nobody is made to follow the story, but there is always an answer to "what now?". With no story and no contract under way, the compass marks the first open lead. What works differently from Minecraft is said where a player meets it, such as on a vanilla sword.
 
 ### 14.2 Presentation Standards
 

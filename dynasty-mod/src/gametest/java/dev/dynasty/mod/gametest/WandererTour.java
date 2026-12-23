@@ -477,6 +477,7 @@ public final class WandererTour implements FabricClientGameTest {
         // Whoever lost half of the seal on the way is not shut out for good.
         deed("take dynasty:seal_half 1");
         context.waitTicks(80);
+        require("one half of the seal is lost before the door opens", h -> h.value("item:seal_half") == 1 && h.value("quest:bell") == 5);
         shoot("vault-door");
         use();
         for (int i = 0; i < 6; i++) {
@@ -484,6 +485,7 @@ public final class WandererTour implements FabricClientGameTest {
             shoot("seal-" + i);
         }
         context.waitTicks(80);
+        require("the vault opens for whoever lost half of the seal", h -> h.value("quest:bell") > 5);
         view("step", 0, "seal", 5);
         Guide.onServer(context, (server, player) -> {
             Vec3 in = spot("seal", 4).subtract(spot("step", 0)).multiply(1, 0, 1).normalize();
