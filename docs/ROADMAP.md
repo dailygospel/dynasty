@@ -116,6 +116,8 @@ Performance: ≥ 60 FPS in town, MSPT ≤ 35 ms avg; load ≤ 30 s.
 
 Status: built; every automated criterion met. The playthrough by a new tester and the frame rate on the reference PC are open. See [verification/M4.md](verification/M4.md). Armour for the player was meant to be part of M4 and was not built; it is in M6.5.
 
+The first playtest found the boss far too close to the start: ten minutes from the menu to the end of the vault. Two stories now come before "The Bell Below", the vault has a second lock, and its bosses have phases. See [verification/opening.md](verification/opening.md).
+
 ---
 
 ## M5 — Party, Companions, Dialogue, Factions

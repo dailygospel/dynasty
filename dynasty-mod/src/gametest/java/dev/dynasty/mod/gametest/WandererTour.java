@@ -587,7 +587,7 @@ public final class WandererTour implements FabricClientGameTest {
         shoot("talk-reeve-plea");
         say("How will he come");
         say("Blow the horn");
-        say("Stand by me");
+        say("Stand by me. And");
         context.waitTicks(30);
         shoot("raid-horn");
         Guide.onServer(context, (server, player) -> {

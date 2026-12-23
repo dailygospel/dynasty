@@ -1,6 +1,8 @@
 package dev.dynasty.mod.gametest;
 
 import dev.dynasty.combat.WeaponClass;
+import dev.dynasty.combat.Grade;
+import dev.dynasty.mod.combat.Make;
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.band.Raid;
 import dev.dynasty.mod.block.DynastyBlocks;
@@ -180,6 +182,8 @@ public final class ChapterGameTests {
         SettlementSite s = c.sim().map().site(h.neighbour());
         Player p = new Player(helper, c.level(), 11);
         p.deeds("give dynasty:leather_armour 1", "give dynasty:leather_helmet 1", "start road", "stage road raid");
+        // The first chapter ends with a Fine blade.
+        Make.set(p.body.player.getMainHandItem(), Grade.FINE);
         p.put(s.x() + 3, s.z() + 3);
         p.later(60, () -> {
             Raid.begin(p.hero);
@@ -199,7 +203,12 @@ public final class ChapterGameTests {
         boolean[] seen = new boolean[1];
         p.until("the village is held", 12000, () -> p.at("road") == 5, () -> {
             seen[0] |= !p.people(n -> n.role().id().equals("hamo")).isEmpty();
-            p.fight();
+            // The reeve's advice: stand on the green with the others and let them come.
+            if (Raid.foremost().map(o -> o.distanceTo(p.body.player.position()) < 11).orElse(false)) {
+                p.fight();
+            } else {
+                p.fall();
+            }
         }, () -> {
             DynastyMod.LOG.info("Chapters: the raid cost {} tonics", p.tonics);
             helper.assertTrue(seen[0], "Red Hamo never came");

@@ -1290,7 +1290,7 @@
   "hamo": {
     "weapon": "bearded_axe",
     "armour": "mail",
-    "health": 310,
+    "health": 260,
     "speed": 0.21,
     "size": 1.12,
     "temper": {

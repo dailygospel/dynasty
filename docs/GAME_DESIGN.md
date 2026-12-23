@@ -198,8 +198,8 @@ What a character carries tells how far they have come. Gear grows in two ways: a
 
 | Tier | What they wear and carry | The smith | Side quests and contracts | Dungeons and bosses | Main story (M10) |
 |---|---|---|---|---|---|
-| 0 Wanderer | A plain weapon, padded or leather armour | Sells plain weapons, padded, leather and steel billets; makes pieces **Fine** | Contracts pay for the first armour; outlaws sometimes drop theirs | The Rook wears Fine leather, and leaves it | *The Bell Below* leads here first |
-| 1 Sellsword | Mail, Fine weapons | Sells mail; makes pieces **Superb** out of imperial steel | Every companion's quest ends in a **storied** piece with a name and a history | The Vault of the Drowned Bell: the Imperial Sword, the Bell Maul, the Crosier, and imperial steel | Act I: the second shard. The first vaults hold imperial steel |
+| 0 Wanderer | A plain weapon, padded or leather armour | Sells plain weapons, padded, leather and steel billets; makes pieces **Fine** | Contracts pay for the first armour; outlaws sometimes drop theirs | The Rook wears Fine leather, and leaves it | *Mud to the Knees*: Hob's gambeson and cap, and the steel for the first Fine piece. *A Name Worth Knowing*: coin for leather, and a helmet |
+| 1 Sellsword | Mail, Fine weapons | Sells mail; makes pieces **Superb** out of imperial steel | Every companion's quest ends in a **storied** piece with a name and a history | The Vault of the Drowned Bell, at the end of *The Bell Below*: the Imperial Sword, the Bell Maul, the Crosier, and imperial steel | Act I: the second shard. The first vaults hold imperial steel |
 | 2 Vassal | Plate, Superb weapons | Sells plate; makes pieces **Masterwork** | Lords' errands and faction questlines (M5, M10) add storied pieces of each culture | Clearing an outlaw band sometimes turns up imperial steel, so it never runs out | Act II: each vault of a shard is a tier harder and holds more of it |
 | 3 Lord | A full set of Masterwork | A smithy of one's own does the work for less (M7) | Holding events (M7) | Barrows and mines with loot by tier (M10) | Act II |
 | 4 Sovereign | Masterwork with an enchantment | An enchanter's tower (M9) | The mage orders (M9) | Rituals and ley sites (M9) | Act III: the crown is whole, or is destroyed |
@@ -454,6 +454,16 @@ Casus belli → declaration → campaigns → war weariness accumulates → peac
 ### 13.2 Main Campaign Outline
 
 The Celestine Imperium shattered a century ago when its last emperor died without heir and the Crown of Ley was broken into shards. The shards are scattered in ancient vaults. Whoever reunites them could legitimately claim imperial authority — or unleash what the Imperium sealed away. The main campaign is **optional and parallel** to the sandbox: the player can ignore it and conquer by the sword, or pursue it for a legitimacy-based path to Emperor. A late-game crisis (the Sundering — a blight invasion) triggers in either case to test the realm the player has built.
+
+**How it begins.** Nobody meets a boss before they have learned to fight, been paid and been to a smith. Three stories lead into the game, each harder than the last, and each asks for what the one before has taught or given:
+
+| Story | What happens | What it teaches | What it leaves the player with |
+|---|---|---|---|
+| **Mud to the Knees** | Thieves took the seed grain. Hob the watchman will not let anybody near them before he has seen them fight; three thieves at a fire; the grain goes home | Striking, guarding, dashing, wounds and rest, the smith | Padded armour, some coin, one Fine piece |
+| **A Name Worth Knowing** | A letter to the innkeeper in town, two pieces of paid work, and the neighbouring village held against Red Hamo's band in three waves, with its people alongside | The town, the board, trading, fighting several at once and beside others | Coin for leather, a helmet, renown |
+| **The Bell Below** | Odo's journal, Corvane, the two halves of the seal; then three watch-stones in the hills, each with a watch to beat, before the door turns; ten rooms, the Warden, the Prelate | Magic, exploring, puzzles, bosses | Imperial steel, storied weapons, the first shard |
+
+Both great guards change as they weaken. The Warden calls two sentinels at 55% of his health and beats the floor again and again. The Prelate hides behind his ward and calls for help at 60%, and at 28% the floor bursts wherever somebody stands still. Both can take more for every companion who comes along. A new story of the main campaign keeps to this: smaller encounters first, one new thing at a time, the great fight last.
 
 ### 13.3 Quest Engine
 

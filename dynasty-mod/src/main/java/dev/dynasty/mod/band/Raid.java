@@ -46,9 +46,11 @@ public final class Raid {
     private static final double STAGE = 4;
     private static final int CHECK = 10;
     /** Who comes with each wave. */
-    private static final List<List<String>> WAVES = List.of(List.of("cutthroat", "thief", "cutthroat"), List.of("cutthroat", "archer", "thief", "cutthroat"),
-            List.of("hamo", "brute", "archer", "cutthroat"));
-    private static final int MILITIA = 4;
+    private static final List<List<String>> WAVES = List.of(List.of("cutthroat", "thief", "cutthroat"), List.of("cutthroat", "archer", "thief"),
+            List.of("hamo", "archer", "cutthroat"));
+    private static final int MILITIA = 5;
+    /** Share of their health the villagers bind up for a defender before the next wave. */
+    private static final float BOUND = 0.5F;
     /** One more outlaw a wave for so many who fight beside the players. */
     private static final int MATES = 2;
     private static final int FIRST_PAUSE = 160;
@@ -183,6 +185,7 @@ public final class Raid {
         }
         if (wave > 0 && pause == PAUSE) {
             horn(DynastySounds.HORN_RETREAT);
+            defenders.forEach(h -> h.player().heal(h.player().getMaxHealth() * BOUND));
             tell("hint", Line.of("dynasty.notice.raid.pause"), Line.of(wave == WAVES.size() - 1 ? "dynasty.notice.raid.last" : "dynasty.notice.raid.pause.text"));
         }
         pause -= CHECK;
