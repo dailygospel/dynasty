@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -257,48 +258,56 @@ public final class BattleGameTests {
     public void aCalledHorseHaltsInView(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         Map<Warhorse, Player> called = new LinkedHashMap<>();
+        List<BlockPos> middles = new ArrayList<>();
         for (int i = 0; i < 3; i++) {
-            BlockPos at = BlockPos.containing(field(level, 40 + i));
-            awake(level, at, true);
-            Player p = helper.makeMockPlayer(GameType.SURVIVAL);
-            p.snapTo(Vec3.atBottomCenterOf(at), 0, 0);
-            if (i > 0) {
-                // Something stands in the first place, and in the third case also in the second.
-                level.setBlockAndUpdate(at.offset(-1, 0, 3), Blocks.STONE.defaultBlockState());
-                level.setBlockAndUpdate(at.offset(i - 1, 0, 3), Blocks.STONE.defaultBlockState());
+            BlockPos middle = BlockPos.containing(field(level, 40 + i));
+            middles.add(middle);
+            awake(level, middle, true);
+            for (int from = 0; from < 4; from++) {
+                BlockPos at = middle.offset(from < 2 ? -18 : 18, 0, from % 2 == 0 ? -18 : 18);
+                Player p = helper.makeMockPlayer(GameType.SURVIVAL);
+                p.snapTo(Vec3.atBottomCenterOf(at), 0, 0);
+                if (i > 0) {
+                    // Something stands in the first place, and in the third case also in the second.
+                    level.setBlockAndUpdate(at.offset(-1, 0, 3), Blocks.STONE.defaultBlockState());
+                    level.setBlockAndUpdate(at.offset(i - 1, 0, 3), Blocks.STONE.defaultBlockState());
+                }
+                // From behind, from both sides, and from ahead.
+                Vec3 start = p.position().add(new Vec3(0, 0, -14).yRot((float) (Math.PI / 2 * from)));
+                Warhorse h = Horses.create(level, "courser");
+                h.snapTo(start.x, start.y, start.z, 0, 0);
+                level.addFreshEntity(h);
+                called.put(h, p);
             }
-            Warhorse h = Horses.create(level, "courser");
-            h.snapTo(at.getX() + 3.5, at.getY(), at.getZ() - 17.5, 0, 0);
-            level.addFreshEntity(h);
-            called.put(h, p);
         }
-        Set<Warhorse> there = new HashSet<>();
+        // Where they stood when they came to a halt; afterwards they look for grass.
+        Map<Warhorse, Vec3> there = new HashMap<>();
         helper.startSequence()
                 .thenExecuteAfter(5, () -> { })
                 .thenWaitUntil(() -> {
                     if (helper.getTick() % 10 == 0) {
                         called.forEach((h, p) -> {
-                            if (!there.contains(h) && Stable.come(h, p)) {
+                            if (!there.containsKey(h) && Stable.come(h, p)) {
                                 h.getNavigation().stop();
-                                there.add(h);
+                                there.put(h, h.position().subtract(p.position()));
                             }
                         });
                     }
-                    helper.assertTrue(there.size() == called.size(), there.size() + " of " + called.size() + " have come, and they stand " + called.entrySet().stream().map(e -> e.getKey().position().subtract(e.getValue().position()).toString()).toList() + " from their riders");
+                    helper.assertTrue(there.size() == called.size(), "still on their way: " + called.entrySet().stream().filter(e -> !there.containsKey(e.getKey()))
+                            .map(e -> e.getKey().position().subtract(e.getValue().position()).toString()).toList());
                 })
-                .thenExecuteAfter(20, () -> called.forEach((h, p) -> {
-                    Vec3 off = h.position().subtract(p.position());
-                    helper.assertTrue(off.z > 0.3 && off.length() < 6, "a horse stands " + off + " from its rider");
-                    awake(level, p.blockPosition(), false);
+                .thenExecute(() -> there.forEach((h, off) -> {
+                    helper.assertTrue(off.z > 0.7 && off.length() < 6, "a horse stands " + off + " from its rider");
                     h.discard();
                 }))
+                .thenExecute(() -> middles.forEach(m -> awake(level, m, false)))
                 .thenSucceed();
     }
 
     private static void awake(ServerLevel level, BlockPos at, boolean on) {
         ChunkPos c = ChunkPos.containing(at);
-        for (int i = 0; i < 25; i++) {
-            level.setChunkForced(c.x() + i % 5 - 2, c.z() + i / 5 - 2, on);
+        for (int i = 0; i < 49; i++) {
+            level.setChunkForced(c.x() + i % 7 - 3, c.z() + i / 7 - 3, on);
         }
     }
 

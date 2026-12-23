@@ -24,8 +24,11 @@ public final class Stable {
      * Where it halts, in blocks before its rider and to their right: in view, and with the stirrup where a foot can find
      * it. If something stands in the first place it takes the next.
      */
-    private static final double[][] HALTS = {{2.6, 1.4}, {2.6, -1.4}, {3.4, 0}, {1, 2.4}, {1, -2.4}, {4.6, 2}, {4.6, -2}};
+    private static final double[][] HALTS = {{2.6, 1.4}, {2.6, -1.4}, {3.4, 0}, {1.8, 2.4}, {1.8, -2.4}, {4.6, 2}, {4.6, -2}};
     private static final double THERE = 1.8;
+    /** Blocks before its rider that it has to be at least: from behind it passes close by, and does not stop there. */
+    private static final double SEEN = 0.8;
+    private static final double CLOSE = 4.6;
     /** Ticks it tries to get exactly there. */
     private static final int PATIENCE = 300;
     /** So far away that it is quicker to let it come from somewhere else. */
@@ -119,11 +122,17 @@ public final class Stable {
         double yaw = Math.toRadians(to.getYRot());
         double x = -Math.sin(yaw);
         double z = Math.cos(yaw);
+        Vec3 off = horse.position().subtract(to.position());
+        boolean seen = off.x * x + off.z * z > SEEN;
+        if (seen && off.length() < CLOSE && horse.getNavigation().isDone()) {
+            // As near as it could get, or it stood there all along.
+            return true;
+        }
         for (double[] h : HALTS) {
             Vec3 at = to.position().add(x * h[0] - z * h[1], 0, z * h[0] + x * h[1]);
             BlockPos ground = Footing.ground((ServerLevel) to.level(), Mth.floor(at.x), Mth.floor(at.z));
             Vec3 halt = new Vec3(at.x, ground.getY(), at.z);
-            if (horse.position().distanceTo(halt) < THERE) {
+            if (seen && horse.position().distanceTo(halt) < THERE) {
                 return true;
             }
             if (Math.abs(halt.y - to.getY()) < 2.5 && to.level().noCollision(horse, horse.getDimensions(horse.getPose()).makeBoundingBox(halt.add(0, 0.1, 0)))) {
