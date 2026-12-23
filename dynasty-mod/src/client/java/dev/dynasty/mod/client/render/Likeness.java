@@ -2,6 +2,7 @@ package dev.dynasty.mod.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import dev.dynasty.mod.client.fx.ShaderPacks;
 import java.util.Optional;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -22,6 +23,8 @@ record Likeness(String who, Matrix4f[] bones, int parts, boolean shines) {
     private static final double FAR = 18 * 18;
     /** Squared blocks beyond which a few blocks do. */
     private static final double AFAR = 28 * 28;
+    /** The same for shadows, which show no more than an outline. */
+    private static final double AFAR_SHADOW = 7 * 7;
 
     /**
      * @param blinks eyes are shut
@@ -55,24 +58,36 @@ record Likeness(String who, Matrix4f[] bones, int parts, boolean shines) {
      * @param overlay packed overlay
      */
     void submit(PoseStack stack, SubmitNodeCollector out, double distance, int light, int overlay) {
-        submit(stack, out, distance > AFAR ? Dress.Sight.AFAR : distance > FAR ? Dress.Sight.FAR : Dress.Sight.NEAR, false, light, overlay);
+        submit(stack, out, distance, false, light, overlay);
+    }
+
+    /** The same for one of many in the world, whom the eye looks at from the place where the stack began. */
+    void submitSeen(PoseStack stack, SubmitNodeCollector out, double distance, int light, int overlay) {
+        submit(stack, out, distance, distance > 0, light, overlay);
+    }
+
+    private void submit(PoseStack stack, SubmitNodeCollector out, double distance, boolean seen, int light, int overlay) {
+        boolean shadow = ShaderPacks.inShadows();
+        Dress.Sight sight = distance > (shadow ? AFAR_SHADOW : AFAR) ? Dress.Sight.AFAR : shadow || distance > FAR ? Dress.Sight.FAR : Dress.Sight.NEAR;
+        submit(stack, out, sight, false, PersonMesh.View.now(seen), light, overlay);
     }
 
     /** Draws nothing but the arms, for the view through one's own eyes. */
     void submitArms(PoseStack stack, SubmitNodeCollector out, int light) {
-        submit(stack, out, Dress.Sight.NEAR, true, light, OverlayTexture.NO_OVERLAY);
+        submit(stack, out, Dress.Sight.NEAR, true, PersonMesh.View.ALL, light, OverlayTexture.NO_OVERLAY);
     }
 
-    private void submit(PoseStack stack, SubmitNodeCollector out, Dress.Sight sight, boolean arms, int light, int overlay) {
+    private void submit(PoseStack stack, SubmitNodeCollector out, Dress.Sight sight, boolean arms, PersonMesh.View view, int light, int overlay) {
         Dress dress = Dress.of(who);
         Optional<PersonMesh> body = dress.mesh(sight);
         if (body.isEmpty()) {
             return;
         }
         PersonMesh mesh = body.get();
+        PersonMesh.Place place = dress.place(sight);
         out.submitCustomGeometry(stack, RenderTypes.entityCutoutCull(dress.picture(sight)),
-                (pose, buffer) -> mesh.draw(bones, inPixels(pose), parts, arms, false, buffer, light, overlay));
-        if (shines) {
+                (pose, buffer) -> mesh.draw(bones, inPixels(pose), parts, arms, false, place, view, buffer, light, overlay));
+        if (shines && !ShaderPacks.inShadows()) {
             out.submitCustomGeometry(stack, RenderTypes.eyes(dress.glow(sight)),
                     (pose, buffer) -> mesh.draw(bones, inPixels(pose), parts, arms, true, buffer, BRIGHT, overlay));
         }

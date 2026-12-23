@@ -12,10 +12,16 @@ import dev.dynasty.mod.mount.Horses;
 import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.war.Battles;
 import dev.dynasty.mod.war.FieldBattle;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.StringJoiner;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -295,45 +301,64 @@ public final class BattleTour implements FabricClientGameTest {
         }
     }
 
-    /** What a hundred fighters, and then two hundred, cost the thread that draws: where it is every few milliseconds, and how many pictures it makes. */
+    /**
+     * What a battle costs the thread that draws: an empty field, the lines before the horn, and the fight. The stacks it is found
+     * in every other millisecond go into {@code pace-*.txt}, for {@code tools/verify/pace.py}. {@code -Dtour.side=100} sets the size of a side.
+     */
     private static void pace(ClientGameTestContext context, TestSingleplayerContext world) {
         AtomicInteger frames = new AtomicInteger();
         LevelRenderEvents.END_MAIN.register(c -> frames.incrementAndGet());
         Thread draws = context.computeOnClient(m -> Thread.currentThread());
-        for (int side : new int[] {50, 100}) {
-            double x = 7000 + side * 10;
-            server(world, (s, p) -> {
-                p.setGameMode(GameType.SPECTATOR);
-                p.teleportTo(s.overworld(), x + 0.5, GROUND, 0.5, Set.of(), 0, 0, true);
-            });
-            context.waitTicks(60);
-            server(world, (s, p) -> {
-                Guide.command(s, "execute positioned " + x + " -60 0 rotated 0 0 run dynasty battle " + side + " ostrane vaelmark");
-                p.teleportTo(s.overworld(), x, GROUND + 0.6, -6, Set.of(), 0, 4, true);
-            });
-            context.waitTicks(40);
-            server(world, (s, p) -> Guide.command(s, "dynasty horn"));
-            context.waitTicks(200);
-            shoot(context, "pace-" + side);
-            Map<String, Integer> where = new TreeMap<>();
-            AtomicBoolean on = new AtomicBoolean(true);
-            Thread watch = Thread.ofPlatform().daemon().start(() -> {
-                while (on.get()) {
-                    where.merge(place(draws.getStackTrace()), 1, Integer::sum);
-                    LockSupport.parkNanos(2_000_000);
+        int side = Integer.getInteger("tour.side", 50);
+        double x = 7000;
+        server(world, (s, p) -> {
+            p.setGameMode(GameType.SPECTATOR);
+            p.teleportTo(s.overworld(), x + 0.5, GROUND + 0.6, -6, Set.of(), 0, 4, true);
+        });
+        context.waitTicks(80);
+        sample(context, draws, frames, "empty", 60);
+        server(world, (s, p) -> Guide.command(s, "execute positioned " + x + " -60 0 rotated 0 0 run dynasty battle " + side + " ostrane vaelmark"));
+        context.waitTicks(60);
+        sample(context, draws, frames, "lines", 60);
+        server(world, (s, p) -> Guide.command(s, "dynasty horn"));
+        context.waitTicks(200);
+        server(world, (s, p) -> {
+            Vec3 heart = heart(s, p);
+            p.teleportTo(s.overworld(), heart.x, GROUND + 0.6, heart.z - 6, Set.of(), 0, 4, true);
+        });
+        context.waitTicks(10);
+        sample(context, draws, frames, "fight", 100);
+        server(world, (s, p) -> Guide.command(s, "kill @e[type=!player]"));
+        context.waitTicks(40);
+    }
+
+    private static void sample(ClientGameTestContext context, Thread draws, AtomicInteger frames, String name, int ticks) {
+        shoot(context, "pace-" + name);
+        Map<String, Integer> where = new TreeMap<>();
+        AtomicBoolean on = new AtomicBoolean(true);
+        Thread watch = Thread.ofPlatform().daemon().start(() -> {
+            while (on.get()) {
+                StringJoiner stack = new StringJoiner(";");
+                for (StackTraceElement e : draws.getStackTrace()) {
+                    stack.add(e.getClassName().substring(e.getClassName().lastIndexOf('.') + 1) + "." + e.getMethodName());
                 }
-            });
-            frames.set(0);
-            long from = System.nanoTime();
-            context.waitTicks(200);
-            double ms = (System.nanoTime() - from) / 1e6;
-            on.set(false);
-            join(watch);
-            int all = where.values().stream().mapToInt(Integer::intValue).sum();
-            System.out.printf("[tour] %d against %d: %d pictures, %.1f ms each%n", side, side, frames.get(), ms / frames.get());
-            where.forEach((k, n) -> System.out.printf("[tour]   %-28s %6.2f ms a picture%n", k, ms / frames.get() * n / all));
-            server(world, (s, p) -> Guide.command(s, "kill @e[type=!player]"));
-            context.waitTicks(40);
+                where.merge(stack.toString(), 1, Integer::sum);
+                LockSupport.parkNanos(1_000_000);
+            }
+        });
+        frames.set(0);
+        long from = System.nanoTime();
+        context.waitTicks(ticks);
+        double ms = (System.nanoTime() - from) / 1e6;
+        int seen = frames.get();
+        on.set(false);
+        join(watch);
+        System.out.printf("[tour] %s: %d pictures, %.1f ms each%n", name, seen, ms / seen);
+        try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(Path.of("pace-" + name + ".txt")))) {
+            out.println(ms / seen);
+            where.forEach((k, n) -> out.println(n + " " + k));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 
@@ -343,21 +368,6 @@ public final class BattleTour implements FabricClientGameTest {
         } catch (InterruptedException e) {
             throw new IllegalStateException(e);
         }
-    }
-
-    /** Which of our own classes a thread is busy with, and at what. */
-    private static String place(StackTraceElement[] stack) {
-        for (StackTraceElement e : stack) {
-            if (e.getClassName().startsWith("dev.dynasty.mod.client") || e.getClassName().startsWith("dev.dynasty.mod.mount") || e.getClassName().startsWith("dev.dynasty.combat")) {
-                return e.getClassName().substring(e.getClassName().lastIndexOf('.') + 1) + "." + e.getMethodName();
-            }
-        }
-        for (StackTraceElement e : stack) {
-            if (e.getClassName().contains("EntityRenderDispatcher") || e.getClassName().contains("LevelRenderer") || e.getClassName().contains("ClientLevel")) {
-                return "~" + e.getClassName().substring(e.getClassName().lastIndexOf('.') + 1) + "." + e.getMethodName();
-            }
-        }
-        return "~";
     }
 
     /** Where the fight is thickest: who has the most enemies and friends within reach. */

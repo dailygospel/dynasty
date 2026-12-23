@@ -27,7 +27,7 @@ public final class Audit {
     /** Things that happen in the world rather than in a conversation. */
     public static final Set<String> EVENTS = Set.of("take:journal", "open:vault", "slay:prelate", "slay:warden", "slay:drowned", "visit:castle", "visit:vault", "visit:den");
     private static final Set<String> PLAIN = Set.of("coin", "renown", "level", "night", "honour", "influence", "relation", "merit", "served", "hired", "sworn",
-            "fiefs", "chest");
+            "fiefs", "chest", "horse", "men");
     /** Topics that are asked about something, and what they can be asked about; null if that depends on the rest of the content. */
     private static final Map<String, Set<String>> TOPICS = topics();
     /** Names that can stand in braces. */
@@ -38,9 +38,11 @@ public final class Audit {
     /** What fits on the screen. */
     private static final int LONGEST = 420;
     private static final int LONGEST_ANSWER = 130;
+    private static final int LONGEST_LEAD = 60;
     private static final int MOST_ANSWERS = 7;
 
     private final Collection<Dialogue> dialogues;
+    private final Collection<Lead> leads;
     private final Set<String> quests;
     private final Set<String> companions;
     private final Set<String> flags = new HashSet<>(REMEMBERED);
@@ -64,12 +66,14 @@ public final class Audit {
      * @param dialogues conversations
      * @param quests names of the stories there are
      * @param companions names of the companions there are
+     * @param leads what else the player is told to do
      * @param elsewhere what is done outside conversations, by quests
      */
-    public Audit(Collection<Dialogue> dialogues, Set<String> quests, Set<String> companions, List<Deed> elsewhere) {
+    public Audit(Collection<Dialogue> dialogues, Set<String> quests, Set<String> companions, Collection<Lead> leads, List<Deed> elsewhere) {
         this.dialogues = dialogues;
         this.quests = quests;
         this.companions = companions;
+        this.leads = leads;
         remember(elsewhere);
         dialogues.forEach(d -> d.nodes().values().forEach(n -> remember(deeds(n))));
     }
@@ -84,7 +88,7 @@ public final class Audit {
             elsewhere.addAll(q.reward());
             q.stages().forEach(s -> elsewhere.addAll(s.after()));
         });
-        return new Audit(rules.dialogues().values(), rules.quests().keySet(), rules.companions().keySet(), elsewhere);
+        return new Audit(rules.dialogues().values(), rules.quests().keySet(), rules.companions().keySet(), rules.leads().values(), elsewhere);
     }
 
     private void remember(List<Deed> deeds) {
@@ -117,6 +121,12 @@ public final class Audit {
     public List<String> problems() {
         problems.clear();
         dialogues.forEach(this::read);
+        for (Lead l : leads) {
+            String where = "lead " + l.id();
+            text(where, l.text(), LONGEST_LEAD);
+            text(where, l.how(), LONGEST_ANSWER + LONGEST_LEAD);
+            l.when().forEach(c -> check(where, c));
+        }
         return List.copyOf(problems);
     }
 

@@ -767,7 +767,8 @@ public final class VaultDirector {
         if (sealTurning >= 0) {
             return;
         }
-        if (h.value("item:seal_half") >= 2) {
+        // Whoever won both halves gets in, even if one of them has since been thrown into a pond.
+        if (h.value("item:seal_half") >= 2 || h.value("quest:bell") == 5) {
             h.perform(Deed.parse("take dynasty:seal_half 2"));
             sealTurning = 0;
             Spot step = vault.spot("step");

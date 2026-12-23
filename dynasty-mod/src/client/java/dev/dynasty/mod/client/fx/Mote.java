@@ -18,6 +18,8 @@ public final class Mote {
     final Cell cell;
     final Film film;
     final boolean mist;
+    /** Whether it is one of the clouds that hang over a battle, of which there are only so many. */
+    boolean haze;
     private float pace = 1;
     private float lead;
     private double x;
@@ -282,7 +284,8 @@ public final class Mote {
             }
         }
         // Whatever comes too close to the eye would fill the picture.
-        float near = Math.clamp((c.length() - 0.25F) / 0.6F, 0, 1);
+        float near = film == Film.CLOUD ? Math.clamp((c.length() - Math.max(0.25F, 0.4F * s)) / Math.max(0.6F, 0.8F * s), 0, 1)
+                : Math.clamp((c.length() - 0.25F) / 0.6F, 0, 1);
         int colour = ARGB.srgbLerp(t, rgb | 0xFF000000, late | 0xFF000000);
         if (mist) {
             colour = ARGB.scaleRGB(colour, light);

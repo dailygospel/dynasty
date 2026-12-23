@@ -90,6 +90,27 @@ public final class Motes {
         return add(new Mote(null, Film.CLOUD, true, at));
     }
 
+    /**
+     * Lets a cloud of the kind that hangs over a battle unfold.
+     *
+     * @param at where
+     * @return the cloud
+     */
+    static Mote haze(Vec3 at) {
+        Mote m = cloud(at);
+        m.haze = true;
+        return m;
+    }
+
+    /** @return how many clouds hang over a battle */
+    static int hazes() {
+        int n = 0;
+        for (Mote m : ALL) {
+            n += m.haze ? 1 : 0;
+        }
+        return n;
+    }
+
     private static Mote add(Mote m) {
         if (ALL.size() < MOST) {
             ALL.add(m);

@@ -1,7 +1,10 @@
 package dev.dynasty.mod.client.hud;
 
 import dev.dynasty.mod.DynastyMod;
+import dev.dynasty.mod.client.combat.OwnFight;
 import dev.dynasty.mod.client.saga.Known;
+import dev.dynasty.mod.client.saga.Lore;
+import dev.dynasty.mod.client.saga.Tales;
 import dev.dynasty.mod.client.screen.Book;
 import dev.dynasty.mod.client.sound.Score;
 import dev.dynasty.mod.client.ui.Lettering;
@@ -21,31 +24,43 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.tags.ItemTags;
 
 /** A word of advice the first time something matters, and never again. */
-final class Hints {
-    private record Hint(String id, Supplier<Boolean> when, Supplier<List<Component>> keys) {
+public final class Hints {
+    private record Hint(String id, Lore more, Supplier<Boolean> when, Supplier<List<Component>> keys) {
     }
 
     private static final float STAY = 190;
+    /** What the cheapest horse costs, in pence. */
+    private static final long HORSE = 3200;
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("dynasty_hints.txt");
     private static final Minecraft CLIENT = Minecraft.getInstance();
 
     private static final List<Hint> ALL = List.of(
-            new Hint("compass", () -> Tale.exists(), List::of),
-            new Hint("strike", () -> CLIENT.player.getMainHandItem().getItem() instanceof WeaponItem,
+            new Hint("compass", Lore.PATH, () -> Tales.followed() != null, List::of),
+            new Hint("guide", Lore.PATH, () -> true, () -> List.of(Keys.page(Book.Page.GUIDE))),
+            new Hint("strike", Lore.FIGHT, () -> CLIENT.player.getMainHandItem().getItem() instanceof WeaponItem,
                     () -> List.of(CLIENT.options.keyAttack.getTranslatedKeyMessage(), CLIENT.options.keyUse.getTranslatedKeyMessage())),
-            new Hint("shield", () -> CLIENT.player.getInventory().contains(s -> s.getItem() instanceof ShieldItem) && !(CLIENT.player.getOffhandItem().getItem() instanceof ShieldItem),
+            new Hint("dodge", Lore.FIGHT, () -> CLIENT.player.getMainHandItem().getItem() instanceof WeaponItem, () -> List.of(OwnFight.dodge())),
+            new Hint("homespun", Lore.GEAR, () -> CLIENT.player.getMainHandItem().is(ItemTags.SWORDS) && Homespun.is(CLIENT.player.getMainHandItem()), List::of),
+            new Hint("wounds", Lore.HEALING, () -> CLIENT.player.getHealth() < CLIENT.player.getMaxHealth() * 0.7F, List::of),
+            new Hint("shield", Lore.GEAR, () -> CLIENT.player.getInventory().contains(s -> s.getItem() instanceof ShieldItem) && !(CLIENT.player.getOffhandItem().getItem() instanceof ShieldItem),
                     () -> List.of(CLIENT.options.keySwapOffhand.getTranslatedKeyMessage())),
-            new Hint("cast", () -> !Known.sheet().orElseThrow().spells().isEmpty(), () -> List.of(Keys.cast())),
-            new Hint("journal", Tale::exists, () -> List.of(Keys.page(Book.Page.JOURNAL), Keys.page(Book.Page.MAP), Keys.page(Book.Page.CHARACTER))),
-            new Hint("meal", () -> Known.saga().fed(CLIENT.level.getGameTime()) == 0 && CLIENT.player.getInventory().contains(s -> Meals.of(s).isPresent()),
+            new Hint("cast", Lore.MAGIC, () -> !Known.sheet().orElseThrow().spells().isEmpty(), () -> List.of(Keys.cast())),
+            new Hint("journal", Lore.PATH, () -> !Known.saga().quests().entries().isEmpty(),
+                    () -> List.of(Keys.page(Book.Page.JOURNAL), Keys.page(Book.Page.MAP), Keys.page(Book.Page.CHARACTER))),
+            new Hint("meal", Lore.FOOD, () -> Known.saga().fed(CLIENT.level.getGameTime()) == 0 && CLIENT.player.getInventory().contains(s -> Meals.of(s).isPresent()),
                     () -> List.of(CLIENT.options.keyUse.getTranslatedKeyMessage())),
-            new Hint("points", () -> Known.sheet().orElseThrow().points() > 0, () -> List.of(Keys.page(Book.Page.CHARACTER))),
-            new Hint("order", () -> !Known.saga().company().people().isEmpty(), () -> List.of(Keys.order())),
-            new Hint("battle", () -> Known.battle().stage().equals("forming") && Orders.areHeard(), () -> List.of(Keys.order())),
-            new Hint("whistle", () -> CLIENT.player.getVehicle() instanceof Warhorse, () -> List.of(Keys.whistle())),
-            new Hint("lance", () -> CLIENT.player.getVehicle() instanceof Warhorse && CLIENT.player.getMainHandItem().getItem() instanceof WeaponItem w && w.weapon().couched(), List::of));
+            new Hint("town", Lore.COIN, () -> Known.world().zone().equals("town"), List::of),
+            new Hint("work", Lore.WORK, () -> !Known.world().works().isEmpty(), List::of),
+            new Hint("horse", Lore.HORSES, () -> Known.saga().horse().isEmpty() && Known.sheet().orElseThrow().purse() >= HORSE, List::of),
+            new Hint("points", Lore.GROWTH, () -> Known.sheet().orElseThrow().points() > 0, () -> List.of(Keys.page(Book.Page.CHARACTER))),
+            new Hint("order", Lore.COMPANY, () -> !Known.saga().company().people().isEmpty(), () -> List.of(Keys.order())),
+            new Hint("crown", Lore.CROWNS, () -> Known.saga().standing().isHired(), List::of),
+            new Hint("battle", Lore.BATTLES, () -> Known.battle().stage().equals("forming") && Orders.areHeard(), () -> List.of(Keys.order())),
+            new Hint("whistle", Lore.HORSES, () -> CLIENT.player.getVehicle() instanceof Warhorse, () -> List.of(Keys.whistle())),
+            new Hint("lance", Lore.HORSES, () -> CLIENT.player.getVehicle() instanceof Warhorse && CLIENT.player.getMainHandItem().getItem() instanceof WeaponItem w && w.weapon().couched(), List::of));
 
     private static final Set<String> SEEN = read();
     private static Hint now;
@@ -55,10 +70,12 @@ final class Hints {
     private Hints() {
     }
 
-    private static final class Tale {
-        static boolean exists() {
-            return !Known.saga().quests().entries().isEmpty();
-        }
+    /** Everything is explained once more, as it comes up. */
+    public static void again() {
+        SEEN.clear();
+        now = null;
+        quiet = 20;
+        write();
     }
 
     private static Set<String> read() {
@@ -72,10 +89,14 @@ final class Hints {
 
     private static void seen(Hint h) {
         SEEN.add(h.id);
+        write();
+    }
+
+    private static void write() {
         try {
             Files.write(FILE, SEEN);
         } catch (IOException e) {
-            DynastyMod.LOG.warn("Could not note that a hint was seen", e);
+            DynastyMod.LOG.warn("Could not note which hints were seen", e);
         }
     }
 
@@ -92,6 +113,7 @@ final class Hints {
                 return;
             }
             seen(now);
+            Lore.latest(now.more);
         }
         age += ticks;
         float k = Math.min(Notices.smooth(age / 10), Notices.smooth((STAY - age) / 16));

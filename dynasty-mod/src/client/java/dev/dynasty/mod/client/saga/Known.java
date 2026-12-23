@@ -26,7 +26,7 @@ import org.jspecify.annotations.Nullable;
 
 /** The latest news from the server. Nothing here is ever changed by the client itself; it can only make a {@link Wish}. */
 public final class Known {
-    private static final Topics.World NOWHERE = new Topics.World(0, 0, dev.dynasty.mod.net.Line.NONE, "wild", List.of(), Map.of(), Map.of(), List.of());
+    private static final Topics.World NOWHERE = new Topics.World(0, 0, dev.dynasty.mod.net.Line.NONE, "wild", List.of(), Map.of(), Map.of(), List.of(), List.of());
 
     private static Saga saga = new Saga();
     private static Topics.World world = NOWHERE;

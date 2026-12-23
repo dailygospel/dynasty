@@ -36,9 +36,19 @@ public final class Topics {
      * @param names what the names in texts stand for
      * @param company health of the company, 0 to 100, by follower number; below 0 while knocked down
      * @param works work taken on
+     * @param leads what else could be done, the most important first
      */
     public record World(long day, int minute, Line place, String zone, List<Mark> marks, Map<String, String> names, Map<Integer, Integer> company,
-                        List<Work> works) {
+                        List<Work> works, List<Lead> leads) {
+    }
+
+    /**
+     * Something the player could do next.
+     *
+     * @param text what
+     * @param how where to begin
+     */
+    public record Lead(Line text, Line how) {
     }
 
     /**
