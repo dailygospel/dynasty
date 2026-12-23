@@ -5,6 +5,7 @@ import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.Topics;
 import dev.dynasty.mod.people.Townsfolk;
 import dev.dynasty.mod.stage.Marks;
+import dev.dynasty.rpg.story.Lead;
 import dev.dynasty.rpg.story.Quest;
 import dev.dynasty.rpg.story.QuestLog;
 import dev.dynasty.rpg.work.Contract;
@@ -115,8 +116,11 @@ final class Presence {
             Counters.daily(hero);
             sights(at);
         }
-        Topics.World now = new Topics.World(c.day(), c.minute(), name, z, marks(at), hero.names(), hero.company().health(),
-                hero.saga().contracts().stream().map(w -> new Topics.Work(w.id(), Counters.title(hero, w), Counters.text(hero, w), w.isReady())).toList());
+        List<Lead> leads = hero.isMade() ? Lead.open(Campaign.rules().leads().values(), hero) : List.of();
+        Map<String, String> names = hero.names();
+        Topics.World now = new Topics.World(c.day(), c.minute(), name, z, marks(at, leads), names, hero.company().health(),
+                hero.saga().contracts().stream().map(w -> new Topics.Work(w.id(), Counters.title(hero, w), Counters.text(hero, w), w.isReady())).toList(),
+                leads.stream().map(l -> new Topics.Lead(Line.fill("dynasty.lead." + l.id(), l.text(), names), Line.fill("dynasty.lead." + l.id() + ".how", l.how(), names))).toList());
         if (!now.equals(told)) {
             told = now;
             Topics.tell(hero.player(), now);
@@ -140,7 +144,7 @@ final class Presence {
         }
     }
 
-    private List<Topics.Mark> marks(BlockPos at) {
+    private List<Topics.Mark> marks(BlockPos at, List<Lead> leads) {
         Campaign c = hero.campaign();
         List<Topics.Mark> out = new ArrayList<>();
         QuestLog log = hero.saga().quests();
@@ -181,6 +185,16 @@ final class Presence {
                 z = there ? Counters.paymaster(hero, w).at().z() : s.z();
             }
             out.add(new Topics.Mark("work", Counters.title(hero, w), x, at.getY(), z));
+        }
+        // With no story and no work under way, the compass points to whatever could be done next.
+        boolean idle = hero.saga().contracts().isEmpty() && log.entries().values().stream().noneMatch(e -> e.state() == QuestLog.State.ACTIVE);
+        if (idle && !leads.isEmpty()) {
+            Lead next = leads.getFirst();
+            Vec3 to = Marks.where(c, next.mark());
+            if (to != null) {
+                out.add(new Topics.Mark("quest", Line.fill("dynasty.lead." + next.id(), next.text(), hero.names()),
+                        (int) Math.floor(to.x), (int) Math.floor(to.y), (int) Math.floor(to.z)));
+            }
         }
         if (hero.isMade()) {
             hero.warpath().marks(at, out);

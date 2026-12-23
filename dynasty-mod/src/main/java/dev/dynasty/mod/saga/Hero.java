@@ -373,6 +373,8 @@ public final class Hero implements Facts {
             case "sworn" -> saga.standing().isSworn() ? 1 : 0;
             case "fiefs" -> Court.fiefs(this).size();
             case "chest" -> Court.own(this) == null ? 0 : Court.own(this).treasury();
+            case "horse" -> saga.horse().isPresent() ? 1 : 0;
+            case "men" -> saga.company().soldiers();
             case "approval" -> saga.approval(of);
             case "companion" -> saga.company().people().stream().anyMatch(f -> f.kind().equals(of)) ? 1 : 0;
             default -> talent(topic);

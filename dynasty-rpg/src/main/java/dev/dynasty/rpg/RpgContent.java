@@ -20,6 +20,7 @@ import dev.dynasty.rpg.story.Check;
 import dev.dynasty.rpg.story.Deed;
 import dev.dynasty.rpg.story.Dialogue;
 import dev.dynasty.rpg.story.Gamble;
+import dev.dynasty.rpg.story.Lead;
 import dev.dynasty.rpg.story.Quest;
 import dev.dynasty.rpg.work.Ware;
 import dev.dynasty.strategy.economy.TaxPolicy;
@@ -50,11 +51,12 @@ import java.util.Set;
  * @param quests stories by id
  * @param dialogues conversations by id
  * @param shops wares by shop
+ * @param leads what else there is to do, by id, the most important first
  * @param goods trade goods a traveller can deal in, by path, with their weight in the pack
  */
 public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> perks, Map<String, Spell> spells, Map<String, Troop> troops,
                          Map<String, CompanionProfile> companions, Map<String, Quest> quests, Map<String, Dialogue> dialogues,
-                         Map<String, List<Ware>> shops, Map<String, Integer> goods) {
+                         Map<String, List<Ware>> shops, Map<String, Lead> leads, Map<String, Integer> goods) {
     private static final String ROOT = "/data/dynasty/rpg/";
     private static final List<String> TALKS = List.of("brannoc", "cael", "captain", "corvane", "esmeray", "evander", "guard", "innkeeper", "isolde", "journal", "lord", "marshal", "maud", "merchant",
             "odo", "prelate", "priest", "reeve", "roll", "rook", "seal", "shard", "smith", "soldier", "tome", "trooper", "vane",
@@ -75,6 +77,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
         Map<String, Quest> quests = new LinkedHashMap<>();
         Map<String, Dialogue> dialogues = new LinkedHashMap<>();
         Map<String, List<Ware>> shops = new LinkedHashMap<>();
+        Map<String, Lead> leads = new LinkedHashMap<>();
         Map<String, Integer> goods = new LinkedHashMap<>();
         each("spells.json", (id, e) -> spells.put(id, spell(id, e.getAsJsonObject())));
         each("backgrounds.json", (id, e) -> {
@@ -115,6 +118,10 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
             }
             shops.put(id, List.copyOf(wares));
         });
+        each("leads.json", (id, e) -> {
+            JsonObject o = e.getAsJsonObject();
+            leads.put(id, new Lead(id, checks(o, "when"), text(o, "text"), text(o, "how"), text(o, "mark")));
+        });
         JsonObject market = file("market.json");
         market.getAsJsonArray("goods").forEach(g -> goods.put(g.getAsString(), market.getAsJsonObject("weight").get(g.getAsString()).getAsInt()));
         for (String id : TALKS) {
@@ -124,7 +131,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
                 throw new IllegalArgumentException("dialogue '" + id + "': " + x.getMessage(), x);
             }
         }
-        RpgContent all = new RpgContent(backgrounds, perks, spells, troops, companions, quests, dialogues, shops, goods);
+        RpgContent all = new RpgContent(backgrounds, perks, spells, troops, companions, quests, dialogues, shops, leads, goods);
         all.check();
         return all;
     }
@@ -139,6 +146,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
         quests = Collections.unmodifiableMap(quests);
         dialogues = Collections.unmodifiableMap(dialogues);
         shops = Collections.unmodifiableMap(shops);
+        leads = Collections.unmodifiableMap(leads);
         goods = Collections.unmodifiableMap(goods);
     }
 

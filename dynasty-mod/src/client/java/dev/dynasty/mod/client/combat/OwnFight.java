@@ -32,6 +32,7 @@ import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec2;
@@ -73,6 +74,11 @@ public final class OwnFight {
             }
             return true;
         });
+    }
+
+    /** @return name of the key that dashes out of the way */
+    public static Component dodge() {
+        return dodge.getTranslatedKeyMessage();
     }
 
     /** @return the player's fighter; null outside a world */
