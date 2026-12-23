@@ -197,6 +197,7 @@ public final class Heroes {
                 }
             }
             case CAST -> cast(h, w.count());
+            case PICK -> sheet.pick(w.what());
             case ARRANGE -> {
                 if (w.count() >= 0 && w.count() < Sheet.WHEEL && (w.what().isEmpty() || sheet.spells().contains(w.what()))) {
                     sheet.arrange(w.count(), w.what());
