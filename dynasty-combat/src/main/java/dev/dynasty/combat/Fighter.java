@@ -495,6 +495,13 @@ public final class Fighter {
         begin(Act.REEL, REEL);
     }
 
+    /** Thrown to the ground by something stronger than any blow: a horse, or the fall from one. */
+    public void fall() {
+        poise = loadout.armour().poise();
+        steadfast = REEL + 12;
+        begin(Act.REEL, REEL);
+    }
+
     // ---- following somebody else's word
 
     /**

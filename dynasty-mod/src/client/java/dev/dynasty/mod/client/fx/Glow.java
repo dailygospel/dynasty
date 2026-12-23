@@ -86,6 +86,11 @@ public final class Glow {
     /** The same gas gone cold. */
     public static final RenderType VAPOUR = type("dynasty_vapour", Kind.VAPOUR, "flame");
 
+    // A shader pack does not run our own shader, which turns heat into colours: these have their colours painted in.
+    private static final RenderType PAINTED_FIRE = type("dynasty_painted_fire", Kind.FIRE, "flame_fire");
+    private static final RenderType PAINTED_LEY = type("dynasty_painted_ley", Kind.FIRE, "flame_ley");
+    private static final RenderType PAINTED_VAPOUR = type("dynasty_painted_vapour", Kind.VAPOUR, "flame_cold");
+
     private Glow() {
     }
 
@@ -95,7 +100,7 @@ public final class Glow {
     }
 
     private static RenderPipeline pipeline(Key key) {
-        return RenderPipelines.dynamicPipeline(key, "dynasty_magic", k -> {
+        return ShaderPacks.known(key.kind == Kind.LIGHT || key.kind == Kind.FIRE, RenderPipelines.dynamicPipeline(key, "dynasty_magic", k -> {
             RenderPipeline.Builder b = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
                     .withVertexShader(DynastyMod.id("core/magic"))
                     .withFragmentShader(DynastyMod.id("core/magic"))
@@ -119,7 +124,7 @@ public final class Glow {
                             oit.withShaderDefine("OIT_ADDITIVE");
                         }
                     }, null, k.kind.name().toLowerCase(java.util.Locale.ROOT));
-        });
+        }));
     }
 
     /** Quads waiting to be drawn together. */
@@ -204,11 +209,45 @@ public final class Glow {
             float[] p = Arrays.copyOf(at, count * 20);
             int[] c = Arrays.copyOf(colours, count);
             count = 0;
-            out.submitCustomGeometry(stack, type, (pose, buffer) -> draw(p, c, pose, buffer));
+            if (type == FIRE && ShaderPacks.inUse()) {
+                painted(PAINTED_FIRE, Hues.FIRE.body(), p, c, stack, out);
+                painted(PAINTED_LEY, Hues.LEY.body(), p, c, stack, out);
+                return;
+            }
+            RenderType kind = type == VAPOUR && ShaderPacks.inUse() ? PAINTED_VAPOUR : type;
+            out.submitCustomGeometry(stack, kind, (pose, buffer) -> draw(p, c, pose, buffer));
+        }
+
+        /** Hands over the flames that are closer to this colour, which their picture already has, than to the other one. */
+        private static void painted(RenderType type, int body, float[] p, int[] c, PoseStack stack, SubmitNodeCollector out) {
+            boolean blue = isBlue(body);
+            int[] left = new int[c.length];
+            boolean any = false;
+            for (int i = 0; i < c.length; i++) {
+                if (isBlue(c[i]) == blue) {
+                    left[i] = c[i] & 0xFF000000 | share(c[i], body, 16) | share(c[i], body, 8) | share(c[i], body, 0);
+                    any = true;
+                }
+            }
+            if (any) {
+                out.submitCustomGeometry(stack, type, (pose, buffer) -> draw(p, left, pose, buffer));
+            }
+        }
+
+        private static boolean isBlue(int rgb) {
+            return (rgb & 255) > (rgb >> 16 & 255);
+        }
+
+        /** What a colour channel has to be multiplied with to get from the painted colour to the wanted one. */
+        private static int share(int wanted, int painted, int shift) {
+            return Math.min(255, (wanted >> shift & 255) * 255 / Math.max(1, painted >> shift & 255)) << shift;
         }
 
         private static void draw(float[] p, int[] c, PoseStack.Pose pose, VertexConsumer buffer) {
             for (int q = 0; q < c.length; q++) {
+                if (c[q] >>> 24 == 0) {
+                    continue;
+                }
                 for (int i = q * 20; i < q * 20 + 20; i += 5) {
                     buffer.addVertex(pose, p[i], p[i + 1], p[i + 2]).setUv(p[i + 3], p[i + 4]).setColor(c[q]);
                 }

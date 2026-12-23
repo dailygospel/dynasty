@@ -35,6 +35,23 @@ FISTS = dict(STAND, hips=(0, -1.5, 0), hips_turn=(-26, 3, 0), torso=(4, 6, 0), c
 # Long weapons ride on the shoulder.
 SHOULDERED = dict(STAND, hand_r=(-6.8, 18, 6.2), grip_r=(-6, 122, 0), elbow_r=(-0.8, -1, -0.2))
 
+# A spear is levelled from the hip, the shield before the heart; at rest it stands beside its owner.
+SPEAR = dict(SWORD, hand_r=(-7.0, 14.6, 2.6), grip_r=(6, 13, 10), elbow_r=(-0.9, 0.1, -1))
+# A standard is held upright in the left fist, its foot off the ground.
+BEARING = dict(STAND, hand_l=(8.6, 18.2, 5.6), grip_l=(6, 84, 0), elbow_l=(0.9, -0.8, -0.3))
+UPRIGHT = dict(STAND, hand_r=(-7.6, 17.2, 4.6), grip_r=(-4, 84, 0), elbow_r=(-0.9, -0.8, -0.3))
+
+# In the saddle: thighs around the barrel, heels down, the reins in the left hand.
+RIDING = dict(STAND, hips=(0, -0.2, 0), hips_turn=(0, 1, 0), torso=(0, 2, 0), chest=(0, 1, 0),
+              hand_r=(-6.4, 13.4, 5.2), grip_r=(14, 8, 0), elbow_r=(-1, -0.2, -0.7), hand_l=(1.8, 14.6, 6.8), grip_l=(-24, 8, 40), elbow_l=(1, -0.3, -0.6),
+              foot_r=(-7.0, 3.5, 2.6, -14, -12), foot_l=(7.0, 3.5, 2.6, 14, -12))
+RIDING_SWORD = dict(RIDING, hips_turn=(-10, 1, 0), chest=(-6, 2, 0), hand_r=(-8.2, 17, 4.6), grip_r=(-2, 62, 8), elbow_r=(-1, -0.6, -0.4))
+RIDING_BOW = dict(RIDING, hips_turn=(-16, 0, 0), chest=(-10, 1, 0), hand_l=(6.4, 16.4, 5.4), grip_l=(-14, 60, 0), elbow_l=(1, -0.6, -0.5), hand_r=(-5.6, 15.4, 4), grip_r=(30, 10, 0))
+# The lance stands on the stirrup until the horse runs; then it lies under the arm.
+RIDING_LANCE = dict(RIDING, hand_r=(-8.4, 16.4, 3.4), grip_r=(-2, 74, 0), elbow_r=(-1, -0.6, -0.5))
+COUCHED = dict(RIDING, hips=(0, -0.2, 0.6), hips_turn=(-6, 8, 0), torso=(0, 6, 0), chest=(-6, 6, 0), hand_r=(-6.8, 16.6, 4.6), grip_r=(7, 1, 12), elbow_r=(-1, -0.1, -0.7),
+               hand_l=(2.4, 16.8, 7.4))
+
 BOW = dict(STAND, hips=(0, -0.5, 0), hips_turn=(-26, 0, 0), torso=(0, 2, 0), chest=(-8, 2, 0), look=(0, 0, 0),
            hand_l=(6.4, 15, 5), grip_l=(-20, 48, 0), elbow_l=(1, -0.6, -0.5),
            hand_r=(-6, 15, 3), grip_r=(30, 10, 0), elbow_r=(-1, -0.5, -0.7),
@@ -115,6 +132,11 @@ CLIPS = {
     "block_one_handed": dict(loop=False, length=0.12, base=SWORD, keys=[
         (0, {}),
         (0.12, dict(hips=(0, -1.4, -0.4), hips_turn=(-16, 2, 0), chest=(0, 5, 0), hand_r=(-6.5, 20.5, 8), grip_r=(72, 30, 0), elbow_r=(-1, -0.6, 0.1), hand_l=(6, 17, 5.5))),
+    ]),
+    # The shaft across the body, point up, one hand on it and the other behind it.
+    "block_spear": dict(loop=False, length=0.12, base=SPEAR, keys=[
+        (0, {}),
+        (0.12, dict(hips=(0, -1.4, -0.4), hips_turn=(-16, 2, 0), chest=(0, 5, 0), hand_r=(-6, 18.2, 7.4), grip_r=(58, 46, 0), elbow_r=(-1, -0.6, 0.1), hand_l=(4.6, 21.6, 7.4), grip_l=(-50, 40, 0))),
     ]),
     "block_shield": dict(loop=False, length=0.12, base=SWORD, keys=[
         (0, {}),
@@ -245,6 +267,13 @@ CLIPS = {
     ]),
 
     # ---- everyday life
+    "carry_spear": breathe(UPRIGHT, 3.0, 0.2),
+    "bear_standard": breathe(BEARING, 3.0, 0.2),
+    "ride": breathe(RIDING, 2.8, 0.2),
+    "ride_one_handed": breathe(RIDING_SWORD, 2.6, 0.25),
+    "ride_bow": breathe(RIDING_BOW, 2.8, 0.2),
+    "ride_lance": breathe(RIDING_LANCE, 3.0, 0.2),
+    "ride_couched": breathe(COUCHED, 1.4, 0.3),
     "sit": breathe(SEATED, 3.6, 0.15),
     "sit_drink": loop(SEATED, 4.5, [
         (1.0, dict(hand_r=(-4.2, 14, 9), grip_r=(8, 0, 0))),

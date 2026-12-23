@@ -73,6 +73,22 @@ final class Deeds {
                     court(hero, d, talk);
                 }
             }
+            case "muster" -> {
+                if (talk != null && talk.lord() != null) {
+                    Warpath.muster(hero, talk.lord());
+                }
+            }
+            case "horn" -> {
+                if (talk != null && talk.lord() != null) {
+                    Warpath.horn(hero, talk.lord());
+                }
+            }
+            case "speech" -> {
+                if (talk != null && talk.lord() != null) {
+                    Warpath.speech(hero, talk.lord(), d.number(0) > 0);
+                }
+            }
+            case "command" -> Warpath.command(hero, d.args().get(0));
             case "teach" -> teach(hero, d.args().get(0));
             case "join" -> join(hero, d.args().get(0), talk);
             case "leave" -> part(hero, d.args().get(0));

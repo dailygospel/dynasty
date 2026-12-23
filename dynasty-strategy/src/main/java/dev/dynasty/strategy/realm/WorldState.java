@@ -7,6 +7,10 @@ import dev.dynasty.strategy.id.LordId;
 import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.travel.OutlawBand;
 import dev.dynasty.strategy.travel.Party;
+import dev.dynasty.strategy.war.Aftermath;
+import dev.dynasty.strategy.war.Battle;
+import dev.dynasty.strategy.war.Host;
+import dev.dynasty.strategy.war.War;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -21,6 +25,8 @@ import java.util.TreeSet;
  * never depends on hashing and a snapshot is a cheap shallow copy. Only simulation systems may hold one.
  */
 public final class WorldState implements StateView {
+    private static final int REMEMBERED = 12;
+
     private long day;
     private final TreeMap<KingdomId, Kingdom> kingdoms = new TreeMap<>();
     private final TreeMap<ClanId, Clan> clans = new TreeMap<>();
@@ -30,6 +36,11 @@ public final class WorldState implements StateView {
     private final TreeMap<KingdomPair, Double> relations = new TreeMap<>();
     private final TreeMap<LordId, Party> parties = new TreeMap<>();
     private final TreeMap<Integer, OutlawBand> outlaws = new TreeMap<>();
+    private final TreeMap<KingdomPair, War> wars = new TreeMap<>();
+    private final TreeMap<Integer, Host> hosts = new TreeMap<>();
+    private final TreeMap<Integer, Battle> battles = new TreeMap<>();
+    private final List<Aftermath> aftermaths = new ArrayList<>();
+    private int raised;
     private final List<ChronicleEntry> chronicle = new ArrayList<>();
     private MoneySupply money = new MoneySupply(0, 0);
 
@@ -51,6 +62,11 @@ public final class WorldState implements StateView {
         c.relations.putAll(relations);
         c.parties.putAll(parties);
         c.outlaws.putAll(outlaws);
+        c.wars.putAll(wars);
+        c.hosts.putAll(hosts);
+        c.battles.putAll(battles);
+        c.aftermaths.addAll(aftermaths);
+        c.raised = raised;
         c.chronicle.addAll(chronicle);
         c.money = money;
         return c;
@@ -107,6 +123,26 @@ public final class WorldState implements StateView {
     }
 
     @Override
+    public SortedMap<KingdomPair, War> wars() {
+        return Collections.unmodifiableSortedMap(wars);
+    }
+
+    @Override
+    public SortedMap<Integer, Host> hosts() {
+        return Collections.unmodifiableSortedMap(hosts);
+    }
+
+    @Override
+    public SortedMap<Integer, Battle> battles() {
+        return Collections.unmodifiableSortedMap(battles);
+    }
+
+    @Override
+    public List<Aftermath> aftermaths() {
+        return Collections.unmodifiableList(aftermaths);
+    }
+
+    @Override
     public MoneySupply money() {
         return money;
     }
@@ -154,6 +190,66 @@ public final class WorldState implements StateView {
     /** @param b band to add or replace */
     public void put(OutlawBand b) {
         outlaws.put(b.hideout(), b);
+    }
+
+    /** @param w war to add or replace */
+    public void put(War w) {
+        wars.put(w.pair(), w);
+    }
+
+    /** @param pair two crowns that have nothing against each other any more */
+    public void end(KingdomPair pair) {
+        wars.remove(pair);
+    }
+
+    /** @param h host to add or replace */
+    public void put(Host h) {
+        hosts.put(h.id(), h);
+        raised = Math.max(raised, h.id() + 1);
+    }
+
+    /** @param id host that goes home for good */
+    public void disbandHost(int id) {
+        hosts.remove(id);
+    }
+
+    /** @param b battle to add or replace */
+    public void put(Battle b) {
+        battles.put(b.id(), b);
+        raised = Math.max(raised, b.id() + 1);
+    }
+
+    /** @param id battle that is over, or will not be fought */
+    public void endBattle(int id) {
+        battles.remove(id);
+    }
+
+    /** @param a battle to be talked about for a while */
+    public void remember(Aftermath a) {
+        aftermaths.add(a);
+        if (aftermaths.size() > REMEMBERED) {
+            aftermaths.removeFirst();
+        }
+    }
+
+    /** @return a number no host has had */
+    public int nextHost() {
+        return raised++;
+    }
+
+    /** @return a number no battle has had */
+    public int nextBattle() {
+        return raised++;
+    }
+
+    /** @return the number the next host or battle gets */
+    public int raised() {
+        return raised;
+    }
+
+    /** @param next the number the next host or battle gets */
+    public void setRaised(int next) {
+        raised = next;
     }
 
     /** @param m new ledger */

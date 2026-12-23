@@ -35,6 +35,10 @@ def held(kind):
         return {"hand_r": [(-0.5, -0.6, -2.5, 0.5, 0.6, 2.4, WOOD), (-0.6, -2.4, 2.4, 0.6, 2.4, 3.2, GOLD), (-0.25, -1.1, 3.2, 0.25, 1.1, 19, STEEL)]}
     if kind == "great":
         return {"hand_r": [(-0.5, -0.6, -5.5, 0.5, 0.6, 2.4, WOOD), (-0.6, -3.4, 2.4, 0.6, 3.4, 3.3, GOLD), (-0.3, -1.4, 3.3, 0.3, 1.4, 27, STEEL)]}
+    if kind == "spear":
+        return {"hand_r": [(-0.45, -0.45, -12, 0.45, 0.45, 23, WOOD), (-0.3, -1.1, 23, 0.3, 1.1, 28, STEEL)]}
+    if kind == "lance":
+        return {"hand_r": [(-0.55, -0.55, -12, 0.55, 0.55, 43, WOOD), (-1.2, -1.2, 2.2, 1.2, 1.2, 3.4, STEEL), (-0.3, -0.8, 43, 0.3, 0.8, 47, STEEL)]}
     if kind == "bow":
         return {"hand_l": [(-0.5, -0.8, -3, 0.5, 0.8, 3, WOOD), (-0.4, 0, 3, 0.4, 1, 9, WOOD), (-0.4, 0, -9, 0.4, 1, -3, WOOD), (-0.4, 1, 9, 0.4, 3, 12, WOOD), (-0.4, 1, -12, 0.4, 3, -9, WOOD)]}
     return {}
@@ -75,6 +79,8 @@ def quads(pose, kind, shield, only=None):
     return out
 
 
+# What a rider sits on, to see whether the legs go around it.
+BARREL = [(-5.3, 2.5, -13, 5.3, 12.9, 13, (120, 86, 60))]
 LIGHT = rig.unit(np.array([0.4, 1.0, 0.7]))
 
 
@@ -110,11 +116,16 @@ def sheet(names, fp, side, frames=12):
     im = Image.new("RGB", (w * frames, h * len(names)), (30, 30, 34))
     for row, name in enumerate(names):
         t = build.Plain(first_person.CLIPS[name] if fp else takes.TAKES.get(name) or clips.CLIPS[name])
-        kind = "great" if "two_handed" in name else "bow" if "bow" in name else "sword" if name.startswith(("stance_o", "attack", "block", "cast", "dodge")) else ""
+        kind = "spear" if "spear" in name else "lance" if "lance" in name or "couched" in name else "great" if "two_handed" in name else "bow" if "bow" in name else "sword" if name.startswith(("ride_o", "stance_o", "attack", "block", "cast", "dodge")) else ""
         for i in range(frames):
             sec = t.length * i / (frames - 1)
             p = t.pose(sec)
-            faces = quads(p, kind, kind == "sword", ("arm_r", "forearm_r", "hand_r", "arm_l", "forearm_l", "hand_l") if fp else None)
+            faces = quads(p, kind, kind in ("sword", "spear") and "carry" not in name, ("arm_r", "forearm_r", "hand_r", "arm_l", "forearm_l", "hand_l") if fp else None)
+            if name.startswith("ride"):
+                x0, y0, z0, x1, y1, z1, col = BARREL[0]
+                faces += [(np.array(q, float), np.array(n, float), col) for q, n in (
+                    ([(x0, y1, z0), (x0, y1, z1), (x1, y1, z1), (x1, y1, z0)], (0, 1, 0)), ([(x0, y0, z0), (x0, y0, z1), (x0, y1, z1), (x0, y1, z0)], (-1, 0, 0)),
+                    ([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], (0, 0, 1)))]
             m = t.marks or {}
             hot = "active_start" in m and m["active_start"] - 1e-6 <= sec <= m["active_end"] + 1e-6
             bg = (96, 60, 56) if hot else (58, 66, 74)

@@ -11,6 +11,15 @@
     "greedy": 2,
     "patient": 1
   },
+  "muster": {
+    "levy": 9,
+    "footman": 5,
+    "guardsman": 2,
+    "bowman": 4,
+    "marksman": 1,
+    "rider": 5,
+    "lancer": 2
+  },
   "kingdom_patterns": [
     "{place} Concord",
     "Serene Republic of {place}",

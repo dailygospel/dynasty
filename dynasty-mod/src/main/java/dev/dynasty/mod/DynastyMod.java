@@ -11,11 +11,16 @@ import dev.dynasty.mod.combat.DynastySounds;
 import dev.dynasty.mod.entity.DynastyEntities;
 import dev.dynasty.mod.entity.Guise;
 import dev.dynasty.mod.magic.Magic;
+import dev.dynasty.mod.mount.Horses;
 import dev.dynasty.mod.people.Townsfolk;
 import dev.dynasty.mod.people.Travellers;
 import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.stage.Cast;
 import dev.dynasty.mod.vault.VaultDirector;
+import dev.dynasty.mod.war.Battles;
+import dev.dynasty.mod.war.Hosts;
+import dev.dynasty.mod.war.Theatre;
+import dev.dynasty.mod.war.WarCommands;
 import dev.dynasty.mod.worldgen.DynastyWorldgen;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
@@ -39,6 +44,7 @@ public final class DynastyMod implements ModInitializer {
         DynastyParticles.register();
         DynastyItems.register();
         DynastyEntities.register();
+        Horses.register();
         Guise.register();
         Combat.register();
         Magic.register();
@@ -49,6 +55,10 @@ public final class DynastyMod implements ModInitializer {
         Bands.register();
         VaultDirector.register();
         BandCommands.register();
+        Battles.register();
+        Theatre.register();
+        Hosts.register();
+        WarCommands.register();
     }
 
     /**

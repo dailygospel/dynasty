@@ -37,7 +37,11 @@ public record Clan(ClanId id, String name, DynastyId culture, KingdomId kingdom,
         return new Clan(id, name, culture, k, head, treasury, renown, extinct, player);
     }
 
-    Clan withRenown(int r) {
+    /**
+     * @param r what others think of the house, 0 to 1000
+     * @return updated clan
+     */
+    public Clan withRenown(int r) {
         return new Clan(id, name, culture, kingdom, head, treasury, Math.clamp(r, 0, 1000), extinct, player);
     }
 

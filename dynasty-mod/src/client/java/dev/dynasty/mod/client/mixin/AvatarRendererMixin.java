@@ -25,6 +25,12 @@ abstract class AvatarRendererMixin {
         PlayerRig.extract(who, state, partial);
     }
 
+    @Inject(method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;"
+            + "Lcom/mojang/blaze3d/vertex/PoseStack;FF)V", at = @At("HEAD"))
+    private void dynasty$saddle(AvatarRenderState state, PoseStack stack, float body, float size, CallbackInfo ci) {
+        PlayerRig.sit(state, stack);
+    }
+
     @Inject(method = "submitHand", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitModelPart("
             + "Lnet/minecraft/client/model/geom/ModelPart;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;"
             + "IILnet/minecraft/client/renderer/texture/UvMapping;)V"), cancellable = true)

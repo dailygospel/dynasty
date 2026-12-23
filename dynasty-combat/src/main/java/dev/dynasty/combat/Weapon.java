@@ -13,9 +13,10 @@ import java.util.Optional;
  * @param girth blocks around the blade that still count as a hit
  * @param guard how it blocks; empty if it cannot
  * @param moves how it is swung
+ * @param couched whether a rider lowers it and lets the horse do the work
  */
 public record Weapon(String id, WeaponClass type, Damage damage, double haft, double reach, double girth, Optional<Guard> guard,
-                     Moveset moves) {
+                     Moveset moves, boolean couched) {
     /** Checks ranges. */
     public Weapon {
         if (!(haft >= 0 && reach > haft && reach < 4 && girth > 0 && girth < 0.5)) {

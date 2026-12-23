@@ -1,0 +1,258 @@
+package dev.dynasty.mod.client.hud;
+
+import dev.dynasty.mod.client.saga.Known;
+import dev.dynasty.mod.client.sound.Chimes;
+import dev.dynasty.mod.client.ui.Coins;
+import dev.dynasty.mod.client.ui.Lettering;
+import dev.dynasty.mod.client.ui.Skin;
+import dev.dynasty.mod.net.Topics;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
+
+/** How a battle stands, who listens to the player, and what came of it. */
+public final class BattleHud {
+    private static final int HALF = 118;
+    private static final int CREST = 24;
+    /** Below the compass and what it says. */
+    private static final int TOP = 33;
+    private static final int BAR = 7;
+    /** Where there is room for other news while it is shown. */
+    static final int BELOW = TOP + 48;
+    private static final int PAGE_WIDTH = 270;
+    private static final int PAGE_HEIGHT = 168;
+    private static final float WAIT = 70;
+    private static final float STAY = 340;
+    private static final Map<String, Integer> COLOURS = Map.ofEntries(Map.entry("ostrane", 0xFFB23238), Map.entry("vaelmark", 0xFF4A779C), Map.entry("sarith", 0xFFDBA035),
+            Map.entry("druhmar", 0xFF3F7D44), Map.entry("celestine", 0xFF7A4CA6), Map.entry("grael", 0xFFC2571F), Map.entry("ostrane_cadet", 0xFF3D6A9E), Map.entry("vaelmark_cadet", 0xFFB23238),
+            Map.entry("sarith_cadet", 0xFF2F7F78), Map.entry("druhmar_cadet", 0xFF3D6A9E), Map.entry("celestine_cadet", 0xFFDAD4C8), Map.entry("grael_cadet", 0xFFC9B98F));
+
+    private static Topics.Battle shown = Topics.Battle.NONE;
+    private static float in;
+    private static float balance = 0.5F;
+    private static Topics.Aftermath page;
+    private static float age;
+
+    private BattleHud() {
+    }
+
+    /** @param a how a battle ended, to be shown once the last blow has fallen */
+    public static void show(Topics.Aftermath a) {
+        page = a;
+        age = 0;
+    }
+
+    /** Forgets everything. */
+    public static void clear() {
+        shown = Topics.Battle.NONE;
+        in = 0;
+        page = null;
+    }
+
+    /** @return whether a battle has the player's attention, so that stories can wait */
+    static boolean isOn() {
+        return !Known.battle().stage().isEmpty();
+    }
+
+    /**
+     * @param b a group
+     * @return the emblem of what it fights with
+     */
+    static String emblem(Topics.Band b) {
+        return switch (kind(b)) {
+            case "bows" -> "archery";
+            case "leaders" -> "crown";
+            case "foot", "horse" -> b.name();
+            default -> "company";
+        };
+    }
+
+    /**
+     * @param b a group
+     * @return what it is called
+     */
+    static Component name(Topics.Band b) {
+        return Component.translatable("dynasty.band." + kind(b));
+    }
+
+    private static String kind(Topics.Band b) {
+        return b.name().startsWith("company") ? "company" : b.name();
+    }
+
+    /**
+     * Draws the state of the battle.
+     *
+     * @param y where the player's own groups may be listed
+     */
+    static void draw(GuiGraphicsExtractor g, int y, float ticks) {
+        Topics.Battle now = Known.battle();
+        boolean on = !now.stage().isEmpty() && !now.stage().equals("over");
+        if (on) {
+            shown = now;
+        }
+        in = Math.clamp(in + (on ? 0.06F : -0.05F) * ticks, 0, 1);
+        if (in <= 0 || shown.hosts().size() < 2) {
+            return;
+        }
+        float all = Notices.smooth(in);
+        // The groups are above the wheel while it is open.
+        float k = all * (1 - Orders.shown());
+        Topics.Host ours = shown.hosts().get(shown.side());
+        Topics.Host theirs = shown.hosts().get(1 - shown.side());
+        int mid = g.guiWidth() / 2;
+        int fade = ARGB.color((int) (255 * k), 0xFFFFFF);
+        Skin.sprite(g, "panel/banner", mid - HALF - 60, TOP - 8, 2 * HALF + 120, shown.stage().equals("forming") ? 55 : 44, fade);
+        balance = Mth.lerp(Math.min(1, 0.12F * ticks), balance, ours.left() / (float) Math.max(1, ours.left() + theirs.left()));
+        int bar = TOP + 11;
+        int from = mid - HALF + CREST + 3;
+        int wide = 2 * (HALF - CREST - 3);
+        int split = from + Math.round(wide * balance);
+        g.fill(from - 2, bar - 2, from + wide + 2, bar + BAR + 2, Notices.tint(0xF0120C0A, k));
+        half(g, from, split, bar, colour(ours.arms()), k);
+        half(g, split, from + wide, bar, colour(theirs.arms()), k);
+        g.fill(split - 1, bar - 2, split + 1, bar + BAR + 2, Notices.tint(0xFFF4E3B0, k));
+        g.outline(from - 2, bar - 2, wide + 4, BAR + 4, Notices.tint(0xFF8A6A34, k));
+        Skin.emblem(g, "crest_" + ours.arms(), mid - HALF - 1, TOP, CREST, fade);
+        Skin.emblem(g, "crest_" + theirs.arms(), mid + HALF - CREST + 1, TOP, CREST, fade);
+        Skin.text(g, fit(ours.title(), HALF - CREST - 8), from, TOP - 1, Notices.tint(Skin.PARCHMENT, k));
+        Skin.right(g, fit(theirs.title(), HALF - CREST - 8), from + wide, TOP - 1, Notices.tint(Skin.PARCHMENT, k), true);
+        count(g, ours, from, bar + BAR + 4, false, k);
+        count(g, theirs, from + wide, bar + BAR + 4, true, k);
+        if (shown.stage().equals("forming")) {
+            Skin.centred(g, Lettering.SMALL.key("dynasty.battle.forming"), mid, bar + BAR + 15, Notices.tint(Skin.GOLD, k), true);
+        }
+        bands(g, shown.bands(), y, all);
+    }
+
+    private static void half(GuiGraphicsExtractor g, int from, int to, int y, int colour, float k) {
+        if (to > from) {
+            g.fill(from, y, to, y + BAR, Notices.tint(colour, k));
+            g.fill(from, y, to, y + 2, Notices.tint(ARGB.srgbLerp(0.3F, colour, 0xFFFFFFFF), k));
+            g.fill(from, y + BAR - 1, to, y + BAR, Notices.tint(ARGB.srgbLerp(0.35F, colour, 0xFF000000), k));
+        }
+    }
+
+    private static int colour(String arms) {
+        return COLOURS.getOrDefault(arms, 0xFF8A8078);
+    }
+
+    private static void count(GuiGraphicsExtractor g, Topics.Host h, int x, int y, boolean right, float k) {
+        Component field = Lettering.BOLD.plain(Integer.toString(h.left() - h.reserve()));
+        Component rest = h.reserve() > 0 ? Lettering.SMALL.key("dynasty.battle.behind", h.reserve()) : Component.empty();
+        int wide = Skin.width(field) + 3;
+        Skin.text(g, field, right ? x - Skin.width(field) : x, y, Notices.tint(Skin.PARCHMENT, k));
+        Skin.text(g, rest, right ? x - wide - Skin.width(rest) : x + wide, y + 1, Notices.tint(Skin.DIM, k));
+    }
+
+    private static Component fit(String title, int width) {
+        String s = title;
+        while (Skin.width(Lettering.SMALL.plain(s)) > width && s.length() > 4) {
+            s = s.substring(0, s.length() - 2).stripTrailing() + "\u2026";
+        }
+        return Lettering.SMALL.plain(s);
+    }
+
+    /** Whoever listens to the player: how many they are, what they were told, and how they stand. */
+    private static void bands(GuiGraphicsExtractor g, List<Topics.Band> bands, int y, float k) {
+        int fade = ARGB.color((int) (255 * k), 0xFFFFFF);
+        for (Topics.Band b : bands) {
+            Skin.sprite(g, "panel/ribbon", -30, y - 1, 118, 18, ARGB.color((int) (190 * k), 0xFFFFFF));
+            Skin.emblem(g, emblem(b), 8, y, 15, b.count() == 0 ? ARGB.color((int) (110 * k), 0x908070) : fade);
+            Skin.text(g, Lettering.BOLD.plain(Integer.toString(b.count())), 26, y + 3, Notices.tint(b.count() == 0 ? Skin.DIM : Skin.PARCHMENT, k));
+            if (b.count() > 0) {
+                Skin.emblem(g, b.order(), 45, y + 1, 13, fade);
+                Skin.emblem(g, b.formation(), 61, y + 1, 13, fade);
+                if (b.bows() && !b.fire()) {
+                    Skin.emblem(g, "cease", 77, y + 1, 13, fade);
+                }
+            }
+            y += 19;
+        }
+        if (!bands.isEmpty()) {
+            int x = 8 + Keys.cap(g, Keys.order(), 8, y) + 4;
+            Skin.text(g, Lettering.SMALL.key("dynasty.battle.orders"), x, y + 2, Notices.tint(Skin.DIM, k));
+        }
+    }
+
+    // ---- what came of it
+
+    static void aftermath(GuiGraphicsExtractor g, float ticks) {
+        if (page == null || page.hosts().size() < 2) {
+            return;
+        }
+        float before = age;
+        age += ticks;
+        if (age < WAIT) {
+            return;
+        }
+        if (before < WAIT) {
+            Chimes.notice(page.won() ? "triumph" : "lost");
+        }
+        float k = Math.min(Notices.smooth((age - WAIT) / 12), Notices.smooth((WAIT + STAY - age) / 18));
+        if (age > WAIT + STAY) {
+            page = null;
+            return;
+        }
+        var pose = g.pose();
+        pose.pushMatrix();
+        // It comes up from below and goes the same way.
+        pose.translate(g.guiWidth() / 2F, g.guiHeight() / 2F - 8 + (1 - k) * (g.guiHeight() / 2F + PAGE_HEIGHT));
+        int left = -PAGE_WIDTH / 2;
+        int y = -PAGE_HEIGHT / 2;
+        Skin.parchment(g, left, y, PAGE_WIDTH, PAGE_HEIGHT);
+        Skin.emblem(g, page.won() ? "triumph" : "lost", -12, y - 12, 24);
+        y += 14;
+        Skin.centred(g, Lettering.TITLE.key(page.won() ? "dynasty.aftermath.won" : "dynasty.aftermath.lost"), 0, y, page.won() ? Skin.INK : Skin.WAX, false);
+        y += 16;
+        Skin.centred(g, Lettering.ITALIC.key("dynasty.aftermath.length", page.seconds() / 60, String.format(Locale.ROOT, "%02d", page.seconds() % 60)), 0, y, Skin.FADED, false);
+        y += 14;
+        Skin.rule(g, left + 16, y, PAGE_WIDTH - 32, 0xFFA8752A);
+        y += 7;
+        for (int i = 0; i < 2; i++) {
+            Topics.Host h = page.hosts().get(i == 0 ? page.side() : 1 - page.side());
+            int x = left + 16 + i * (PAGE_WIDTH / 2 - 8);
+            Skin.emblem(g, "crest_" + h.arms(), x, y, CREST);
+            Skin.ink(g, fit(h.title(), PAGE_WIDTH / 2 - 54), x + CREST + 5, y + 1, Skin.INK);
+            Skin.ink(g, Lettering.BOLD.key("dynasty.aftermath.fallen", h.came() - h.left(), h.came()), x + CREST + 5, y + 12, h.came() - h.left() > h.came() / 2 ? Skin.WAX : Skin.INK);
+        }
+        y += CREST + 8;
+        Skin.rule(g, left + 16, y, PAGE_WIDTH - 32, 0x80A8752A);
+        y += 7;
+        Skin.centred(g, Lettering.BODY.key(page.felled() == 1 ? "dynasty.aftermath.felled.one" : "dynasty.aftermath.felled", page.felled()), 0, y, Skin.INK, false);
+        y += 12;
+        if (page.ordered() > 0) {
+            Skin.centred(g, Lettering.BODY.key(page.ordered() == 1 ? "dynasty.aftermath.ordered.one" : "dynasty.aftermath.ordered", page.ordered()), 0, y, Skin.INK, false);
+        }
+        y += 18;
+        spoils(g, y);
+        pose.popMatrix();
+    }
+
+    private static void spoils(GuiGraphicsExtractor g, int y) {
+        record Gain(String icon, Component text) {
+        }
+
+        List<Gain> gains = new ArrayList<>();
+        if (page.renown() != 0) {
+            gains.add(new Gain("honour", Lettering.BOLD.key("dynasty.aftermath.renown", page.renown())));
+        }
+        if (page.influence() != 0) {
+            gains.add(new Gain("influence", Lettering.BOLD.key("dynasty.aftermath.influence", page.influence())));
+        }
+        if (page.coin() > 0) {
+            gains.add(new Gain("coin", Lettering.BOLD.of(Coins.of(page.coin()))));
+        }
+        int all = gains.stream().mapToInt(s -> 18 + Skin.width(s.text()) + 14).sum() - 14;
+        int x = -all / 2;
+        for (Gain s : gains) {
+            Skin.emblem(g, s.icon(), x, y - 3, 15);
+            Skin.ink(g, s.text(), x + 18, y, Skin.INK);
+            x += 18 + Skin.width(s.text()) + 14;
+        }
+    }
+}

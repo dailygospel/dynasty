@@ -2,7 +2,6 @@ package dev.dynasty.mod.entity;
 
 import dev.dynasty.terrain.people.Stop.Rest;
 import java.util.EnumSet;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 
@@ -54,7 +53,7 @@ final class TalkGoal extends Goal {
         self.getLookControl().setLookAt(p, 30, 30);
         if (self.rest() == Rest.STAND) {
             float yaw = (float) Math.toDegrees(Math.atan2(-(p.getX() - self.getX()), p.getZ() - self.getZ()));
-            float next = Mth.approachDegrees(self.getYRot(), yaw, 12);
+            float next = HumanoidNpc.turn(self.getYRot(), yaw, 12);
             self.setYRot(next);
             self.yBodyRot = next;
         }

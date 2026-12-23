@@ -13,6 +13,15 @@
     "cruel": 1,
     "honourable": 1
   },
+  "muster": {
+    "levy": 9,
+    "footman": 6,
+    "guardsman": 2,
+    "bowman": 4,
+    "marksman": 1,
+    "rider": 4,
+    "lancer": 2
+  },
   "kingdom_patterns": [
     "Marches of {place}",
     "Margravate of {place}",

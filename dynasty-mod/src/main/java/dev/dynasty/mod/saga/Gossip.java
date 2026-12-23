@@ -9,6 +9,7 @@ import dev.dynasty.strategy.realm.Settlement;
 import dev.dynasty.strategy.realm.StateView;
 import dev.dynasty.strategy.travel.OutlawBand;
 import dev.dynasty.strategy.travel.Party;
+import dev.dynasty.strategy.war.Host;
 import dev.dynasty.strategy.worldgen.PointOfInterest;
 import dev.dynasty.terrain.SitePlan;
 import java.util.ArrayList;
@@ -128,6 +129,15 @@ final class Gossip {
                 if (Math.hypot(at[0] - here.info().site().x(), at[1] - here.info().site().z()) < RUMOUR) {
                     all.add(Line.of("dynasty.gossip.party", s.lords().get(p.leader()).name(), p.soldiers(), hero.name(p.goal())));
                 }
+            }
+        }
+        for (Host h : s.hosts().values()) {
+            // Everybody knows somebody who was called up.
+            if (h.stage() != Host.Stage.HOMEWARD && (h.crown().equals(s.kingdomOf(town)) || h.against().equals(s.kingdomOf(town)))) {
+                Line news = Line.of("dynasty.gossip.host." + h.stage().name().toLowerCase(java.util.Locale.ROOT), s.kingdoms().get(h.crown()).name(), h.called().size(),
+                        hero.name(h.goal()), s.kingdoms().get(h.against()).name());
+                all.add(news);
+                all.add(news);
             }
         }
         all.add(danger());

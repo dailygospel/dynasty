@@ -2,6 +2,7 @@ package dev.dynasty.mod.client.saga;
 
 import com.google.gson.JsonParseException;
 import dev.dynasty.mod.DynastyMod;
+import dev.dynasty.mod.client.hud.BattleHud;
 import dev.dynasty.mod.client.hud.Curtain;
 import dev.dynasty.mod.client.hud.Notices;
 import dev.dynasty.mod.client.screen.CounterScreen;
@@ -28,8 +29,9 @@ public final class Known {
 
     private static Saga saga = new Saga();
     private static Topics.World world = NOWHERE;
-    private static Topics.Realm realm = new Topics.Realm(List.of(), Map.of());
+    private static Topics.Realm realm = new Topics.Realm(List.of(), Map.of(), List.of(), List.of());
     private static Topics.@Nullable Court court;
+    private static Topics.Battle battle = Topics.Battle.NONE;
     private static float mana;
     private static float mostMana = 1;
     private static boolean unmade;
@@ -50,11 +52,13 @@ public final class Known {
     private static void forget() {
         saga = new Saga();
         world = NOWHERE;
-        realm = new Topics.Realm(List.of(), Map.of());
+        realm = new Topics.Realm(List.of(), Map.of(), List.of(), List.of());
         court = null;
+        battle = Topics.Battle.NONE;
         mana = 0;
         unmade = false;
         Notices.clear();
+        BattleHud.clear();
         Curtain.clear();
     }
 
@@ -65,6 +69,8 @@ public final class Known {
                 case "world" -> world = read(n, Topics.World.class);
                 case "realm" -> realm = read(n, Topics.Realm.class);
                 case "court" -> court = read(n, Topics.Court.class);
+                case "battle" -> battle = read(n, Topics.Battle.class);
+                case "aftermath" -> BattleHud.show(read(n, Topics.Aftermath.class));
                 case "notice" -> Notices.add(read(n, Topics.Notice.class));
                 case "say" -> TalkScreen.show(client, read(n, Topics.Say.class));
                 case "hush" -> TalkScreen.end(client);
@@ -132,6 +138,11 @@ public final class Known {
     /** @return the player's place in the realm; null before anything is known */
     public static Topics.@Nullable Court court() {
         return court;
+    }
+
+    /** @return the battle the player takes part in; {@link Topics.Battle#NONE} if none */
+    public static Topics.Battle battle() {
+        return battle;
     }
 
     /** @return mana left */

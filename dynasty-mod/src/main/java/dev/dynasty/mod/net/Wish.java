@@ -31,6 +31,10 @@ public record Wish(Kind kind, String what, int count) implements CustomPacketPay
         FOLLOW,
         /** Give the company an order. */
         ORDER,
+        /** Give groups on a battlefield an order: their names, a colon and the order. */
+        COMMAND,
+        /** Whistle for the horse. */
+        WHISTLE,
         /** Send somebody home. */
         DISMISS,
         /** Promote a soldier. */

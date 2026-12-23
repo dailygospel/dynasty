@@ -4,7 +4,7 @@
 
 Begin as a nameless wanderer. Fight, trade and adventure across a procedurally generated continent of rival kingdoms. Earn renown, swear fealty, win land, build settlements with your own hands or your people's, master magic, command armies — and found a dynasty.
 
-> **Project status: early development.** M0 to M5 are built: a simulated continent, the same continent to walk on, fighting, a first playable story, and a place in the realm. You make a character, follow "The Bell Below" from a village to a vault under a hill, learn spells, trade, take contracts and lead a small company of soldiers and companions. You can serve a crown for silver, swear an oath to it and hold a village. See [docs/verification](docs/verification) for what has been checked and what has not. Nothing in this repository should be read as a working feature until a verification record says so.
+> **Project status: early development.** M0 to M6 are built: a simulated continent, the same continent to walk on, fighting, a first playable story, a place in the realm, and its wars. You make a character, follow "The Bell Below" from a village to a vault under a hill, learn spells, trade, take contracts and lead a small company of soldiers and companions. You can serve a crown for silver, swear an oath to it and hold a village. Crowns raise armies and meet in the field, with up to 150 soldiers fighting at once and more behind them; you can ride with a host and lead part of it. See [docs/verification](docs/verification) for what has been checked and what has not. Nothing in this repository should be read as a working feature until a verification record says so.
 
 ## Target Platform (pinned, verified 2026-12-20)
 
@@ -34,10 +34,10 @@ Built so far: `core`, `persistence`, `content`, `strategy`, `terrain`, `combat`,
 ```
 dynasty-core/          pure Java: ids, events, clock, RNG
 dynasty-persistence/   pure Java: save format, migrations, atomic IO
-dynasty-strategy/      pure Java: continent, kingdoms, economy (later: diplomacy, armies, AI)
+dynasty-strategy/      pure Java: continent, kingdoms, economy, armies and wars (later: diplomacy, AI)
 dynasty-content/       data definitions and loaders
 dynasty-terrain/       pure Java: block-level land, roads, settlement plans
-dynasty-combat/        pure Java: fighting rules, animations, combat brain
+dynasty-combat/        pure Java: fighting rules, animations, combat brain, battles, horses
 dynasty-rpg/           pure Java: characters, spells, quests, dialogue, company, contracts
 dynasty-world/         Fabric: worldgen, entities, physical AI
 dynasty-bridge/        Fabric: strategic ↔ physical sync
@@ -57,6 +57,7 @@ docs/
 ./gradlew :dynasty-mod:runClient     # launch the game in dev
 ./gradlew :dynasty-mod:runGameTest   # headless server game tests (also part of build)
 ./gradlew :dynasty-mod:runClientGameTest  # scripted tour with a real client and screenshots (needs a display)
+python3 tools/pack/build_pack.py --shaders <zip> --materials <zip> DYNASTY.mrpack  # the ready-to-play modpack
 ./gradlew validateContent  # check the JSON game data (also part of build)
 
 # Generate worlds, simulate them, and write maps, chronicles and statistics
@@ -71,7 +72,8 @@ python3 tools/gen_ui.py               # interface sprites
 python3 tools/gen_worldgen_data.py    # biomes, trees, plants
 python3 tools/structures/ostrane.py   # Ostrane buildings and their blueprints
 python3 tools/art/weapons.py          # weapon and shield models (needs NumPy)
-python3 tools/art/people.py           # people
+python3 tools/art/people.py           # people with a name
+python3 tools/art/wardrobe.py         # faces, hair, clothes and hats for everybody else
 python3 tools/art/effects.py          # combat particles
 python3 tools/art/recordings.py       # sounds, from the recordings in art-src/audio (needs FFmpeg)
 python3 tools/art/music.py            # music (needs FluidSynth and the MuseScore General library)

@@ -7,6 +7,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
@@ -21,6 +22,16 @@ import net.minecraft.server.packs.resources.ResourceManager;
  * mesh with one picture, so that a crowd costs no more to draw than if each had been drawn by hand.
  */
 final class Dress {
+    /** How closely somebody is looked at. */
+    enum Sight {
+        /** Face to face. */
+        NEAR,
+        /** Across a square. */
+        FAR,
+        /** Across a battlefield, see {@link Afar}. */
+        AFAR
+    }
+
     /** More than ever stand in view at once. */
     private static final int KEPT = 400;
     private static final Map<String, Dress> ALL = new LinkedHashMap<>(64, 0.75F, true) {
@@ -38,19 +49,34 @@ final class Dress {
     private final Optional<Wardrobe.Outfit> outfit;
     private final Sewn near;
     private final Sewn far;
+    private final Sewn afar;
 
-    private Dress(String who) {
-        this.who = who;
+    private Dress(String name) {
+        String[] parts = name.split("/");
+        String who = parts[0];
+        this.who = name;
         int cut = who.lastIndexOf('_');
-        outfit = Wardrobe.get().dress(who.substring(0, cut), Integer.parseInt(who.substring(cut + 1)));
-        near = new Sewn(false);
-        far = new Sewn(true);
+        outfit = Wardrobe.get().dress(who.substring(0, cut), Integer.parseInt(who.substring(cut + 1)), parts.length > 1 ? parts[1] : "", parts.length > 2);
+        near = new Sewn(Sight.NEAR);
+        far = new Sewn(Sight.FAR);
+        afar = new Sewn(Sight.AFAR);
+    }
+
+    /**
+     * @param role a role
+     * @param look a number
+     * @param arms whose colours they wear; empty for what they usually wear
+     * @param signed whether they have bound that colour around themselves too
+     * @return name of the look
+     */
+    static String name(String role, int look, String arms, boolean signed) {
+        return role + "_" + look + (arms.isEmpty() ? "" : "/" + arms + (signed ? "/signed" : ""));
     }
 
     /**
      * Only for the render thread.
      *
-     * @param who name of a look: a role and a number
+     * @param who name of a look, see {@link #name}
      * @return how they are dressed
      */
     static Dress of(String who) {
@@ -58,48 +84,64 @@ final class Dress {
     }
 
     /**
-     * @param distant whether they are far away
+     * @param sight how closely they are looked at
      * @return the body; empty if nobody has drawn it
      */
-    Optional<PersonMesh> mesh(boolean distant) {
+    Optional<PersonMesh> mesh(Sight sight) {
         if (outfit.isEmpty()) {
-            return PersonMesh.of(who).map(p -> distant ? p.far() : p.near());
+            return PersonMesh.of(plain()).map(p -> sight == Sight.NEAR ? p.near() : p.far());
         }
-        return Optional.of((distant ? far : near).mesh());
+        return Optional.of(sewn(sight).mesh());
     }
 
     /**
-     * @param distant whether they are far away
+     * @param sight how closely they are looked at
      * @return where its picture is
      */
-    Identifier picture(boolean distant) {
-        return outfit.isEmpty() ? DynastyMod.id("textures/entity/" + who + (distant ? "_far.png" : ".png")) : (distant ? far : near).id;
+    Identifier picture(Sight sight) {
+        return outfit.isEmpty() ? DynastyMod.id("textures/entity/" + plain() + (sight == Sight.NEAR ? ".png" : "_far.png")) : sewn(sight).id;
     }
 
     /**
-     * @param distant whether they are far away
+     * @param sight how closely they are looked at
      * @return where the picture of all that shines about it is
      */
-    Identifier glow(boolean distant) {
-        return DynastyMod.id("textures/entity/" + who + (distant ? "_far_glow.png" : "_glow.png"));
+    Identifier glow(Sight sight) {
+        return DynastyMod.id("textures/entity/" + plain() + (sight == Sight.NEAR ? "_glow.png" : "_far_glow.png"));
+    }
+
+    /** Those who were drawn as they are look the same under all colours. */
+    private String plain() {
+        int cut = who.indexOf('/');
+        return cut < 0 ? who : who.substring(0, cut);
+    }
+
+    private Sewn sewn(Sight sight) {
+        return switch (sight) {
+            case NEAR -> near;
+            case FAR -> far;
+            case AFAR -> afar;
+        };
     }
 
     private void discard() {
         if (outfit.isPresent()) {
             Minecraft.getInstance().getTextureManager().release(near.id);
             Minecraft.getInstance().getTextureManager().release(far.id);
+            Minecraft.getInstance().getTextureManager().release(afar.id);
         }
     }
 
-    /** One of the two sizes. */
+    /** One of the three sizes. */
     private final class Sewn extends TextureProvider2d {
-        private final boolean distant;
+        private final Sight sight;
         private final Identifier id;
         private PersonMesh mesh;
+        private Afar blocks;
 
-        Sewn(boolean distant) {
-            this.distant = distant;
-            id = DynastyMod.id("dressed/" + who + (distant ? "_far" : ""));
+        Sewn(Sight sight) {
+            this.sight = sight;
+            id = DynastyMod.id("dressed/" + who + (sight == Sight.NEAR ? "" : "_" + sight.name().toLowerCase(Locale.ROOT)));
         }
 
         PersonMesh mesh() {
@@ -108,9 +150,13 @@ final class Dress {
                 List<Wardrobe.Worn> worn = outfit.orElseThrow().pieces();
                 for (Wardrobe.Worn w : worn) {
                     PersonMesh.Pair pair = PersonMesh.of("wardrobe/" + w.name()).orElseThrow(() -> new IllegalStateException("Nobody has made " + w.name()));
-                    all.add(distant ? pair.far() : pair.near());
+                    all.add(sight == Sight.NEAR ? pair.near() : pair.far());
                 }
                 mesh = PersonMesh.join(all, outfit.orElseThrow().crushed() ? PersonMesh.CROWN : 0);
+                if (sight == Sight.AFAR) {
+                    blocks = new Afar(mesh);
+                    mesh = blocks.mesh();
+                }
                 Minecraft.getInstance().getTextureManager().registerProvider(id, this);
             }
             return mesh;
@@ -122,7 +168,7 @@ final class Dress {
             try {
                 int high = 0;
                 for (Wardrobe.Worn w : outfit.orElseThrow().pieces()) {
-                    try (InputStream in = resources.open(DynastyMod.id("textures/entity/wardrobe/" + w.name() + (distant ? "_far.png" : ".png")))) {
+                    try (InputStream in = resources.open(DynastyMod.id("textures/entity/wardrobe/" + w.picture() + (sight == Sight.NEAR ? ".png" : "_far.png")))) {
                         pictures.add(NativeImage.read(in));
                     }
                     high += pictures.getLast().getHeight();
@@ -132,6 +178,11 @@ final class Dress {
                 for (int i = 0; i < pictures.size(); i++) {
                     Dyes.paint(pictures.get(i), outfit.orElseThrow().pieces().get(i).dyes(), out, top);
                     top += pictures.get(i).getHeight();
+                }
+                if (blocks != null) {
+                    try (NativeImage whole = out) {
+                        out = blocks.paint(whole);
+                    }
                 }
                 return new TextureContents(out, null);
             } finally {

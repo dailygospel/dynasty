@@ -23,6 +23,8 @@ public record Deed(String verb, List<String> args) {
             // service to a crown and what it brings
             Map.entry("errand", 0), Map.entry("enlist", 0), Map.entry("discharge", 0), Map.entry("swear", 0), Map.entry("fief", 0), Map.entry("tithe", 0),
             Map.entry("tax", 1),
+            // war: beside a marshal, and at the head of some of their people
+            Map.entry("muster", 0), Map.entry("horn", 0), Map.entry("speech", 1), Map.entry("command", 1),
             // what the world does next
             Map.entry("trade", 0), Map.entry("shop", 1), Map.entry("hire", 0), Map.entry("board", 0), Map.entry("rest", 0), Map.entry("heal", 0), Map.entry("fight", 0),
             Map.entry("vanish", 0), Map.entry("collect", 0), Map.entry("cue", 1));

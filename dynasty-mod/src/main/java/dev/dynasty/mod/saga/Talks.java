@@ -25,7 +25,8 @@ public final class Talks {
             return;
         }
         String name = who.getCustomName() == null ? "" : who.getCustomName().getString();
-        Talk t = new Talk(hero, d, who, who.position(), Line.plain(name), Line.of("dynasty.role." + who.role().id()), () -> Deeds.leave(hero, who));
+        String title = who.purpose().title() == null ? "dynasty.role." + who.role().id() : who.purpose().title();
+        Talk t = new Talk(hero, d, who, who.position(), Line.plain(name), Line.of(title), () -> Deeds.leave(hero, who));
         hero.talk(t);
         t.open();
     }

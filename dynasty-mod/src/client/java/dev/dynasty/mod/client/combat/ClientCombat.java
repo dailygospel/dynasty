@@ -1,5 +1,6 @@
 package dev.dynasty.mod.client.combat;
 
+import dev.dynasty.mod.client.mount.Canter;
 import dev.dynasty.mod.combat.net.CombatFx;
 import dev.dynasty.mod.combat.net.FighterState;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -19,6 +20,7 @@ public final class ClientCombat {
         // The player moves within the tick, so a dash has to be there before it; what others did is known after it.
         ClientTickEvents.START_CLIENT_TICK.register(OwnFight::tick);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            Canter.tick(client);
             Onlookers.tick(client);
             if (!client.isPaused()) {
                 Feel.tick();

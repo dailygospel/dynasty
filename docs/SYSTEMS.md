@@ -161,6 +161,22 @@ record TroopRoster(Map<TroopTypeId, TroopStack{count, wounded, xp}>) {}
 - Movement on road graph (fast) or cross-country (slow), speed from roster composition and terrain.
 - Encounter detection via spatial hash; triggers `EncounterEvent` → battle resolver or player prompt.
 
+**As built (M6)**: `strategy/war`. `Warfare` runs once an hour.
+- Two crowns fall out (the first time on day 3, and always with one of the home people in it), and each raises a `Host`: a marshal and up to six lords with a `Contingent` each, who ride in while the host gathers for 44 hours. The attacker marches on the nearest holding of the enemy, the defender to where the blow will fall, at 150 blocks an hour. Where they meet, `Fields` finds open, dry and even ground, and they draw up at least five hours before a battle that begins between 8 and 15 o'clock.
+- A host is gathering, marching, waiting, facing or homeward (`Host.Stage`). A lord brings the soldiers of the household and calls up the villages; the more militia they have, the more come. The dead are missing there afterwards.
+- A battle is decided by the resolver unless somebody plays it; then `StrategicCommand` hands the outcome back. After a few battles both crowns have had enough, and a truce of 24 days follows. Land does not change hands yet: that comes with sieges and diplomacy (M8).
+- `Heraldry` gives the oldest crown of a people its arms, and every later one the same sign in other colours. When two crowns of one people meet, all their soldiers also wear a sash and armbands in their own colour.
+
+### 7.1 Field battles
+
+`combat/battle` holds the rules and knows nothing of Minecraft. A `Field` is told every tick where everybody stands and answers with a `Motion` for each soldier; `FieldBattle` in the mod gives them bodies, and `Meadow` fights the same battle without the game, which is what the resolver is measured with.
+- **Groups**: foot, bows, horse and leaders on each side, and a group of their own for a player's company. Each has an `Order` (follow, hold, charge, retreat, or left to the captain) and a `Formation` (line, shield wall, loose, wedge).
+- **Captain**: leads every group no player has asked for: walks up in good order, lets the archers work, sends the foot in at the right moment and the riders round the end of the enemy's line. A bold marshal attacks sooner.
+- **Nerve**: falls where the enemy is in the majority, when friends nearby fall or run, when a captain falls, when a horse breaks in, when one's own side has lost more than the other, and with time. It comes back away from the enemy, and when an enemy falls close by. Whoever has none left runs, and a side breaks when too many do.
+- **Spirit** (`Force.spirit`): no day is like another. Each side throws for its day once, before the battle: on a good one nerves hold longer, blows come sooner, guards stay up and the whole side stays when fewer are left; on a bad one the reverse. The marshal's skill shifts the throw. Without it, a host with a tenth more soldiers won 98 battles of 100; now it wins about 70. Marshals say in their own words how the day looks, and a player who has joined them may speak to the host once. If they want to hear it, their spirit rises by 30 %.
+- **Waves**: at most 150 soldiers are on the field at once, shared out by the size of both hosts. The rest come up behind their own line in groups, a fair share of every kind each time.
+- **Horses** (`combat/mounted`): `Gallop` gives a horse speed over many strides and makes it turn wider the faster it goes. `Impact` turns speed into harm, for a couched lance and for the horse's chest. A shield wall that faces a horse wounds it. Players and soldiers ride by the same rules.
+
 ---
 
 ## 8. Battle Resolver (S)
@@ -170,6 +186,21 @@ For battles without the player. Lanchester-style rounds:
 - Rounds until rout (morale < threshold) or annihilation; casualties distributed by tier weights.
 - Output: `BattleResult{winner, casualties, prisoners, loot}` → applied via `ResolveBattleCommand`.
 - Calibration target: auto-resolve outcome distribution within ±10% of physical battle outcomes for the same rosters (measured in M6 harness).
+
+**As built (M6)**: `Resolver`. Each side is worth the sum of its soldiers, each kind of each people with a worth of its own; archers are worth more behind foot, riders more against archers, and the marshal's skill adds to all of it. The ratio of both, sharper in larger battles, gives the odds; one throw of the dice decides, and rounds after that decide how many fall. The worths are not guessed: `BattleHarness` fights random hosts soldier by soldier on the `Meadow`, and `Fitting` finds the numbers in `strengths.json` that explain the outcomes best. They are checked against battles that crowns gave each other in simulated worlds and that the fitting has not seen.
+
+```bash
+./gradlew :dynasty-simharness:battles --args="sample 640 8 1 mixed.txt"        # 640 battles of random hosts, each fought 8 times
+./gradlew :dynasty-simharness:battles --args="wars 400 8 1 wars.txt"           # 400 battles that crowns gave each other in simulated worlds
+cat mixed.txt wars.txt > fought.txt
+./gradlew :dynasty-simharness:battles --args="fit fought.txt strengths.json"
+./gradlew :dynasty-simharness:battles --args="wars 50 200 7001 unseen.txt"     # 50 more from other worlds, each fought 200 times
+./gradlew :dynasty-simharness:battles --args="compare unseen.txt"              # how far the resolver is from them
+```
+
+The last fit is 4.5 points from those fifty on average, and within ten points in 44 of them. Two are more than fifteen points off: what one people's archers do to another's riders is not in the numbers. As many fall in the reckoning as on the field: 22 % of the winners and 52 % of the losers.
+
+Whoever changes a weapon, an animation, a troop or a rule of battle has to do this again; `AutoResolveTest` fails if they do not and it matters.
 
 ---
 

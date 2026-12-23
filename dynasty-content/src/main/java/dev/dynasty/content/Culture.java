@@ -12,15 +12,17 @@ import java.util.Map;
  * @param colour map colour, 0xRRGGBB
  * @param preferredTerrain homeland weight per terrain; missing means 0
  * @param traitWeights extra weight per trait when rolling lords; missing means 0
+ * @param muster of every so many soldiers, how many are of each kind when a lord calls everybody up; missing means none
  * @param kingdomPatterns realm name patterns using {@code {place}} and {@code {clan}}
  * @param names name lists
  */
 public record Culture(DynastyId id, String name, int colour, Map<Terrain, Double> preferredTerrain,
-                      Map<Trait, Double> traitWeights, List<String> kingdomPatterns, Names names) {
+                      Map<Trait, Double> traitWeights, Map<TroopKind, Double> muster, List<String> kingdomPatterns, Names names) {
     /** Defensive copies. Look maps up by key only: {@code Map.copyOf} has no stable iteration order. */
     public Culture {
         preferredTerrain = Map.copyOf(preferredTerrain);
         traitWeights = Map.copyOf(traitWeights);
+        muster = Map.copyOf(muster);
         kingdomPatterns = List.copyOf(kingdomPatterns);
     }
 

@@ -7,6 +7,9 @@ import dev.dynasty.strategy.realm.Settlement;
 import dev.dynasty.strategy.realm.StateView;
 import dev.dynasty.strategy.travel.OutlawBand;
 import dev.dynasty.strategy.travel.Party;
+import dev.dynasty.strategy.war.Battle;
+import dev.dynasty.strategy.war.Contingent;
+import dev.dynasty.strategy.war.Host;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -78,6 +81,19 @@ public final class Invariants {
         }
         for (OutlawBand b : s.outlaws().values()) {
             check(out, b.strength() >= 0 && b.strength() <= OutlawBand.MOST, "hideout " + b.hideout() + " strength " + b.strength());
+        }
+        for (Host h : s.hosts().values()) {
+            check(out, h.has(h.marshal()), "host " + h.id() + " has lost its marshal");
+            check(out, h.along() >= 0 && !h.contingents().isEmpty(), "host " + h.id() + " is impossible");
+            boolean faces = s.battles().values().stream().anyMatch(b -> b.attacker() == h.id() || b.defender() == h.id());
+            check(out, faces == (h.stage() == Host.Stage.FACING), "host " + h.id() + " is " + h.stage() + (faces ? " before" : " without") + " a battle");
+            for (Contingent c : h.contingents()) {
+                check(out, s.lords().get(c.lord()).alive(), c.lord() + " marches with a host but is dead");
+                check(out, c.arrived() != s.parties().containsKey(c.lord()), c.lord() + " is in two places or in none");
+            }
+        }
+        for (Battle b : s.battles().values()) {
+            check(out, s.hosts().containsKey(b.attacker()) && s.hosts().containsKey(b.defender()), "battle " + b.id() + " lacks a side");
         }
         check(out, coin == s.money().circulating(), "coin " + coin + " != ledger " + s.money().circulating());
         return out;

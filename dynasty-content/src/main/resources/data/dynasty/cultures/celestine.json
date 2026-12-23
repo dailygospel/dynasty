@@ -12,6 +12,15 @@
     "ambitious": 1,
     "greedy": 1
   },
+  "muster": {
+    "levy": 7,
+    "footman": 9,
+    "guardsman": 3,
+    "bowman": 4,
+    "marksman": 1,
+    "rider": 1.5,
+    "lancer": 1.5
+  },
   "kingdom_patterns": [
     "Celestine Remnant of {place}",
     "Exarchate of {place}",

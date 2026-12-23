@@ -297,6 +297,44 @@ def arrow():
     ]
 
 
+def shaft(low, high, thick, paint, grips=()):
+    """A pole of ash, an eighth of a turn of it shaved flat, thinner towards the point."""
+    out, y, n = [], low, 0
+    while y < high - 1e-6:
+        end = min(high, y + 0.55)
+        t = thick * (1 - 0.22 * (n * 0.55) / (high - low))
+        out.append(b((-t, t), (y, end), (-t * 0.62, t * 0.62), paint))
+        out.append(b((-t * 0.62, t * 0.62), (y, end), (-t, t), paint))
+        y, n = end, n + 1
+    for lo, hi, colours, seed in grips:
+        out.append(b((-thick * 1.18, thick * 1.18), (lo, hi), (-thick * 1.18, thick * 1.18), wrap(colours, seed)))
+    return out
+
+
+def spear():
+    """A footman's spear: a leaf of steel on ash, two lugs to stop a boar or a horse."""
+    end = 1.75 / DRAWN
+    ash, iron = P.wood(P.ASH, 1, 51, 0.46, T), P.metal(P.IRON, 52, 0.52, T)
+    front, back = even([(end - 0.42, 0.022), (end - 0.34, 0.052), (end - 0.24, 0.058), (end - 0.1, 0.034), (end, 0.004)])
+    return shaft(-0.82, end - 0.5, 0.026, ash, ((-0.13, 0.12, P.DARKHIDE, 53),)) + steel(end - 0.42, end, front, back, 0.017, ground(P.STEEL, front, back, seed=54), ridge=0.3) + [
+        b((-0.03, 0.03), (end - 0.62, end - 0.4), (-0.03, 0.03), iron), b((-0.036, 0.036), (end - 0.64, end - 0.6), (-0.036, 0.036), iron),
+        b((-0.012, 0.012), (end - 0.52, end - 0.49), (-0.085, 0.085), iron), b((-0.012, 0.012), (end - 0.51, end - 0.46), (-0.098, -0.075), iron), b((-0.012, 0.012), (end - 0.51, end - 0.46), (0.075, 0.098), iron),
+        b((-0.029, 0.029), (-0.9, -0.8), (-0.029, 0.029), iron), b((-0.014, 0.014), (-0.97, -0.9), (-0.014, 0.014), iron),
+    ]
+
+
+def lance():
+    """For the arm of a rider: twice as thick as a spear where the fist sits behind its iron plate."""
+    end = 2.79 / DRAWN
+    ash, iron, brass = P.wood(P.ASH, 1, 61, 0.5, T), P.metal(P.STEEL, 62, 0.46, T), P.metal(P.BRASS, 63, 0.5, T)
+    front, back = even([(end - 0.24, 0.02), (end - 0.17, 0.034), (end - 0.08, 0.024), (end, 0.004)])
+    band = lambda y, h, w, paint: b((-w, w), (y, y + h), (-w, w), paint)  # noqa: E731
+    return shaft(-0.74, -0.14, 0.046, ash) + shaft(0.12, end - 0.3, 0.043, ash) + steel(end - 0.24, end, front, back, 0.018, ground(P.STEEL, front, back, seed=64), ridge=0.4) + [
+        band(-0.14, 0.26, 0.032, wrap(P.MADDER, 65)), band(-0.17, 0.035, 0.052, brass), band(0.1, 0.03, 0.062, brass), band(0.125, 0.03, 0.105, iron), band(0.15, 0.03, 0.082, iron), band(0.175, 0.04, 0.058, iron),
+        band(end - 0.34, 0.12, 0.036, iron), band(end - 0.36, 0.03, 0.042, brass), band(-0.8, 0.07, 0.052, iron), band(0.9, 0.03, 0.043, brass), band(1.7, 0.03, 0.04, brass),
+    ]
+
+
 def shield_rows(outline, step, depth, face, back, rim, z=0.07):
     """A flat shield cut into rows; outline(y) is half its width there."""
     out = []
@@ -386,6 +424,7 @@ def heater_shield():
 WEAPONS = {
     "imperial_sword": (imperial_sword(), "blade"), "bell_maul": (bell_maul(), "blade"), "crosier": (crosier(), "blade"),
     "arming_sword": (arming_sword(), "blade"), "falchion": (falchion(), "blade"), "greatsword": (greatsword(), "blade"), "bearded_axe": (bearded_axe(), "blade"),
+    "spear": (spear(), "blade"), "lance": (lance(), "blade"),
     "round_shield": (held_out(round_shield()), "shield"), "heater_shield": (held_out(heater_shield()), "shield"), "hunting_arrow": (arrow(), "blade"),
     "hunting_bow": (bow(0, False), "blade"), "hunting_bow_1": (bow(0.35, True), "blade"), "hunting_bow_2": (bow(0.7, True), "blade"), "hunting_bow_3": (bow(1, True), "blade"),
 }

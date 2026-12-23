@@ -1,0 +1,63 @@
+{
+  "worth": {
+    "ostrane": {
+      "levy": 0.528,
+      "footman": 1.0,
+      "guardsman": 1.326,
+      "bowman": 1.424,
+      "marksman": 1.426,
+      "rider": 2.141,
+      "lancer": 3.264
+    },
+    "vaelmark": {
+      "levy": 0.521,
+      "footman": 0.985,
+      "guardsman": 1.383,
+      "bowman": 1.309,
+      "marksman": 1.511,
+      "rider": 2.085,
+      "lancer": 2.807
+    },
+    "sarith": {
+      "levy": 0.452,
+      "footman": 1.155,
+      "guardsman": 1.379,
+      "bowman": 1.265,
+      "marksman": 1.746,
+      "rider": 1.804,
+      "lancer": 3.375
+    },
+    "druhmar": {
+      "levy": 0.422,
+      "footman": 1.083,
+      "guardsman": 1.175,
+      "bowman": 1.352,
+      "marksman": 1.382,
+      "rider": 2.138,
+      "lancer": 3.578
+    },
+    "celestine": {
+      "levy": 0.425,
+      "footman": 1.036,
+      "guardsman": 1.447,
+      "bowman": 1.333,
+      "marksman": 1.94,
+      "rider": 2.202,
+      "lancer": 3.576
+    },
+    "grael": {
+      "levy": 0.502,
+      "footman": 1.016,
+      "guardsman": 1.283,
+      "bowman": 1.373,
+      "marksman": 1.065,
+      "rider": 2.206,
+      "lancer": 3.27
+    }
+  },
+  "steepness": 12.898,
+  "growth": -0.642,
+  "lead": 0.007,
+  "arrows": -0.197,
+  "hooves": 0.21
+}

@@ -39,7 +39,15 @@ public enum ChronicleKind {
     /** {0} clan, {1} kingdom. */
     FEALTY_BROKEN(2),
     /** {0} settlement, {1} clan. */
-    FIEF_GRANTED(2);
+    FIEF_GRANTED(2),
+    /** {0} kingdom, {1} marshal, {2} enemy. */
+    HOST_RAISED(3),
+    /** {0} winner, {1} its marshal, {2} loser, {3} nearest settlement, {4} number of the dead. */
+    BATTLE_WON(5),
+    /** {0} kingdom, {1} settlement. */
+    LAND_PLUNDERED(2),
+    /** {0} and {1} kingdoms. */
+    TRUCE_MADE(2);
 
     private final int arguments;
 

@@ -1,6 +1,8 @@
 package dev.dynasty.mod.client.render;
 
 import dev.dynasty.mod.DynastyMod;
+import dev.dynasty.mod.combat.Combat;
+import dev.dynasty.mod.mount.Horses;
 import dev.dynasty.mod.entity.DynastyEntities;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -18,9 +20,12 @@ public final class CombatRendering {
     public static void register() {
         DynastyEntities.people().forEach((role, type) ->
                 EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, type, context -> new PersonRenderer(context, role)));
+        Horses.kinds().forEach((kind, type) -> EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, type,
+                context -> new HorseRenderer(context, Combat.content().steeds().get(kind).weight())));
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, DynastyEntities.ARROW, ArrowRenderer::new);
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, DynastyEntities.BOLT, BoltRenderer::new);
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, DynastyEntities.KEEPSAKE, KeepsakeRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, DynastyEntities.BAGGAGE, BaggageRenderer::new);
         Registry.register(BuiltInClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE, DynastyMod.id("draw"), BowDraw.CODEC);
         LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, layers, context) -> {
             if (renderer instanceof AvatarRenderer<?> r) {

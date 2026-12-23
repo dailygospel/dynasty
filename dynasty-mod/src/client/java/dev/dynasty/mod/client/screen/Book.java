@@ -123,12 +123,18 @@ public final class Book extends Screen {
         g.fill(x + 1, y + 1, x + a.getWidth() - 1, y + 2, p == page ? 0xFFF3E6C4 : 0xFF8A6A34);
         Skin.emblem(g, p.icon, x + 4, y + 2, 13);
         Component label = Lettering.CAPTION.of(a.getMessage());
-        if (Skin.width(label) < a.getWidth() - 20) {
+        float fits = Math.min(1, (a.getWidth() - 22F) / Skin.width(label));
+        if (fits > 0.6F) {
+            var pose = g.pose();
+            pose.pushMatrix();
+            pose.translate(x + 20, y + 5 + 4 * (1 - fits));
+            pose.scale(fits);
             if (p == page) {
-                Skin.ink(g, label, x + 20, y + 5, Skin.INK);
+                Skin.ink(g, label, 0, 0, Skin.INK);
             } else {
-                Skin.text(g, label, x + 20, y + 5, Skin.PARCHMENT);
+                Skin.text(g, label, 0, 0, Skin.PARCHMENT);
             }
+            pose.popMatrix();
         }
     }
 

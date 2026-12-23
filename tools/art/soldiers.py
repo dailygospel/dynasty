@@ -5,20 +5,15 @@ trusts with its life; and two kinds of archer. What a soldier wears is a piece i
 somebody puts it on: `enlist` hands it all over. The companions are drawn once, by recipes as in people.py."""
 import numpy as np
 
+import heraldry as H
 import stuff as S
 from figure import BACK, BACK_L, BACK_R, FRONT, FRONT_L, FRONT_R, LEFT, RIGHT, Ring
+from heraldry import CHALK, GROVE, JET, PURPLE, RUSTRED, SEA, SUN
 from people import (BLUE, BROAD, DARK, GREEN, HAZEL, LEAN, MAN, PALE_BLUE, WOMAN, Body, beard, belt, between, boots, bracers, cape as cape_, coif, cuirass, face, greaves,
                     hands, hat, helmet, hood, kettle_hat, knife, long_hair, patches, pauldrons, quiver, shirt, short_hair, shoulders, strap, tassets, trousers, tunic)
 from townsfolk import collar, feather, robe, stole, surcoat, wheat
 
-SEA = S.ramp("101c2a", "21384f", "3a5f7e", "5d8bab", "97bcd0")
-SUN = S.ramp("3c1c08", "7d4a12", "c08526", "e6b246", "f9dd8c")
 SAND = S.ramp("54432e", "937a54", "c9ad7c", "e6d1a4", "f8ecce")
-GROVE = S.ramp("0c1c12", "1a3a22", "2f5f35", "4f8a4c", "85b26f")
-PURPLE = S.ramp("190d2a", "351c50", "5a3480", "8156a8", "b18dce")
-CHALK = S.ramp("5f5a55", "9a948a", "cbc5b8", "e8e3d7", "faf7ef")
-RUSTRED = S.ramp("2a0d08", "5d1f10", "9a3a1a", "c9602e", "e99a5c")
-JET = S.ramp("08090d", "16181f", "2a2d37", "494e5c", "8a92a3")
 BRONZE = S.ramp("23130a", "553516", "8f6129", "c49246", "f0cf88")
 WHITEFUR = S.ramp("6d6a68", "a5a19c", "d2cec7", "ece9e2", "fbfaf6")
 INK = np.array([44, 82, 122.0])
@@ -396,6 +391,13 @@ def scarf(m):
     wool = S.cloth(PRIDE, 1.2, 8, 0.5)
     m.trunk(24, 22.5, wool, 1.05, caps=(True, True))
     return m.box((1, 18.5, m.front(0.85)), (2.75, 23, m.front(1.3)), S.over(wool, (S.band(18.5, 19), lambda p, s: wool(p, s) * 0.6)), "chest")
+
+
+def field_sign(m):
+    """A broad sash from shoulder to hip and a band around each arm: worn when both sides dress alike."""
+    wool = S.over(S.cloth(PRIDE, 0.9, 7, 0.54), (S.every(S.band(0, 40), 6, 1, "up"), PRIDE[1]))
+    strap(m, wool, False, 1.0, 1.5)
+    return m.mirrored(lambda: m.arm(20.75, 18.75, S.cloth(PRIDE, 0.6, 4, 0.55), 0.66, caps=(True, True)))
 
 
 def armband(m):
@@ -1566,6 +1568,8 @@ HATS = {
 # What they carry lies on top of their armour, so it has a cut of its own.
 THINGS = {"kerchief": (scarf, dict(c=BRIGHT)), "armband": (armband, dict(c=BRIGHT)), "amulet": (amulet, dict(c="madder woad forest wine", d=HIDES)), "bedroll": (bedroll, dict(c=DULL, d=HIDES)), "flask": (waterskin, dict(d=HIDES)),
           "pouch": (satchel, dict(d=HIDES)), "horn": (horn, {}), "coil": (rope, {})}
+# The colours of all arms there are, for the signs that both sides put on when they dress alike.
+ARMS = {f"arms_{n}": livery.field for n, livery in H.LIVERIES.items()}
 
 WATER, ROAD, WOODS = {"": 2, "flask": 1}, {"": 3, "flask": 1, "pouch": 1, "bedroll": 1, "coil": 1}, {"": 3, "flask": 1, "pouch": 1, "coil": 1, "horn": 1}
 CHARM = {"": 3, "amulet": 1}
@@ -1621,25 +1625,28 @@ FOLK = {
 
 def enlist(w):
     """Hands the soldiers' clothes, colours and faces to the wardrobe `w`, and tells it who wears them."""
-    w.RAMPS |= COLOURS
+    import riders
+    hats_, soldiers_ = {**HATS, **riders.HATS}, {**SOLDIERS, **riders.RIDERS}
+    w.RAMPS |= COLOURS | ARMS
     w.CUTS |= {"l": MAN, "h": BROAD}
 
     def dyes(slots):
         # A group of colours is called what it consists of.
         w.DYES.update({group: {ramp: 1 for ramp in group.split()} for group in slots.values()})
         return slots
-    for name, (recipe, covers, slots) in HATS.items():
+    for name, (recipe, covers, slots) in hats_.items():
         # Cut for the broadest of those who wear it.
-        kind = max((k for _, k, hats, *_ in SOLDIERS.values() if name in hats), key=lambda k: k.get("chest", 1.0))
+        kind = max((k for _, k, hats, *_ in soldiers_.values() if name in hats), key=lambda k: k.get("chest", 1.0))
         w.headwear(name, covers, kind, **dyes(slots))((lambda m, r=recipe: (buried_head(m), r(m))) if "face" in covers else recipe)
     for name, (recipe, slots) in THINGS.items():
         w.extra(name, "lh", **dyes(slots))(recipe)
+    w.extra("field_sign", "mwslh", **dyes(dict(c=" ".join(ARMS))))(field_sign)
     for i in range(4):
         w.a_face(f"clan_{i}", False, seed=60 + i, grim=1, nose=i, warpaint=woad(i))
         w.a_face(f"w_clan_{i}", False, seed=64 + i, woman=True, brows=("flat", "grim")[i % 2], nose=i % 3, warpaint=woad(i))
     men = {**w.HARD, **w.MILD}
     women = {**w.MILD_W, "w_hard": 2, "w_grave": 2, "w_one_eyed": 0.5}
-    for name, (recipe, kind, hats, wears, carries, slots) in SOLDIERS.items():
+    for name, (recipe, kind, hats, wears, carries, slots) in soldiers_.items():
         w.outfit(name, kind, "h" if kind is BROAD else "l", **dyes(slots))(recipe)
         people = name.split("_")[0]
         folk = FOLK.get(people, {})
