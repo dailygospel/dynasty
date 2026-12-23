@@ -209,6 +209,11 @@ public final class TalkScreen extends Screen {
         return client.gui.screen() instanceof TalkScreen t && t.height > 0 ? Vow.isSilent() ? 0.42F : (BAR + t.top) / 2F / t.height : 0.5F;
     }
 
+    /** @return how much of the screen each of the two black bars takes, 0 to 1 */
+    static float bar(Minecraft client) {
+        return client.gui.screen() instanceof TalkScreen t && t.height > 0 ? BAR / (float) t.height : 0;
+    }
+
     /** @return somebody to look at while talking; null if nobody is */
     public static Entity partner(Minecraft client) {
         return client.gui.screen() instanceof TalkScreen t && t.say.who() >= 0 && client.level != null ? client.level.getEntity(t.say.who()) : null;

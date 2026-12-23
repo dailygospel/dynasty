@@ -23,6 +23,7 @@ public final class Keys {
     private static KeyMapping journal;
     private static KeyMapping map;
     private static KeyMapping order;
+    private static KeyMapping whistle;
 
     private Keys() {
     }
@@ -33,6 +34,7 @@ public final class Keys {
         journal = key("journal", InputConstants.KEY_J);
         map = key("map", InputConstants.KEY_M);
         order = key("order", InputConstants.KEY_G);
+        whistle = key("whistle", InputConstants.KEY_H);
         ClientTickEvents.END_CLIENT_TICK.register(Keys::tick);
     }
 
@@ -46,12 +48,19 @@ public final class Keys {
         }
         if (client.gui.screen() != null) {
             Wheel.close();
+            Orders.close();
             return;
         }
         boolean made = Known.sheet().isPresent();
         page(client, character, made ? Book.Page.CHARACTER : null);
         page(client, journal, made ? Book.Page.JOURNAL : null);
         page(client, map, made ? Book.Page.MAP : null);
+        while (whistle.consumeClick()) {
+            if (made) {
+                Known.wish(Wish.Kind.WHISTLE, "", 0);
+            }
+        }
+        Orders.tick(client, order);
         while (order.consumeClick()) {
             Company company = Known.saga().company();
             if (!company.people().isEmpty()) {
@@ -88,6 +97,11 @@ public final class Keys {
      */
     public static boolean isPage(Book.Page page, net.minecraft.client.input.KeyEvent event) {
         return (page == Book.Page.JOURNAL ? journal : page == Book.Page.MAP ? map : character).matches(event);
+    }
+
+    /** @return name of the key that calls the horse */
+    public static Component whistle() {
+        return whistle.getTranslatedKeyMessage();
     }
 
     /** @return name of the key that orders the company */

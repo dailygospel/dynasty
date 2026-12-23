@@ -4,6 +4,7 @@ import dev.dynasty.combat.Role;
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.magic.SpellBolt;
+import dev.dynasty.mod.mount.Horses;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
@@ -14,6 +15,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.phys.Vec3;
 
 /** DYNASTY entity types. There is one per {@linkplain Role role}; summon them with {@code /summon dynasty:cutthroat}. */
 public final class DynastyEntities {
@@ -29,6 +31,9 @@ public final class DynastyEntities {
     /** Something a story left lying there. */
     public static final EntityType<Keepsake> KEEPSAKE = register("keepsake",
             EntityType.Builder.<Keepsake>of(Keepsake::new, MobCategory.MISC).sized(0.7F, 0.7F).clientTrackingRange(6).updateInterval(2).noSave().noSummon().noLootTable());
+    /** What a host puts up where it stays: standards, tents, racks. */
+    public static final EntityType<Baggage> BAGGAGE = register("baggage",
+            EntityType.Builder.<Baggage>of(Baggage::new, MobCategory.MISC).sized(1, 1).clientTrackingRange(10).updateInterval(20).noSave().noSummon().noLootTable());
 
     private DynastyEntities() {
     }
@@ -38,7 +43,7 @@ public final class DynastyEntities {
         for (Role role : Combat.content().roles().values()) {
             float size = (float) role.size();
             EntityType<HumanoidNpc> type = register(role.id(), EntityType.Builder.<HumanoidNpc>of((t, level) -> new HumanoidNpc(t, level, role),
-                    MobCategory.MISC).sized(0.6F * size, 1.9F * size).eyeHeight(1.68F * size).clientTrackingRange(8).updateInterval(2).noLootTable());
+                    MobCategory.MISC).sized(0.6F * size, 1.9F * size).eyeHeight(1.68F * size).vehicleAttachment(new Vec3(0, Horses.SEAT * size, 0)).clientTrackingRange(8).updateInterval(2).noLootTable());
             FabricDefaultAttributeRegistry.register(type, HumanoidNpc.attributes(role));
             PEOPLE.put(role.id(), type);
         }

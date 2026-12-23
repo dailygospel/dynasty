@@ -1,9 +1,11 @@
 package dev.dynasty.mod.people;
 
+import dev.dynasty.content.TroopKind;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Purpose;
+import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.stage.Cast;
 import dev.dynasty.rpg.company.Troop;
 import dev.dynasty.strategy.id.LordId;
@@ -11,7 +13,6 @@ import dev.dynasty.strategy.sim.StrategicCommand;
 import dev.dynasty.strategy.travel.Party;
 import dev.dynasty.strategy.travel.Wayfaring;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +23,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 
 /** Lords on the road: whoever stands beside it when a party comes by sees it come, pass and go. */
@@ -87,48 +87,8 @@ public final class Travellers {
         }
     }
 
-    /** Keeps up with the place where the strategic world has the party. */
-    private static final class MarchGoal extends Goal {
-        private final HumanoidNpc self;
-        private final Campaign c;
-        private final LordId leader;
-        private final int place;
-        private int repath;
-
-        MarchGoal(HumanoidNpc self, Campaign c, LordId leader, int place) {
-            this.self = self;
-            this.c = c;
-            this.leader = leader;
-            this.place = place;
-            setFlags(EnumSet.of(Flag.MOVE));
-        }
-
-        @Override
-        public boolean canUse() {
-            return c.sim().state().parties().get(leader) instanceof Party p && p.marching();
-        }
-
-        @Override
-        public void tick() {
-            Party p = c.sim().state().parties().get(leader);
-            if (p == null || --repath > 0) {
-                return;
-            }
-            repath = 15;
-            double[] at = where(c, p);
-            Vec3 to = spot(at, place, 5);
-            BlockPos g = Footing.ground(c.level(), (int) Math.floor(to.x), (int) Math.floor(to.z));
-            double d = Math.hypot(g.getX() - self.getX(), g.getZ() - self.getZ());
-            if (d > 2) {
-                self.getNavigation().moveTo(g.getX() + 0.5, g.getY(), g.getZ() + 0.5, d > 12 ? 1.25 : 0.8);
-            }
-        }
-    }
-
     private static Vec3 spot(double[] at, int place, double ahead) {
-        double back = ahead - (place + 1) / 2 * 2.2;
-        double side = place == 0 ? 0 : place % 2 == 0 ? 0.9 : -0.9;
-        return new Vec3(at[0] + at[2] * back - at[3] * side, 0, at[1] + at[3] * back + at[2] * side);
+        return MarchGoal.file(at, (place + 1) / 2 * 2.6 - ahead, place == 0 ? 0 : place % 2 == 0 ? 1.1 : -1.1);
     }
 
     private static void tick(MinecraftServer server) {
@@ -142,7 +102,7 @@ public final class Travellers {
             Party p = c.sim().state().parties().get(e.getKey());
             boolean gone = p == null || !p.marching() || e.getValue().stream().noneMatch(n -> Footing.near(level, n.position(), GO));
             if (gone) {
-                e.getValue().forEach(HumanoidNpc::discard);
+                e.getValue().forEach(Warhorse::dismiss);
             }
             return gone || e.getValue().isEmpty();
         });
@@ -165,11 +125,15 @@ public final class Travellers {
         for (int i = 0; i <= Math.min(ESCORT, p.soldiers()); i++) {
             Vec3 to = spot(at, i, 0);
             BlockPos g = Footing.ground(c.level(), (int) Math.floor(to.x), (int) Math.floor(to.z));
-            String role = i == 0 ? "lord" : men.get(i < 3 ? 1 : i < 5 ? 0 : 3).role();
+            TroopKind kind = i < 3 ? TroopKind.LANCER : TroopKind.RIDER;
+            String role = i == 0 ? "lord" : men.stream().filter(t -> t.kind() == kind).findFirst().orElseThrow().role();
             HumanoidNpc npc = Cast.stand(c, role, i == 0 ? c.sim().state().lords().get(p.leader()).name() : "", Vec3.atBottomCenterOf(g), yaw);
             npc.setOpen(true);
-            npc.give(new Rider(c, p.leader(), i == 0), new MarchGoal(npc, c, p.leader(), i));
+            int place = i;
+            npc.give(new Rider(c, p.leader(), i == 0), new MarchGoal(npc, () -> c.sim().state().parties().get(p.leader()) instanceof Party now ? spot(where(c, now), place, 5) : null,
+                    () -> c.sim().state().parties().get(p.leader()) instanceof Party now && now.marching()));
             c.level().addFreshEntity(npc);
+            Warhorse.under(c.level(), npc, i == 0 ? "courser" : null, c.sim().state().lords().get(p.leader()).culture().path());
             out.add(npc);
         }
         return out;

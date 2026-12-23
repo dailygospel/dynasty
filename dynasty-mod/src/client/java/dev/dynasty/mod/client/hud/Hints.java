@@ -8,6 +8,7 @@ import dev.dynasty.mod.client.ui.Lettering;
 import dev.dynasty.mod.client.ui.Skin;
 import dev.dynasty.mod.combat.ShieldItem;
 import dev.dynasty.mod.combat.WeaponItem;
+import dev.dynasty.mod.mount.Warhorse;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,7 +39,10 @@ final class Hints {
             new Hint("cast", () -> !Known.sheet().orElseThrow().spells().isEmpty(), () -> List.of(Keys.cast())),
             new Hint("journal", Tale::exists, () -> List.of(Keys.page(Book.Page.JOURNAL), Keys.page(Book.Page.MAP), Keys.page(Book.Page.CHARACTER))),
             new Hint("points", () -> Known.sheet().orElseThrow().points() > 0, () -> List.of(Keys.page(Book.Page.CHARACTER))),
-            new Hint("order", () -> !Known.saga().company().people().isEmpty(), () -> List.of(Keys.order())));
+            new Hint("order", () -> !Known.saga().company().people().isEmpty(), () -> List.of(Keys.order())),
+            new Hint("battle", () -> Known.battle().stage().equals("forming") && Orders.areHeard(), () -> List.of(Keys.order())),
+            new Hint("whistle", () -> CLIENT.player.getVehicle() instanceof Warhorse, () -> List.of(Keys.whistle())),
+            new Hint("lance", () -> CLIENT.player.getVehicle() instanceof Warhorse && CLIENT.player.getMainHandItem().getItem() instanceof WeaponItem w && w.weapon().couched(), List::of));
 
     private static final Set<String> SEEN = read();
     private static Hint now;

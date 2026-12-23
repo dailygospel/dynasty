@@ -1,0 +1,353 @@
+package dev.dynasty.mod.gametest;
+
+import dev.dynasty.combat.battle.Meadow;
+import dev.dynasty.combat.battle.Recruit;
+import dev.dynasty.combat.battle.Soldier;
+import dev.dynasty.combat.mounted.Gallop;
+import dev.dynasty.content.TroopKind;
+import dev.dynasty.mod.DynastyMod;
+import dev.dynasty.mod.combat.Combat;
+import dev.dynasty.mod.entity.Baggage;
+import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.mount.Horses;
+import dev.dynasty.mod.mount.Warhorse;
+import dev.dynasty.mod.saga.Stable;
+import dev.dynasty.mod.war.Battles;
+import dev.dynasty.mod.war.FieldBattle;
+import dev.dynasty.mod.war.Muster;
+import dev.dynasty.mod.war.WarCommands;
+import dev.dynasty.strategy.war.Roster;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.IntStream;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Battles in the world. The rules they go by are tested without it, in {@code dynasty-combat}. Tests of one environment
+ * run side by side, so whatever is measured or needs many chunks at once has an environment of its own.
+ */
+public final class BattleGameTests {
+    /** M6: a hundred against a hundred fight until one side has won, and the server takes at most 50 ms a tick. Runs on its own. */
+    @GameTest(maxTicks = 6000, environment = "dynasty-gametest:hundred")
+    public void aHundredFightAHundred(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Vec3 at = field(level, 0);
+        FieldBattle b = Battles.begin(level, -1, BlockPos.containing(at), 0, 1, army("ostrane", 100), army("vaelmark", 100));
+        List<Double> times = new ArrayList<>();
+        long[] begin = new long[1];
+        int[] passed = new int[1];
+        int[] most = new int[1];
+        ServerTickEvents.START_SERVER_TICK.register(s -> begin[0] = System.nanoTime());
+        ServerTickEvents.END_SERVER_TICK.register(s -> {
+            if (b.stage() == FieldBattle.Stage.FIGHTING) {
+                times.add((System.nanoTime() - begin[0]) / 1e6);
+            }
+        });
+        helper.onEachTick(() -> {
+            passed[0]++;
+            most[0] = Math.max(most[0], (int) b.bodies().keySet().stream().filter(Soldier::up).count());
+            if (b.isReady() && b.stage() == FieldBattle.Stage.FORMING && passed[0] > 100) {
+                b.sound();
+            }
+            if (Boolean.getBoolean("dynasty.battle.trace") && passed[0] % 100 == 0) {
+                trace(b, passed[0]);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(b.stage() == FieldBattle.Stage.OVER, "they still fight");
+            double[] t = times.stream().mapToDouble(d -> d).sorted().toArray();
+            double mean = Arrays.stream(t).average().orElseThrow();
+            DynastyMod.LOG.info("A hundred against a hundred: side {} won after {} s with {} against {} fallen, at most {} at once; {} ms per tick on average, {} at the 95th percentile, {} at worst",
+                    b.field().winner(), b.field().time() / 20, b.fallen(0), b.fallen(1), most[0], "%.2f".formatted(mean), "%.2f".formatted(t[t.length * 95 / 100]), "%.2f".formatted(t[t.length - 1]));
+            Battles.drop(b);
+            helper.assertTrue(b.fallen(1 - b.field().winner()) > 30, "hardly anybody fell");
+            helper.assertTrue(mean <= 50, "a tick takes " + mean + " ms");
+        });
+    }
+
+    /** Guards against peasants, riders against foot, and two small armies of all arms. */
+    private static final String MATCHES = "ostrane:footman=18,bowman=6/vaelmark:levy=24,bowman=6;sarith:footman=10,rider=8/grael:footman=22;celestine:levy=8,footman=8,bowman=6/druhmar:levy=8,footman=8,bowman=6";
+
+    /**
+     * The resolver is measured with battles that are fought without the game, so those had better go as they do in it. Fights a few of
+     * them several times both ways and compares who wins and how many fall. {@code -Ddynasty.battle.lab="ostrane:footman=40/vaelmark:footman=40;..."}
+     * and {@code -Ddynasty.battle.times=20} try others, and more often.
+     */
+    @GameTest(maxTicks = 5_000, environment = "dynasty-gametest:compared")
+    public void battlesGoAsTheyDoOnTheMeadow(GameTestHelper helper) {
+        String lab = System.getProperty("dynasty.battle.lab", MATCHES);
+        int times = Integer.getInteger("dynasty.battle.times", 6);
+        ServerLevel level = helper.getLevel();
+        Map<String, List<FieldBattle>> all = new LinkedHashMap<>();
+        int n = 1;
+        for (String match : lab.split(";")) {
+            String[] sides = match.split("/");
+            for (int i = 0; i < times; i++) {
+                all.computeIfAbsent(match, k -> new ArrayList<>()).add(Battles.begin(level, -1, BlockPos.containing(field(level, n++)), 0, i % 2 == 0 ? 1 : -1, army(sides[0]), army(sides[1])));
+            }
+        }
+        int[] passed = new int[1];
+        helper.onEachTick(() -> {
+            passed[0]++;
+            for (List<FieldBattle> l : all.values()) {
+                for (FieldBattle b : l) {
+                    if (b.stage() == FieldBattle.Stage.FORMING) {
+                        b.sound();
+                    } else if (b.stage() == FieldBattle.Stage.FIGHTING && passed[0] > 3000 && passed[0] % 400 == 0) {
+                        trace(b, passed[0]);
+                    }
+                }
+            }
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(all.values().stream().allMatch(l -> l.stream().allMatch(b -> b.stage() == FieldBattle.Stage.OVER)), "they still fight"))
+                .thenExecute(() -> {
+                    all.values().forEach(l -> l.forEach(Battles::drop));
+                    all.forEach((match, l) -> compare(helper, match, l));
+                })
+                .thenSucceed();
+    }
+
+    /** Whether battles in the game went as the same battles do without it: within three times of what the dice alone make of it. */
+    private static void compare(GameTestHelper helper, String match, List<FieldBattle> fought) {
+        String[] what = {"battles won by the first side", "fallen of the first side", "fallen of the second side"};
+        List<double[]> here = fought.stream().map(b -> tally(b.field().winner(), b.fallen(0), b.fallen(1))).toList();
+        List<double[]> there = meadow(match);
+        for (int i = 0; i < what.length; i++) {
+            double[] game = spread(here, i);
+            double[] rules = spread(there, i);
+            String said = "%s, %s: %.2f in the game and %.2f without it, where they differ by %.2f".formatted(match, what[i], game[0], rules[0], rules[1]);
+            DynastyMod.LOG.info("LabTest {}", said);
+            // Where the rules leave no doubt a battle may still go wrong once in a while.
+            double chance = Math.max(rules[1], i == 0 ? 0.2 : 1.5) / Math.sqrt(here.size());
+            helper.assertTrue(Math.abs(game[0] - rules[0]) <= 3 * chance, said);
+        }
+    }
+
+    /** The mean of one number of every battle, and how far a battle is from it. */
+    private static double[] spread(List<double[]> battles, int what) {
+        double mean = battles.stream().mapToDouble(b -> b[what]).average().orElseThrow();
+        return new double[] {mean, Math.sqrt(battles.stream().mapToDouble(b -> (b[what] - mean) * (b[what] - mean)).average().orElseThrow())};
+    }
+
+    /** The same battle without the game, often enough to know how it goes. */
+    private static List<double[]> meadow(String match) {
+        String[] sides = match.split("/");
+        List<List<Recruit>> hosts = Arrays.stream(sides).map(BattleGameTests::army).map(m -> m.people().men().entrySet().stream()
+                .flatMap(e -> Collections.nCopies(e.getValue(), new Recruit(m.troop(e.getKey()).role(), e.getKey().tier())).stream()).toList()).toList();
+        return IntStream.range(0, 60).parallel().mapToObj(i -> {
+            Meadow m = new Meadow(Combat.content(), hosts.get(0), hosts.get(1), new int[] {8, 8}, new double[] {0.5, 0.5}, i);
+            return tally(m.fight(), m.fallen(0), m.fallen(1));
+        }).toList();
+    }
+
+    private static double[] tally(int winner, int fallen, int slain) {
+        return new double[] {winner == 0 ? 1 : 0, fallen, slain};
+    }
+
+    /** Each side plants a standard behind its line and carries one before it, and when the one who carries it falls, somebody else does. */
+    @GameTest(maxTicks = 700)
+    public void aStandardThatFallsIsPickedUp(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        FieldBattle b = Battles.begin(level, -1, BlockPos.containing(field(level, 30)), 0, 1, army("ostrane:footman=16"), army("sarith:footman=16"));
+        HumanoidNpc[] first = new HumanoidNpc[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(b.isReady() && bearers(b, 0).size() == 1 && bearers(b, 1).size() == 1, "nobody carries a standard"))
+                .thenExecute(() -> {
+                    first[0] = bearers(b, 0).getFirst();
+                    helper.assertTrue(first[0].bears().equals("ostrane") && first[0].getOffhandItem().isEmpty(), "carries " + first[0].bears() + " and " + first[0].getOffhandItem());
+                    AABB all = new AABB(b.field().middleX() - 70, -60, b.field().middleZ() - 90, b.field().middleX() + 70, 300, b.field().middleZ() + 90);
+                    List<Baggage> planted = level.getEntitiesOfClass(Baggage.class, all, t -> t.kind() == Baggage.Kind.STANDARD);
+                    helper.assertTrue(planted.stream().map(Baggage::colours).sorted().toList().equals(List.of("ostrane", "sarith")), "planted: " + planted);
+                    first[0].kill(level);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(bearers(b, 0).size() == 1 && bearers(b, 0).getFirst() != first[0], "nobody picks it up"))
+                .thenExecute(() -> Battles.drop(b))
+                .thenExecuteAfter(2, () -> helper.assertTrue(level.getEntitiesOfClass(Baggage.class, new AABB(first[0].blockPosition()).inflate(120, 200, 120)).isEmpty(), "something was left behind"))
+                .thenSucceed();
+    }
+
+    /** A speech before the fight does its side good, but only one of them, and everybody lowers their arms again. */
+    @GameTest(maxTicks = 700)
+    public void oneSpeechIsEnough(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        FieldBattle b = Battles.begin(level, -1, BlockPos.containing(field(level, 34)), 0, 1, army("grael:footman=16"), army("druhmar:footman=16"));
+        double[] before = {b.field().force(0).spirit(), b.field().force(1).spirit()};
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(b.isReady(), "they still come"))
+                .thenExecute(() -> {
+                    b.speech(0, true);
+                    b.speech(0, true);
+                    b.speech(1, false);
+                    b.speech(1, true);
+                    helper.assertTrue(Math.abs(b.field().force(0).spirit() / before[0] - 1.3) < 1e-6, "spirits rose from " + before[0] + " to " + b.field().force(0).spirit());
+                    helper.assertTrue(b.field().force(1).spirit() == before[1], "a bad speech changed " + before[1] + " to " + b.field().force(1).spirit());
+                    helper.assertTrue(cheering(b, 0) > 6 && cheering(b, 1) == 0, cheering(b, 0) + " and " + cheering(b, 1) + " cheer");
+                })
+                .thenExecuteAfter(90, () -> {
+                    helper.assertTrue(cheering(b, 0) == 0, "they never stop");
+                    Battles.drop(b);
+                })
+                .thenSucceed();
+    }
+
+    private static long cheering(FieldBattle b, int side) {
+        return b.bodies().values().stream().filter(n -> n.service().side() == side && n.pastime().equals("cheer")).count();
+    }
+
+    private static List<HumanoidNpc> bearers(FieldBattle b, int side) {
+        return b.bodies().values().stream().filter(n -> n.isAlive() && n.service() != null && n.service().side() == side && !n.bears().isEmpty()).toList();
+    }
+
+    /** Riders of all six peoples sit on horses in their colours, and once the horn has sounded some of them get up to a gallop. */
+    @GameTest(maxTicks = 900, environment = "dynasty-gametest:horses")
+    public void ridersCharge(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        List<FieldBattle> all = new ArrayList<>();
+        String[] peoples = {"ostrane", "vaelmark", "sarith", "druhmar", "celestine", "grael"};
+        for (int i = 0; i < peoples.length; i += 2) {
+            all.add(Battles.begin(level, -1, BlockPos.containing(field(level, 32 + i)), 0, 1, army(peoples[i] + ":lancer=6"), army(peoples[i + 1] + ":lancer=6")));
+        }
+        Set<HumanoidNpc> fast = new HashSet<>();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(all.stream().allMatch(FieldBattle::isReady), "not everybody is there"))
+                .thenExecute(() -> {
+                    for (FieldBattle b : all) {
+                        for (HumanoidNpc n : people(b)) {
+                            helper.assertTrue(n.getVehicle() instanceof Warhorse h && h.rider() == n && !h.colours().isEmpty(), n.role().id() + " sits on " + n.getVehicle());
+                        }
+                        helper.assertTrue(b.sound(), "the horn is silent");
+                    }
+                })
+                .thenWaitUntil(() -> {
+                    all.forEach(b -> people(b).stream().filter(n -> n.getVehicle() instanceof Warhorse h && h.gait() > Gallop.CHARGE).forEach(fast::add));
+                    helper.assertTrue(fast.size() >= 18, fast.size() + " of 36 have got up to a gallop");
+                })
+                .thenExecute(() -> all.forEach(Battles::drop))
+                .thenSucceed();
+    }
+
+    /** A horse that is called halts where its rider sees it, and finds another place if something stands there. */
+    @GameTest(maxTicks = 500, environment = "dynasty-gametest:horses")
+    public void aCalledHorseHaltsInView(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Map<Warhorse, Player> called = new LinkedHashMap<>();
+        for (int i = 0; i < 3; i++) {
+            BlockPos at = BlockPos.containing(field(level, 40 + i));
+            awake(level, at, true);
+            Player p = helper.makeMockPlayer(GameType.SURVIVAL);
+            p.snapTo(Vec3.atBottomCenterOf(at), 0, 0);
+            if (i > 0) {
+                // Something stands in the first place, and in the third case also in the second.
+                level.setBlockAndUpdate(at.offset(-1, 0, 3), Blocks.STONE.defaultBlockState());
+                level.setBlockAndUpdate(at.offset(i - 1, 0, 3), Blocks.STONE.defaultBlockState());
+            }
+            Warhorse h = Horses.create(level, "courser");
+            h.snapTo(at.getX() + 3.5, at.getY(), at.getZ() - 17.5, 0, 0);
+            level.addFreshEntity(h);
+            called.put(h, p);
+        }
+        Set<Warhorse> there = new HashSet<>();
+        helper.startSequence()
+                .thenExecuteAfter(5, () -> { })
+                .thenWaitUntil(() -> {
+                    if (helper.getTick() % 10 == 0) {
+                        called.forEach((h, p) -> {
+                            if (!there.contains(h) && Stable.come(h, p)) {
+                                h.getNavigation().stop();
+                                there.add(h);
+                            }
+                        });
+                    }
+                    helper.assertTrue(there.size() == called.size(), there.size() + " of " + called.size() + " have come, and they stand " + called.entrySet().stream().map(e -> e.getKey().position().subtract(e.getValue().position()).toString()).toList() + " from their riders");
+                })
+                .thenExecuteAfter(20, () -> called.forEach((h, p) -> {
+                    Vec3 off = h.position().subtract(p.position());
+                    helper.assertTrue(off.z > 0.3 && off.length() < 6, "a horse stands " + off + " from its rider");
+                    awake(level, p.blockPosition(), false);
+                    h.discard();
+                }))
+                .thenSucceed();
+    }
+
+    private static void awake(ServerLevel level, BlockPos at, boolean on) {
+        ChunkPos c = ChunkPos.containing(at);
+        for (int i = 0; i < 25; i++) {
+            level.setChunkForced(c.x() + i % 5 - 2, c.z() + i / 5 - 2, on);
+        }
+    }
+
+    private static Muster army(String spec) {
+        String[] p = spec.split(":");
+        Map<TroopKind, Integer> men = new EnumMap<>(TroopKind.class);
+        for (String part : p[1].split(",")) {
+            String[] kv = part.split("=");
+            men.put(TroopKind.valueOf(kv[0].toUpperCase(Locale.ROOT)), Integer.parseInt(kv[1]));
+        }
+        return new Muster(p[0], p[0], p[0], 8, 0.5, new Roster(men), List.of());
+    }
+
+    private static void trace(FieldBattle b, int tick) {
+        StringBuilder out = new StringBuilder("t" + tick + " " + b.stage());
+        for (int side = 0; side < 2; side++) {
+            out.append(" | ");
+            for (var g : b.field().force(side).groups()) {
+                double x = 0;
+                double z = 0;
+                int n = 0;
+                for (Soldier s : g.members()) {
+                    if (s.steady()) {
+                        x += s.x();
+                        z += s.z();
+                        n++;
+                    }
+                }
+                out.append("%s %d %s/%s (%.0f %.0f) ".formatted(g.name(), n, g.order(), g.formation(), x / Math.max(1, n) - b.field().middleX(), z / Math.max(1, n) - b.field().middleZ()));
+            }
+            out.append("fallen ").append(b.fallen(side)).append(" reserve ").append(b.field().force(side).reserve());
+        }
+        DynastyMod.LOG.info(out.toString());
+    }
+
+    /** A host of all arms. */
+    static Muster army(String culture, int size) {
+        return new Muster(culture, culture, culture, 8, 0.5, WarCommands.allArms(size), List.of());
+    }
+
+    /** A wide meadow far from every other test. */
+    static Vec3 field(ServerLevel level, int n) {
+        int cx = 600 + n * 40;
+        int cz = 600;
+        for (int x = -8; x <= 8; x++) {
+            for (int z = -8; z <= 8; z++) {
+                level.getChunk(cx + x, cz + z);
+            }
+        }
+        int x = cx * 16 + 8;
+        int z = cz * 16 + 8;
+        return new Vec3(x + 0.5, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z), z + 0.5);
+    }
+
+    /** @param b a battle @return those of its people who are in the world */
+    static List<HumanoidNpc> people(FieldBattle b) {
+        return List.copyOf(b.bodies().values());
+    }
+}

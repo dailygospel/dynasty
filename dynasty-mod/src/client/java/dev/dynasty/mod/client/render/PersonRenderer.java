@@ -8,6 +8,7 @@ import dev.dynasty.combat.anim.Bone;
 import dev.dynasty.mod.client.combat.Onlooker;
 import dev.dynasty.mod.client.combat.Onlookers;
 import dev.dynasty.mod.client.hud.Overlay;
+import dev.dynasty.mod.client.mount.Canter;
 import dev.dynasty.mod.client.screen.Gaze;
 import dev.dynasty.mod.client.screen.TalkScreen;
 import dev.dynasty.mod.entity.HumanoidNpc;
@@ -28,6 +29,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /**
  * Draws people. The body is a {@link PersonMesh}, {@code people/<role>_<look>.json}; the pose is the {@link Onlooker}'s, so
@@ -41,6 +43,10 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
     private static final float SINKS = 8;
     /** Light on the face of somebody who is speaking, however dark the room. */
     private static final int FOOTLIGHT = 11;
+    /** Pixels from the wrist to the middle of the fist, blocks up the pole at which a standard is held, and squared blocks beyond which it is drawn more simply. */
+    private static final float GRASP = 1.5F;
+    private static final float GRIP = 1.05F;
+    private static final double FAR = 30 * 30;
     /** Ticks after a last breath until the eyes close. */
     private static final int LAST_LOOK = 9;
 
@@ -111,16 +117,22 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
         // A blow makes them flash for a moment; the rest is told by how they give way.
         state.overlay = OverlayTexture.pack(OverlayTexture.u(person.hurtTime > 8 ? 0.16F : 0), OverlayTexture.v(false));
         state.pose = o.pose(partial);
+        state.seat = Canter.carry(person, partial);
+        state.standard = person.bears();
+        if (!state.standard.isEmpty()) {
+            state.flag = Flag.wave(person, state.facing, partial);
+            state.tilt = o.tilt(partial);
+        }
 
         boolean dead = person.isDeadOrDying();
         Matrix4f[] bones = Skeleton.of(state.pose);
         if (!dead) {
             float yaw = Mth.wrapDegrees(Mth.rotLerp(partial, person.yHeadRotO, person.yHeadRot) - state.facing);
-            Skeleton.look(bones, state.pose, Math.clamp(yaw, -75, 75), person.getXRot(partial));
+            Skeleton.look(bones, state.pose, Math.clamp(yaw, state.seat == null ? -75 : -120, state.seat == null ? 75 : 120), person.getXRot(partial));
         }
         Cloth.of(person).hang(bones, now, new Vec3(state.x, state.y, state.z), state.facing, person.getId());
         boolean shut = dead ? person.deathTime > LAST_LOOK : Likeness.blinks(now, person.getId());
-        state.likeness = new Likeness(role + "_" + person.look(), bones,
+        state.likeness = new Likeness(Dress.name(role, person.look(), person.arms(), person.isSigned()), bones,
                 Likeness.parts(shut, o.act() == Act.STAGGER || dead && !shut || TalkScreen.speaks(Minecraft.getInstance(), person, now)), GLOWING.contains(role));
     }
 
@@ -128,6 +140,9 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
     public void submit(PersonState state, PoseStack stack, SubmitNodeCollector out, CameraRenderState camera) {
         if (!state.isInvisible) {
             stack.pushPose();
+            if (state.seat != null) {
+                stack.mulPose(state.seat);
+            }
             stack.rotateDegrees(Axis.YP, -state.facing);
             stack.scale(state.size, state.size, state.size);
             // The last of a body goes into the ground, under its own dust.
@@ -135,9 +150,26 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
             state.likeness.submit(stack, out, state.distanceToCameraSq, state.lightCoords, state.overlay);
             hold(state, state.main, state.mainHand, stack, out);
             hold(state, state.off, Bone.HAND_L, stack, out);
+            bear(state, stack, out);
             stack.popPose();
         }
         super.submit(state, stack, out, camera);
+    }
+
+    /** A standard stands upright in the fist, whatever the rest of the body does. */
+    private static void bear(PersonState state, PoseStack stack, SubmitNodeCollector out) {
+        if (state.standard.isEmpty() || state.flag == null) {
+            return;
+        }
+        Vector3f fist = state.pose.transform(Bone.HAND_L, new Matrix4f()).transformPosition(new Vector3f(0, -GRASP, 0)).div(16);
+        stack.pushPose();
+        // Whoever falls lets go of it, and it comes to lie on the ground.
+        float down = Math.clamp((state.tilt - 20) / 65, 0, 1);
+        stack.translate(fist.x, Mth.lerp(down, fist.y, 0.1F), fist.z);
+        stack.rotateDegrees(Axis.XP, state.tilt);
+        stack.translate(0, -GRIP * (1 - down), 0);
+        Flag.submit(state.flag, state.standard, false, state.distanceToCameraSq > FAR, state.lightCoords, stack, out);
+        stack.popPose();
     }
 
     private static void hold(PersonState state, ItemStackRenderState item, Bone hand, PoseStack stack, SubmitNodeCollector out) {

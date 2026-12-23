@@ -60,6 +60,9 @@ final class Talk implements Facts {
 
     @Override
     public double value(String subject) {
+        if (lord != null && subject.startsWith("host:")) {
+            return Warpath.is(hero, lord, who, subject.substring(5)) ? 1 : 0;
+        }
         double v = lord == null ? Double.NaN : Court.value(hero, lord, subject);
         return Double.isNaN(v) ? hero.value(subject) : v;
     }
@@ -117,6 +120,7 @@ final class Talk implements Facts {
         Map<String, String> names = hero.names();
         if (lord != null) {
             Court.names(hero, lord, names);
+            Warpath.names(hero, lord, who, names);
         }
         Gossip.fill(hero, names, sayings, next.text());
         String key = "dynasty.talk." + dialogue.id() + "." + next.id();
@@ -176,6 +180,10 @@ final class Talk implements Facts {
     }
 
     static Dialogue find(String id) {
-        return Campaign.rules().dialogues().get(id);
+        Dialogue d = Campaign.rules().dialogues().get(id);
+        if (d == null && id != null && !id.isEmpty()) {
+            throw new IllegalStateException("Nobody has written what is said in '" + id + "'");
+        }
+        return d;
     }
 }

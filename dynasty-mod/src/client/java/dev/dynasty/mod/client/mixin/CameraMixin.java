@@ -40,6 +40,7 @@ abstract class CameraMixin {
         float share = Gaze.share();
         if (share > 0) {
             setRotation(yRot + Mth.wrapDegrees(Gaze.yaw() - yRot) * share, xRot + (Gaze.pitch() - xRot) * share);
+            setPosition(position.add(Gaze.step(partial)));
         }
         double sunk = Vow.sunk(partial);
         if (sunk > 0) {

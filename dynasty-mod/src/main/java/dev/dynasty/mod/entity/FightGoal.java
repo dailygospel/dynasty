@@ -11,7 +11,6 @@ import dev.dynasty.mod.combat.Combat;
 import java.util.EnumSet;
 import java.util.random.RandomGenerator;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.pathfinder.PathType;
@@ -53,6 +52,8 @@ final class FightGoal extends Goal {
         if (brain == null) {
             brain = new Brain(fighter(), self.role().temper(), RandomGenerator.of("L64X128MixRandom"));
         }
+        // Whoever is not trained to fight in the saddle in a crowd gets off for a brawl.
+        self.stopRiding();
         self.setAggressive(true);
         self.cry();
         sight = 0;
@@ -114,7 +115,7 @@ final class FightGoal extends Goal {
         if (self.berth() > 0 && crowded() && safe(-1, 0)) {
             forward = -1;
         }
-        ((Footwork) self.getMoveControl()).step(forward, left, speed);
+        self.feet(forward, left, speed);
         if (self.horizontalCollision && forward > 0 && self.onGround()) {
             self.getJumpControl().jump();
         }
@@ -145,11 +146,11 @@ final class FightGoal extends Goal {
         float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
         float pitch = (float) -Math.toDegrees(Math.atan2(at.y + lift - self.getEyeY(), Math.hypot(dx, dz)));
         float limit = me.isCutting() ? CUTTING_TURN : TURN;
-        float next = Mth.approachDegrees(self.getYRot(), yaw, limit);
+        float next = HumanoidNpc.turn(self.getYRot(), yaw, limit);
         self.setYRot(next);
         self.yBodyRot = next;
         self.setYHeadRot(next);
-        self.setXRot(Mth.approachDegrees(self.getXRot(), pitch, limit));
+        self.setXRot(HumanoidNpc.turn(self.getXRot(), pitch, limit));
     }
 
     private void dash(Fighter me, double fx, double fz) {
@@ -158,7 +159,7 @@ final class FightGoal extends Goal {
             double v = Fighter.DODGE_DISTANCE / 7;
             self.setDeltaMovement((fx * to.forward() + fz * to.left()) * v, self.getDeltaMovement().y, (fz * to.forward() - fx * to.left()) * v);
         }
-        ((Footwork) self.getMoveControl()).step(0, 0, 0);
+        self.feet(0, 0, 0);
     }
 
     /** No comrade in the arrow's way. */

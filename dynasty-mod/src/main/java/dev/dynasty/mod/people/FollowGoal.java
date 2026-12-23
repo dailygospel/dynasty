@@ -6,6 +6,7 @@ import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 
@@ -92,7 +93,12 @@ final class FollowGoal extends Goal {
 
     private Vec3 spot() {
         double yaw = Math.toRadians(leader.yBodyRot);
-        double[] p = PLACES[place % PLACES.length];
+        double[] p = PLACES[place % PLACES.length].clone();
+        if (self.isPassenger()) {
+            // A horse takes up more of the road.
+            p[0] *= 1.7;
+            p[1] *= 1.8;
+        }
         return leader.position().add(-Math.sin(yaw) * p[1] + Math.cos(yaw) * p[0], 0, Math.cos(yaw) * p[1] + Math.sin(yaw) * p[0]);
     }
 
@@ -118,7 +124,7 @@ final class FollowGoal extends Goal {
         if (--repath <= 0) {
             repath = 8;
             Vec3 at = spot();
-            double pace = away() > 9 || leader.isSprinting() ? 1.42 : away() > 4 ? 1.1 : 0.85;
+            double pace = self.isPassenger() ? away() > 7 ? 2.1 : away() > 3 ? 1.5 : 1 : away() > 9 || leader.isSprinting() ? 1.42 : away() > 4 ? 1.1 : 0.85;
             if (!self.getNavigation().moveTo(at.x, at.y, at.z, 1, pace) && !self.getNavigation().moveTo(leader, 2, pace) && d > 14) {
                 appear((ServerLevel) self.level(), self, leader);
             }
@@ -128,6 +134,7 @@ final class FollowGoal extends Goal {
     /** Puts somebody on free ground behind the leader, out of their sight if there is such a place. */
     static boolean appear(ServerLevel level, HumanoidNpc who, ServerPlayer leader) {
         double yaw = Math.toRadians(leader.getYRot());
+        Entity moved = who.getVehicle() == null ? who : who.getVehicle();
         for (int i = 0; i < 40; i++) {
             double a = yaw + Math.PI + (who.getRandom().nextDouble() - 0.5) * (1.2 + i * 0.12);
             double r = 3 + who.getRandom().nextDouble() * 5;
@@ -135,9 +142,9 @@ final class FollowGoal extends Goal {
             for (int dy = 2; dy >= -3; dy--) {
                 BlockPos q = p.above(dy);
                 if (level.getBlockState(q.below()).isFaceSturdy(level, q.below(), net.minecraft.core.Direction.UP)
-                        && level.noCollision(who, who.getDimensions(who.getPose()).makeBoundingBox(Vec3.atBottomCenterOf(q)))
+                        && level.noCollision(moved, moved.getDimensions(moved.getPose()).makeBoundingBox(Vec3.atBottomCenterOf(q)))
                         && level.getFluidState(q).isEmpty()) {
-                    who.snapTo(q.getX() + 0.5, q.getY(), q.getZ() + 0.5, leader.getYRot(), 0);
+                    moved.snapTo(q.getX() + 0.5, q.getY(), q.getZ() + 0.5, leader.getYRot(), 0);
                     who.getNavigation().stop();
                     return true;
                 }

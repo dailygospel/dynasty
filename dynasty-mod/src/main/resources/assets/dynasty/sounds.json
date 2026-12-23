@@ -755,5 +755,166 @@
       "dynasty:ui/cold_1",
       "dynasty:ui/cold_2"
     ]
+  },
+  "horse.walk": {
+    "subtitle": "subtitles.dynasty.horse.walk",
+    "sounds": [
+      "dynasty:horse/walk_1",
+      "dynasty:horse/walk_2",
+      "dynasty:horse/walk_3",
+      "dynasty:horse/walk_4",
+      "dynasty:horse/walk_5",
+      "dynasty:horse/walk_6"
+    ]
+  },
+  "horse.stone": {
+    "subtitle": "subtitles.dynasty.horse.stone",
+    "sounds": [
+      "dynasty:horse/stone_1",
+      "dynasty:horse/stone_2",
+      "dynasty:horse/stone_3",
+      "dynasty:horse/stone_4",
+      "dynasty:horse/stone_5",
+      "dynasty:horse/stone_6"
+    ]
+  },
+  "horse.gallop": {
+    "subtitle": "subtitles.dynasty.horse.gallop",
+    "sounds": [
+      "dynasty:horse/gallop_1",
+      "dynasty:horse/gallop_2",
+      "dynasty:horse/gallop_3",
+      "dynasty:horse/gallop_4",
+      "dynasty:horse/gallop_5",
+      "dynasty:horse/gallop_6"
+    ]
+  },
+  "horse.saddle": {
+    "subtitle": "subtitles.dynasty.horse.saddle",
+    "sounds": [
+      "dynasty:horse/saddle_1",
+      "dynasty:horse/saddle_2",
+      "dynasty:horse/saddle_3"
+    ]
+  },
+  "horse.whistle": {
+    "subtitle": "subtitles.dynasty.horse.whistle",
+    "sounds": [
+      "dynasty:horse/whistle_1",
+      "dynasty:horse/whistle_2"
+    ]
+  },
+  "horse.snort": {
+    "subtitle": "subtitles.dynasty.horse.snort",
+    "sounds": [
+      "dynasty:horse/snort_1",
+      "dynasty:horse/snort_2",
+      "dynasty:horse/snort_3",
+      "dynasty:horse/snort_4",
+      "dynasty:horse/snort_5"
+    ]
+  },
+  "horse.idle": {
+    "subtitle": "subtitles.dynasty.horse.idle",
+    "sounds": [
+      "dynasty:horse/idle_1",
+      "dynasty:horse/idle_2",
+      "dynasty:horse/idle_3",
+      "dynasty:horse/idle_4"
+    ]
+  },
+  "horse.hurt": {
+    "subtitle": "subtitles.dynasty.horse.hurt",
+    "sounds": [
+      "dynasty:horse/hurt_1",
+      "dynasty:horse/hurt_2",
+      "dynasty:horse/hurt_3",
+      "dynasty:horse/hurt_4"
+    ]
+  },
+  "horse.death": {
+    "subtitle": "subtitles.dynasty.horse.death",
+    "sounds": [
+      "dynasty:horse/death_1",
+      "dynasty:horse/death_2",
+      "dynasty:horse/death_3"
+    ]
+  },
+  "war.horn_charge": {
+    "subtitle": "subtitles.dynasty.war.horn_charge",
+    "sounds": [
+      "dynasty:war/horn_charge_1",
+      "dynasty:war/horn_charge_2"
+    ]
+  },
+  "war.horn_reserve": {
+    "subtitle": "subtitles.dynasty.war.horn_reserve",
+    "sounds": [
+      "dynasty:war/horn_reserve_1",
+      "dynasty:war/horn_reserve_2"
+    ]
+  },
+  "war.horn_retreat": {
+    "subtitle": "subtitles.dynasty.war.horn_retreat",
+    "sounds": [
+      "dynasty:war/horn_retreat_1",
+      "dynasty:war/horn_retreat_2"
+    ]
+  },
+  "war.horn_short": {
+    "subtitle": "subtitles.dynasty.war.horn_short",
+    "sounds": [
+      "dynasty:war/horn_short_1",
+      "dynasty:war/horn_short_2"
+    ]
+  },
+  "war.lance": {
+    "subtitle": "subtitles.dynasty.war.lance",
+    "sounds": [
+      "dynasty:war/lance_1",
+      "dynasty:war/lance_2",
+      "dynasty:war/lance_3",
+      "dynasty:war/lance_4"
+    ]
+  },
+  "war.trample": {
+    "subtitle": "subtitles.dynasty.war.trample",
+    "sounds": [
+      "dynasty:war/trample_1",
+      "dynasty:war/trample_2",
+      "dynasty:war/trample_3",
+      "dynasty:war/trample_4"
+    ]
+  },
+  "war.roar": {
+    "subtitle": "subtitles.dynasty.war.roar",
+    "sounds": [
+      "dynasty:war/roar_1",
+      "dynasty:war/roar_2",
+      "dynasty:war/roar_3"
+    ]
+  },
+  "war.victory": {
+    "subtitle": "subtitles.dynasty.war.victory",
+    "sounds": [
+      "dynasty:war/victory_1",
+      "dynasty:war/victory_2"
+    ]
+  },
+  "war.volley": {
+    "subtitle": "subtitles.dynasty.war.volley",
+    "sounds": [
+      "dynasty:war/volley_1",
+      "dynasty:war/volley_2",
+      "dynasty:war/volley_3"
+    ]
+  },
+  "war.din": {
+    "subtitle": "subtitles.dynasty.war.din",
+    "sounds": [
+      "dynasty:war/din_1",
+      "dynasty:war/din_2",
+      "dynasty:war/din_3"
+    ]
   }
 }

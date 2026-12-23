@@ -6,6 +6,7 @@ import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.combat.DynastySounds;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.Topics;
+import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.people.Townsfolk;
 import dev.dynasty.rpg.company.Follower;
 import dev.dynasty.rpg.company.Troop;
@@ -24,6 +25,7 @@ import dev.dynasty.terrain.SitePlan;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
@@ -108,7 +110,11 @@ final class Counters {
             case "shop" -> {
                 for (Ware w : Campaign.rules().shops().get(d.shop)) {
                     long price = charmed(hero, w.price());
-                    if (w.spell().isEmpty()) {
+                    if (!w.horse().isEmpty()) {
+                        boolean has = hero.saga().horse().filter(m -> m.kind().equals(w.horse())).isPresent();
+                        rows.add(new Topics.Row("horse:" + w.horse() + ":" + coat(hero, w.horse()), Line.of("entity.dynasty." + w.horse()), Line.of(has ? "dynasty.shop.horse.yours" : "dynasty.shop.horse." + w.horse()),
+                                1, traded(hero, w), 0, 100, !has));
+                    } else if (w.spell().isEmpty()) {
                         var stack = Hero.stack(w.item());
                         rows.add(new Topics.Row(w.item(), Line.of(stack.getItem().getDescriptionId()), Line.NONE, -1, price, 0, 100, true));
                     } else {
@@ -205,11 +211,41 @@ final class Counters {
         });
     }
 
+    /** A horse is paid for with coin and the horse one has. */
+    private static long traded(Hero hero, Ware w) {
+        long worth = hero.saga().horse().flatMap(m -> Campaign.rules().shops().values().stream().flatMap(List::stream).filter(o -> o.horse().equals(m.kind())).findFirst())
+                .map(Ware::price).orElse(0L);
+        return Math.max(100, charmed(hero, w.price()) - worth / 2);
+    }
+
+    /** Which horse of a kind stands in the stable of a town; another one after a few days. */
+    private static int coat(Hero hero, String kind) {
+        return Math.floorMod(Objects.hash(hero.desk().town.value(), kind, hero.campaign().day() / 4), Warhorse.COATS);
+    }
+
+    private static void horse(Hero hero, String kind) {
+        Campaign.rules().shops().get(hero.desk().shop).stream().filter(w -> w.horse().equals(kind)).findFirst().ifPresent(w -> {
+            long price = traded(hero, w);
+            if (hero.saga().horse().filter(m -> m.kind().equals(kind)).isEmpty() && hero.sheet().pay(-price)) {
+                hero.campaign().sim().apply(new StrategicCommand.Spend(hero.desk().town, price));
+                hero.stable().keep(kind, coat(hero, kind));
+                ring(hero);
+            }
+        });
+    }
+
     static void ware(Hero hero, String what) {
         if (!at(hero, "shop")) {
             return;
         }
+        if (what.startsWith("horse:")) {
+            horse(hero, what.split(":")[1]);
+            return;
+        }
         for (Ware w : Campaign.rules().shops().get(hero.desk().shop)) {
+            if (!w.horse().isEmpty()) {
+                continue;
+            }
             boolean spell = !w.spell().isEmpty();
             if (!(spell ? "spell:" + w.spell() : w.item()).equals(what) || spell && hero.sheet().spells().contains(w.spell())) {
                 continue;
@@ -378,6 +414,7 @@ final class Counters {
         }
         if (hero.isMade() && hero.saga().payday(today)) {
             Court.daily(hero);
+            hero.warpath().daily();
             var troops = Campaign.rules().troops();
             long wages = hero.saga().company().wages(troops);
             List<Follower> gone = hero.saga().company().payday(troops, hero.sheet());

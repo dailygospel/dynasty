@@ -5,8 +5,9 @@
   "name": "DYNASTY GameTests",
   "environment": "*",
   "entrypoints": {
-    "fabric-gametest": ["dev.dynasty.mod.gametest.ContinentGameTests", "dev.dynasty.mod.gametest.CombatGameTests", "dev.dynasty.mod.gametest.WandererGameTests", "dev.dynasty.mod.gametest.CompanyGameTests"],
-    "fabric-client-gametest": ["dev.dynasty.mod.gametest.CombatTour", "dev.dynasty.mod.gametest.ResumeCampaign", "dev.dynasty.mod.gametest.CampaignTour", "dev.dynasty.mod.gametest.WandererTour"]
+    "fabric-gametest": ["dev.dynasty.mod.gametest.ContinentGameTests", "dev.dynasty.mod.gametest.CombatGameTests", "dev.dynasty.mod.gametest.WandererGameTests", "dev.dynasty.mod.gametest.CompanyGameTests",
+      "dev.dynasty.mod.gametest.BattleGameTests", "dev.dynasty.mod.war.EncampmentGameTests"],
+    "fabric-client-gametest": ["dev.dynasty.mod.gametest.CombatTour", "dev.dynasty.mod.gametest.BattleTour", "dev.dynasty.mod.gametest.ResumeCampaign", "dev.dynasty.mod.gametest.CampaignTour", "dev.dynasty.mod.gametest.WandererTour"]
   },
   "depends": { "dynasty": "*" }
 }

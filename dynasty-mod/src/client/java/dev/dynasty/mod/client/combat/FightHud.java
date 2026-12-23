@@ -5,11 +5,13 @@ import dev.dynasty.combat.Fighter;
 import dev.dynasty.combat.WeaponClass;
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.client.hud.Overlay;
+import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.client.screen.TalkScreen;
 import dev.dynasty.mod.client.ui.Skin;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.net.Topics;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -24,6 +26,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Vector3fc;
 import org.joml.Vector4f;
 
 /** Health and breath of the player, health and balance of enemies, and an aim that closes as the bow is drawn. */
@@ -32,6 +35,11 @@ public final class FightHud {
     private static final int HEIGHT = 11;
     private static final int INNER = 82;
     private static final double FAR = 18;
+    /** Blocks within which everybody's health is of interest in a battle, and ticks for which a blow is. */
+    private static final double PRESS = 5;
+    /** Cosine of the angle around the crosshair in which somebody counts as looked at. */
+    private static final double LOOKED_AT = 0.955;
+    private static final float FRESH = 30;
     private static final int LOSS = 0xFFE9D9B8;
     private static final int ENEMY = 0xFFB4302A;
     private static final int BALANCE = 0xFFD9B25F;
@@ -41,7 +49,7 @@ public final class FightHud {
         private float shown = 1;
         private float ghost = 1;
         private float last = -1;
-        private float wait;
+        private float wait = -100;
 
         void move(float now, float ticks) {
             if (last < 0) {
@@ -149,7 +157,7 @@ public final class FightHud {
             }
             Bar bar = ENEMIES.computeIfAbsent(npc, n -> new Bar());
             bar.move(npc.getHealth() / npc.getMaxHealth(), elapsed());
-            if (npc.isDeadOrDying() && bar.ghost < 0.01F || !me.hasLineOfSight(npc)) {
+            if (npc.isDeadOrDying() && bar.ghost < 0.01F || npc.ranks() > 0 && isOneOfMany(npc, bar, me, camera.forwardVector()) || !me.hasLineOfSight(npc)) {
                 continue;
             }
             Vec3 at = npc.getPosition(partial).add(0, npc.getBbHeight() + 0.42, 0).subtract(camera.position());
@@ -162,6 +170,17 @@ public final class FightHud {
             int half = Math.round(Mth.lerp((float) Math.clamp(npc.distanceTo(me) / FAR, 0, 1), 24, 11));
             enemy(g, x, Math.max(6, y), half, bar, o.poise() / 100F);
         }
+    }
+
+    /** Among many nobody could see the enemy for bars: whoever is near and looked at is enough, and outside of battles also those who were struck just now. */
+    private static boolean isOneOfMany(HumanoidNpc npc, Bar bar, LocalPlayer me, Vector3fc ahead) {
+        Topics.Battle b = Known.battle();
+        if (b.stage().isEmpty()) {
+            return npc.distanceTo(me) > PRESS && bar.wait < -FRESH;
+        }
+        Vec3 way = npc.getEyePosition().subtract(me.getEyePosition());
+        double off = (way.x * ahead.x() + way.y * ahead.y() + way.z * ahead.z()) / Math.max(0.01, way.length());
+        return npc.ranks() == b.side() + 1 || npc.distanceTo(me) > PRESS || off < LOOKED_AT;
     }
 
     private static void enemy(GuiGraphicsExtractor g, int x, int y, int half, Bar bar, float poise) {

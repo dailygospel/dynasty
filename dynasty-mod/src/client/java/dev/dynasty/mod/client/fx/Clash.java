@@ -19,6 +19,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.Vec3;
 
 /** What flies when blades meet something: sparks, splinters, blood, dust. Everything goes the way the blade went. */
@@ -84,6 +85,11 @@ public final class Clash {
                 Vec3 in = fx.at().add(away.scale(0.1));
                 chips(level, BlockPos.containing(in), fx.at(), away.scale(-0.08), 7);
                 Motes.mist(Cell.SMOKE, fx.at()).fly(away.scale(-0.03)).drag(0.9).size(0.1, 0.42).roll(angle(), 0.02).tint(0xA8A296, 0x8A857B).strength(0.4, 0.1).life(16);
+            }
+            case LANCE -> {
+                flash(fx.at(), 0.7);
+                wood(level, fx.at(), away.scale(-0.6), way, 46);
+                burst(level, DynastyParticles.SPLINTER, fx.at(), way.scale(0.34).add(0, 0.12, 0), 0.2, 24);
             }
             case SEAR -> {
             }
@@ -189,6 +195,50 @@ public final class Clash {
     }
 
     /**
+     * A hoof comes down: a puff, and at a gallop whatever it tears out of the ground.
+     *
+     * @param horse whose hoof
+     * @param ahead how far before the middle of the horse, in blocks
+     * @param speed blocks per tick the horse runs
+     */
+    public static void hoof(LivingEntity horse, double ahead, double speed) {
+        if (!(horse.level() instanceof ClientLevel level) || !horse.onGround() || speed < 0.16) {
+            return;
+        }
+        double yaw = Math.toRadians(horse.getYRot());
+        Vec3 way = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+        double k = Math.clamp((speed - 0.12) / 0.4, 0.15, 1);
+        Vec3 at = horse.position().add(way.scale(ahead)).add(way.z * r().nextGaussian() * 0.16, 0.08, -way.x * r().nextGaussian() * 0.16);
+        BlockPos below = horse.getOnPos();
+        int[] dust = dust(level, below);
+        for (int i = Motes.share(3.2 * k); i > 0; i--) {
+            Motes.cloud(at.add(ball(0.12))).fly(way.scale(speed * 0.22).add(ball(0.02)).add(0, 0.02 + 0.02 * k, 0)).drag(0.9).size(0.2, 0.45 + 0.8 * k).ease(1.6)
+                    .roll(angle(), 0.015).tint(dust[0], dust[1]).strength(0.34 + 0.3 * k, 0.1).life(24 + r().nextInt(20));
+        }
+        if (speed > 0.3) {
+            // Clods fly up behind and overtake nobody.
+            chips(level, below, at, way.scale(-0.05).add(0, 0.1 + 0.12 * k, 0), Motes.share(3 * k));
+        }
+        var me = Minecraft.getInstance().player;
+        if (me != null && horse != me.getVehicle()) {
+            dev.dynasty.mod.client.combat.Feel.rumble((float) (1.1 * k / Math.max(1.5, me.position().distanceTo(at))));
+        }
+    }
+
+    /**
+     * What hangs in the air where many people fight.
+     *
+     * @param who one of them
+     */
+    public static void haze(LivingEntity who) {
+        if (who.level() instanceof ClientLevel level && who.onGround() && Motes.share(1) > 0) {
+            int[] dust = dust(level, who.getOnPos());
+            Motes.cloud(who.position().add(ball(0.5)).add(0, 0.35, 0)).fly(r().nextGaussian() * 0.012, 0.006, r().nextGaussian() * 0.012).drag(0.985).size(0.9, 2.6).ease(1.5)
+                    .roll(angle(), 0.004).tint(dust[0], dust[1]).strength(0.26, 0.3).life(70 + r().nextInt(50));
+        }
+    }
+
+    /**
      * A heavy blow that ends near the ground.
      *
      * @param who who struck
@@ -241,6 +291,10 @@ public final class Clash {
     /** Colours of the dust that rises from a block. */
     private static int[] dust(ClientLevel level, BlockPos pos) {
         int c = level == null ? 0 : level.getBlockState(pos).getMapColor(level, pos).col;
+        if (c == MapColor.GRASS.col) {
+            // What hangs over a trampled meadow is not green.
+            c = MapColor.DIRT.col;
+        }
         if (c == 0) {
             c = 0x8F8A7E;
         }
