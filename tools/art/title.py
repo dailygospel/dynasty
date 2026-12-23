@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Paints the main menu: a dusk over the Ostrane in five layers that drift apart, and the logo.
+"""Paints the main menu: a dusk over the Ostrane in five layers that drift apart, and the logo, both in whole pixels.
 
     python3 tools/art/title.py [preview.png]
 
@@ -9,13 +9,14 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 ASSETS = Path(__file__).resolve().parents[2] / "dynasty-mod/src/main/resources/assets/dynasty"
 OUT = ASSETS / "textures/gui/title"
 W, H = 1280, 720
-# Drawn at twice the size, so that edges come out soft.
+# Painted at twice the size, and then cut into the pixels of the game: every layer has these many and a handful of colours.
 S = 2
+PIXELS = (512, 288)
 SUN = (0.615, 0.565)
 
 
@@ -177,16 +178,6 @@ def pines(im, line, count, size, colour, seed, gap=None):
         d.rectangle([x - 2, y - h * 0.14, x + 2, y + 4], fill=shade(colour, 0.7))
 
 
-def glow(im, radius, k):
-    """Bright spots bleed into the air around them."""
-    a = np.asarray(im, np.float32)
-    bright = np.clip((a[..., :3].min(-1) + a[..., 0] - 300) / 60, 0, 1) * (a[..., 3] / 255)
-    m = Image.fromarray((bright * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(radius))
-    halo = Image.new("RGBA", im.size, (255, 176, 88, 0))
-    halo.putalpha(m.point(lambda v: min(255, int(v * k))))
-    return Image.alpha_composite(im, halo)
-
-
 def wanderer(im, x, y, s):
     """A cloaked traveller, seen from behind, looking at what lies ahead."""
     d = ImageDraw.Draw(im)
@@ -220,20 +211,30 @@ def grass(im, line, seed, count, tall, colours):
         d.polygon([(x - 2, y + 4), (x + 2, y + 4), (x + lean, y - h)], fill=c + (255,))
 
 
-def small(im):
-    return im.resize((W, H), Image.LANCZOS)
+def pixels(im, colours, bright=()):
+    """Cuts a painting into whole pixels of a few flat colours. What is bright and thin, as windows and stars are, is kept."""
+    a = np.asarray(im.convert("RGBA").resize(PIXELS, Image.BOX))
+    rgb, seen = a[..., :3].copy(), a[..., 3] >= 128
+    # The palette comes from what is seen, never from what lies under the clear parts.
+    strip = Image.fromarray(rgb[seen][None], "RGB")
+    palette = strip.quantize(colours, Image.MEDIANCUT, kmeans=3)
+    flat = np.asarray(Image.fromarray(rgb, "RGB").quantize(palette=palette, dither=Image.Dither.NONE).convert("RGB")).copy()
+    for colour, near in bright:
+        hit = np.abs(rgb.astype(int) - colour).sum(-1) < near
+        flat[hit] = colour
+    return Image.fromarray(np.dstack([flat, seen * 255]).astype(np.uint8), "RGBA")
 
 
 def paint():
-    layers = {"sky": sky()}
+    layers = {"sky": pixels(sky(), 26)}
     far = 0.60 - 0.235 * ridge(21, 0.53) ** 1.25 * (0.72 + 0.28 * np.cos(np.linspace(-2.6, 3.0, W * S)))
-    layers["far"] = small(land(far, (112, 74, 104), (232, 146, 108), 1, 0.1, (255, 186, 132)))
+    layers["far"] = pixels(land(far, (112, 74, 104), (232, 146, 108), 1, 0.05, (255, 186, 132)), 9)
 
     mid = 0.665 - 0.10 * ridge(35, 0.42, 8, 2)
     ux = np.linspace(0, 1, W * S)
     mid -= 0.085 * np.exp(-((ux - 0.765) / 0.085) ** 4)
     castle_at = int(0.70 * W * S)
-    crag = land(mid, (72, 48, 66), (196, 116, 92), 2, 0.2, (240, 150, 100))
+    crag = land(mid, (72, 48, 66), (196, 116, 92), 2, 0.08, (240, 150, 100))
     body = Image.new("RGBA", crag.size)
     castle(body, castle_at, int(mid[castle_at + 170] * H * S) + 16)
     # Mist climbs the walls from the valley.
@@ -243,52 +244,55 @@ def paint():
     a[..., :3] = mix(a[..., :3], (214, 132, 100), np.broadcast_to(k, a.shape[:2]))
     body = Image.fromarray(a.astype(np.uint8), "RGBA")
     pines(crag, mid, 240, 46, (64, 42, 58, 255), 5, (0.70, 0.83))
-    layers["mid"] = small(glow(Image.alpha_composite(body, crag), 12, 1.5))
+    layers["mid"] = pixels(Image.alpha_composite(body, crag), 14, [((255, 208, 120), 150), ((176, 40, 40), 90)])
 
     near = 0.80 - 0.105 * ridge(52, 0.4, 7, 2)
-    wood = land(near, (42, 30, 42), (112, 66, 66), 3, 0.25)
+    wood = land(near, (42, 30, 42), (112, 66, 66), 3, 0.08)
     pines(wood, near, 360, 112, (38, 26, 38, 255), 6, (0.165, 0.325))
-    layers["near"] = small(wood)
+    layers["near"] = pixels(wood, 7)
 
     front = 0.93 - 0.05 * ridge(70, 0.35, 6, 2) - 0.115 * np.exp(-((ux - 0.215) / 0.15) ** 2)
-    hill = land(front, (27, 19, 26), (14, 10, 14), 4, 0.3)
+    hill = land(front, (27, 19, 26), (14, 10, 14), 4, 0.1)
     grass(hill, front, 8, 5200, 34, [(30, 21, 27), (40, 27, 30), (24, 17, 23), (58, 36, 34)])
     at = int(0.235 * W * S)
     wanderer(hill, at, int(front[at] * H * S) + 10, 2.55)
     grass(hill, front + 0.012, 9, 1800, 24, [(28, 19, 25), (22, 15, 21)])
-    layers["front"] = small(hill)
+    layers["front"] = pixels(hill, 7, [((255, 176, 104), 190)])
     return layers
 
 
 def logo():
-    w, h = 1024, 256
-    f = ImageFont.truetype(str(ASSETS / "font/cinzel.ttf"), 178)
+    """Chiselled gold, one texel to a pixel: five shades in clear bands, lit from the upper left."""
+    w, h = 320, 80
+    f = ImageFont.truetype(str(ASSETS / "font/cinzel.ttf"), 56)
     try:
-        f.set_variation_by_axes([800])
+        f.set_variation_by_axes([900])
     except OSError:
         pass
     text = "DYNASTY"
-    m = Image.new("L", (w, h))
-    d = ImageDraw.Draw(m)
-    gap = 12
-    widths = [d.textlength(c, font=f) for c in text]
-    x = (w - sum(widths) - gap * (len(text) - 1)) / 2
+    im = Image.new("1", (w, h))
+    d = ImageDraw.Draw(im)
+    d.fontmode = "1"
+    gap = 4
+    widths = [round(d.textlength(c, font=f)) for c in text]
+    x = (w - sum(widths) - gap * (len(text) - 1)) // 2
     for c, cw in zip(text, widths):
-        d.text((x, 222), c, font=f, fill=255, anchor="ls", stroke_width=1)
+        d.text((x, 66), c, font=f, fill=1, anchor="ls")
         x += cw + gap
-    a = np.asarray(m, np.float32) / 255
-    y = np.linspace(0, 1, h)[:, None] * np.ones((1, w))
-    gold = ramp([(0.3, (255, 240, 190)), (0.5, (236, 190, 104)), (0.62, (176, 118, 52)), (0.66, (246, 206, 128)), (0.88, (150, 96, 42))], y)
-    # Chiselled: light from the upper left, by the slope of the blurred letters.
-    b = np.asarray(m.filter(ImageFilter.GaussianBlur(2.4)), np.float32) / 255
-    gy, gx = np.gradient(b)
-    gold = np.clip(gold * (1 + 5.5 * (gx + gy))[..., None], 0, 255)
-    letters = Image.fromarray(np.dstack([gold, a * 255]).astype(np.uint8), "RGBA")
-    edge = Image.new("RGBA", (w, h), (30, 14, 10, 0))
-    edge.putalpha(m.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(1.2)))
-    fall = Image.new("RGBA", (w, h), (12, 6, 8, 0))
-    fall.putalpha(ImageChops.offset(m.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(9)), 0, 7).point(lambda v: int(v * 0.8)))
-    return Image.alpha_composite(Image.alpha_composite(fall, edge), letters)
+    m = np.asarray(im)
+    at = lambda dx, dy: np.roll(m, (dy, dx), (0, 1))  # noqa: E731
+    rows = np.flatnonzero(m.any(1))
+    y = np.broadcast_to(((np.arange(h) - rows[0]) / (rows[-1] - rows[0]))[:, None], m.shape)
+    out = np.zeros((h, w, 4), np.uint8)
+    around = lambda n: np.any([at(a, b) for a in range(-n, n + 1) for b in range(-n, n + 1) if abs(a) + abs(b) <= n], 0)  # noqa: E731
+    rim = around(2)
+    out[np.roll(rim, (3, 0), (0, 1))] = (18, 9, 12, 255)
+    out[rim] = (44, 22, 16, 255)
+    for top, colour in ((0, (250, 220, 142)), (0.3, (232, 182, 92)), (0.55, (188, 128, 56)), (0.68, (240, 196, 112)), (0.86, (204, 146, 70))):
+        out[m & (y >= top)] = colour + (255,)
+    out[m & ~(at(-1, 0) & at(0, -1))] = (132, 80, 34, 255)
+    out[m & ~(at(1, 0) & at(0, 1))] = (255, 244, 200, 255)
+    return Image.fromarray(out, "RGBA")
 
 
 def main():
@@ -298,16 +302,14 @@ def main():
         if name == "sky":
             im = im.convert("RGB")
         im.save(OUT / f"{name}.png")
-        (OUT / f"{name}.png.mcmeta").write_text('{"texture": {"blur": true, "clamp": true}}\n')
     mark = logo()
     mark.save(OUT / "logo.png")
-    (OUT / "logo.png.mcmeta").write_text('{"texture": {"blur": true, "clamp": true}}\n')
     if len(sys.argv) > 1:
         out = layers["sky"]
         for n in ("far", "mid", "near", "front"):
             out = Image.alpha_composite(out, layers[n])
-        out.alpha_composite(mark.resize((640, 160)), (320, 40))
-        out.convert("RGB").save(sys.argv[1])
+        out.alpha_composite(mark, (96, 16))
+        out.convert("RGB").resize((PIXELS[0] * 3, PIXELS[1] * 3), Image.NEAREST).save(sys.argv[1])
 
 
 if __name__ == "__main__":

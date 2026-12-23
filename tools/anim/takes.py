@@ -194,7 +194,7 @@ TAKES = {
     "talk": Take(2.93, ("q", "Idle_Talking_Loop"), {0: 0, 2.93: 2.93}, loop=True, tilt=40, root=(1, 0.5, 1), look=0.45,
                  feet={"r": {0: (-2.7, 1.5, -0.7, -14, 0)}, "l": {0: (2.7, 1.5, 0.7, 12, 0)}}),
     "walk": Gait(1.0, ("q", "Walk_Loop"), stride=1.45, lift=1.0, narrow=0.62, look=0.9, grip={0: (6, -34, 0), 0.25: (8, -40, 0), 0.5: (6, -48, 0), 0.75: (8, -40, 0), 1.0: (6, -34, 0)}),
-    "run": Gait(0.64, ("q", "Jog_Fwd_Loop"), stride=1.1, lift=0.95, narrow=0.7, down=-0.4, look=0.9, grip={0: (10, 18, 0), 0.16: (6, 4, 0), 0.32: (0, -8, 0), 0.48: (6, 4, 0), 0.64: (10, 18, 0)}),
+    "run": Gait(0.64, ("q", "Jog_Fwd_Loop"), stride=1.1, lift=0.95, narrow=0.7, down=-0.4, look=0.9, far=0.38, grip={0: (10, 18, 0), 0.16: (6, 4, 0), 0.32: (0, -8, 0), 0.48: (6, 4, 0), 0.64: (10, 18, 0)}),
     "stance_one_handed": Alive(SWORD, 2.4),
     "stance_spear": Alive(SPEAR, 2.6, 0.8),
     "stance_two_handed": Alive(GREAT, 2.6),

@@ -72,8 +72,11 @@ python3 tools/gen_ui.py               # interface sprites
 python3 tools/gen_worldgen_data.py    # biomes, trees, plants
 python3 tools/structures/ostrane.py   # all buildings and their blueprints
 python3 tools/structures/looks.py     # what each people builds with
-python3 tools/art/weapons.py          # weapon and shield models, plain and rich (needs NumPy)
-python3 tools/art/gear_icons.py      # armour in the inventory, after wardrobe.py
+python3 tools/art/weapons.py          # weapon and shield models from the sprites in pixels.py (needs NumPy)
+python3 tools/art/item_icons.py       # armour, food and keepsakes in the inventory
+python3 tools/art/letters.py          # the hand-drawn capitals of titles
+python3 tools/gen_icons.py            # emblems
+python3 tools/gen_vanilla_ui.py       # Minecraft's own menus in oak and parchment
 python3 tools/art/people.py           # people with a name
 python3 tools/art/wardrobe.py         # faces, hair, clothes and hats for everybody else
 python3 tools/art/effects.py          # combat particles
