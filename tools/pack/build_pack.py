@@ -6,6 +6,7 @@
 
 Mods are linked from Modrinth, never copied into the pack. tools/pack/lock.json pins the exact files; --update looks for
 newer ones. The shader pack and its textures are handed in, because they do not live in this repository.
+DYNASTY itself switches Velumbra on and gives it its settings (ShaderSetup.java).
 """
 import argparse
 import hashlib
@@ -80,9 +81,8 @@ def build(args):
         z.write(jar, f"overrides/mods/{jar.name}")
         for path in sorted((HERE / "overrides").rglob("*")):
             if path.is_file():
-                text = path.read_text().replace("@SHADERS@", Path(args.shaders).name).replace("@MATERIALS@", Path(args.materials).name)
-                name = path.relative_to(HERE).as_posix().replace("velumbra.txt", Path(args.shaders).name + ".txt")
-                z.writestr(name, text)
+                text = path.read_text().replace("@MATERIALS@", Path(args.materials).name)
+                z.writestr(path.relative_to(HERE).as_posix(), text)
         z.write(args.shaders, f"overrides/shaderpacks/{Path(args.shaders).name}")
         z.write(args.materials, f"overrides/resourcepacks/{Path(args.materials).name}")
     print(f"{out}: {len(index['files'])} linked mods, {out.stat().st_size / 1e6:.1f} MB, sha256 {hashlib.sha256(out.read_bytes()).hexdigest()[:16]}")
