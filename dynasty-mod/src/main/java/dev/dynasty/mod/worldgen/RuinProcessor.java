@@ -2,10 +2,16 @@ package dev.dynasty.mod.worldgen;
 
 import com.mojang.serialization.MapCodec;
 import dev.dynasty.mod.block.DynastyBlocks;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StairBlock;
@@ -39,7 +45,7 @@ public final class RuinProcessor implements StructureProcessor {
             return info;
         }
         double standing = 3.2 + 3.4 * Math.sin(pos.getX() * 0.53 + pos.getZ() * 0.31) * Math.cos(pos.getZ() * 0.47 - pos.getX() * 0.19);
-        if (above > 0 && (above > standing || !lasts(state))) {
+        if (above >= 0 && (above > standing || !lasts(state))) {
             return new StructureTemplate.StructureBlockInfo(pos, Blocks.AIR.defaultBlockState(), null);
         }
         long h = Mth.getSeed(pos) >>> 7 & 15;
@@ -48,6 +54,26 @@ public final class RuinProcessor implements StructureProcessor {
             return info;
         }
         return new StructureTemplate.StructureBlockInfo(pos, worn.withPropertiesOf(state), null);
+    }
+
+    /** A beam or an upper storey falls with whatever carried it: each block needs the one below. */
+    @Override
+    public List<StructureTemplate.StructureBlockInfo> finalizeProcessing(ServerLevelAccessor level, BlockPos targetPosition, BlockPos referencePos,
+            List<StructureTemplate.StructureBlockInfo> original, List<StructureTemplate.StructureBlockInfo> processed, StructurePlaceSettings settings) {
+        Set<BlockPos> held = new HashSet<>();
+        List<StructureTemplate.StructureBlockInfo> out = new ArrayList<>(processed);
+        out.sort(Comparator.comparingInt(i -> i.pos().getY()));
+        out.replaceAll(i -> {
+            if (i.state().isAir()) {
+                return i;
+            }
+            if (i.pos().getY() <= referencePos.getY() || held.contains(i.pos().below())) {
+                held.add(i.pos());
+                return i;
+            }
+            return new StructureTemplate.StructureBlockInfo(i.pos(), Blocks.AIR.defaultBlockState(), null);
+        });
+        return out;
     }
 
     /** Only masonry and heavy timber survive; a stair or slab at the top would read as a floating shelf. */

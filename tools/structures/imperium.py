@@ -319,7 +319,8 @@ def scriptorium(b):
     for x in (41, 51):
         b.pillar(x, 10, U, U + 7)
         for i in (1, 2, 3):
-            b.set(x + (i if x == 41 else -i), U, 12, "dark_oak_slab", type="top")
+            # A board on two chests of drawers.
+            b.set(x + (i if x == 41 else -i), U, 12, *(("dark_oak_slab",) if i == 2 else ("dark_oak_planks",)), **({"type": "top"} if i == 2 else {}))
             b.set(x + (i if x == 41 else -i), U + 1, 12, ("candle", AIR, "potted_fern")[i - 1])
         b.chair(x + (2 if x == 41 else -2), U, 13, "south", "dark_oak")
     b.box(45, U, 6, 47, U, 7, "dynasty:imperial_tiles")
@@ -566,6 +567,10 @@ def design():
     b = Vault()
     for part in (mound, entrance, antechamber, hall, corridor, scriptorium, cistern, warden, bell):
         part(b)
+    # Whatever was built over the mound's turf has no flowers on it.
+    for (x, y, z), (block, _) in list(b.cells.items()):
+        if block in ("short_grass", "fern", "poppy", "cornflower") and b.at(x, y - 1, z) != "grass_block":
+            b.set(x, y, z, AIR)
     return b
 
 

@@ -142,4 +142,22 @@ class SheetTest {
         assertEquals(List.of("mend", "frost_lance", "firebolt"), s.wheel());
         assertFalse(s.pay(-1_000_000));
     }
+
+    @Test
+    void aPickedSpellStaysUntilAnotherIsPicked() {
+        Sheet s = new Sheet(new Creation("Maud", "dynasty:ostrane", "hedge_mage", 1, Map.of(Attribute.INTELLECT, 2, Attribute.WILL, 4)), RULES);
+        assertEquals("firebolt", s.ready(), "the first on the wheel until one is picked");
+        s.pick("mend");
+        assertEquals("firebolt", s.ready(), "what is not on the wheel cannot be picked");
+        s.pick("frost_lance");
+        s.learn("mend");
+        s.arrange(0, "frost_lance");
+        assertEquals("frost_lance", s.ready(), "it stays picked wherever it lies on the wheel");
+        for (String more : List.of("fourth", "fifth")) {
+            s.learn(more);
+        }
+        s.arrange(0, "fifth");
+        assertEquals("fifth", s.ready(), "what takes its place is picked in its stead");
+        assertEquals("", squire().ready());
+    }
 }

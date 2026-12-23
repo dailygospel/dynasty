@@ -37,12 +37,27 @@ public final class WarCommands {
     /** Registers the commands. */
     public static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("dynasty")
-                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("battle").then(Commands.argument("size", IntegerArgument.integer(2, 300))
                         .executes(c -> battle(c.getSource(), IntegerArgument.getInteger(c, "size"), "ostrane", "vaelmark"))
                         .then(culture("ours").then(culture("theirs").executes(c -> battle(c.getSource(), IntegerArgument.getInteger(c, "size"),
                                 StringArgument.getString(c, "ours"), StringArgument.getString(c, "theirs")))))))
-                .then(Commands.literal("horn").executes(c -> Battles.all().stream().filter(FieldBattle::sound).count() > 0 ? 1 : 0))));
+                .then(Commands.literal("horn").executes(c -> mayTry(c.getSource()) && Battles.all().stream().filter(FieldBattle::sound).count() > 0 ? 1 : 0))));
+    }
+
+    /**
+     * Campaigns are played without cheats, and still whoever plays alone may stage a battle to see how the game copes.
+     * It pays nothing.
+     *
+     * @param source who asks
+     * @return whether they may stage battles; tells them if not
+     */
+    private static boolean mayTry(CommandSourceStack source) {
+        boolean may = Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS).test(source)
+                || source.getEntity() instanceof ServerPlayer p && source.getServer().isSingleplayerOwner(p.nameAndId());
+        if (!may) {
+            source.sendFailure(Component.translatable("dynasty.command.not_yours"));
+        }
+        return may;
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> culture(String name) {
@@ -81,6 +96,9 @@ public final class WarCommands {
     }
 
     private static int battle(CommandSourceStack source, int size, String ours, String theirs) {
+        if (!mayTry(source)) {
+            return 0;
+        }
         List<String> known = cultures().toList();
         if (!known.contains(ours) || !known.contains(theirs)) {
             source.sendFailure(Component.translatable("dynasty.command.no_culture"));
