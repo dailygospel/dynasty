@@ -1069,9 +1069,9 @@ DYES["cloak"] = {"woad": 1, "madder": 1, "forest": 1, "wine": 1, "ochre": 1, "te
 
 # ---- hats
 
-def headwear(name, covers=("crown",), **dyes):
+def headwear(name, covers=("crown",), kind=None, **dyes):
     def f(recipe):
-        piece(f"hat/{name}", MAN, covers=covers, **dyes)(lambda m: (ghost(m, "head", *(["hair"] if "hair" not in covers else [])), recipe(m)))
+        piece(f"hat/{name}", kind, covers=covers, **dyes)(lambda m: (ghost(m, "head", *(["hair"] if "hair" not in covers else [])), recipe(m)))
         return recipe
     return f
 
@@ -1515,12 +1515,24 @@ GROWTH = {"outfit": 0.0, "face": 0.0, "hair": 0.03, "beard": 0.06, "extra": 0.09
 
 
 def grown(m, at, by):
-    """Moves every face outwards."""
+    """Moves every face of a finished piece outwards."""
     way = np.zeros_like(at)
     for f in m.faces:
         for i in f.v:
             way[i] += f.n
-    return at + by * np.clip(np.round(way, 3), -1, 1)
+    at = at + by * np.clip(np.round(way, 3), -1, 1)
+    # Blocks that stood on one another now overlap a little: the one put on later goes in front.
+    order = {id(f): i for i, f in enumerate(m.faces)}
+    for _ in range(6):
+        pushed = {}
+        for f, g, out in m.clashes(at):
+            later = f if order[id(f)] > order[id(g)] else g
+            pushed[id(later)] = (later, out)
+        for f, out in pushed.values():
+            at[list(f.v)] += out * 0.04
+        if not pushed:
+            break
+    return at
 
 
 def bake(name):
@@ -1591,9 +1603,9 @@ def somebody(role, sex, seed):
     pool = ROLES[role][sex]
     old = rng.random() < pool["old"]
     pre = "old_" if old else ""
-    skin = choose(rng, DYES["skin"])
+    skin = choose(rng, DYES[pool.get("skin", "skin")])
     dark = skin in ("umber", "brown", "ebony")
-    own = {"skin": skin, "hair": choose(rng, DYES["old_hair" if old else "dark_hair" if dark else "hair"]), "eyes": choose(rng, DYES["dark_eyes" if dark else "eyes"])}
+    own = {"skin": skin, "hair": choose(rng, DYES["old_hair" if old else pool.get("hair_colour", "dark_hair" if dark else "hair")]), "eyes": choose(rng, DYES[pool.get("eyes", "dark_eyes" if dark else "eyes")])}
     outfit_ = "outfit/" + choose(rng, pool["outfits"])
     names, taken = [outfit_], {k for k, v in PLACES.items() if outfit_ in v}
     size = PIECES[outfit_]["size"]

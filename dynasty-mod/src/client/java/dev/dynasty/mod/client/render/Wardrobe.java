@@ -233,11 +233,11 @@ public final class Wardrobe {
         }
 
         private String group(JsonObject pool, String what, boolean elder, boolean swarthy) {
-            // A role may have colours of its own.
-            if (pool.has(what)) {
-                return pool.get(what).getAsString();
+            if (elder && what.equals("hair_colour")) {
+                return "old_hair";
             }
-            return elder && what.equals("hair_colour") ? "old_hair" : switch (what) {
+            // A role may have colours of its own.
+            return pool.has(what) ? pool.get(what).getAsString() : switch (what) {
                 case "hair_colour" -> swarthy ? "dark_hair" : "hair";
                 case "eyes" -> swarthy ? "dark_eyes" : "eyes";
                 default -> what;

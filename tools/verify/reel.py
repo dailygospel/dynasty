@@ -134,7 +134,7 @@ def main(out):
     soundtrack(cuts, at).astype(np.float32).tofile(wav)
     ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{WIDE}x{TALL}", "-r", str(FPS), "-i", "-",
                            "-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", str(wav), "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709",
-                           "-color_trc", "bt709", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
+                           "-color_trc", "bt709", "-c:v", "libx264", "-preset", "medium", "-crf", "24", "-pix_fmt", "yuv420p",
                            "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
     captions = {name: caption for name, caption, _ in SCENES}
     for name, _, n, _ in cuts:
