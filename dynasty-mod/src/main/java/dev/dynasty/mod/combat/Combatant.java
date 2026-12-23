@@ -1,18 +1,13 @@
 package dev.dynasty.mod.combat;
 
 import dev.dynasty.combat.Act;
-import dev.dynasty.combat.Armour;
 import dev.dynasty.combat.Blow;
 import dev.dynasty.combat.Box;
-import dev.dynasty.combat.DamageType;
 import dev.dynasty.combat.FightEvent;
 import dev.dynasty.combat.Fighter;
-import dev.dynasty.combat.Guard;
-import dev.dynasty.combat.Loadout;
 import dev.dynasty.combat.Outcome;
 import dev.dynasty.combat.Role;
 import dev.dynasty.combat.Swing;
-import dev.dynasty.combat.Weapon;
 import dev.dynasty.combat.WeaponClass;
 import dev.dynasty.combat.mounted.Impact;
 import dev.dynasty.mod.campaign.CampaignManager;
@@ -27,10 +22,7 @@ import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.vault.VaultDirector;
 import dev.dynasty.mod.war.Battles;
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerLevel;
@@ -49,14 +41,11 @@ import org.joml.Vector3d;
 public final class Combatant {
     /** Ticks without a wound or a swing until healing begins. */
     private static final int CALM = 160;
-    private static final Weapon FISTS = Combat.content().weapon("unarmed");
 
     private final LivingEntity body;
     private final Fighter fighter;
     private FighterState sent;
     private int quiet;
-    private int lastArmour = -1;
-    private Armour armour;
     private boolean rang;
     private int calm;
     private float lastHealth;
@@ -64,7 +53,7 @@ public final class Combatant {
 
     Combatant(LivingEntity body) {
         this.body = body;
-        this.fighter = new Fighter(Combat.content().rules(), loadout());
+        this.fighter = new Fighter(Combat.content().rules(), Kit.loadout(body));
     }
 
     /** @return its state in the fight */
@@ -74,9 +63,9 @@ public final class Combatant {
 
     /** Lets a tick pass: moves the fight on, strikes whoever the blade meets, tells everybody who watches. */
     public void tick() {
-        fighter.equip(loadout());
+        fighter.equip(Kit.loadout(body));
         if (body instanceof ServerPlayer p && Heroes.of(p) instanceof Hero hero && hero.isMade()) {
-            fighter.prowess(hero.prowess(fighter.loadout().weapon().type()));
+            fighter.prowess(hero.prowess(fighter.loadout().weapon().type()).burdened(Kit.effort(body)));
         }
         fighter.tick();
         ServerLevel level = (ServerLevel) body.level();
@@ -103,30 +92,6 @@ public final class Combatant {
             p.heal(0.2F * (float) Heroes.of(p).mending());
         }
         lastHealth = p.getHealth();
-    }
-
-    // ---- equipment
-
-    private Loadout loadout() {
-        ItemStack main = body.getMainHandItem();
-        Weapon weapon = main.getItem() instanceof WeaponItem w ? w.weapon() : FISTS;
-        Optional<Guard> shield = body.getOffhandItem().getItem() instanceof ShieldItem s ? Optional.of(s.guard()) : Optional.empty();
-        return new Loadout(weapon, shield, body instanceof HumanoidNpc npc ? npc.role().armour() : worn());
-    }
-
-    /** Until DYNASTY has armour of its own (M4), Minecraft's armour points stand for resistance against everything solid. */
-    private Armour worn() {
-        int points = body.getArmorValue();
-        if (points != lastArmour) {
-            lastArmour = points;
-            double r = Math.min(0.4, points * 0.02);
-            Map<DamageType, Double> resist = new EnumMap<>(DamageType.class);
-            for (DamageType t : List.of(DamageType.SLASH, DamageType.PIERCE, DamageType.BLUNT)) {
-                resist.put(t, r);
-            }
-            armour = new Armour("worn", resist, 30 + points * 2);
-        }
-        return armour;
     }
 
     // ---- what happens
@@ -264,7 +229,7 @@ public final class Combatant {
         if (!rang) {
             Swing.Blade tip = path.getLast();
             Vec3 stone = wall(level, body.getEyePosition(), new Vec3(tip.tip().x, tip.tip().y, tip.tip().z));
-            if (stone != null && fighter.loadout().weapon() != FISTS) {
+            if (stone != null && fighter.loadout().weapon().type() != WeaponClass.UNARMED) {
                 rang = true;
                 level.playSound(null, stone.x, stone.y, stone.z, DynastySounds.WALL, body.getSoundSource(), 0.5F, 1);
                 Combat.show(level, new CombatFx(CombatFx.Kind.WALL, body.getId(), -1, stone, false, false));

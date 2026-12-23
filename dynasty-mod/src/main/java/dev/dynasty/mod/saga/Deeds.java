@@ -47,6 +47,7 @@ final class Deeds {
                 hero.give(item);
                 hero.notice("done", Line.of("dynasty.notice.given", "@" + Hero.stack(item).getItem().getDescriptionId()), Line.NONE);
             }
+            case "award" -> Forge.award(hero, d.args().get(0));
             case "take" -> hero.count(d.args().get(0), d.number(1));
             case "coin" -> {
                 hero.coin(d.number(0));
@@ -101,6 +102,7 @@ final class Deeds {
             case "collect" -> Counters.collect(hero, talk == null || talk.lord() == null ? null : Court.house(hero, talk.lord()));
             case "trade" -> later(talk, () -> Counters.market(hero));
             case "shop" -> later(talk, () -> Counters.shop(hero, d.args().get(0)));
+            case "forge" -> later(talk, () -> Counters.forge(hero));
             case "hire" -> later(talk, () -> Counters.hire(hero));
             case "board" -> later(talk, () -> Counters.board(hero));
             case "rest" -> later(talk, () -> rest(hero));

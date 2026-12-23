@@ -17,6 +17,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
+import gear  # noqa: E402
 import heraldry as H  # noqa: E402
 import people as P  # noqa: E402
 import soldiers  # noqa: E402
@@ -1493,6 +1494,7 @@ ROLES = {
 
 # Soldiers of the six peoples have a chest of their own.
 soldiers.enlist(sys.modules[__name__])
+gear.enlist(sys.modules[__name__])
 
 # What a player may choose from, in the order of the arrows on the screen; a character remembers places in these lists, so only add at the end.
 WANDERER = {

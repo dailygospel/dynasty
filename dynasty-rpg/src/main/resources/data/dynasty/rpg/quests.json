@@ -30,7 +30,7 @@
       {"id": "after", "text": "Vane has had his answer. Isolde has been quiet since.",
        "goals": [{"text": "Talk to Isolde", "event": "tell:isolde", "mark": ""}]}
     ],
-    "reward": ["renown 10"]
+    "reward": ["renown 10", "award grey_banner"]
   },
   "unpaid": {
     "title": "The Unpaid",
@@ -42,7 +42,7 @@
       {"id": "tell", "text": "I know where the silver went. Now somebody has to say it to Brannoc.",
        "goals": [{"text": "Talk to Brannoc", "event": "tell:brannoc", "mark": ""}]}
     ],
-    "reward": ["renown 10"]
+    "reward": ["renown 10", "award eleven_notches"]
   },
   "blank": {
     "title": "The Blank Corner",
@@ -52,7 +52,7 @@
       {"id": "choose", "text": "The corner is filled in: a door that should stay shut, and every path that leads to it. Half the realm would pay for that map.",
        "goals": [{"text": "Talk to Esmeray about the map", "event": "choose:map", "mark": ""}]}
     ],
-    "reward": ["renown 10"]
+    "reward": ["renown 10", "award meridian"]
   },
   "names": {
     "title": "The Names of the Drowned",
@@ -64,6 +64,6 @@
       {"id": "tell", "text": "The names have been read. Evander has said nothing since.",
        "goals": [{"text": "Talk to Evander", "event": "tell:evander", "mark": ""}]}
     ],
-    "reward": ["renown 10"]
+    "reward": ["renown 10", "award sixty_one"]
   }
 }

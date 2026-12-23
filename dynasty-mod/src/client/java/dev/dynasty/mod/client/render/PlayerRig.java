@@ -10,7 +10,6 @@ import dev.dynasty.mod.client.combat.Onlooker;
 import dev.dynasty.mod.client.combat.Onlookers;
 import dev.dynasty.mod.client.mount.Canter;
 import dev.dynasty.mod.combat.WeaponItem;
-import dev.dynasty.mod.entity.Guise;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
@@ -79,7 +78,7 @@ public final class PlayerRig {
     public static void extract(Avatar who, AvatarRenderState state, float partial) {
         Onlooker o = Onlookers.of(who);
         state.setData(SEAT, Canter.carry(who, partial));
-        String worn = Guise.worn(who);
+        String worn = Attire.of(who);
         state.setData(DRESS, worn.isEmpty() ? null : new Costume(worn, parts(who, o, state.ageInTicks), who));
         if (!worn.isEmpty()) {
             state.showCape = false;
@@ -178,7 +177,7 @@ public final class PlayerRig {
      */
     public static boolean submitArm(ModelPart arm, boolean right, PoseStack stack, SubmitNodeCollector out, int light) {
         LocalPlayer me = Minecraft.getInstance().player;
-        String worn = me == null ? "" : Guise.worn(me);
+        String worn = me == null ? "" : Attire.of(me);
         if (worn.isEmpty()) {
             return false;
         }

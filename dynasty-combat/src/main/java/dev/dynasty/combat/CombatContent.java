@@ -36,16 +36,18 @@ public final class CombatContent {
     private final Map<String, Weapon> weapons;
     private final Map<String, Guard> shields;
     private final Map<String, Armour> armours;
+    private final Map<String, Gear.Piece> gear;
     private final Map<String, Steed> steeds;
     private final Map<String, Role> roles;
 
     private CombatContent(FightRules rules, Map<String, Clip> firstPerson, Map<String, Weapon> weapons, Map<String, Guard> shields,
-                          Map<String, Armour> armours, Map<String, Steed> steeds, Map<String, Role> roles) {
+                          Map<String, Armour> armours, Map<String, Gear.Piece> gear, Map<String, Steed> steeds, Map<String, Role> roles) {
         this.rules = rules;
         this.firstPerson = firstPerson;
         this.weapons = weapons;
         this.shields = shields;
         this.armours = armours;
+        this.gear = gear;
         this.steeds = steeds;
         this.roles = roles;
     }
@@ -59,7 +61,7 @@ public final class CombatContent {
     public CombatContent with(Role role) {
         Map<String, Role> all = new TreeMap<>(roles);
         all.put(role.id(), role);
-        return new CombatContent(rules, firstPerson, weapons, shields, armours, steeds, Collections.unmodifiableMap(all));
+        return new CombatContent(rules, firstPerson, weapons, shields, armours, gear, steeds, Collections.unmodifiableMap(all));
     }
 
     /**
@@ -74,6 +76,7 @@ public final class CombatContent {
         Map<String, Weapon> weapons = new TreeMap<>();
         Map<String, Guard> shields = new TreeMap<>();
         Map<String, Armour> armours = new TreeMap<>();
+        Map<String, Gear.Piece> gear = new TreeMap<>();
         Map<String, Steed> steeds = new TreeMap<>();
         Map<String, Role> roles = new TreeMap<>();
         each("movesets.json", (id, o) -> movesets.put(id, moveset(id, o, clips)));
@@ -86,6 +89,8 @@ public final class CombatContent {
         });
         each("shields.json", (id, o) -> shields.put(id, guard(o)));
         each("armours.json", (id, o) -> armours.put(id, new Armour(id, byType(o.getAsJsonObject("resistances")), num(o, "poise"))));
+        each("gear.json", (id, o) -> gear.put(id, new Gear.Piece(known(armours, id), num(o, "burden"), Grade.PLAIN)));
+        Gear.KINDS.forEach(k -> known(gear, k));
         each("steeds.json", (id, o) -> steeds.put(id, new Steed(id, num(o, "health"), num(o, "speed"), num(o, "acceleration"), num(o, "weight"), known(armours, text(o, "armour")))));
         each("roles.json", (id, o) -> {
             Optional<String> shield = Optional.ofNullable(o.get("shield")).map(JsonElement::getAsString);
@@ -103,7 +108,7 @@ public final class CombatContent {
                     num(t, "dodging"), num(t, "aggression"), num(t, "heavy"), (int) num(t, "combo"))));
         });
         return new CombatContent(new FightRules(clips), clips("first_person.animation.json"), Collections.unmodifiableMap(weapons),
-                Collections.unmodifiableMap(shields), Collections.unmodifiableMap(armours),
+                Collections.unmodifiableMap(shields), Collections.unmodifiableMap(armours), Collections.unmodifiableMap(gear),
                 Collections.unmodifiableMap(steeds), Collections.unmodifiableMap(roles));
     }
 
@@ -234,6 +239,17 @@ public final class CombatContent {
      */
     public Armour armour(String id) {
         return known(armours, id);
+    }
+
+    /**
+     * @param kind one of {@link Gear#KINDS}
+     * @param grade how well it is made
+     * @return such a piece for a player
+     * @throws IllegalArgumentException if nobody makes that kind
+     */
+    public Gear.Piece gear(String kind, Grade grade) {
+        Gear.Piece p = known(gear, kind);
+        return new Gear.Piece(p.armour(), p.burden(), grade);
     }
 
     /** @return horses by id */

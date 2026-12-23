@@ -282,6 +282,25 @@ The client draws the same animation the server cuts with, so a blade hits where 
 
 Vanilla's attack does nothing with a DYNASTY weapon in hand or against a DYNASTY person. Vanilla mobs' blows can be blocked and dodged.
 
+### Gear
+
+**As built.** `Gear` and `Grade` in `dynasty-combat` hold the rules, `data/dynasty/rpg/smithing.json` what the smith asks for, and `dynasty-mod` the items.
+
+- **Armour** is a suit for the chest slot and a helmet for the head slot, in four kinds. The numbers of a kind are those that soldiers have in `armours.json`; a suit gives 80% of them and a helmet 20%. `gear.json` says how much more stamina a kind costs. Soldiers are not burdened, so battles are as calibrated as before.
+- **Minecraft's own armour** counts only for somebody who wears none of DYNASTY's: 1% per point, 20% at most.
+- **Grade** is the item component `dynasty:grade`, 0 to 3, absent when plain. It lives on the item and needs no change to the campaign's save.
+
+| Grade | Blows | Armour lets through | Poise of a full set | Shield: share of the force still felt |
+|---|---|---|---|---|
+| Plain | ×1.00 | ×1.00 | +0 | ×1.00 |
+| Fine | ×1.12 | ×0.94 | +6 | ×0.92 |
+| Superb | ×1.25 | ×0.88 | +12 | ×0.84 |
+| Masterwork | ×1.40 | ×0.82 | +18 | ×0.76 |
+
+- **The forge** is a counter like the others. A row is one carried or worn piece; `Smithing.Work.refusal` says why it cannot be bettered yet. The server finds the piece again by its slot and checks everything itself.
+- **Storied pieces** are entries in `smithing.json`: an item, a grade, a name and a line of history. The deed `award <id>` hands one over, so any quest or dungeon can.
+- **What it looks like**: the client reads armour from the synced equipment and dresses the character in `outfit/gear_<kind>` and `hat/gear_<kind>`. From Superb on it is the `gear_fine_<kind>` make, and weapons show gilt fittings and brighter steel.
+
 ---
 
 ## 14. Magic (G/P/C)

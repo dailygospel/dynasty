@@ -12,7 +12,6 @@ import dev.dynasty.mod.client.combat.Onlookers;
 import dev.dynasty.mod.client.combat.OwnFight;
 import dev.dynasty.mod.combat.ShieldItem;
 import dev.dynasty.mod.combat.WeaponItem;
-import dev.dynasty.mod.entity.Guise;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
@@ -101,7 +100,7 @@ public final class OwnHands {
 
     private static void arms(LocalPlayer me, Onlooker self, Pose pose, PlayerRenderState player,
                              PoseStack stack, SubmitNodeCollector out, int light) {
-        String worn = Guise.worn(me);
+        String worn = Attire.of(me);
         if (!worn.isEmpty()) {
             stack.pushPose();
             Likeness.fromModel(stack);

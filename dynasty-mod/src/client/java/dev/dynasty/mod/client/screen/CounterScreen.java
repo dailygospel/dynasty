@@ -13,11 +13,16 @@ import dev.dynasty.mod.net.Topics;
 import dev.dynasty.mod.net.Wish;
 import dev.dynasty.mod.saga.Hero;
 import dev.dynasty.rpg.character.Sheet;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 
 /** A market stall, a shop, a recruiting table or a board of work: always a list on the left and the chosen thing on the right. */
 public final class CounterScreen extends Screen {
@@ -38,6 +43,8 @@ public final class CounterScreen extends Screen {
     private int wide;
     private int tall;
     private int row;
+    /** First row in sight, when there are more than fit. */
+    private int from;
 
     private CounterScreen(Topics.Counter counter) {
         super(counter.title().show());
@@ -75,8 +82,18 @@ public final class CounterScreen extends Screen {
         return counter.kind().equals("market");
     }
 
+    private boolean isForge() {
+        return counter.kind().equals("forge");
+    }
+
+    /** On the forge lies what the player carries, everywhere else what somebody sells. */
+    private ItemStack stack(String id) {
+        return isForge() ? minecraft.player.getInventory().getItem(Integer.parseInt(id.substring(id.indexOf(':') + 1))) : Hero.stack(id);
+    }
+
     private String verb() {
         return switch (counter.kind()) {
+            case "forge" -> "forge";
             case "hire" -> "hire";
             case "board" -> "accept";
             default -> "buy";
@@ -91,12 +108,13 @@ public final class CounterScreen extends Screen {
         top = (height - tall) / 2;
         List<Topics.Row> rows = counter.rows();
         row = Math.clamp((tall - HEAD - 14) / Math.max(1, rows.size()), 15, 26);
+        from = Math.clamp(from, 0, Math.max(0, rows.size() - fit()));
         if (rows.stream().noneMatch(r -> r.id().equals(chosen))) {
             chosen = rows.isEmpty() ? "" : rows.getFirst().id();
         }
         int y = top + HEAD;
         int w = wide - SIDE - 26;
-        for (Topics.Row r : rows) {
+        for (Topics.Row r : rows.subList(from, Math.min(rows.size(), from + fit()))) {
             addRenderableWidget(new Area(left + 10, y, w, row - 1, r.title().show(), (g, a, lit) -> line(g, a, r, lit), () -> {
                 chosen = r.id();
                 rebuildWidgets();
@@ -105,6 +123,21 @@ public final class CounterScreen extends Screen {
         }
         rows.stream().filter(r -> r.id().equals(chosen)).findFirst().ifPresent(this::offers);
         addRenderableWidget(new OakButton(left + wide - SIDE - 4, top + tall - 28, SIDE - 6, Component.translatable("dynasty.counter.leave"), this::onClose));
+    }
+
+    private int fit() {
+        return (tall - HEAD - 14) / row;
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double across, double down) {
+        int next = Math.clamp(from - (int) Math.signum(down), 0, Math.max(0, counter.rows().size() - fit()));
+        if (next != from) {
+            from = next;
+            rebuildWidgets();
+            Chimes.tick();
+        }
+        return true;
     }
 
     private void offers(Topics.Row r) {
@@ -125,6 +158,7 @@ public final class CounterScreen extends Screen {
             return;
         }
         Wish.Kind kind = switch (counter.kind()) {
+            case "forge" -> Wish.Kind.FORGE;
             case "hire" -> Wish.Kind.HIRE;
             case "board" -> Wish.Kind.ACCEPT;
             default -> Wish.Kind.SHOP;
@@ -160,7 +194,7 @@ public final class CounterScreen extends Screen {
             trend(g, x + w - 129, mid + 1, r.trend());
         } else {
             long cost = counter.kind().equals("board") ? r.sell() : r.buy();
-            Component p = price(cost);
+            Component p = cost == 0 ? Component.empty() : price(cost);
             int room = w - 30 - Skin.width(p);
             if (counter.kind().equals("hire")) {
                 int tier = Campaign.rules().troops().get(r.id()).tier();
@@ -199,12 +233,12 @@ public final class CounterScreen extends Screen {
             Skin.emblem(g, "horse", x, y, size);
         } else if (id.startsWith("spell:")) {
             Skin.emblem(g, id.substring(6), x, y, size);
-        } else if (counter.kind().startsWith("shop")) {
+        } else if (counter.kind().startsWith("shop") || isForge()) {
             var pose = g.pose();
             pose.pushMatrix();
             pose.translate(x, y);
             pose.scale(size / 16F);
-            g.fakeItem(Hero.stack(id), 0, 0);
+            g.fakeItem(stack(id), 0, 0);
             pose.popMatrix();
         } else {
             Skin.emblem(g, counter.kind().equals("hire") ? Book.arm(r.id()) : "work", x, y, size);
@@ -234,6 +268,14 @@ public final class CounterScreen extends Screen {
             head(g, "offer", w - 22);
             head(g, "own", w - 3);
         }
+        if (counter.rows().size() > fit()) {
+            int high = fit() * row - 1;
+            int bar = Math.max(12, high * fit() / counter.rows().size());
+            int x = left + wide - SIDE - 14;
+            int y = top + HEAD + (high - bar) * from / (counter.rows().size() - fit());
+            g.fill(x, top + HEAD, x + 2, top + HEAD + high, 0x40A8752A);
+            g.fill(x, y, x + 2, y + bar, 0xFFA8752A);
+        }
         if (counter.rows().isEmpty()) {
             Skin.paragraph(g, Component.translatable("dynasty.counter.nothing"), Lettering.ITALIC, left + 16, top + HEAD + 6, wide - SIDE - 40, Skin.FADED, false);
         }
@@ -261,6 +303,9 @@ public final class CounterScreen extends Screen {
             g.text(font, line, x + (w - font.width(line)) / 2, y, Skin.INK, false);
             y += Lettering.BOLD.line();
         }
+        if (counter.kind().equals("shop/arms") || counter.kind().equals("shop/armour")) {
+            y = facts(g, stack(r.id()), x, y + 3, w);
+        }
         y = Skin.paragraph(g, r.text().show(), Lettering.SMALL, x, y + 3, w, Skin.FADED, false) + 3;
         if (isMarket()) {
             int load = Known.saga().weight(Campaign.rules());
@@ -268,6 +313,18 @@ public final class CounterScreen extends Screen {
         } else if (counter.kind().equals("hire")) {
             Skin.ink(g, Lettering.SMALL.key("dynasty.counter.company", Known.saga().company().soldiers(), Known.saga().rank().soldiers()), x, y, Skin.FADED);
         }
+    }
+
+    /** What a tooltip would say, in ink. */
+    private int facts(GuiGraphicsExtractor g, ItemStack stack, int x, int y, int w) {
+        List<Component> lines = new ArrayList<>();
+        stack.getItem().appendHoverText(stack, Item.TooltipContext.EMPTY, TooltipDisplay.DEFAULT, lines::add, TooltipFlag.NORMAL);
+        for (Component line : lines) {
+            Component ink = Lettering.SMALL.of(Component.literal(line.getString()));
+            Skin.ink(g, ink, x + (w - Skin.width(ink)) / 2, y, Skin.FADED);
+            y += Lettering.SMALL.line();
+        }
+        return y;
     }
 
     @Override

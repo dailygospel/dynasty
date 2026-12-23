@@ -1,7 +1,10 @@
 package dev.dynasty.mod.band;
 
+import dev.dynasty.combat.Grade;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.campaign.CampaignManager;
+import dev.dynasty.mod.combat.DynastyItems;
+import dev.dynasty.mod.combat.Make;
 import dev.dynasty.mod.entity.DynastyEntities;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Purpose;
@@ -32,6 +35,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -46,6 +50,8 @@ public final class Bands {
     /** More than this never stand in one camp at once. */
     private static final int CROWD = 7;
     private static final int GUARDS = 4;
+    /** How often the last of a band had imperial steel. */
+    private static final float OLD_STEEL = 0.3F;
     /** Ticks between two thoughts of robbing a traveller. */
     private static final int AMBUSH_CHECK = 1200;
     private static final int AMBUSH_CHANCE = 7;
@@ -95,9 +101,19 @@ public final class Bands {
             OutlawBand left = c.sim().state().outlaws().get(hideout);
             Hero h = Heroes.victor(who, by);
             if (h != null) {
-                h.beaten(hideout, left == null || left.strength() == 0 || AWAKE.getOrDefault(hideout, List.of()).stream().noneMatch(n -> n != who && n.isAlive()));
+                boolean last = left == null || left.strength() == 0 || AWAKE.getOrDefault(hideout, List.of()).stream().noneMatch(n -> n != who && n.isAlive());
+                h.beaten(hideout, last);
+                if (last) {
+                    hoard(who);
+                }
             }
         }
+    }
+
+    /** Whoever holds out longest sits on the best of what the band has taken; now and then that is old steel. */
+    private static void hoard(HumanoidNpc who) {
+        boolean old = who.getRandom().nextFloat() < OLD_STEEL;
+        who.spawnAtLocation((ServerLevel) who.level(), new ItemStack(old ? DynastyItems.IMPERIAL_STEEL : DynastyItems.STEEL, old ? 1 : 2));
     }
 
     /** The one who leads. */
@@ -146,6 +162,9 @@ public final class Bands {
         @Override
         public void fallen(HumanoidNpc who, LivingEntity by) {
             super.fallen(who, by);
+            String kind = who.role().armour().id();
+            who.spawnAtLocation((ServerLevel) who.level(), Make.set(new ItemStack(DynastyItems.get(kind + "_armour")), Grade.FINE));
+            who.spawnAtLocation((ServerLevel) who.level(), Make.set(new ItemStack(DynastyItems.get(kind + "_helmet")), Grade.FINE));
             CampaignManager.campaign().marks().add(name + "_dead");
         }
     }
