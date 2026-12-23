@@ -72,7 +72,8 @@ python3 tools/gen_ui.py               # interface sprites
 python3 tools/gen_worldgen_data.py    # biomes, trees, plants
 python3 tools/structures/ostrane.py   # Ostrane buildings and their blueprints
 python3 tools/art/weapons.py          # weapon and shield models (needs NumPy)
-python3 tools/art/people.py           # people
+python3 tools/art/people.py           # people with a name
+python3 tools/art/wardrobe.py         # faces, hair, clothes and hats for everybody else
 python3 tools/art/effects.py          # combat particles
 python3 tools/art/recordings.py       # sounds, from the recordings in art-src/audio (needs FFmpeg)
 python3 tools/art/music.py            # music (needs FluidSynth and the MuseScore General library)
