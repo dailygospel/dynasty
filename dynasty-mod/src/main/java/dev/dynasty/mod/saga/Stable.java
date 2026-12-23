@@ -73,7 +73,7 @@ public final class Stable {
     /** It comes from where nobody is looking. */
     private void fetch(ServerPlayer p, Mount m) {
         ServerLevel level = hero.campaign().level();
-        if (p.level() != level || !level.canSeeSky(p.blockPosition().above())) {
+        if (p.level() != level || !Footing.outside(level, p.blockPosition().above())) {
             hero.notice("lost", Line.of("dynasty.horse.inside"), Line.NONE);
             return;
         }

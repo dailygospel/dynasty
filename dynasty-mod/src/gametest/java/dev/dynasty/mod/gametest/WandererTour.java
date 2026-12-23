@@ -562,9 +562,29 @@ public final class WandererTour implements FabricClientGameTest {
             server.overworld().destroyBlock(half.east(), false);
         });
 
+        // Under a roof nobody comes, under a tree the horse does.
+        var tree = net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+        for (var above : List.of(net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState(), net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState(), tree)) {
+            Guide.onServer(context, (server, player) -> {
+                BlockPos head = player.blockPosition().above();
+                BlockPos.betweenClosed(head.offset(-2, 3, -2), head.offset(2, 3, 2)).forEach(p -> server.overworld().setBlockAndUpdate(p, above));
+                // Whatever grows there already must not decide it.
+                for (int y = head.getY() + 4; y < head.getY() + 40; y++) {
+                    server.overworld().setBlockAndUpdate(head.atY(y), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                }
+            });
+            // The light takes a moment.
+            context.waitTicks(20);
+            require(above + " overhead", h -> !h.player().level().canSeeSky(h.player().blockPosition().above())
+                    && Footing.outside(h.player().level(), h.player().blockPosition().above()) == (above == tree));
+        }
         // The horse comes from afar, and until it is there the compass knows where it is.
         context.runOnClient(m -> Known.wish(Wish.Kind.WHISTLE, "", 0));
-        context.waitFor(m -> Known.world().marks().stream().anyMatch(k -> k.kind().equals("horse")), 100);
+        // A server that has fallen behind needs a while.
+        context.waitFor(m -> Known.world().marks().stream().anyMatch(k -> k.kind().equals("horse")), 400);
+        Guide.onServer(context, (server, player) -> server.overworld().getEntitiesOfClass(dev.dynasty.mod.mount.Warhorse.class, player.getBoundingBox().inflate(40)).stream()
+                .min(Comparator.comparingDouble(player::distanceToSqr)).ifPresent(e -> turn(player, player.position(), e)));
+        context.waitTicks(3);
         shoot("belongings-horse");
         context.waitTicks(40);
 

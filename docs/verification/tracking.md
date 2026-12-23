@@ -10,7 +10,8 @@ Versions: Minecraft 26.4.1
 | 3 | A clicked chest shows on the compass once the book is closed, and leaves it when the player stands before it | Pass |
 | 4 | A broken chest is forgotten | Pass |
 | 5 | A large chest is one entry, whichever half is opened | Pass |
-| 6 | The compass is told where a horse on its way is | Pass; the mark was behind the camera, so no picture shows it |
+| 6 | A horse on its way shows on the compass with its distance | Pass |
+| 6a | A called horse comes under a tree, and not under planks or timber | Pass; before, 18 of 50 whistles in a forest were refused as "in here" |
 | 7 | Eight chests scroll, and all eight tabs fit the book | Pass at 1920x1080 |
 | 8 | The journal opens "Your road so far" with story, side stories, places, rank, level, perks, spells and deeds | Pass |
 | 9 | All 15 pages of the guide fit the book | Pass |
