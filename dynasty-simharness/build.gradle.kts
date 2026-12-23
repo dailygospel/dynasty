@@ -6,12 +6,24 @@ apply(plugin = "application")
 
 dependencies {
     "implementation"(project(":dynasty-strategy"))
+    "implementation"(project(":dynasty-combat"))
+    "implementation"(project(":dynasty-rpg"))
     "implementation"(catalog.gson)
+    // The movements of a fight are read with it; in the game it comes with Minecraft.
+    "runtimeOnly"(catalog.joml)
 }
 
 extensions.configure<JavaApplication> {
     mainClass.set("dev.dynasty.simharness.SimHarness")
     applicationDefaultJvmArgs = listOf("-Djava.awt.headless=true")
+}
+
+// Battles fought soldier by soldier, and what the resolver makes of them.
+tasks.register<JavaExec>("battles") {
+    group = "application"
+    description = "Fights battles without the game and compares them with the resolver."
+    classpath = project.extensions.getByType<SourceSetContainer>()["main"].runtimeClasspath
+    mainClass.set("dev.dynasty.simharness.BattleHarness")
 }
 
 // The 50-seed, 100-year acceptance run is its own task so it can run beside the unit tests.
