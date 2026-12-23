@@ -29,14 +29,24 @@ def stands(b, x, y, z):
     return passable(b, x, y, z) and passable(b, x, y + 1, z) and footing(b, x, y - 1, z)
 
 
+def eases(b, x, y, z, nx, ny, nz):
+    """Whether half steps lead one block up, so that nobody has to jump: on to furniture nobody should."""
+    block, props = b.cells.get((nx, ny - 1, nz), (None, None))
+    if not block or not block.endswith("_stairs"):
+        return False
+    dx, dz = SIDES[props["facing"]]
+    # A stair is climbed from its low side, or from one beside it that is just as high.
+    return (nx - x, nz - z) != (-dx, -dz) and (b.at(x, y - 1, z) or "").endswith("_stairs") or (nx - x, nz - z) == (dx, dz)
+
+
 def inside(b, x, y, z):
     return any(b.at(x, yy, z) not in OPEN for yy in range(y + 2, b.height()))
 
 
 def flood(b, door):
-    """Cells one can walk to from the front of the plot."""
+    """Cells one can walk to from around the plot, without a jump."""
     todo = [(door, 1, b.d - 1)]
-    todo += [(x, 1, b.d - 1) for x in range(b.w) if stands(b, x, 1, b.d - 1)]
+    todo += [(x, 1, z) for x in range(b.w) for z in range(b.d) if (x in (0, b.w - 1) or z in (0, b.d - 1)) and stands(b, x, 1, z)]
     seen = {c for c in todo if passable(b, *c)}
     todo = list(seen)
     while todo:
@@ -47,7 +57,7 @@ def flood(b, door):
                 continue
             for dy in (0, 1, -1):
                 c = (nx, y + dy, nz)
-                if y + dy >= 1 and c not in seen and stands(b, *c) and (dy <= 0 or passable(b, x, y + 2, z)):
+                if y + dy >= 1 and c not in seen and stands(b, *c) and (dy <= 0 or eases(b, x, y, z, *c) and passable(b, x, y + 2, z)):
                     seen.add(c)
                     todo.append(c)
                     break

@@ -70,6 +70,23 @@ class LandTest {
         assertEquals(List.of(), bad);
     }
 
+    /** Nobody opens their front door on a neighbour's wall. */
+    @ParameterizedTest
+    @ValueSource(longs = {1, 2, 3, 4, 5})
+    void everyDoorOpensOnFreeGround(long seed) {
+        List<String> bad = new ArrayList<>();
+        for (SitePlan plan : Worlds.land(seed).plans()) {
+            for (SitePlan.Piece p : plan.pieces()) {
+                for (SitePlan.Piece q : plan.pieces()) {
+                    if (p != q && p.doorX() >= q.x() && p.doorX() <= q.maxX() && p.doorZ() >= q.z() && p.doorZ() <= q.maxZ()) {
+                        bad.add(plan.info().name() + ": " + p.blueprint().id() + " opens on " + q.blueprint().id());
+                    }
+                }
+            }
+        }
+        assertEquals(List.of(), bad);
+    }
+
     /** Minecraft builds chunks in any order and on many threads, so a chunk may depend on nothing but its position. */
     @Test
     void chunksDoNotDependOnTheOrderTheyAreAskedFor() {

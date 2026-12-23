@@ -21,6 +21,8 @@ public record Wish(Kind kind, String what, int count) implements CustomPacketPay
         ANSWER,
         /** Cast the spell in a slot of the wheel. */
         CAST,
+        /** Pick the spell that a press of the key casts from now on. */
+        PICK,
         /** Put a spell into a slot of the wheel. */
         ARRANGE,
         /** Raise an attribute. */
