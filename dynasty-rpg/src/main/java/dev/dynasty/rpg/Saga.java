@@ -1,5 +1,6 @@
 package dev.dynasty.rpg;
 
+import dev.dynasty.rpg.character.Meal;
 import dev.dynasty.rpg.character.Sheet;
 import dev.dynasty.rpg.company.Company;
 import dev.dynasty.rpg.company.Mount;
@@ -38,6 +39,8 @@ public final class Saga {
     private long paidDay = -1;
     private double mana = -1;
     private Mount horse;
+    private String meal;
+    private long mealEnds;
 
     /** @return the wanderer; empty until the player has made one */
     public Optional<Sheet> sheet() {
@@ -204,6 +207,57 @@ public final class Saga {
     /** @param now the player's own horse from now on; null for none */
     public void horse(Mount now) {
         horse = now;
+    }
+
+    /**
+     * @param rules content
+     * @param now game time in ticks
+     * @return the meal that is still felt; empty if there is none
+     */
+    public Optional<Meal> meal(RpgContent rules, long now) {
+        return now < mealEnds ? Optional.ofNullable(rules.meals().get(meal)) : Optional.empty();
+    }
+
+    /**
+     * @param now game time in ticks
+     * @return ticks for which the last meal will still be felt
+     */
+    public long fed(long now) {
+        return meal == null ? 0 : Math.max(0, mealEnds - now);
+    }
+
+    /**
+     * A better meal always goes down. The same again waits until half of the first is used up, so that nothing is wasted by
+     * holding the button too long, and a lesser one until nothing is left of the better.
+     *
+     * @param rules content
+     * @param next what is about to be eaten
+     * @param now game time in ticks
+     * @return whether there is room for it
+     */
+    public boolean hungry(RpgContent rules, Meal next, long now) {
+        return meal(rules, now).map(m -> next.place() > m.place() || next.place() == m.place() && fed(now) * 2 < m.ticks()).orElse(true);
+    }
+
+    /**
+     * @param eaten what was eaten; it takes the place of the meal before it
+     * @param now game time in ticks
+     */
+    public void eat(Meal eaten, long now) {
+        meal = eaten.id();
+        mealEnds = now + eaten.ticks();
+    }
+
+    /**
+     * Forgets the last meal.
+     *
+     * @return whether there was one
+     */
+    public boolean digest() {
+        boolean was = meal != null;
+        meal = null;
+        mealEnds = 0;
+        return was;
     }
 
     /** @return mana left */
