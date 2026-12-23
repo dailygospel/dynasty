@@ -38,4 +38,4 @@ Partly adapted from public domain animations (Creative Commons 0 1.0): KayKit Ch
 (kaylousberg.com) and the Universal Animation Library by Quaternius (quaternius.com).
 
 LETTERING
-Cinzel and Alegreya, SIL Open Font License 1.1; the licences lie beside this file.
+Cinzel, SIL Open Font License 1.1; the licence lies beside this file.

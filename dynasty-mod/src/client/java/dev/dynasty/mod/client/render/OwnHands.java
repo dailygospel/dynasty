@@ -37,6 +37,7 @@ public final class OwnHands {
 
     private static PlayerModel wide;
     private static PlayerModel slim;
+    private static Onlooker whose;
     private static Item held;
     private static float since = -100;
 
@@ -57,6 +58,13 @@ public final class OwnHands {
             return false;
         }
         Item main = me.getMainHandItem().getItem();
+        float now = self.clock(partial);
+        // Whoever gets up again after a defeat has a new body, whose clock starts anew.
+        if (main != held || self != whose) {
+            whose = self;
+            held = main;
+            since = now;
+        }
         boolean armed = main instanceof WeaponItem;
         boolean shield = fighter.loadout().shield().isPresent();
         boolean bare = me.getMainHandItem().isEmpty() && (shield || self.act() != Act.READY);
@@ -66,11 +74,6 @@ public final class OwnHands {
                 state.handRenderSelection = FirstPersonHandsAndItemsRenderState.HandRenderSelection.RENDER_MAIN_HAND_ONLY;
             }
             return false;
-        }
-        float now = self.clock(partial);
-        if (main != held) {
-            held = main;
-            since = now;
         }
         Pose pose = self.firstPerson(partial);
         int light = player.avatarRenderState.lightCoords;

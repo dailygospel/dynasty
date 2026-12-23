@@ -14,6 +14,8 @@ import numpy as np
 from PIL import Image
 
 OUT = Path(__file__).resolve().parents[2] / "dynasty-mod/src/main/resources/assets/dynasty/textures/fx"
+from effects import FINE, coarse  # noqa: E402
+
 CELL = 128
 N = 160
 
@@ -155,8 +157,10 @@ def main():
     sheet = Image.new("RGBA", (8 * CELL, 8 * CELL))
     for i, p in enumerate(pictures):
         sheet.paste(p, (i % 8 * CELL, i // 8 * CELL))
+    # Filmed fine, shown in pixels as big as those of a block.
+    sheet = coarse(sheet, FINE, alphas=3, greys=7)
     sheet.save(OUT / "flame.png")
-    (OUT / "flame.png.mcmeta").write_text(json.dumps({"texture": {"blur": True}}) + "\n")
+    (OUT / "flame.png.mcmeta").write_text(json.dumps({"texture": {"blur": False}}) + "\n")
     values = np.asarray(sheet, float) / 255
     coloured(values)
     if len(sys.argv) > 1:
@@ -184,11 +188,11 @@ def coloured(s):
         im = np.concatenate([c, s[..., 3:4]], 2)
         # The clouds are the last 16 pictures.
         if body is None:
-            im[:6 * CELL] = 0
+            im[:6 * CELL // FINE] = 0
         else:
-            im[6 * CELL:] = 0
+            im[6 * CELL // FINE:] = 0
         Image.fromarray((im * 255 + 0.5).astype(np.uint8)).save(OUT / f"flame_{name}.png", optimize=True)
-        (OUT / f"flame_{name}.png.mcmeta").write_text(json.dumps({"texture": {"blur": True}}) + "\n")
+        (OUT / f"flame_{name}.png.mcmeta").write_text(json.dumps({"texture": {"blur": False}}) + "\n")
 
 
 def preview(s):

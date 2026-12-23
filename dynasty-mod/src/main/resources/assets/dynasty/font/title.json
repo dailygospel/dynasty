@@ -3,32 +3,32 @@
     {
       "type": "space",
       "advances": {
-        " ": 3.12
+        " ": 4
       }
     },
     {
-      "type": "ttf",
-      "file": "dynasty:cinzel.ttf",
-      "size": 13,
-      "oversample": 4.0,
-      "shift": [
-        0.0,
-        0.5
-      ]
-    },
-    {
-      "type": "ttf",
-      "file": "dynasty:cinzel_ext.ttf",
-      "size": 13,
-      "oversample": 4.0,
-      "shift": [
-        0.0,
-        0.5
+      "type": "bitmap",
+      "file": "dynasty:font/title.png",
+      "height": 10,
+      "ascent": 9,
+      "chars": [
+        "ABCDEFGHIJKLMNOP",
+        "QRSTUVWXYZ012345",
+        "6789?!.:'-abcdef",
+        "ghijklmnopqrstuv",
+        "wxyz\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
       ]
     },
     {
       "type": "reference",
-      "id": "minecraft:default"
+      "id": "minecraft:include/default",
+      "filter": {
+        "uniform": false
+      }
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/unifont"
     }
   ]
 }

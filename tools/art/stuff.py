@@ -107,9 +107,12 @@ def dyed(plain_, dye, ramps):
     return np.dstack([np.clip(np.round(out), 0, 255).astype(np.uint8), plain_[..., 3]])
 
 
+SHADES = 9
+
+
 def tone(colours, v):
-    """Between two steps of a ramp, in eighteen shades altogether: smooth, but still paint."""
-    v = np.clip(np.round(np.clip(v, 0, 1) * 17) / 17, 0, 1) * (len(colours) - 1)
+    """Between two steps of a ramp. Few shades with a clear step between them, as Minecraft's own textures have: see SHADES."""
+    v = np.clip(np.round(np.clip(v, 0, 1) * (SHADES - 1)) / (SHADES - 1), 0, 1) * (len(colours) - 1)
     i = np.minimum(v.astype(int), len(colours) - 2)
     f = (v - i)[..., None]
     return colours[i] * (1 - f) + colours[i + 1] * f
@@ -151,9 +154,9 @@ def quilt(colours, seed=0, light=0.5, across=1.5):
     """A gambeson: stuffed channels with a seam between them."""
     def f(p, s):
         u = np.where(abs(s.n[2]) > 0.7, p[..., 0], np.where(abs(s.n[0]) > 0.7, p[..., 2], (p[..., 0] - np.sign(s.n[0] * s.n[2] or 1) * p[..., 2]) * 0.7))
-        t = (u / across) % 1.0
-        v = light + 0.3 * np.sin(np.pi * t) - 0.2 + 0.1 * (noise(p, (2, 3, 2), seed) - 0.5)
-        v = np.where(t < 0.2 * 1.7 / across, v - 0.16, v)
+        # A channel of two pixels and a seam of one.
+        t = np.floor(u / s.fine + 1e-3) % max(2, round(across / s.fine + 1))
+        v = light + np.where(t == 0, -0.2, 0.06) + 0.1 * (noise(p, (2, 3, 2), seed) - 0.5)
         return tone(colours, lit(p, s, v))
     return f
 
@@ -188,10 +191,9 @@ def mail(colours, seed=0, light=0.4):
     """Rows of rings, each hanging in the gap of the two above."""
     def f(p, s):
         u = np.where(abs(s.n[2]) > 0.7, p[..., 0], np.where(abs(s.n[0]) > 0.7, p[..., 2], (p[..., 0] - np.sign(s.n[0] * s.n[2] or 1) * p[..., 2]) * 0.7))
-        row = np.floor(p[..., 1] / 0.5 + 1e-3).astype(int)
-        col = np.floor(u / 0.5 + 1e-3).astype(int) + row // 2 % 2
-        v = light + np.where(row % 2 == 0, np.where(col % 2 == 0, 0.26, 0.02), np.where(col % 2 == 0, -0.04, -0.2))
-        v = v + 0.24 * (noise(p, (2.4, 4, 2.4), seed) - 0.5)
+        row = np.floor(p[..., 1] / s.fine + 1e-3).astype(int)
+        col = np.floor(u / s.fine + 1e-3).astype(int)
+        v = light + np.where((row + col) % 2 == 0, 0.2, -0.12) + 0.16 * (noise(p, (2.4, 4, 2.4), seed) - 0.5)
         return tone(colours, lit(p, s, v))
     return f
 
@@ -301,26 +303,36 @@ def torn(base, top, long, seed=0):
     def gone(p, s):
         strip = np.floor(around(p, s) + 1e-3).astype(int)
         deep = 0.25 + 0.75 * _hash(strip, strip * 0 + int(round(s.n[2] * 2 + s.n[0])), strip * 0, seed)
-        return p[..., 1] < top - np.round(deep * long * 2) / 2
+        return p[..., 1] < top - np.round(deep * long / s.fine) * s.fine
     return cut(base, gone)
 
 
 # ---- tests for layers
 
+def reach(x, a, b, fine):
+    """Whether texels lie between two edges. What is thinner than a texel gets the whole of the one it lies in: nothing on a person
+    is smaller than a pixel, and nothing that was meant to be seen gets lost."""
+    if b - a < fine - 1e-3:
+        a = np.floor((a + b) / 2 / fine + 1e-3) * fine
+        b = a + fine
+    return (x >= a - 1e-3) & (x < b - 1e-3)
+
+
 def band(y0, y1):
-    return lambda p, s: (p[..., 1] >= y0 - 1e-3) & (p[..., 1] < y1 - 1e-3)
+    return lambda p, s: reach(p[..., 1], y0, y1, s.fine)
 
 
 def ahead(x0, x1, y0=-99, y1=99):
     """On the front, between two distances from the middle."""
-    return lambda p, s: (s.n[2] > 0.3) & (p[..., 0] >= x0 - 1e-3) & (p[..., 0] < x1 - 1e-3) & (p[..., 1] >= y0 - 1e-3) & (p[..., 1] < y1 - 1e-3)
+    return lambda p, s: (s.n[2] > 0.3) & reach(p[..., 0], x0, x1, s.fine) & reach(p[..., 1], y0, y1, s.fine)
 
 
 def every(test, step, on=1, axis="around"):
     """Broken into dashes: stitches, rivets, embroidery."""
     def f(p, s):
         u = p[..., 1] if axis == "up" else p[..., 0] if abs(s.n[2]) > 0.7 else p[..., 2] if abs(s.n[0]) > 0.7 else (p[..., 0] + p[..., 2]) * 0.7
-        return test(p, s) & (np.floor(u / 0.5 + 1e-3).astype(int) % step < on)
+        long = max(2, round(step * 0.5 / s.fine))
+        return test(p, s) & (np.floor(u / s.fine + 1e-3).astype(int) % long < max(1, min(long - 1, round(on * 0.5 / s.fine))))
     return f
 
 
@@ -330,18 +342,22 @@ def blots(share, size, seed):
 
 def stamp(rows, x, y, front=0.25, mirror=False, letter=None, z=None):
     """A small picture on the front, upper left corner at (x, y) as the viewer sees it (x counts from the figure's right).
-    Give the letter this layer paints; `mirror` puts the same on the other side of the nose."""
+    Give the letter this layer paints; `mirror` puts the same on the other side of the nose. A letter is a whole texel: signs that
+    were drawn for half pixels keep their middle and grow to twice the size."""
     wide = max(map(len, rows))
     grid = np.array([[c == letter for c in r.ljust(wide, ".")] for r in rows])
 
     def f(p, s):
         if s.n[2] < front:
             return np.zeros(p.shape[:-1], bool)
-        px = p[..., 0]
-        j = np.floor((y - p[..., 1]) / 0.5 + 1e-3).astype(int)
+        px, k = p[..., 0], s.fine
+        # Around the same middle, on the grid of the texels.
+        left = np.round((x + wide * 0.25 - wide * k / 2) / k) * k
+        top = np.round((y - len(rows) * 0.25 + len(rows) * k / 2) / k) * k
+        j = np.floor((top - p[..., 1]) / k + 1e-3).astype(int)
         hit = np.zeros(p.shape[:-1], bool)
         for q in ((px, -px) if mirror else (px,)):
-            i = np.floor((q - x) / 0.5 + 1e-3).astype(int)
+            i = np.floor((q - left) / k + 1e-3).astype(int)
             ok = (i >= 0) & (j >= 0) & (i < grid.shape[1]) & (j < grid.shape[0])
             if z is not None:
                 ok &= p[..., 2] > z

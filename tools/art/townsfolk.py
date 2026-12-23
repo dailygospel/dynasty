@@ -128,7 +128,7 @@ def lord(look, detail=1):
     velvet, cloak = [(S.WINE, S.MADDER), (S.NIGHT, S.WOAD)][look]
     gold = S.even(S.BRASS, 0.62)
     base = S.cloth(velvet, 1, 140 + look, 0.5, joints=(17,))
-    brocade = S.over(base, (lambda p, s: (np.floor(p[..., 1] / 0.5).astype(int) % 5 == 0) & ((np.floor((p[..., 0] + p[..., 2]) / 0.5).astype(int) + 2 * (np.floor(p[..., 1] / 2.5).astype(int) % 2)) % 5 == 0), gold),
+    brocade = S.over(base, (lambda p, s: (np.floor(p[..., 1] / s.fine).astype(int) % 5 == 0) & ((np.floor((p[..., 0] + p[..., 2]) / s.fine).astype(int) + 2 * (np.floor(p[..., 1] / 2.5).astype(int) % 2)) % 5 == 0), gold),
                      (S.ahead(-0.75, 0.75, 4, 23), S.cloth(S.BRASS, 0.4, 5, 0.5)), (S.every(S.ahead(-0.5, 0.5, 5, 22), 4, axis="up"), S.BRASS[6]))
     trousers(m, S.cloth(S.SOOT, 0.8, 5, 0.46, joints=(6,)))
     shirt(m, S.cloth(S.LINEN, 1, 3, 0.7, joints=(17,)))
@@ -162,7 +162,7 @@ def magister(look, detail=1):
     """Corvane: ink on the fingers, stars on the hem, spectacles on the nose."""
     m = Body(detail, **LEAN)
     night = S.cloth(S.NIGHT, 1, 150, 0.48, joints=(17,))
-    star = lambda p, s: (S._hash(np.floor(p[..., 0] / 0.5).astype(int), np.floor(p[..., 1] / 0.5).astype(int), np.floor(p[..., 2] / 0.5).astype(int), 9) > 0.986) & (p[..., 1] < 11)  # noqa: E731
+    star = lambda p, s: (S._hash(np.floor(p[..., 0] / s.fine).astype(int), np.floor(p[..., 1] / s.fine).astype(int), np.floor(p[..., 2] / s.fine).astype(int), 9) > 0.986) & (p[..., 1] < 11)  # noqa: E731
     gold = S.even(S.BRASS, 0.64)
     robe(m, S.over(night, (star, S.BRASS[6])), S.over(S.cloth(S.WINE, 0.5, 3, 0.46), (S.every(S.band(1.5, 2.0), 3), gold)), wide=1.5, band=1.6)
     stole(m, S.over(S.cloth(S.WINE, 0.8, 151, 0.5), (S.every(S.band(0, 22), 5, 1, "up"), gold)), 6.4, 1.0)
@@ -446,7 +446,7 @@ def warden(look, detail=1):
     face(m, S.CLAY, (20, 20, 20), S.SHROUD, 1)
     m.faces = [f for f in m.faces if not any(b == "head" for i in f.v for b, _ in m.bones[i])]
     slit = lambda p, s: (s.n[2] > 0.2) & (np.abs(p[..., 1] - 28.4) < 0.5) & (np.abs(p[..., 0]) < 3.4)  # noqa: E731
-    holes = lambda p, s: (s.n[2] > 0.2) & (np.abs(p[..., 0]) > 0.9) & (np.abs(p[..., 0]) < 3) & (np.floor(p[..., 0] / 0.5).astype(int) % 2 == 0) & (np.floor(p[..., 1] / 0.5).astype(int) % 3 == 0) & (p[..., 1] < 27) & (p[..., 1] > 24.5)  # noqa: E731
+    holes = lambda p, s: (s.n[2] > 0.2) & (np.abs(p[..., 0]) > 0.9) & (np.abs(p[..., 0]) < 3) & (np.floor(p[..., 0] / s.fine).astype(int) % 2 == 0) & (np.floor(p[..., 1] / s.fine).astype(int) % 3 == 0) & (p[..., 1] < 27) & (p[..., 1] > 24.5)  # noqa: E731
     cross = lambda p, s: (s.n[2] > 0.2) & (np.abs(p[..., 0]) < 0.5) & (np.abs(p[..., 1] - 28.4) > 0.5)  # noqa: E731
     helm = S.over(bronze, (cross, rim), (holes, S.VERDIGRIS[0]), (slit, shining((170, 255, 246))))
     hat(m, [(4.75, 4.75, 23.75, 32.75), (3.5, 3.5, 32.75, 34)], helm)
@@ -467,7 +467,7 @@ def prelate(look, detail=1):
     robe(m, white, S.over(gold, (S.every(S.band(1.4, 2.0), 3), shining())), wide=2.0, low=0.9, flare=0.8, band=1.8)
     ragged(m, white, 1.4, 2.0, 5, 1.4)
     # The chasuble, stiff with gold thread, open at the sides.
-    cope = S.over(S.cloth(S.WOAD, 0.9, 231, 0.36), (lambda p, s: ((np.floor(p[..., 1] / 0.5).astype(int) + np.floor((p[..., 0] + p[..., 2]) / 0.5).astype(int)) % 7 == 0) & (np.floor(p[..., 1] / 0.5).astype(int) % 2 == 0), S.even(S.BRASS, 0.44)))
+    cope = S.over(S.cloth(S.WOAD, 0.9, 231, 0.36), (lambda p, s: ((np.floor(p[..., 1] / s.fine).astype(int) + np.floor((p[..., 0] + p[..., 2]) / s.fine).astype(int)) % 7 == 0) & (np.floor(p[..., 1] / s.fine).astype(int) % 2 == 0), S.even(S.BRASS, 0.44)))
     m.skirt(12.6, 4.6, S.over(cope, (S.band(4.5, 5.6), gold)), 0.7, 0.85, keep=lambda k, s: s in (FRONT, FRONT_L, FRONT_R, BACK, BACK_L, BACK_R))
     m.trunk(23.6, 12.4, cope, 0.66)
     cross = S.over(gold, (S.every(S.band(3, 22), 6, 2, "up"), shining()))

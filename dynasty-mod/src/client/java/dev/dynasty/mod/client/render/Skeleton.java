@@ -41,7 +41,8 @@ final class Skeleton {
     }
 
     /**
-     * Turns the head to where the eyes look, whatever the trunk does.
+     * Turns the head to where the eyes look, whatever the trunk does. What the pose adds is how the head is held against the body;
+     * its turn against the chest would count the lean and the swing of the shoulders a second time.
      *
      * @param bones bones to change
      * @param pose the pose they came from
@@ -53,7 +54,7 @@ final class Skeleton {
         Quaternionf look = new Quaternionf().rotationYXZ((float) Math.toRadians(-yaw), (float) Math.toRadians(pitch), 0);
         Quaternionf trunk = neck.getNormalizedRotation(new Quaternionf());
         float y = Bone.HEAD.pivot().y() - Bone.NECK.pivot().y();
-        bones[Bone.HEAD.ordinal()] = neck.translate(0, y, 0).translate(pose.shift(Bone.HEAD)).rotate(trunk.conjugate().mul(look).mul(pose.turn(Bone.HEAD)))
+        bones[Bone.HEAD.ordinal()] = neck.translate(0, y, 0).translate(pose.shift(Bone.HEAD)).rotate(trunk.conjugate().mul(look).mul(pose.facing(Bone.HEAD)))
                 .translate(0, -Bone.HEAD.pivot().y(), 0);
         stiff(bones);
     }

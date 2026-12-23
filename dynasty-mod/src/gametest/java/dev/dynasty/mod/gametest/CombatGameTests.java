@@ -1,5 +1,6 @@
 package dev.dynasty.mod.gametest;
 
+import com.google.gson.JsonObject;
 import dev.dynasty.combat.Act;
 import dev.dynasty.combat.Box;
 import dev.dynasty.combat.Direction;
@@ -49,13 +50,13 @@ public final class CombatGameTests {
     /** What is drawn is what cuts: every blade's model ends where its reach does. */
     @GameTest
     public void bladesAreDrawnAsLongAsTheyCut(GameTestHelper helper) throws IOException {
-        for (String id : List.of("arming_sword", "falchion", "greatsword", "bearded_axe")) {
+        for (String id : List.of("arming_sword", "falchion", "greatsword", "bearded_axe", "spear", "lance", "imperial_sword", "bell_maul", "crosier")) {
             try (var in = new InputStreamReader(DynastyMod.class.getResourceAsStream("/assets/dynasty/models/item/" + id + ".json"),
                     StandardCharsets.UTF_8)) {
                 var model = GsonHelper.parse(in);
                 double top = 0;
                 for (var e : model.getAsJsonArray("elements")) {
-                    top = Math.max(top, e.getAsJsonObject().getAsJsonArray("to").get(1).getAsDouble());
+                    top = Math.max(top, top(e.getAsJsonObject()));
                 }
                 double scale = model.getAsJsonObject("display").getAsJsonObject("thirdperson_righthand").getAsJsonArray("scale").get(0).getAsDouble();
                 double drawn = (top - 8) / 16 * scale * Swing.SCALE;
@@ -64,6 +65,26 @@ public final class CombatGameTests {
             }
         }
         helper.succeed();
+    }
+
+    /** @return how high a box of a model reaches; those of our weapons are turned about the x axis, because their sprites lie on the diagonal */
+    private static double top(JsonObject box) {
+        double turn = 0;
+        double y0 = 0;
+        double z0 = 0;
+        if (box.has("rotation")) {
+            JsonObject r = box.getAsJsonObject("rotation");
+            turn = Math.toRadians(r.get("angle").getAsDouble());
+            y0 = r.getAsJsonArray("origin").get(1).getAsDouble();
+            z0 = r.getAsJsonArray("origin").get(2).getAsDouble();
+        }
+        double top = Double.NEGATIVE_INFINITY;
+        for (String y : List.of("from", "to")) {
+            for (String z : List.of("from", "to")) {
+                top = Math.max(top, y0 + (box.getAsJsonArray(y).get(1).getAsDouble() - y0) * Math.cos(turn) - (box.getAsJsonArray(z).get(2).getAsDouble() - z0) * Math.sin(turn));
+            }
+        }
+        return top;
     }
 
     /**

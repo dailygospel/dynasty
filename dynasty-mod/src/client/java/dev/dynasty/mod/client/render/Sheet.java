@@ -23,7 +23,7 @@ import org.jspecify.annotations.Nullable;
  */
 final class Sheet extends TextureProvider2d {
     /** People face to face. */
-    static final Sheet NEAR = new Sheet("near", 4096, 2304, 256, 288);
+    static final Sheet NEAR = new Sheet("near", 2048, 1536, 128, 192);
     /** People across a square. */
     static final Sheet FAR = new Sheet("far", 2048, 1920, 128, 160);
     /** People across a battlefield, and what they hold. */

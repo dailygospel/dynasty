@@ -158,6 +158,156 @@ public final class WandererTour implements FabricClientGameTest {
         if (System.getProperty("dynasty.chapters", "").contains("reel")) {
             reel();
         }
+        if (System.getProperty("dynasty.chapters", "").contains("style")) {
+            style();
+        }
+        if (List.of(System.getProperty("dynasty.chapters", "").split(",")).contains("stride")) {
+            stride();
+        }
+    }
+
+    /** How somebody carries sword, shield and head while they stand, guard, walk and run, seen by others and through their own eyes. */
+    private void stride() {
+        Vec3 stand = clearing(5);
+        Guide.onServer(context, (server, player) -> turn(player, stand, stand.add(0, 1.6, -4)));
+        context.waitTicks(20);
+        shoot("stride-own");
+        context.getInput().holdKey(o -> o.keyUse);
+        context.waitTicks(12);
+        shoot("stride-own-guard");
+        for (var view : List.of(net.minecraft.client.CameraType.THIRD_PERSON_FRONT, net.minecraft.client.CameraType.THIRD_PERSON_BACK)) {
+            String from = view == net.minecraft.client.CameraType.THIRD_PERSON_FRONT ? "front" : "back";
+            context.runOnClient(m -> m.options.setCameraType(view));
+            context.waitTicks(6);
+            shoot("stride-" + from + "-guard");
+            context.getInput().releaseKey(o -> o.keyUse);
+            context.waitTicks(20);
+            shoot("stride-" + from + "-stand");
+            for (boolean fast : new boolean[] {false, true}) {
+                Guide.onServer(context, (server, player) -> turn(player, stand, stand.add(0, 1.6, -4)));
+                context.waitTicks(5);
+                context.getInput().holdKey(o -> o.keyUp);
+                if (fast) {
+                    context.getInput().holdKey(o -> o.keySprint);
+                }
+                context.waitTicks(8);
+                for (int i = 0; i < 5; i++) {
+                    context.waitTicks(3);
+                    shoot("stride-" + from + (fast ? "-run-" : "-walk-") + i);
+                }
+                context.getInput().releaseKey(o -> o.keyUp);
+                context.getInput().releaseKey(o -> o.keySprint);
+                context.waitTicks(10);
+            }
+            context.getInput().holdKey(o -> o.keyUse);
+            context.waitTicks(12);
+        }
+        context.getInput().releaseKey(o -> o.keyUse);
+        context.runOnClient(m -> m.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        Guide.onServer(context, (server, player) -> {
+            stage(player, "guard", 3, stand.add(-1, 0, -4), 0).setNoAi(true);
+            stage(player, "footman", 4, stand.add(1, 0, -4), 0).setNoAi(true);
+        });
+        unseen(() -> {
+            for (int i = 0; i < 2; i++) {
+                Vec3 who = stand.add(i * 2 - 1, 1.1, -4);
+                watch(who.add(1.7, 0.2, 0.6), who);
+                context.waitTicks(i == 0 ? 30 : 4);
+                shoot("stride-shield-side-" + i);
+                watch(who.add(0.9, 0.9, -1.4), who);
+                context.waitTicks(4);
+                shoot("stride-shield-behind-" + i);
+            }
+        });
+        risen(stand);
+    }
+
+    /** Whoever gets up again after a defeat has the sword in hand at once, and it cuts. */
+    private void risen(Vec3 stand) {
+        // A weapon drawn late in one life has to be there from the start of the next.
+        context.getInput().pressKey(o -> o.keyHotbarSlots[4]);
+        context.waitTicks(10);
+        context.getInput().pressKey(o -> o.keyHotbarSlots[0]);
+        context.waitTicks(20);
+        Guide.onServer(context, (server, player) -> {
+            turn(player, stand, stand.add(0, 1.6, -4));
+            Guide.command(server, "gamerule minecraft:keep_inventory true");
+            player.kill(player.level());
+        });
+        context.waitFor(m -> m.gui.screen() instanceof DefeatScreen, 200);
+        context.waitTicks(30);
+        Guide.press(context, "dynasty.defeat.rise");
+        context.waitFor(m -> m.gui.screen() == null && m.player != null && m.player.isAlive(), 200);
+        context.waitTicks(15);
+        shoot("stride-risen");
+        context.getInput().pressKey(o -> o.keyAttack);
+        context.waitTicks(4);
+        if (context.computeOnClient(m -> OwnFight.fighter().act()) != dev.dynasty.combat.Act.STRIKE) {
+            throw new AssertionError("A blow after getting up again does not land");
+        }
+        shoot("stride-risen-strike");
+        context.waitTicks(60);
+        shoot("stride-risen-later");
+    }
+
+    /** One of everything the style rules in docs/ASSET_GUIDELINES.md are about, always from the same places, to compare before and after. */
+    private void style() {
+        Vec3 stand = clearing(5);
+        shoot("style-hand");
+        Guide.onServer(context, (server, player) -> {
+            List<String> who = List.of("commoner", "smith", "guard", "footman", "cutthroat", "priest");
+            for (int i = 0; i < who.size(); i++) {
+                stage(player, who.get(i), 3 + i, stand.add((i - 2.5) * 1.25, 0, -4), 0).setNoAi(true);
+            }
+        });
+        unseen(() -> {
+            watch(stand.add(0, 1.75, 0.2), stand.add(0, 1.0, -4));
+            context.waitTicks(30);
+            shoot("style-people");
+            watch(stand.add(-0.6, 1.7, -2.3), stand.add(-0.6, 1.45, -4));
+            context.waitTicks(4);
+            shoot("style-close");
+        });
+        Guide.onServer(context, (server, player) -> turn(player, stand, stand.add(0, 1.3, -4)));
+        context.waitTicks(20);
+        shoot("style-play");
+        context.runOnClient(m -> OwnFight.cast(Known.sheet().orElseThrow().wheel().indexOf("firebolt"), Magic.casting("firebolt")));
+        for (int i = 0; i < 9; i++) {
+            context.waitTicks(3);
+            shoot("style-fire-" + i);
+        }
+        for (String spell : List.of("frost_lance", "mend")) {
+            context.waitTicks(60);
+            context.runOnClient(m -> OwnFight.cast(Known.sheet().orElseThrow().wheel().indexOf(spell), Magic.casting(spell)));
+            for (int i = 0; i < 5; i++) {
+                context.waitTicks(4);
+                shoot("style-" + spell + "-" + i);
+            }
+        }
+        context.waitTicks(30);
+        for (String id : List.of("falchion", "greatsword", "bearded_axe", "spear", "hunting_bow", "heater_shield", "bell_maul", "crosier")) {
+            deed("give dynasty:" + id + " 1");
+        }
+        for (String id : List.of("greatsword", "bearded_axe", "spear", "hunting_bow", "bell_maul")) {
+            Guide.onServer(context, (server, player) -> player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse("dynasty:" + id)))));
+            context.waitTicks(12);
+            shoot("style-held-" + id);
+            context.runOnClient(m -> m.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+            context.waitTicks(6);
+            shoot("style-worn-" + id);
+            context.runOnClient(m -> m.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        }
+        for (String id : List.of("mail_helmet", "leather_armour", "plate_armour", "plate_helmet", "tonic", "stew", "steel_billet")) {
+            deed("give dynasty:" + id + " 1");
+        }
+        context.runOnClient(m -> m.gui.setScreen(new InventoryScreen(m.player)));
+        context.waitTicks(10);
+        shoot("style-inventory");
+        context.runOnClient(m -> m.gui.setScreen(new Book(Book.Page.JOURNAL)));
+        context.waitTicks(10);
+        shoot("style-book");
+        close();
     }
 
     private void chapter(String name, Runnable play) {
@@ -172,9 +322,9 @@ public final class WandererTour implements FabricClientGameTest {
                 case "bell" -> List.of("event slay:prelate", "give dynasty:crown_shard 1", "set shard_kept", "event choose:shard").forEach(this::deed);
                 case "home" -> List.of("finish bell", "set met_maud").forEach(this::deed);
                 // In front of the camera the wanderer fights alone.
-                case "company" -> (only.contains("reel") ? List.<String>of() : List.of("join isolde", "start iron")).forEach(this::deed);
+                case "company" -> (only.contains("reel") || only.contains("style") ? List.<String>of() : List.of("join isolde", "start iron")).forEach(this::deed);
                 case "banner" -> deed("finish iron");
-                case "friends" -> List.of("join brannoc", "join esmeray", "join evander").forEach(this::deed);
+                case "friends" -> (only.contains("style") ? List.<String>of() : List.of("join brannoc", "join esmeray", "join evander")).forEach(this::deed);
                 case "service" -> {
                     go(campaignMark("captain"), 3);
                     Guide.onServer(context, (server, player) -> {
@@ -211,6 +361,7 @@ public final class WandererTour implements FabricClientGameTest {
             fields.get(1).setValue(System.getProperty("tour.seed", "3"));
         });
         context.waitTicks(60);
+        shoot("campaign");
         long from = System.nanoTime();
         Guide.press(context, "dynasty.new_campaign.begin");
         context.waitFor(m -> m.gui.screen() instanceof CreationScreen, LOAD_TICKS);
@@ -253,8 +404,8 @@ public final class WandererTour implements FabricClientGameTest {
             shoot("guide-" + l.name().toLowerCase(java.util.Locale.ROOT));
             // Every explanation has to fit on its page.
             context.runOnClient(m -> {
-                int room = Math.min(246, m.getWindow().getGuiScaledHeight() - 12) - 14 - 33 - 34;
-                int needs = Skin.lines(l.text(), Lettering.BODY, Math.min(450, m.getWindow().getGuiScaledWidth() - 16) - 126 - 44).size() * Lettering.BODY.line();
+                int room = Math.min(246, m.getWindow().getGuiScaledHeight() - 12) - 14 - 30 - 34;
+                int needs = Skin.lines(l.text(), Lettering.BODY, Math.min(450, m.getWindow().getGuiScaledWidth() - 16) - 122 - 36).size() * Lettering.BODY.line();
                 if (needs > room) {
                     throw new AssertionError("The guide's entry " + l + " needs " + needs + " pixels and has " + room);
                 }

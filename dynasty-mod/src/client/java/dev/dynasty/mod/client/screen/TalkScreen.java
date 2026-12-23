@@ -262,10 +262,10 @@ public final class TalkScreen extends Screen {
         }
         Skin.board(g, left, top, wide, tall);
         Component name = Lettering.TITLE.of(say.name().show());
-        Skin.text(g, name, left + 14, top + 8, Skin.GOLD);
+        Skin.text(g, name, left + 14, top + 9, Skin.GOLD);
         Component role = Lettering.SMALL.of(say.title().show());
         if (!role.getString().equals(name.getString())) {
-            Skin.text(g, role, left + 14 + Skin.width(name) + 7, top + 13, Skin.DIM);
+            Skin.text(g, role, left + 14 + Skin.width(name) + 7, top + 9, Skin.DIM);
         }
         Skin.rule(g, left + 10, top + 25, wide - 20, 0xFF8A6A34);
         int y = top + 32;

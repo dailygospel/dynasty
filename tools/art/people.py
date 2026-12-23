@@ -206,91 +206,90 @@ class Body(Figure):
 
 def face(m, tint, eyes, brow, seed=0, old=0, scar=None, woman=False, grim=0.0, stubble=None, freckles=False, smile=False, blood=False, lips=None, warpaint=None,
          brows=None, lids=False, nose=0, mouth=0, patch=0, mole=None):
-    """A head as every player has it, 8x8x8, and a face painted where Minecraft puts it: eyes in the fifth row, a white and an
-    iris each, nose and mouth below. Two texels to the pixel leave room for lashes, lids and a line around the mouth.
+    """A head as every player has it, 8x8x8, and a face of 8x8 texels painted where Minecraft puts it: eyes in the fifth row, a
+    white and an iris each, the nose below them, then the mouth. A person is told from another by which pixels are set.
 
     `brows` are "flat", "thin", "thick", "arched" or "grim"; `lids` half shut; `nose` 0 to 3: straight, broad, long, broken;
     `mouth` 0 to 3: straight, full, small, crooked; `patch` covers the eye on that side."""
-    dark, deep = S.tone(tint, np.array(0.3)), S.tone(tint, np.array(0.14))
-    light = S.tone(tint, np.array(0.9))
-    white = np.array([240, 236, 226.0]) if not old else np.array([226, 216, 198.0])
+    dark, deep, light = (S.tone(tint, np.array(v)) for v in (0.34, 0.16, 0.86))
+    white = np.array([240, 238, 232.0]) if not old else np.array([224, 216, 200.0])
     eyes = np.array(eyes, float)
-    lash = S.tone(brow, np.array(0.1)) * 0.8
     skin = S.flesh(tint, seed)
     rose = np.array([204, 88, 74.0])
-    lip = np.asarray(lips, float) if lips is not None else S.tone(tint, np.array(0.40)) * 0.7 + rose * (0.6 if woman else 0.16)
+    lip = np.asarray(lips, float) if lips is not None else S.tone(tint, np.array(0.36)) * 0.75 + rose * (0.5 if woman else 0.12)
 
     def blend(colour, k):
         return lambda p, s: skin(p, s) * (1 - k) + np.asarray(colour, float) * k
 
-    def spot(x0, x1, y0, y1):
-        """The same patch on both sides of the nose."""
-        return lambda p, s: (s.n[2] > 0.5) & (np.abs(p[..., 0]) >= x0) & (np.abs(p[..., 0]) < x1) & (p[..., 1] >= y0) & (p[..., 1] < y1)
-    broad = (1.0, 1.5, 1.0, 1.0)[nose]
-    tip = (26, 26, 25.5, 26)[nose]
-    layers = [
-        # Light on forehead, cheekbones and nose; shade at the temples and under the jaw.
-        (S.ahead(-2, 2, 29.5, 31), blend(light, 0.22)), (spot(3.5, 4.1, 24, 32), blend(dark, 0.22)), (S.ahead(-4, 4, 24, 24.5), blend(dark, 0.3)),
-        (spot(2, 3.5, 26, 26.5), blend(rose, 0.26 if woman else 0.14)), (spot(1.5, 3.5, 26.5, 27), blend(light, 0.3)),
-        (S.ahead(-1, 1, tip, 28), blend(light, 0.34)), (S.ahead(-broad, broad, tip, tip + 0.5), blend(rose, 0.2)), (S.ahead(-broad, broad, tip - 0.5, tip), blend(dark, 0.26)),
-        # Sockets, whites, irises: the upper half lies in the shadow of the lid.
-        (spot(0.5, 3.5, 28, 28.5), blend(dark, 0.3)), (spot(1, 3, 27, 28), white), (spot(1, 3, 27.5, 28), white * 0.86),
-        (spot(1, 2, 27, 28), eyes), (spot(1, 2, 27.5, 28), eyes * 0.55), (spot(1, 3, 28, 28.5), lash if woman or grim else blend(deep, 0.7)),
-        (S.ahead(*((-1.0, 1.0), (-1.0, 1.0), (-0.5, 1.0), (-1.5, 1.0))[mouth], 25, 25.5), lip),
-    ]
-    if nose == 3:
-        layers += [(S.ahead(-0.5, 1, 27.5, 28), blend(dark, 0.3)), (S.ahead(-1, 0, 26.5, 27), blend(dark, 0.24))]
-    if mouth == 1:
-        layers += [(S.ahead(-1.0, 1.0, 24.5, 25), lip * 1.18)]
-    elif mouth == 3:
-        layers += [(S.ahead(1.0, 1.5, 25.5, 26), lip)]
-    if lids:
-        layers += [(spot(1, 3, 27.5, 28), blend(dark, 0.36))]
-    hair = S.tone(brow, np.array(0.3))
+    def at(*pixels, both=True):
+        """Pixels counted from the nose outwards (0 to 3) and from the chin upwards (0 to 7); on the wearer's left only, or on both sides."""
+        def f(p, s):
+            x, y = np.floor(p[..., 0] + 1e-3), np.floor(p[..., 1] - NECK + 1e-3)
+            x = np.where(x < 0, -1 - x, x) if both else x
+            hit = np.zeros(p.shape[:-1], bool)
+            for i, j in pixels:
+                hit |= (x == i) & (y == j)
+            return (s.n[2] > 0.5) & hit
+        return f
+    # Dyed apart from the skin, so never mixed with it.
+    hair, faint = S.tone(brow, np.array(0.34)), S.tone(brow, np.array(0.56))
     brows = brows or ("grim" if grim else "arched" if woman else "flat")
-    if woman:
-        layers += [(spot(3, 3.5, 28, 28.5), lash), (S.ahead(-1.0, 1.0, 24.5, 25), blend(rose, 0.2))]
-    else:
-        layers += [(S.ahead(-1.5, 1.5, 24.5, 25), blend(dark, 0.2)), (spot(3, 3.5, 24.5, 26), blend(dark, 0.34 if old or grim else 0))]
+    layers = [
+        (at((0, 2)), blend(dark, (0.3, 0.42, 0.5, 0.42)[nose])),
+        (at((1, 3)), eyes), (at((2, 3)), white),
+        (at(*(((0, 1),) if mouth != 1 else ((0, 1), (1, 1)))), lip),
+    ]
+    if nose == 1:
+        layers += [(at((1, 2)), blend(dark, 0.18))]
+    elif nose == 2:
+        layers += [(at((0, 3)), blend(light, 0.4))]
+    elif nose == 3:
+        layers += [(at((0, 3), both=False), blend(dark, 0.45))]
+    if mouth == 2:
+        layers += [(at((-1, 1), both=False), skin)]
+    elif mouth == 3:
+        layers += [(at((1, 1), both=False), lip)]
+    if smile:
+        layers += [(at((1, 1)), lip * 0.6 + S.tone(tint, np.array(0.5)) * 0.4), (at((2, 2)), blend(rose, 0.22))]
+    if lids:
+        layers += [(at((2, 3)), blend(dark, 0.55))]
     layers += {
         # Drawn down towards the nose.
-        "grim": [(spot(0.5, 2, 28.5, 29), hair), (spot(1.5, 3.5, 29, 29.5), hair)],
-        "flat": [(spot(1, 3.5, 29, 29.5), hair)],
-        "thick": [(spot(0.5, 3.5, 29, 29.5), hair), (spot(1, 3, 29.5, 30), S.tone(brow, np.array(0.42)))],
-        "thin": [(spot(1, 3, 29, 29.5), S.tone(brow, np.array(0.42)))],
-        "arched": [(spot(1.5, 3, 29.5, 30), S.tone(brow, np.array(0.36))), (spot(1, 1.5, 29, 29.5), S.tone(brow, np.array(0.4))), (spot(3, 3.5, 29, 29.5), S.tone(brow, np.array(0.4)))],
+        "grim": [(at((0, 4), (1, 4)), hair), (at((2, 4)), faint)],
+        "flat": [(at((1, 4), (2, 4)), hair)],
+        "thick": [(at((1, 4), (2, 4), (3, 4)), hair)],
+        "thin": [(at((1, 4), (2, 4)), faint)],
+        "arched": [(at((1, 4), (2, 4)), faint), (at((3, 3)), blend(deep, 0.5))],
     }[brows]
-    if smile:
-        layers += [(spot(1, 1.5, 25, 25.5), lip), (spot(1.5, 2, 25.5, 26), lip)]
+    if woman:
+        layers += [(at((2, 2)), blend(rose, 0.2))]
     if old:
-        crease = blend(deep, 0.24)
-        layers += [(S.ahead(-2.5, 2.5, 30.5, 31), crease), (S.ahead(-1.5, 1.5, 31.5, 32), crease), (spot(1.5, 3, 26, 26.5), crease), (spot(1.5, 2, 25, 26), crease), (spot(3.5, 4, 27, 27.5), crease)]
+        layers += [(at((0, 6), (1, 6)), blend(deep, 0.16)), (at((2, 2)), blend(deep, 0.24)), (at((3, 3)), blend(deep, 0.2))]
     if freckles:
-        layers += [(lambda p, s: spot(1.5, 3.5, 26, 27)(p, s) & ((np.floor(p[..., 0] * 2 + 0.01).astype(int) + np.floor(p[..., 1] * 2 + 0.01).astype(int)) % 2 == 0), blend(np.array([150, 82, 48.0]), 0.45))]
+        layers += [(at((1, 2), (3, 2)), blend(np.array([150, 82, 48.0]), 0.42))]
     if stubble is not None:
         def shadow(p, s):
-            return (p[..., 1] < np.where((s.n[2] > 0.5) & (np.abs(p[..., 0]) < 3), 25, 26.5)) & (p[..., 2] > -0.5) & (s.n[1] < 0.8)
+            return (p[..., 1] < np.where((s.n[2] > 0.5) & (np.abs(p[..., 0]) < 3), 25, 26)) & (p[..., 2] > 0) & (s.n[1] < 0.8)
         layers.insert(0, (shadow, lambda p, s: skin(p, s) * 0.78 + np.array([10, 9, 10.0])))
     if warpaint is not None:
         layers += warpaint
     if scar is not None:
-        layers += [(S.stamp(("x..", "x..", ".x.", ".x.", "..x", "..x", "..x"), scar + (0.5 if scar > 0 else -0.5), 30.0, letter="x"), blend(np.array([232, 150, 134.0]), 0.8))]
+        side = 1 if scar > 0 else -2
+        layers += [(at((side, 5), (side, 4), (side + (1 if scar > 0 else -1), 2), both=False), blend(np.array([232, 150, 134.0]), 0.75))]
     if mole is not None:
-        layers += [(S.ahead(mole[0], mole[0] + 0.5, mole[1], mole[1] + 0.5), deep)]
+        layers += [(S.ahead(mole[0], mole[0] + 0.5, mole[1], mole[1] + 0.5), blend(deep, 0.8))]
     if blood:
-        layers += [(S.stamp(("xx", "x.", "x.", "x."), 1.5, 31.0, letter="x"), np.array([110, 18, 16.0]))]
+        layers += [(at((1, 6), (2, 6), (1, 5), (1, 4), both=False), np.array([110, 18, 16.0]))]
     # An ear on either side, painted.
-    layers += [(lambda p, s: (abs(s.n[0]) > 0.5) & (np.abs(p[..., 2] + 0.5) < 1) & (np.abs(p[..., 1] - 27.5) < 1.5), blend(light, 0.24)),
-               (lambda p, s: (abs(s.n[0]) > 0.5) & (np.abs(p[..., 2] + 0.25) < 0.5) & (np.abs(p[..., 1] - 27.5) < 1), blend(dark, 0.5))]
+    layers += [(lambda p, s: (abs(s.n[0]) > 0.5) & (np.abs(p[..., 2]) < 1) & (np.abs(p[..., 1] - 27) < 1), blend(dark, 0.36))]
     first = len(m.faces)
     m.wrap([Ring((0, HEAD_TOP, 0), 4, 4, 0, "head"), Ring((0, NECK, 0), 4, 4, 0, "head")], S.over(skin, *layers))
     m.head = m.faces[first:]
     if m.detail:
         m.part = "blink"
-        lid = S.over(S.flesh(tint, seed, 0.5), (S.band(27, 27.5), lash))
-        m.mirrored(lambda: m.box((-3, 27, 3.8), (-1, 28.5, 4.03), lid, "head"))
+        m.mirrored(lambda: m.box((-3, 27, 3.8), (-1, 28, 4.03), S.over(skin, (S.band(27, 28), blend(dark, 0.4))), "head"))
         m.part = "speak"
-        m.box((-1, 24.5, 3.8), (1, 25.5, 4.03), S.over(S.plain((66, 16, 18)), (S.band(25, 25.5), np.array([226, 214, 196.0]))), "head")
+        m.box((-1, 25, 3.8), (1, 26, 4.03), S.plain((84, 28, 26)), "head")
         m.part = "body"
     if patch:
         hide = S.leather(S.DARKHIDE, 3, 0.36)
@@ -714,7 +713,7 @@ def make(job):
     recipe = {**ROLES, **TOWNSFOLK, **SOLDIERS}[role][0]
     name = f"{role}_{look}"
     meshes = []
-    for detail, fine in ((1, 2), (0, 1)):
+    for detail, fine in ((1, 1), (0, 1)):
         m = recipe(look, detail)
         p, pic, shine = finish(m, fine)
         path = OUT / f"textures/entity/{name}{'' if detail else '_far'}.png"

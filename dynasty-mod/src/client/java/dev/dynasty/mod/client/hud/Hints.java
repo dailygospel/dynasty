@@ -64,6 +64,7 @@ public final class Hints {
     private static final Set<String> SEEN = read();
     private static Hint now;
     private static float age;
+    private static int bottom;
     private static float quiet = 60;
 
     private Hints() {
@@ -106,10 +107,15 @@ public final class Hints {
         }
     }
 
+    /** @return where there is room below the hint; 0 if there is none */
+    static int below() {
+        return now == null ? 0 : bottom;
+    }
+
     static void draw(GuiGraphicsExtractor g, float ticks) {
         if (now == null) {
             quiet -= ticks;
-            if (quiet > 0 || CLIENT.gui.screen() != null || Notices.hasBanner() || Score.isFighting() || BattleHud.isOn()) {
+            if (quiet > 0 || CLIENT.gui.screen() != null || Notices.hasAny() || Score.isFighting() || BattleHud.isOn()) {
                 return;
             }
             quiet = 20;
@@ -130,11 +136,15 @@ public final class Hints {
         }
         Component text = Lettering.BODY.key("dynasty.hint." + now.id,
                 now.keys.get().stream().map(c -> Component.literal("[").append(c).append("]").withColor(Skin.GOLD)).toArray());
-        int w = Math.min(350, Skin.width(text));
+        // Between the story on the left and the news on the right.
+        int room = Math.clamp(g.guiWidth() - 226, 200, 350);
+        int w = Math.min(room, Skin.width(text));
         int x = (g.guiWidth() - w) / 2;
         int y = g.guiHeight() / 4;
-        Skin.sprite(g, "panel/banner", x - 50, y - 9, w + 100, 38, Notices.tint(0xFFFFFFFF, k));
-        var lines = Skin.lines(text, Lettering.BODY, 350);
+        var lines = Skin.lines(text, Lettering.BODY, room);
+        int h = 13 + Math.max(2, lines.size()) * Lettering.BODY.line();
+        bottom = y - 8 + h + 3;
+        Skin.sprite(g, "hud/plate", x - 9, y - 8, w + 18, h, Notices.tint(0xFFFFFFFF, k));
         y += lines.size() > 1 ? -2 : 3;
         for (var line : lines) {
             g.text(CLIENT.font, line, (g.guiWidth() - CLIENT.font.width(line)) / 2, y, Notices.tint(Skin.PARCHMENT, k), true);
