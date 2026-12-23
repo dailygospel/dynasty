@@ -292,7 +292,7 @@ Vanilla's attack does nothing with a DYNASTY weapon in hand or against a DYNASTY
 | Superb | ×1.25 | ×0.88 | +12 | ×0.84 |
 | Masterwork | ×1.40 | ×0.82 | +18 | ×0.76 |
 
-- **The forge** is a counter like the others. A row is one carried or worn piece; `Smithing.refusal` says why it cannot be bettered yet. The server finds the piece again by its slot and checks everything itself.
+- **The forge** is a counter like the others. A row is one carried or worn piece; `Smithing.Work.refusal` says why it cannot be bettered yet. The server finds the piece again by its slot and checks everything itself.
 - **Storied pieces** are entries in `smithing.json`: an item, a grade, a name and a line of history. The deed `award <id>` hands one over, so any quest or dungeon can.
 - **What it looks like**: the client reads armour from the synced equipment and dresses the character in `outfit/gear_<kind>` and `hat/gear_<kind>`. From Superb on it is the `gear_fine_<kind>` make, and weapons show gilt fittings and brighter steel.
 
