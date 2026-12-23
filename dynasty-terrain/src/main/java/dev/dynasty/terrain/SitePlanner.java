@@ -62,7 +62,7 @@ final class SitePlanner {
                     p.town();
                 } else {
                     p.adopt(frame.drawn());
-                    p.fields(4 + p.rng.nextInt(5), 106, 122);
+                    p.fields(4 + p.rng.nextInt(5), layout < 4 ? 106 : frame.plateau() + 2, layout < 4 ? 122 : frame.plateau() + 18);
                 }
             }
             case CASTLE -> {
@@ -70,7 +70,9 @@ final class SitePlanner {
                     p.castle();
                 } else {
                     p.adopt(frame.drawn());
-                    p.fields(2 + p.rng.nextInt(3), 62, 80);
+                    if (layout < 4 || frame.plateau() < 68) {
+                        p.fields(2 + p.rng.nextInt(3), layout < 4 ? 62 : frame.plateau() + 3, 80);
+                    }
                 }
             }
             case VILLAGE -> {
@@ -635,6 +637,8 @@ final class SitePlanner {
      */
     private void lamps(SplittableRandom random) {
         boolean village = frame.info().site().type() == SettlementType.VILLAGE;
+        // Footpaths round the inner wall of a castle are too narrow to stand a lamp on.
+        boolean paths = layout >= 4 && frame.info().site().type() == SettlementType.CASTLE;
         int every = frame.info().site().type() == SettlementType.TOWN ? 12 : 10;
         Blueprint lamp = kit.get("town/lamp");
         List<int[]> lit = new ArrayList<>();
@@ -646,7 +650,7 @@ final class SitePlanner {
         List<int[]> spots = new ArrayList<>();
         for (int z = -frame.plateau(); z <= frame.plateau(); z++) {
             for (int x = -frame.plateau(); x <= frame.plateau(); x++) {
-                if (inPlateau(x, z) && (village ? wayside(x, z) : kerb(x, z)) && clearOfHouses(x, z)) {
+                if (inPlateau(x, z) && (village ? wayside(x, z) : kerb(x, z) || paths && beside(x, z)) && clearOfHouses(x, z)) {
                     spots.add(new int[] {x, z});
                 }
             }
@@ -671,11 +675,16 @@ final class SitePlanner {
             int dx = SiteFrame.DX[s];
             int dz = SiteFrame.DZ[s];
             Ground side = at(x + dx, z + dz);
-            if ((side == Ground.BUILDING || side == Ground.VERGE || side == Ground.WILD) && at(x - dx, z - dz).isRoad() && at(x - 2 * dx, z - 2 * dz).isRoad()) {
+            if ((side == Ground.BUILDING || side == Ground.VERGE || side == Ground.WILD || side == Ground.MOAT) && at(x - dx, z - dz).isRoad() && at(x - 2 * dx, z - 2 * dz).isRoad()) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** Whether a column is grass inside the walls right beside a path. */
+    private boolean beside(int x, int z) {
+        return at(x, z) == Ground.VERGE && (at(x + 1, z).isRoad() || at(x - 1, z).isRoad() || at(x, z + 1).isRoad() || at(x, z - 1).isRoad());
     }
 
     /** Whether a column is free ground right beside a path or a road that runs through the village. */
