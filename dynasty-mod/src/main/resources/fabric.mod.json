@@ -8,7 +8,8 @@
   "environment": "*",
   "entrypoints": {
     "main": ["dev.dynasty.mod.DynastyMod"],
-    "client": ["dev.dynasty.mod.client.DynastyClient"]
+    "client": ["dev.dynasty.mod.client.DynastyClient"],
+    "preLaunch": ["dev.dynasty.mod.ShaderSetup"]
   },
   "mixins": ["dynasty.mixins.json", { "config": "dynasty.client.mixins.json", "environment": "client" }],
   "depends": {

@@ -39,7 +39,7 @@ public final class CombatTour implements FabricClientGameTest {
             Guide.finish(context);
             return;
         }
-        context.getInput().resizeWindow(1920, 1080);
+        context.getInput().resizeWindow(Guide.WIDTH, Guide.HEIGHT);
         context.runOnClient(m -> m.options.renderDistance().set(8));
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             context.waitTicks(40);

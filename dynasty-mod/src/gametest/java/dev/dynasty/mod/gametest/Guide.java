@@ -16,6 +16,11 @@ final class Guide {
     private Guide() {
     }
 
+    /** How wide the window and the pictures are. {@code -Dtour.width=640} spares a machine that draws shader packs in software. */
+    static final int WIDTH = Integer.getInteger("tour.width", 1920);
+    /** The height that goes with {@link #WIDTH}. */
+    static final int HEIGHT = WIDTH * 9 / 16;
+
     /**
      * Tours can be picked with {@code -Ddynasty.tour=wanderer,combat}; without it all of them run.
      *

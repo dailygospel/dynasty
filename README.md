@@ -57,6 +57,7 @@ docs/
 ./gradlew :dynasty-mod:runClient     # launch the game in dev
 ./gradlew :dynasty-mod:runGameTest   # headless server game tests (also part of build)
 ./gradlew :dynasty-mod:runClientGameTest  # scripted tour with a real client and screenshots (needs a display)
+python3 tools/pack/build_pack.py --shaders <zip> --materials <zip> DYNASTY.mrpack  # the ready-to-play modpack
 ./gradlew validateContent  # check the JSON game data (also part of build)
 
 # Generate worlds, simulate them, and write maps, chronicles and statistics

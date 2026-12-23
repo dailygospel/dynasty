@@ -7,6 +7,13 @@ description = "DYNASTY Fabric mod: entrypoints and Minecraft integration."
 base { archivesName.set("dynasty") }
 
 repositories {
+    // exclusiveContent stops Gradle from asking Maven Central for Modrinth's files first.
+    exclusiveContent {
+        forRepository {
+            maven("https://api.modrinth.com/maven") { name = "Modrinth" }
+        }
+        filter { includeGroup("maven.modrinth") }
+    }
     mavenCentral()
 }
 
@@ -33,6 +40,7 @@ dependencies {
     minecraft("com.mojang:minecraft:${libs.versions.minecraft.get()}")
     implementation(libs.fabric.loader)
     implementation(libs.fabric.api)
+    "clientCompileOnly"(libs.iris) { isTransitive = false }
 
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)

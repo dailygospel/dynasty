@@ -85,7 +85,7 @@ public final class WandererTour implements FabricClientGameTest {
             return;
         }
         context = c;
-        context.getInput().resizeWindow(FAST ? 640 : 1920, FAST ? 360 : 1080);
+        context.getInput().resizeWindow(FAST ? 640 : Guide.WIDTH, FAST ? 360 : Guide.HEIGHT);
         context.runOnClient(m -> {
             m.options.renderDistance().set(FAST ? 5 : 10);
             m.gui.setScreen(new DynastyTitleScreen());
@@ -1636,6 +1636,6 @@ public final class WandererTour implements FabricClientGameTest {
         if (FAST && !name.matches(System.getProperty("tour.pictures", ""))) {
             return;
         }
-        context.takeScreenshot(TestScreenshotOptions.of(name.startsWith("m5-") ? name : "m4-" + name).withSize(1920, 1080).disableCounterPrefix());
+        context.takeScreenshot(TestScreenshotOptions.of(name.startsWith("m5-") ? name : "m4-" + name).withSize(Guide.WIDTH, Guide.HEIGHT).disableCounterPrefix());
     }
 }

@@ -157,20 +157,44 @@ def main():
         sheet.paste(p, (i % 8 * CELL, i // 8 * CELL))
     sheet.save(OUT / "flame.png")
     (OUT / "flame.png.mcmeta").write_text(json.dumps({"texture": {"blur": True}}) + "\n")
+    values = np.asarray(sheet, float) / 255
+    coloured(values)
     if len(sys.argv) > 1:
-        preview(np.asarray(sheet, float) / 255).save(sys.argv[1])
+        preview(values).save(sys.argv[1])
 
 
-def preview(s, body=(1, 0.54, 0.17)):
-    """What core/flame.fsh makes of it, on grey."""
-    h, light, a = s[..., 0:1], s[..., 1:2], s[..., 3:4]
+def fire(s, body=(1, 0.54, 0.17)):
+    """The colours that core/magic.fsh gives to a flame."""
+    h, light = s[..., 0:1], s[..., 1:2]
     step = lambda lo, hi: np.clip((h - lo) / (hi - lo), 0, 1) ** 2 * (3 - 2 * np.clip((h - lo) / (hi - lo), 0, 1))  # noqa: E731
     body = np.array(body)
     c = np.array([0.17, 0.155, 0.15]) * (0.45 + light)
     c = c * (1 - step(0.02, 0.2)) + body ** 1.6 * 0.62 * step(0.02, 0.2)
     c = c * (1 - step(0.16, 0.5)) + body * step(0.16, 0.5)
-    c = c * (1 - step(0.45, 0.95)) + (body * 0.3 + 0.7) * step(0.45, 0.95)
-    return Image.fromarray(((c * a + np.array([0.47, 0.6, 0.75]) * (1 - a)) * 255).astype(np.uint8))
+    return c * (1 - step(0.45, 0.95)) + (body * 0.3 + 0.7) * step(0.45, 0.95)
+
+
+def coloured(s):
+    """Copies with the colours painted in, for shader packs, which do not run our shader. The bodies are those of Hues.java."""
+    for name, body in (("fire", 0xFF8A2B), ("ley", 0x54A8F0), ("cold", None)):
+        if body is None:
+            c = np.repeat(np.clip(0.62 + 0.62 * s[..., 1:2], 0, 1), 3, 2)
+        else:
+            c = fire(s, [(body >> k & 255) / 255 for k in (16, 8, 0)])
+        im = np.concatenate([c, s[..., 3:4]], 2)
+        # The clouds are the last 16 pictures.
+        if body is None:
+            im[:6 * CELL] = 0
+        else:
+            im[6 * CELL:] = 0
+        Image.fromarray((im * 255 + 0.5).astype(np.uint8)).save(OUT / f"flame_{name}.png", optimize=True)
+        (OUT / f"flame_{name}.png.mcmeta").write_text(json.dumps({"texture": {"blur": True}}) + "\n")
+
+
+def preview(s):
+    """What core/magic.fsh makes of it, on grey."""
+    a = s[..., 3:4]
+    return Image.fromarray(((fire(s) * a + np.array([0.47, 0.6, 0.75]) * (1 - a)) * 255).astype(np.uint8))
 
 
 if __name__ == "__main__":

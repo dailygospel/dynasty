@@ -1,0 +1,13 @@
+version:5141
+graphicsPreset:"custom"
+onboardAccessibility:false
+tutorialStep:none
+resourcePacks:["vanilla","file/@MATERIALS@"]
+preferredGraphicsBackend:"opengl"
+renderDistance:10
+simulationDistance:8
+enableVsync:true
+maxFps:120
+mipmapLevels:4
+entityShadows:false
+particles:0
