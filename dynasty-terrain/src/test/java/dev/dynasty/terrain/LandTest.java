@@ -90,6 +90,37 @@ class LandTest {
         assertEquals(List.of(), bad);
     }
 
+    /**
+     * Lamps light the way through every town, castle and village, not only the main streets. Some of it stays dark, because
+     * lamps stand at the edge and out of the way of doors: the middle of a wide yard is far from any.
+     */
+    @ParameterizedTest
+    @ValueSource(longs = {1, 2, 3, 4, 5})
+    void streetsAreLitAtNight(long seed) {
+        List<String> dark = new ArrayList<>();
+        for (SitePlan plan : Worlds.land(seed).plans()) {
+            List<SitePlan.Piece> lamps = plan.pieces().stream().filter(p -> p.blueprint().id().endsWith("town/lamp")).toList();
+            int cx = plan.info().site().x();
+            int cz = plan.info().site().z();
+            int streets = 0;
+            int lit = 0;
+            for (int z = cz - 40; z <= cz + 40; z++) {
+                for (int x = cx - 40; x <= cx + 40; x++) {
+                    if (plan.coverAt(x, z).isRoad()) {
+                        int bx = x;
+                        int bz = z;
+                        streets++;
+                        lit += lamps.stream().anyMatch(l -> Math.abs(l.x() - bx) + Math.abs(l.z() - bz) <= 14) ? 1 : 0;
+                    }
+                }
+            }
+            if (lit < 0.75 * streets) {
+                dark.add(plan.info().name() + " (" + plan.info().site().type() + "): " + 100 * lit / streets + "% of its streets");
+            }
+        }
+        assertEquals(List.of(), dark);
+    }
+
     /** Minecraft builds chunks in any order and on many threads, so a chunk may depend on nothing but its position. */
     @Test
     void chunksDoNotDependOnTheOrderTheyAreAskedFor() {

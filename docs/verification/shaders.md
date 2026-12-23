@@ -13,8 +13,16 @@ Versions: Minecraft 26.4.1, Iris 1.12.5, Sodium 0.9.4, Velumbra Shaders 1.0.0, V
 | 6 | A torch in the hand at night (LambDynamicLights) with Velumbra | Pass: lights the walls around |
 | 7 | Leaves of Falling Leaves and particles of Visuality with Velumbra | Pass; leaves look dark in rain, as Minecraft's own do |
 | 8 | First start with Velumbra and no settings, and a start after Velumbra had only been switched on | Pass: shaders on, profile LOW with materials (`ShaderSetupTest` and the `.mrpack` in a production client) |
+| 9 | Nights in a town square, a village, open country and a town from above, at full and new moon, dusk, dawn and midday | Pass after two fixes: with Velumbra's own settings everything outside lamplight was black, even at full moon, so DYNASTY now sets lighter nights (`velumbra_night.properties`); and side streets, villages and castles had hardly any lamps. Midday looks the same as before |
+| 10 | An install that was set up before the lighter nights | Pass: gets them once, keeps settings that were changed (`ShaderSetupTest`) |
 
 ![Velumbra in the game](shaders.jpg)
+
+The night settings are above the highest values that Velumbra offers in its menu (3.0). Iris uses them as they are, and its
+menu keeps them until somebody moves that slider. They only multiply light that is drawn anyway, so they should cost no
+frames; nobody has measured that yet.
+
+![Nights before and after](nights.jpg)
 
 ## Frame rate
 
