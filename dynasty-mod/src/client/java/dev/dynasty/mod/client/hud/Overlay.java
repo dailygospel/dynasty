@@ -106,7 +106,7 @@ public final class Overlay {
     private static void compass(GuiGraphicsExtractor g, LocalPlayer me, float all) {
         int mid = g.guiWidth() / 2;
         int y = 5;
-        Skin.sprite(g, "hud/tape", mid - TAPE / 2 - 14, y, TAPE + 28, 15, Notices.tint(-1, all));
+        Skin.sprite(g, "hud/plate", mid - TAPE / 2 - 9, y, TAPE + 18, 15, Notices.tint(-1, all));
         float yaw = me.getViewYRot(1) + 180;
         List<Pin> pins = new ArrayList<>();
         // Only what lies straight ahead gets words, or two names would be written over each other.
