@@ -26,6 +26,7 @@ Principle: **every asset shipped is original and made for DYNASTY.** No ripped, 
 | Effects | Whole pixels that turn by quarters; a few steps of transparency | Shape, colour ramp of the discipline, light, timing |
 | Text | Everything that is read is in Minecraft's own letters | Titles and small headings in hand-drawn medieval capitals (`tools/art/letters.py`) |
 | Interface | One texel is one GUI pixel; emblems at 12, 16 or 32 and never in between (`Skin.emblem`); text is never scaled; what fades does so in steps | Parchment, oak, iron and gold, and the layout |
+| Paintings behind menus | Whole pixels, 512x288 for a screen, each layer in a few flat colours; a pixel is a whole number of the window's own (`tools/art/title.py`, `Backdrop`) | What is painted, the drifting layers, the sparks |
 | Buildings and land | Minecraft's blocks, and ours at the same 16 texels | Architecture, palettes, landscape |
 
 Before something is called done, put it beside Minecraft's own (a villager, an iron sword, a chest, the inventory) in one picture. If the eye jumps to it because of its pixels rather than its design, it breaks a rule above.
