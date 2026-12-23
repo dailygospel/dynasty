@@ -26,6 +26,11 @@ import net.minecraft.world.phys.Vec3;
 public final class Clash {
     private static final int HOT = 0xFFF1C4;
     private static final int COOLING = 0xF0641A;
+    /** So many clouds hang over a battle at once at most. They are large and see-through, and a shader pack lights every layer of them anew. */
+    private static final int CLOUDS = 90;
+    private static final int CLOUDS_LIT = 28;
+    /** Squared blocks beyond which nobody can tell one cloud from another. */
+    private static final double HAZY = 48 * 48;
     private static final Set<String> STEEL = Set.of("mail", "plate");
 
     private Clash() {
@@ -231,10 +236,16 @@ public final class Clash {
      * @param who one of them
      */
     public static void haze(LivingEntity who) {
+        boolean lit = ShaderPacks.inUse();
+        var me = Minecraft.getInstance().player;
+        if (me == null || me.distanceToSqr(who) > HAZY || Motes.hazes() >= (lit ? CLOUDS_LIT : CLOUDS)) {
+            return;
+        }
         if (who.level() instanceof ClientLevel level && who.onGround() && Motes.share(1) > 0) {
             int[] dust = dust(level, who.getOnPos());
-            Motes.cloud(who.position().add(ball(0.5)).add(0, 0.35, 0)).fly(r().nextGaussian() * 0.012, 0.006, r().nextGaussian() * 0.012).drag(0.985).size(0.9, 2.6).ease(1.5)
-                    .roll(angle(), 0.004).tint(dust[0], dust[1]).strength(0.26, 0.3).life(70 + r().nextInt(50));
+            // Fewer of them are thicker.
+            Motes.haze(who.position().add(ball(0.5)).add(0, 0.35, 0)).fly(r().nextGaussian() * 0.012, 0.006, r().nextGaussian() * 0.012).drag(0.985).size(0.9, 2.6).ease(1.5)
+                    .roll(angle(), 0.004).tint(dust[0], dust[1]).strength(lit ? 0.38 : 0.28, 0.3).life(70 + r().nextInt(50));
         }
     }
 

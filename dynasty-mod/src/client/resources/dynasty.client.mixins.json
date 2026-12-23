@@ -6,6 +6,8 @@
     "AvatarRendererMixin",
     "CameraMixin",
     "FirstPersonHandsMixin",
+    "ItemLayerAccessor",
+    "ItemStackRenderStateAccessor",
     "LevelLoadingScreenMixin",
     "LivingEntityRendererMixin",
     "LocalPlayerMixin",
