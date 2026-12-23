@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.api.FabricLoader;
@@ -15,23 +16,34 @@ import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
 import org.slf4j.LoggerFactory;
 
 /**
- * Gives Velumbra the settings that DYNASTY is meant to be played with, the first time that it is found. Not every launcher
- * unpacks the settings of a modpack, and without them Velumbra starts at a quality that few graphics cards can keep up with.
- * Never touches settings that somebody has changed, and sets up each pack only once. Runs before Iris reads its files, and
- * lives with the common code because Fabric calls it on servers too.
+ * Gives Velumbra the settings that DYNASTY is meant to be played with, the first time that it is found. Not every
+ * launcher unpacks the settings of a modpack, and without them Velumbra starts at a quality that few graphics cards can
+ * keep up with. Never touches settings that somebody has changed, and sets up each pack only once. Velumbra's own
+ * nights are too dark to see a street in, so packs that were set up before DYNASTY knew better get the lighter nights
+ * added, once too. Runs before Iris reads its files, and lives with the common code because Fabric calls it on servers
+ * too.
  */
 public final class ShaderSetup implements PreLaunchEntrypoint {
+    /** Follows the name of a pack that has got the lighter nights. */
+    private static final String NIGHTS = " nights";
+
     @Override
     public void onPreLaunch() {
         FabricLoader loader = FabricLoader.getInstance();
         if (loader.getEnvironmentType() != EnvType.CLIENT || !loader.isModLoaded("iris")) {
             return;
         }
-        try (InputStream in = ShaderSetup.class.getResourceAsStream("/dynasty/velumbra.properties")) {
-            prepare(loader.getGameDir(), loader.getConfigDir(), new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        try {
+            prepare(loader.getGameDir(), loader.getConfigDir(), read("/dynasty/velumbra.properties"), read("/dynasty/velumbra_night.properties"));
         } catch (IOException e) {
             // The game plays without it, only slower or without shaders.
             LoggerFactory.getLogger("dynasty").warn("Could not set up the shader pack", e);
+        }
+    }
+
+    private static String read(String resource) throws IOException {
+        try (InputStream in = ShaderSetup.class.getResourceAsStream(resource)) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
     }
 
@@ -39,27 +51,41 @@ public final class ShaderSetup implements PreLaunchEntrypoint {
      * @param game the folder of the game
      * @param config the folder that mods keep their settings in
      * @param preset the settings for Velumbra
+     * @param nights more of them, for lighter nights
      */
-    static void prepare(Path game, Path config, String preset) throws IOException {
+    static void prepare(Path game, Path config, String preset, String nights) throws IOException {
         Path done = config.resolve("dynasty_shaders.txt");
         List<String> known = Files.exists(done) ? Files.readAllLines(done) : List.of();
         for (String pack : velumbra(game.resolve("shaderpacks"))) {
+            Path settings = game.resolve("shaderpacks").resolve(pack + ".txt");
             if (known.contains(pack)) {
+                if (!known.contains(pack + NIGHTS)) {
+                    lighten(settings, nights);
+                    Files.writeString(done, pack + NIGHTS + "\n", StandardOpenOption.APPEND);
+                }
                 continue;
             }
-            Path settings = game.resolve("shaderpacks").resolve(pack + ".txt");
             if (untouched(settings)) {
                 // Without its textures the materials would only cost time.
                 boolean materials = !velumbra(game.resolve("resourcepacks")).isEmpty();
-                Files.writeString(settings, preset + "MATERIAL_MODE=" + (materials ? 1 : 0) + "\n");
+                Files.writeString(settings, preset + nights + "MATERIAL_MODE=" + (materials ? 1 : 0) + "\n");
             }
             Files.createDirectories(config);
             Path iris = config.resolve("iris.properties");
             if (Files.notExists(iris)) {
                 Files.writeString(iris, "enableShaders=true\nshaderPack=" + pack + "\nmaxShadowRenderDistance=32\n");
             }
-            Files.writeString(done, pack + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            Files.writeString(done, pack + "\n" + pack + NIGHTS + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         }
+    }
+
+    /** Adds the settings for the night that nobody has chosen themselves. Iris does not write down what is left at its default. */
+    private static void lighten(Path settings, String nights) throws IOException {
+        String now = Files.exists(settings) ? Files.readString(settings, StandardCharsets.ISO_8859_1) : "";
+        String missing = nights.lines().filter(n -> now.lines().noneMatch(l -> l.startsWith(n.substring(0, n.indexOf('=') + 1))))
+                .map(n -> n + "\n").collect(Collectors.joining());
+        String end = now.isEmpty() || now.endsWith("\n") ? "" : "\n";
+        Files.writeString(settings, now + end + missing, StandardCharsets.ISO_8859_1);
     }
 
     private static List<String> velumbra(Path folder) throws IOException {

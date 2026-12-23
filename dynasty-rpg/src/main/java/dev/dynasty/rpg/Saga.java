@@ -2,6 +2,7 @@ package dev.dynasty.rpg;
 
 import dev.dynasty.rpg.character.Meal;
 import dev.dynasty.rpg.character.Sheet;
+import dev.dynasty.rpg.chronicle.Chronicle;
 import dev.dynasty.rpg.company.Company;
 import dev.dynasty.rpg.company.Mount;
 import dev.dynasty.rpg.company.CompanionProfile;
@@ -36,6 +37,7 @@ public final class Saga {
     private final Standing standing = new Standing();
     private final Map<String, Integer> approval = new TreeMap<>();
     private final Map<String, Long> tried = new TreeMap<>();
+    private final Chronicle chronicle = new Chronicle();
     private long paidDay = -1;
     private double mana = -1;
     private Mount horse;
@@ -197,6 +199,11 @@ public final class Saga {
     public void spend(String attempt, long today) {
         tried.values().removeIf(d -> today - d >= PATIENCE);
         tried.put(attempt, today);
+    }
+
+    /** @return what the player has seen, done and put away */
+    public Chronicle chronicle() {
+        return chronicle;
     }
 
     /** @return the player's own horse; empty if they go on foot */

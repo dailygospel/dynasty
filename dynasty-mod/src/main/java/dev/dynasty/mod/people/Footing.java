@@ -39,6 +39,33 @@ public final class Footing {
     }
 
     /**
+     * Whether somebody is out of doors. Under a tree they are, though no sky may be seen from there.
+     *
+     * @param level level
+     * @param head the block their head is in
+     * @return whether nothing but a treetop is above them
+     */
+    public static boolean outside(ServerLevel level, BlockPos head) {
+        if (level.canSeeSky(head)) {
+            return true;
+        }
+        boolean leaves = false;
+        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, head.getX(), head.getZ());
+        for (BlockPos.MutableBlockPos p = head.mutable(); p.getY() < top; p.move(0, 1, 0)) {
+            BlockState b = level.getBlockState(p);
+            // Timber alone is a roof; a trunk or a branch has leaves above it.
+            if (b.getBlock() instanceof LeavesBlock) {
+                leaves = true;
+            } else if (b.is(BlockTags.LOGS)) {
+                leaves = false;
+            } else if (b.isSolid()) {
+                return false;
+            }
+        }
+        return leaves;
+    }
+
+    /**
      * The height of the land as it was made, for places that may not be loaded.
      *
      * @param x block x

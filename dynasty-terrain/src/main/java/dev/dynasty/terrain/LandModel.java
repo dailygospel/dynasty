@@ -27,7 +27,8 @@ public final class LandModel {
     /**
      * Edition of the settlement plans for new campaigns. A world that is half built must go on by the plans it was begun
      * with, so campaigns remember theirs. 1: up to M5; 2: every town house has a street in front of its door; 3: no two
-     * towns or castles are laid out alike, and each is built of its own materials.
+     * towns or castles are laid out alike, and each is built of its own materials. Lamps along every street came to the
+     * third edition later; each stands on a column of its own, so half-built worlds can take them in.
      */
     public static final int LAYOUT = 3;
 

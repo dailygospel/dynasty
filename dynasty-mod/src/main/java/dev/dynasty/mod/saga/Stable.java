@@ -34,6 +34,8 @@ public final class Stable {
     /** So far away that it is quicker to let it come from somewhere else. */
     private static final double FAR = 64;
     private static final double HURRY = 1.9;
+    /** So near that nobody has to be told where it is. */
+    private static final double BESIDE = 8;
 
     private final Hero hero;
     private Warhorse horse;
@@ -71,7 +73,7 @@ public final class Stable {
     /** It comes from where nobody is looking. */
     private void fetch(ServerPlayer p, Mount m) {
         ServerLevel level = hero.campaign().level();
-        if (p.level() != level || !level.canSeeSky(p.blockPosition().above())) {
+        if (p.level() != level || !Footing.outside(level, p.blockPosition().above())) {
             hero.notice("lost", Line.of("dynasty.horse.inside"), Line.NONE);
             return;
         }
@@ -95,6 +97,14 @@ public final class Stable {
         horse.setOwner(p);
         horse.snapTo(at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-(p.getX() - at.x), p.getZ() - at.z)), 0);
         level.addFreshEntity(horse);
+    }
+
+    /**
+     * @param from where the player is
+     * @return the horse, if it stands somewhere and is worth looking for; null otherwise
+     */
+    Warhorse apart(BlockPos from) {
+        return horse == null || horse.isRemoved() || !horse.isAlive() || horse.isVehicle() || horse.blockPosition().closerThan(from, BESIDE) ? null : horse;
     }
 
     void tick() {

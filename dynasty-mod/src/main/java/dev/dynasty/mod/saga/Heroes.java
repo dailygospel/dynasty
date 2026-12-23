@@ -26,6 +26,7 @@ import dev.dynasty.rpg.character.Creation;
 import dev.dynasty.rpg.character.Perk;
 import dev.dynasty.rpg.character.Sheet;
 import dev.dynasty.rpg.character.Skill;
+import dev.dynasty.rpg.chronicle.Chronicle;
 import dev.dynasty.rpg.company.Company;
 import dev.dynasty.rpg.magic.Spell;
 import dev.dynasty.strategy.worldgen.SettlementSite;
@@ -96,6 +97,7 @@ public final class Heroes {
             Hero h = HERE.remove(handler.player.getUUID());
             if (h != null) {
                 h.talk(null);
+                h.belongings().close();
                 h.company().disband();
                 h.stable().away();
             }
@@ -115,6 +117,7 @@ public final class Heroes {
         Hero h = HERE.get(player.getUUID());
         if (h == null || h.player() != player || h.campaign() != c) {
             if (h != null) {
+                h.belongings().close();
                 h.company().disband();
             }
             h = new Hero(c, player);
@@ -222,6 +225,10 @@ public final class Heroes {
             }
             case FOLLOW -> {
                 h.saga().quests().follow(w.what());
+                h.presence().refresh();
+            }
+            case SEEK -> {
+                h.saga().chronicle().seek(w.what());
                 h.presence().refresh();
             }
             case ORDER -> {
@@ -333,6 +340,7 @@ public final class Heroes {
             return;
         }
         h.company().learn();
+        h.saga().chronicle().did(Chronicle.Feat.FOES);
         if (who.isOutlaw()) {
             h.coin(15 + (long) (who.role().health() * 0.5) + who.getRandom().nextInt(40));
         }

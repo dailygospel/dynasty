@@ -9,6 +9,7 @@ import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.Topics;
 import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.people.Townsfolk;
+import dev.dynasty.rpg.chronicle.Chronicle;
 import dev.dynasty.rpg.company.Follower;
 import dev.dynasty.rpg.company.Troop;
 import dev.dynasty.rpg.work.Board;
@@ -411,6 +412,7 @@ final class Counters {
                 hero.saga().load(DynastyId.parse(w.good()).path(), -w.units());
             }
             hero.saga().close(w);
+            hero.saga().chronicle().did(Chronicle.Feat.WORK);
             // A village that is broke pays all the same: people dig up what they buried.
             hero.campaign().sim().apply(new StrategicCommand.Reward(new SettlementId(w.payer()), w.pay()));
             hero.coin(w.pay());

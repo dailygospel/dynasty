@@ -118,9 +118,10 @@ public final class Overlay {
             double dz = m.z() + 0.5 - me.getZ();
             double far = Math.hypot(dx, dz);
             boolean story = m.kind().equals("quest") || m.kind().equals("side") || m.kind().equals("work");
+            boolean sought = story || m.kind().equals("stash");
             float off = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(dx, -dz)) - yaw);
             float k = edge(off);
-            if (story && k <= 0) {
+            if (sought && k <= 0) {
                 // What one is after never leaves the tape.
                 off = Math.signum(off) * DEGREES * 0.47F;
                 k = 0.75F;
@@ -128,10 +129,10 @@ public final class Overlay {
             if (k <= 0) {
                 continue;
             }
-            pins.add(new Pin(m.kind(), mid + Math.round(off / DEGREES * TAPE), story ? 14 : 11, k));
+            pins.add(new Pin(m.kind(), mid + Math.round(off / DEGREES * TAPE), sought ? 14 : 11, k));
             if (Math.abs(off) < ahead) {
                 ahead = Math.abs(off);
-                ink = Notices.tint(story ? Skin.GOLD : Skin.PARCHMENT, 1 - ahead / 8);
+                ink = Notices.tint(sought ? Skin.GOLD : Skin.PARCHMENT, 1 - ahead / 8);
                 // The tracker already says what a story wants; the tape only adds how far it is.
                 Component name = story ? Component.empty() : m.label().show();
                 words = Lettering.SMALL.of(name.copy().append(Component.translatable("dynasty.hud.distance", (int) far)));

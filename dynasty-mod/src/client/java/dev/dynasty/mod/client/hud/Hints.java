@@ -58,6 +58,7 @@ public final class Hints {
             new Hint("work", Lore.WORK, () -> !Known.world().works().isEmpty(), List::of),
             new Hint("horse", Lore.HORSES, () -> Known.saga().horse().isEmpty() && Known.sheet().orElseThrow().purse() >= HORSE, List::of),
             new Hint("points", Lore.GROWTH, () -> Known.sheet().orElseThrow().points() > 0, () -> List.of(Keys.page(Book.Page.CHARACTER))),
+            new Hint("belongings", Lore.BELONGINGS, () -> !Known.saga().chronicle().stashes().isEmpty(), () -> List.of(Keys.page(Book.Page.BELONGINGS))),
             new Hint("order", Lore.COMPANY, () -> !Known.saga().company().people().isEmpty(), () -> List.of(Keys.order())),
             new Hint("crown", Lore.CROWNS, () -> Known.saga().standing().isHired(), List::of),
             new Hint("whistle", Lore.HORSES, () -> CLIENT.player.getVehicle() instanceof Warhorse, () -> List.of(Keys.whistle())),
