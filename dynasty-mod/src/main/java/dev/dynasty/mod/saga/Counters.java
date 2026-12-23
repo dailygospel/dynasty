@@ -262,7 +262,7 @@ final class Counters {
     // ---- work
 
     private static List<Contract> offers(Hero hero, SettlementId at) {
-        return Board.offers(hero.campaign().sim(), at, hero.campaign().goods());
+        return Board.offers(hero.campaign().sim(), at, hero.campaign().goods(), hero.campaign().told());
     }
 
     static void accept(Hero hero, String id) {

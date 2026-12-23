@@ -18,6 +18,8 @@ import dev.dynasty.rpg.company.Troop;
 import dev.dynasty.rpg.standing.Rank;
 import dev.dynasty.rpg.work.Board;
 import dev.dynasty.rpg.work.Contract;
+import dev.dynasty.rpg.work.Errands;
+import dev.dynasty.strategy.realm.Clan;
 import dev.dynasty.strategy.save.CampaignSaves;
 import dev.dynasty.strategy.sim.Simulation;
 import dev.dynasty.strategy.worldgen.CampaignSettings;
@@ -27,6 +29,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -147,8 +150,8 @@ class SagaTest {
                 if (s.ruined()) {
                     continue;
                 }
-                List<Contract> offers = Board.offers(sim, s.id(), goods);
-                assertEquals(offers.stream().map(Contract::id).toList(), Board.offers(sim, s.id(), goods).stream().map(Contract::id).toList());
+                List<Contract> offers = Board.offers(sim, s.id(), goods, Set.of());
+                assertEquals(offers.stream().map(Contract::id).toList(), Board.offers(sim, s.id(), goods, Set.of()).stream().map(Contract::id).toList());
                 for (Contract c : offers) {
                     kinds.add(c.kind());
                     assertTrue(c.pay() >= 1000 && c.pay() < 20_000, c.kind() + " pays " + c.pay());
@@ -157,6 +160,29 @@ class SagaTest {
             }
         }
         assertEquals(EnumSet.allOf(Contract.Kind.class), kinds);
+    }
+
+    @Test
+    void nobodyIsSentAgainstOutlawsOfAStory() {
+        List<Good> goods = RULES.goods().keySet().stream().map(g -> CONTENT.good(DynastyId.of(g)).orElseThrow()).toList();
+        Simulation sim = world(2);
+        int hunts = 0;
+        for (int round = 0; round < 6; round++) {
+            sim.advance(6 * CampaignDate.HOURS_PER_DAY);
+            for (Clan clan : sim.state().clans().values()) {
+                Contract c = Errands.of(sim, clan.id(), goods, Set.of()).filter(w -> w.kind() == Contract.Kind.CLEAR).orElse(null);
+                if (c != null) {
+                    hunts++;
+                    assertTrue(Errands.of(sim, clan.id(), goods, Set.of(c.to())).filter(w -> w.kind() == Contract.Kind.CLEAR && w.to() == c.to()).isEmpty());
+                }
+            }
+            for (var s : sim.state().settlements().values()) {
+                Set<Integer> named = Board.offers(sim, s.id(), goods, Set.of()).stream().filter(w -> w.kind() == Contract.Kind.CLEAR).map(Contract::to).collect(Collectors.toSet());
+                hunts += named.size();
+                assertTrue(Board.offers(sim, s.id(), goods, named).stream().noneMatch(w -> w.kind() == Contract.Kind.CLEAR && named.contains(w.to())));
+            }
+        }
+        assertTrue(hunts > 20, "only " + hunts + " hunts to compare");
     }
 
     @Test

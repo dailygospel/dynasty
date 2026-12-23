@@ -819,7 +819,15 @@ public final class WandererTour implements FabricClientGameTest {
                 return;
             }
         }
-        throw new AssertionError("The outlaws of " + w.id() + " are not to be found");
+        AtomicReference<String> about = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            var p = campaign().sim().map().pointsOfInterest().get(w.to());
+            about.set("band " + campaign().sim().state().outlaws().get(w.to()) + " at " + p.x() + " " + p.z() + ", player at " + player.position() + ", tick " + server.getTickCount() + ", people "
+                    + player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(160), n -> n.isEnemy(player)).stream()
+                            .map(n -> n.role().id() + " " + n.position() + (n.isAlive() ? "" : " dead")).toList());
+        });
+        context.waitFor(m -> about.get() != null, 200);
+        throw new AssertionError("The outlaws of " + w.id() + " are not to be found: " + about.get());
     }
 
     /** Speaks to the lord of the castle, not to one who rides by; if they are on the road themselves, they are waited for. */
@@ -1419,7 +1427,7 @@ public final class WandererTour implements FabricClientGameTest {
     }
 
     private void shoot(String name) {
-        if (FAST) {
+        if (FAST && !name.matches(System.getProperty("tour.pictures", ""))) {
             return;
         }
         context.takeScreenshot(TestScreenshotOptions.of(name.startsWith("m5-") ? name : "m4-" + name).withSize(1920, 1080).disableCounterPrefix());
