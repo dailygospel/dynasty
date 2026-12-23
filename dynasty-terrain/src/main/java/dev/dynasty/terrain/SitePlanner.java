@@ -16,6 +16,8 @@ final class SitePlanner {
     /** Distance from a town's axis to its inner ring street. */
     private static final int RING_STREET = 38;
 
+    /** Which edition of the plans this land was laid out by, see {@link LandModel#LAYOUT}. */
+    private final int layout;
     private final SiteFrame frame;
     private final Blueprints kit;
     private final RoadNetwork roads;
@@ -37,7 +39,8 @@ final class SitePlanner {
         boolean fertile(int x, int z);
     }
 
-    private SitePlanner(SiteFrame frame, Blueprints kit, RoadNetwork roads, Lie lie, RandomStreams streams) {
+    private SitePlanner(SiteFrame frame, Blueprints kit, RoadNetwork roads, Lie lie, RandomStreams streams, int layout) {
+        this.layout = layout;
         this.frame = frame;
         this.kit = kit;
         this.roads = roads;
@@ -51,8 +54,8 @@ final class SitePlanner {
         this.cover = new byte[(2 * reach + 1) * (2 * reach + 1)];
     }
 
-    static SitePlan plan(SiteFrame frame, Blueprints kit, RoadNetwork roads, Lie lie, RandomStreams streams) {
-        SitePlanner p = new SitePlanner(frame, kit, roads, lie, streams);
+    static SitePlan plan(SiteFrame frame, Blueprints kit, RoadNetwork roads, Lie lie, RandomStreams streams, int layout) {
+        SitePlanner p = new SitePlanner(frame, kit, roads, lie, streams, layout);
         switch (frame.info().site().type()) {
             case TOWN -> p.town();
             case CASTLE -> p.castle();
@@ -336,7 +339,8 @@ final class SitePlanner {
                     pave(p[0], p[1], Ground.HIGHWAY);
                 }
             }
-            for (int a = -RING_STREET - 2; a <= RING_STREET + 2; a++) {
+            // Past the corner it runs on to the back lane at one end, so that the corner houses have a street to open on.
+            for (int a = -RING_STREET - 2; a <= (layout >= 2 ? 54 : RING_STREET + 2); a++) {
                 for (int w = -2; w <= 2; w++) {
                     int[] p = spin(a, RING_STREET + w, s);
                     pave(p[0], p[1], Ground.ROAD);
@@ -369,7 +373,7 @@ final class SitePlanner {
             row(houses, -35, -14, 4, 1, s);
             row(houses, 14, 35, 4, 1, s);
             row(houses, -35, 35, RING_STREET - 3, 2, s);
-            row(houses, -53, -4, RING_STREET + 3, 0, s);
+            row(houses, layout >= 2 ? 3 - RING_STREET : -53, -4, RING_STREET + 3, 0, s);
             row(houses, 4, 53, RING_STREET + 3, 0, s);
             row(houses, 41, 53, 4, 1, s);
             row(houses, -53, -41, 4, 1, s);
@@ -450,6 +454,20 @@ final class SitePlanner {
                     }
                     return false;
                 }
+            }
+        }
+        if (layout >= 2) {
+            // A door needs a free step in front of it, now and when the neighbours build.
+            int dx = mx + b.turnedX(b.door(), b.depth(), facing & 3);
+            int dz = mz + b.turnedZ(b.door(), b.depth(), facing & 3);
+            if (at(dx, dz) == Ground.BUILDING) {
+                if (must) {
+                    throw new IllegalStateException("No way into " + b.id());
+                }
+                return false;
+            }
+            if (at(dx, dz) == Ground.WILD) {
+                set(dx, dz, Ground.VERGE);
             }
         }
         put(b, mx, mz, facing & 3);

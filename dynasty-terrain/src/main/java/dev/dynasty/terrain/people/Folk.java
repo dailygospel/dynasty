@@ -110,8 +110,22 @@ public final class Folk {
         int[] dz = {1, 0, -1, 0};
         int s = p.turns() & 3;
         int side = s + 1 & 3;
-        int x = p.doorX() + dx[s] + dx[side] * aside;
-        int z = p.doorZ() + dz[s] + dz[side] * aside;
+        // Not inside whatever is built next to the door; in the narrowest alleys the doorstep has to do.
+        int x = p.doorX();
+        int z = p.doorZ();
+        for (int a : new int[] {aside, -aside, 0}) {
+            int ax = p.doorX() + dx[s] + dx[side] * a;
+            int az = p.doorZ() + dz[s] + dz[side] * a;
+            if (plan.coverAt(ax, az) != Ground.BUILDING) {
+                x = ax;
+                z = az;
+                break;
+            }
+        }
+        if (plan.coverAt(x, z) == Ground.BUILDING && !p.blueprint().function().equals("gate")) {
+            // Towns of the first edition have a few doors that open on a neighbour's wall.
+            return square(Math.abs(aside));
+        }
         return Stop.stand(new Spot(x, ground.applyAsInt(x, z), z, s), clip);
     }
 

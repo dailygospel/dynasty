@@ -5,6 +5,7 @@ import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.client.hud.BattleHud;
 import dev.dynasty.mod.client.hud.Curtain;
 import dev.dynasty.mod.client.hud.Notices;
+import dev.dynasty.mod.client.hud.Wheel;
 import dev.dynasty.mod.client.screen.CounterScreen;
 import dev.dynasty.mod.client.screen.CreationScreen;
 import dev.dynasty.mod.client.screen.TalkScreen;
@@ -59,6 +60,7 @@ public final class Known {
         unmade = false;
         Notices.clear();
         BattleHud.clear();
+        Wheel.clear();
         Curtain.clear();
     }
 

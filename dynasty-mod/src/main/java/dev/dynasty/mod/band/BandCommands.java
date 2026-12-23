@@ -1,5 +1,6 @@
 package dev.dynasty.mod.band;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.combat.DynastyItems;
 import dev.dynasty.mod.entity.Purpose;
@@ -33,20 +34,19 @@ public final class BandCommands {
     /** Registers the commands. */
     public static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("dynasty")
-                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
-                .then(Commands.literal("kit").executes(c -> {
+                .then(cheat("kit").executes(c -> {
                     kit(c.getSource().getPlayerOrException());
                     return 1;
                 }))
-                .then(Commands.literal("band").then(Commands.argument("size", IntegerArgument.integer(1, 20)).executes(c ->
+                .then(cheat("band").then(Commands.argument("size", IntegerArgument.integer(1, 20)).executes(c ->
                         band(c.getSource(), IntegerArgument.getInteger(c, "size")))))
-                .then(Commands.literal("hideout").executes(c -> hideout(c.getSource())))
-                .then(Commands.literal("vault").executes(c -> {
+                .then(cheat("hideout").executes(c -> hideout(c.getSource())))
+                .then(cheat("vault").executes(c -> {
                     var step = LiveLand.model().vault().spot("step");
                     c.getSource().getPlayerOrException().teleportTo(step.x() + 0.5, step.y(), step.z() + 0.5);
                     return 1;
                 }))
-                .then(Commands.literal("tell").then(Commands.argument("deed", StringArgument.greedyString()).executes(c -> {
+                .then(cheat("tell").then(Commands.argument("deed", StringArgument.greedyString()).executes(c -> {
                     Hero hero = Heroes.of(c.getSource().getPlayerOrException());
                     if (hero == null || !hero.isMade()) {
                         c.getSource().sendFailure(Component.translatable("dynasty.command.no_campaign"));
@@ -55,12 +55,16 @@ public final class BandCommands {
                     hero.perform(Deed.parse(StringArgument.getString(c, "deed")));
                     return 1;
                 })))
-                .then(Commands.literal("learn").then(Commands.argument("skill", StringArgument.word())
+                .then(cheat("learn").then(Commands.argument("skill", StringArgument.word())
                         .then(Commands.argument("uses", IntegerArgument.integer(1, 5000)).executes(c -> {
                             Hero hero = Heroes.of(c.getSource().getPlayerOrException());
                             hero.practise(Skill.valueOf(StringArgument.getString(c, "skill").toUpperCase(Locale.ROOT)), IntegerArgument.getInteger(c, "uses"));
                             return 1;
                         }))))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> cheat(String name) {
+        return Commands.literal(name).requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS));
     }
 
     private static int band(CommandSourceStack source, int size) {

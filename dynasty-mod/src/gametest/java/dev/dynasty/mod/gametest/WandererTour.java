@@ -348,14 +348,31 @@ public final class WandererTour implements FabricClientGameTest {
         cast(2, "spell-3");
         cast(1, "spell-4");
         context.runOnClient(m -> m.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        // The game overlooks the first move of the mouse after a page was closed.
+        context.getInput().moveCursor(1, 0);
+        context.waitTicks(2);
         context.getInput().holdKey(InputConstants.KEY_R);
         context.waitTicks(9);
         context.getInput().moveCursor(60, 0);
         context.waitTicks(4);
         shoot("wheel");
-        context.getInput().moveCursor(-60, 0);
-        context.waitTicks(1);
+        double before = standing(h -> (int) h.saga().mana());
         context.getInput().releaseKey(InputConstants.KEY_R);
+        context.waitTicks(20);
+        require("letting go of the wheel picks a spell", h -> h.sheet().ready().equals("frost_lance"));
+        require("picking a spell casts nothing", h -> h.saga().mana() >= before);
+        shoot("wheel-picked");
+        for (int press = 0; press < 2; press++) {
+            Guide.onServer(context, (server, player) -> Heroes.of(player).saga().mana(1000));
+            context.waitTicks(5);
+            int full = standing(h -> (int) h.saga().mana());
+            // As long as an unhurried finger rests on a key.
+            context.getInput().holdKeyFor(InputConstants.KEY_R, 4);
+            context.waitTicks(16);
+            require("a press casts the picked spell", h -> h.saga().mana() < full);
+            require("a cast spell stays picked", h -> h.sheet().ready().equals("frost_lance"));
+            context.waitTicks(30);
+        }
         clear();
     }
 

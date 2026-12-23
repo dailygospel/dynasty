@@ -18,13 +18,16 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** An outlaws' camp: a fire, logs to sit on, and lean-tos of spruce poles and thatch around it. */
-final class Camp {
+public final class Camp {
     private static final int RADIUS = 10;
     /** How far a tree that stands in the way may reach; everything up to there is loaded. */
     private static final int FELLING = 15;
+    /** How far the rest of such a tree is followed, along timber that is joined face to face. */
+    private static final int WHOLE = 30;
 
     private Camp() {
     }
@@ -37,7 +40,7 @@ final class Camp {
      * @param random dice
      * @return where the fire stands
      */
-    static BlockPos build(ServerLevel level, BlockPos middle, RandomSource random) {
+    public static BlockPos build(ServerLevel level, BlockPos middle, RandomSource random) {
         clear(level, middle);
         // Trodden earth.
         for (BlockPos p : BlockPos.betweenClosed(middle.offset(-4, 0, -4), middle.offset(4, 0, 4))) {
@@ -61,11 +64,19 @@ final class Camp {
                 seat(level, fire.relative(out, 2), out);
             }
         }
+        // Poles and thatch take the shape they would have if a hand had set them.
+        for (BlockPos p : BlockPos.betweenClosed(fire.offset(-8, -6, -8), fire.offset(8, 6, 8))) {
+            BlockState s = level.getBlockState(p);
+            if (s.is(BlockTags.FENCES) || s.is(BlockTags.STAIRS)) {
+                set(level, p.immutable(), Block.updateFromNeighbourShapes(s, level, p));
+            }
+        }
         return fire;
     }
 
     private static void clear(ServerLevel level, BlockPos middle) {
         Set<BlockPos> felled = new HashSet<>();
+        List<BlockPos> gone = new ArrayList<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         for (BlockPos p : BlockPos.betweenClosed(middle.offset(-RADIUS, -1, -RADIUS), middle.offset(RADIUS, 14, RADIUS))) {
             if (Math.hypot(p.getX() - middle.getX(), p.getZ() - middle.getZ()) > RADIUS) {
@@ -76,8 +87,10 @@ final class Camp {
                 BlockPos log = p.immutable();
                 felled.add(log);
                 queue.add(log);
-            } else if (!s.isAir() && (s.is(BlockTags.LEAVES) && p.getY() < middle.getY() + 7 || s.canBeReplaced() && s.getFluidState().isEmpty())) {
+            } else if (!s.isAir() && (s.is(BlockTags.LEAVES) && p.getY() < middle.getY() + 7 || s.canBeReplaced() && s.getFluidState().isEmpty()
+                    || s.getBlock() instanceof VegetationBlock)) {
                 set(level, p.immutable(), Blocks.AIR.defaultBlockState());
+                gone.add(p.immutable());
             }
         }
         // Whole trees, or trunks would hang in the air where the clearing ends.
@@ -85,7 +98,8 @@ final class Camp {
             BlockPos log = queue.poll();
             set(level, log, Blocks.AIR.defaultBlockState());
             for (BlockPos q : BlockPos.betweenClosed(log.offset(-1, -1, -1), log.offset(1, 1, 1))) {
-                if (Math.hypot(q.getX() - middle.getX(), q.getZ() - middle.getZ()) < FELLING && !felled.contains(q)
+                double d = Math.hypot(q.getX() - middle.getX(), q.getZ() - middle.getZ());
+                if (d < (q.distManhattan(log) == 1 ? WHOLE : FELLING) && !felled.contains(q)
                         && level.getBlockState(q).is(BlockTags.LOGS)) {
                     BlockPos next = q.immutable();
                     felled.add(next);
@@ -94,12 +108,25 @@ final class Camp {
             }
         }
         if (!felled.isEmpty()) {
-            bare(level, felled);
+            gone.addAll(bare(level, felled));
+            gone.addAll(felled);
+        }
+        // Vines that hung on any of it, and the other halves of tall plants.
+        for (BlockPos p : gone) {
+            for (Direction d : Direction.values()) {
+                BlockState beside = level.getBlockState(p.relative(d));
+                if (beside.getBlock() instanceof VegetationBlock && Block.updateFromNeighbourShapes(beside, level, p.relative(d)).isAir()) {
+                    set(level, p.relative(d), Blocks.AIR.defaultBlockState());
+                }
+                for (BlockPos q = p.relative(d); level.getBlockState(q).is(Blocks.VINE) && !level.getBlockState(q).canSurvive(level, q); q = q.below()) {
+                    set(level, q, Blocks.AIR.defaultBlockState());
+                }
+            }
         }
     }
 
     /** Takes down the leaves that have lost their tree, by the same rule as Minecraft's: at most six steps from a log. */
-    private static void bare(ServerLevel level, Set<BlockPos> felled) {
+    private static Set<BlockPos> bare(ServerLevel level, Set<BlockPos> felled) {
         Set<BlockPos> loose = new HashSet<>();
         for (BlockPos log : felled) {
             for (BlockPos q : BlockPos.betweenClosed(log.offset(-4, -3, -4), log.offset(4, 4, 4))) {
@@ -131,6 +158,7 @@ final class Camp {
             held = next;
         }
         loose.forEach(p -> set(level, p, Blocks.AIR.defaultBlockState()));
+        return loose;
     }
 
     private static void seat(ServerLevel level, BlockPos at, Direction out) {
