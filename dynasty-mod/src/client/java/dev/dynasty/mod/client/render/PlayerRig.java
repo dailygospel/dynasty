@@ -35,7 +35,7 @@ public final class PlayerRig {
     }
 
     /** How a player is dressed who has made a character; absent for everybody else, who keep their own skin. */
-    record Dress(String who, int parts, LivingEntity body) {
+    record Costume(String who, int parts, LivingEntity body) {
     }
 
     /** Implemented by the player model through a mixin. */
@@ -45,7 +45,7 @@ public final class PlayerRig {
     }
 
     private static final RenderStateDataKey<Seen> SEEN = RenderStateDataKey.create(() -> "dynasty pose");
-    private static final RenderStateDataKey<Dress> DRESS = RenderStateDataKey.create(() -> "dynasty dress");
+    private static final RenderStateDataKey<Costume> DRESS = RenderStateDataKey.create(() -> "dynasty dress");
     private static final float ELBOW = 5;
     private static final float KNEE = 6;
     private static final float WAIST = 7;
@@ -77,7 +77,7 @@ public final class PlayerRig {
     public static void extract(Avatar who, AvatarRenderState state, float partial) {
         Onlooker o = Onlookers.of(who);
         String worn = Guise.worn(who);
-        state.setData(DRESS, worn.isEmpty() ? null : new Dress(worn, parts(who, o, state.ageInTicks), who));
+        state.setData(DRESS, worn.isEmpty() ? null : new Costume(worn, parts(who, o, state.ageInTicks), who));
         if (!worn.isEmpty()) {
             state.showCape = false;
         }
@@ -94,11 +94,21 @@ public final class PlayerRig {
         state.deathTime = 0;
     }
 
+    /**
+     * Dresses a player in another look than they wear, for a picture of what they might become.
+     *
+     * @param who player
+     * @param state what is about to be drawn
+     * @param look name of the look
+     */
+    static void dress(Avatar who, AvatarRenderState state, String look) {
+        state.setData(DRESS, new Costume(look, parts(who, null, state.ageInTicks), who));
+        state.setData(SEEN, null);
+        state.showCape = false;
+    }
+
     private static int parts(LivingEntity who, @Nullable Onlooker o, float now) {
-        boolean fists = o != null && (o.act() == Act.STRIKE || o.act() == Act.GUARD || o.act() == Act.DRAW);
-        boolean dead = who.isDeadOrDying();
-        return Likeness.parts(fists || !who.getMainHandItem().isEmpty(), fists || !who.getOffhandItem().isEmpty(), dead || Likeness.blinks(now, who.getId()),
-                o != null && o.act() == Act.STAGGER);
+        return Likeness.parts(who.isDeadOrDying() || Likeness.blinks(now, who.getId()), o != null && o.act() == Act.STAGGER);
     }
 
     /**
@@ -118,7 +128,7 @@ public final class PlayerRig {
      * @param out collector
      */
     static void submit(PlayerModel model, AvatarRenderState state, PoseStack stack, SubmitNodeCollector out) {
-        Dress dress = state.getData(DRESS);
+        Costume dress = state.getData(DRESS);
         if (dress == null || state.isInvisible) {
             return;
         }
@@ -158,7 +168,7 @@ public final class PlayerRig {
         }
         stack.pushPose();
         Likeness.fromModel(stack);
-        new Likeness(worn, Skeleton.ofArm(arm, right), PersonMesh.BODY | (right ? PersonMesh.OPEN_R : PersonMesh.OPEN_L), false).submitArms(stack, out, light);
+        new Likeness(worn, Skeleton.ofArm(arm, right), PersonMesh.ALWAYS, false).submitArms(stack, out, light);
         stack.popPose();
         return true;
     }

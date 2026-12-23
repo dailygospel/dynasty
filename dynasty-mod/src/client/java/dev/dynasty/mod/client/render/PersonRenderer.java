@@ -112,12 +112,9 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
             Skeleton.look(bones, state.pose, Math.clamp(yaw, -75, 75), person.getXRot(partial));
         }
         Cloth.of(person).hang(bones, now, new Vec3(state.x, state.y, state.z), state.facing, person.getId());
-        boolean fists = o.act() == Act.STRIKE || o.act() == Act.GUARD || person.isAggressive() && state.main.isEmpty();
-        boolean bow = state.mainHand == Bone.HAND_L;
         boolean shut = dead ? person.deathTime > LAST_LOOK : Likeness.blinks(now, person.getId());
         state.likeness = new Likeness(role + "_" + person.look(), bones,
-                Likeness.parts(fists || !state.main.isEmpty() && !bow || o.act() == Act.DRAW, fists || !state.off.isEmpty() || bow && !state.main.isEmpty(),
-                        shut, o.act() == Act.STAGGER || dead && !shut || TalkScreen.speaks(Minecraft.getInstance(), person, now)), GLOWING.contains(role));
+                Likeness.parts(shut, o.act() == Act.STAGGER || dead && !shut || TalkScreen.speaks(Minecraft.getInstance(), person, now)), GLOWING.contains(role));
     }
 
     @Override

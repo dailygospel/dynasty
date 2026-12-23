@@ -197,7 +197,7 @@ class Figure:
         for f in self.faces:
             q = p[f.v]
             n = unit(np.cross(q[2] - q[0], q[1] - q[3]))
-            if not f.part.startswith(("blink", "speak")):
+            if not f.part.startswith(("blink", "speak", "ghost")):
                 planes.setdefault(tuple((np.round(n, 2) + 0.0).tolist()), []).append((float(q.mean(axis=0) @ n), q, f, n))
         for n, many in planes.items():
             axes = [i for i in range(3) if i != int(np.argmax(np.abs(n)))]
@@ -324,15 +324,18 @@ def texels(lo, hi, per_pixel):
     return n, start + (np.arange(n) + 0.5) * k
 
 
-def finish(fig, per_pixel):
-    """Unwraps and paints a figure. Returns corners, texture (RGBA) and which of it glows."""
+def finish(fig, per_pixel, twin=None, marked=None):
+    """Unwraps and paints a figure. Returns corners, texture (RGBA) and which of it glows.
+
+    Whatever is in the part "ghost" only throws its shadow. With a `twin`, the same figure made while `marked(True)` was in force,
+    a picture of the dyes comes fourth: light, share and slot of every texel that gets its colour later."""
     p = fig.settle()
     arms = [f for f in fig.faces if f.group == "arm"]
     trunk = [f for f in fig.faces if f.group != "arm" and not f.part.startswith("open")]
     shade = {"body": Shade(p, trunk), "arm": Shade(p, arms or trunk)}
     patches = []
     for f in fig.faces:
-        if f.like is not None:
+        if f.like is not None or f.part == "ghost":
             continue
         q = p[f.v]
         flat = abs(f.n[1]) > 0.93
@@ -344,8 +347,10 @@ def finish(fig, per_pixel):
         patches.append((f, q, right, down, s, t, w, h, across, along))
     width = 256 if per_pixel > 1 else 128
     spots, rows = pack([(x[6], x[7]) for x in patches], width)
-    height = max(32, -(-rows // 32) * 32)
+    height = max(32, -(-rows // 32) * 32) if twin is None else max(8, -(-rows // 8) * 8)
     pic = np.zeros((height, width, 4), np.uint8)
+    dyes, again = np.zeros((height, width, 4), np.uint8), []
+    paints = {id(f): g.paint for f, g in zip(fig.faces, twin.faces)} if twin else {}
     shine = np.zeros((height, width), bool)
     for (f, q, right, down, s, t, w, h, across, along), (x, y) in zip(patches, spots):
         k = 1.0 / per_pixel
@@ -363,6 +368,8 @@ def finish(fig, per_pixel):
         if f.group == "arm":
             dark = np.maximum(dark, 0.3 * shade["body"].at(at, f.n))
         c = f.paint(at, Spot(f.n, dark, edge, f, k))
+        if twin:
+            again.append((paints[id(f)], at, Spot(f.n, dark, edge, f, k), c, slice(y, y + h), slice(x, x + w)))
         # What a paint leaves out is a hole.
         there = ~np.isnan(c[..., 0])
         pic[y:y + h, x:x + w, :3] = np.clip(np.nan_to_num(c[..., :3]), 0, 255)
@@ -374,9 +381,21 @@ def finish(fig, per_pixel):
         f.uv = [(x + inside + u * (w - 2 * inside), y + inside + v * (h - 2 * inside)) for u, v in zip((s - s.min()) / wide, (t - t.min()) / high)]
     for f in fig.faces:
         if f.like is not None:
-            f.uv = [f.like.uv[k] for k in (1, 0, 3, 2)]
+            f.uv = [f.like.uv[k] for k in (1, 0, 3, 2)] if f.like.uv else None
             f.glows = f.like.glows
-    return p, pic, shine
+    if twin is None:
+        return p, pic, shine
+    marked(True)
+    for paint, at, spot, c, ys, xs in again:
+        d = np.nan_to_num((paint(at, spot) - c)[..., :3]) / 1000
+        there = d[..., 1] > 0.02
+        share = np.where(there, d[..., 1], 1)
+        slot = d[..., 2] / share
+        if there.any() and np.abs(slot - np.round(slot))[there].max() > 0.02:
+            raise ValueError(f"two dyes mixed on a {spot.face.part} at {at[there][0]}")
+        dyes[ys, xs] = np.dstack([np.clip(np.round(d[..., 0] / share * 255), 0, 255), np.clip(np.round(share * 127), 0, 255), np.round(slot), np.full(there.shape, 255)]) * there[..., None]
+    marked(False)
+    return p, pic, shine, dyes
 
 
 def pack(sizes, width):
@@ -401,16 +420,19 @@ def write(path, meshes):
     """All meshes of a look in one file, finest first. Numbers are packed; see PersonMesh.java for the layout."""
     out = []
     for fig, p, size in meshes:
-        parts = sorted({f.part for f in fig.faces})
+        faces = [f for f in fig.faces if f.part != "ghost"]
+        parts = sorted({f.part for f in faces})
+        used = sorted({i for f in faces for i in f.v})
+        place = {i: k for k, i in enumerate(used)}
         data = bytearray()
-        for at, bones in zip(p, fig.bones):
+        for at, bones in ((p[i], fig.bones[i]) for i in used):
             bones = sorted(bones, key=lambda b: -b[1])[:3]
             total = sum(w for _, w in bones)
             bones += [(bones[0][0], 0)] * (3 - len(bones))
             data += struct.pack("<3h5B", *(round(float(v) * 256) for v in at), *(INDEX[b] for b, _ in bones), *(round(w / total * 255) for _, w in bones[1:]))
         quads = bytearray()
-        for f in sorted(fig.faces, key=lambda f: parts.index(f.part)):
-            quads += struct.pack("<B4H", parts.index(f.part) + 128 * f.glows, *f.v)
+        for f in sorted(faces, key=lambda f: parts.index(f.part)):
+            quads += struct.pack("<B4H", parts.index(f.part) + 128 * f.glows, *(place[i] for i in f.v))
             for u, v in f.uv:
                 quads += struct.pack("<2H", round(min(max(u, 0), size[0]) * 64), round(min(max(v, 0), size[1]) * 64))
         out.append({"texture": list(size), "parts": parts, "corners": base64.b64encode(bytes(data)).decode(), "faces": base64.b64encode(bytes(quads)).decode()})
@@ -434,7 +456,7 @@ def skin(fig, p, bones):
     return out
 
 
-def draw(scene, size=(400, 500), yaw=30, pitch=10, zoom=11, centre=(0, 16, 0), back=(70, 78, 86), light=(-0.35, 0.85, 0.75), hidden=("open", "blink", "speak"), line=None):
+def draw(scene, size=(400, 500), yaw=30, pitch=10, zoom=11, centre=(0, 16, 0), back=(70, 78, 86), light=(-0.35, 0.85, 0.75), hidden=("open", "blink", "speak", "ghost"), line=None):
     """Renders [(corners, faces, picture)] without perspective."""
     w, h = size
     out = np.empty((h, w, 3), np.uint8)

@@ -5,6 +5,8 @@
     python3 tools/art/people.py preview.png [role ...]   # and draw them
     python3 tools/art/people.py --only role ...          # write some
 
+These are the bodies and the clothes; townsfolk.py dresses those who have a name, wardrobe.py everybody else.
+
 A look is a recipe: it takes a Body with Minecraft's own proportions and puts clothes on it, in layers a little further out
 than the body, so that they fit whoever wears them. See figure.py for how shapes, skin weights and textures come about, and stuff.py for the paints.
 """
@@ -202,9 +204,13 @@ class Body(Figure):
 
 # ---- faces
 
-def face(m, tint, eyes, brow, seed=0, old=0, scar=None, woman=False, grim=0.0, stubble=None, freckles=False, smile=False, blood=False, lips=None, warpaint=None):
+def face(m, tint, eyes, brow, seed=0, old=0, scar=None, woman=False, grim=0.0, stubble=None, freckles=False, smile=False, blood=False, lips=None, warpaint=None,
+         brows=None, lids=False, nose=0, mouth=0, patch=0, mole=None):
     """A head as every player has it, 8x8x8, and a face painted where Minecraft puts it: eyes in the fifth row, a white and an
-    iris each, nose and mouth below. Two texels to the pixel leave room for lashes, lids and a line around the mouth."""
+    iris each, nose and mouth below. Two texels to the pixel leave room for lashes, lids and a line around the mouth.
+
+    `brows` are "flat", "thin", "thick", "arched" or "grim"; `lids` half shut; `nose` 0 to 3: straight, broad, long, broken;
+    `mouth` 0 to 3: straight, full, small, crooked; `patch` covers the eye on that side."""
     dark, deep = S.tone(tint, np.array(0.3)), S.tone(tint, np.array(0.14))
     light = S.tone(tint, np.array(0.9))
     white = np.array([240, 236, 226.0]) if not old else np.array([226, 216, 198.0])
@@ -220,26 +226,40 @@ def face(m, tint, eyes, brow, seed=0, old=0, scar=None, woman=False, grim=0.0, s
     def spot(x0, x1, y0, y1):
         """The same patch on both sides of the nose."""
         return lambda p, s: (s.n[2] > 0.5) & (np.abs(p[..., 0]) >= x0) & (np.abs(p[..., 0]) < x1) & (p[..., 1] >= y0) & (p[..., 1] < y1)
+    broad = (1.0, 1.5, 1.0, 1.0)[nose]
+    tip = (26, 26, 25.5, 26)[nose]
     layers = [
         # Light on forehead, cheekbones and nose; shade at the temples and under the jaw.
         (S.ahead(-2, 2, 29.5, 31), blend(light, 0.22)), (spot(3.5, 4.1, 24, 32), blend(dark, 0.22)), (S.ahead(-4, 4, 24, 24.5), blend(dark, 0.3)),
         (spot(2, 3.5, 26, 26.5), blend(rose, 0.26 if woman else 0.14)), (spot(1.5, 3.5, 26.5, 27), blend(light, 0.3)),
-        (S.ahead(-1, 1, 26, 28), blend(light, 0.34)), (S.ahead(-1, 1, 26, 26.5), blend(rose, 0.2)), (S.ahead(-1, 1, 25.5, 26), blend(dark, 0.26)),
+        (S.ahead(-1, 1, tip, 28), blend(light, 0.34)), (S.ahead(-broad, broad, tip, tip + 0.5), blend(rose, 0.2)), (S.ahead(-broad, broad, tip - 0.5, tip), blend(dark, 0.26)),
         # Sockets, whites, irises: the upper half lies in the shadow of the lid.
         (spot(0.5, 3.5, 28, 28.5), blend(dark, 0.3)), (spot(1, 3, 27, 28), white), (spot(1, 3, 27.5, 28), white * 0.86),
         (spot(1, 2, 27, 28), eyes), (spot(1, 2, 27.5, 28), eyes * 0.55), (spot(1, 3, 28, 28.5), lash if woman or grim else blend(deep, 0.7)),
-        (S.ahead(-1.0, 1.0, 25, 25.5), lip),
+        (S.ahead(*((-1.0, 1.0), (-1.0, 1.0), (-0.5, 1.0), (-1.5, 1.0))[mouth], 25, 25.5), lip),
     ]
+    if nose == 3:
+        layers += [(S.ahead(-0.5, 1, 27.5, 28), blend(dark, 0.3)), (S.ahead(-1, 0, 26.5, 27), blend(dark, 0.24))]
+    if mouth == 1:
+        layers += [(S.ahead(-1.0, 1.0, 24.5, 25), lip * 1.18)]
+    elif mouth == 3:
+        layers += [(S.ahead(1.0, 1.5, 25.5, 26), lip)]
+    if lids:
+        layers += [(spot(1, 3, 27.5, 28), blend(dark, 0.36))]
+    hair = S.tone(brow, np.array(0.3))
+    brows = brows or ("grim" if grim else "arched" if woman else "flat")
     if woman:
-        layers += [(spot(3, 3.5, 28, 28.5), lash), (spot(1, 3, 29, 29.5), blend(S.tone(brow, np.array(0.36)), 0.8)), (S.ahead(-1.0, 1.0, 24.5, 25), blend(lip, 0.45))]
+        layers += [(spot(3, 3.5, 28, 28.5), lash), (S.ahead(-1.0, 1.0, 24.5, 25), blend(rose, 0.2))]
     else:
         layers += [(S.ahead(-1.5, 1.5, 24.5, 25), blend(dark, 0.2)), (spot(3, 3.5, 24.5, 26), blend(dark, 0.34 if old or grim else 0))]
-        hair = S.tone(brow, np.array(0.3))
-        if grim:
-            # Drawn down towards the nose.
-            layers += [(spot(0.5, 2, 28.5, 29), hair), (spot(1.5, 3.5, 29, 29.5), hair)]
-        else:
-            layers += [(spot(1, 3.5, 29, 29.5), hair), (spot(1, 2.5, 29.5, 30), blend(hair, 0.5))]
+    layers += {
+        # Drawn down towards the nose.
+        "grim": [(spot(0.5, 2, 28.5, 29), hair), (spot(1.5, 3.5, 29, 29.5), hair)],
+        "flat": [(spot(1, 3.5, 29, 29.5), hair)],
+        "thick": [(spot(0.5, 3.5, 29, 29.5), hair), (spot(1, 3, 29.5, 30), S.tone(brow, np.array(0.42)))],
+        "thin": [(spot(1, 3, 29, 29.5), S.tone(brow, np.array(0.42)))],
+        "arched": [(spot(1.5, 3, 29.5, 30), S.tone(brow, np.array(0.36))), (spot(1, 1.5, 29, 29.5), S.tone(brow, np.array(0.4))), (spot(3, 3.5, 29, 29.5), S.tone(brow, np.array(0.4)))],
+    }[brows]
     if smile:
         layers += [(spot(1, 1.5, 25, 25.5), lip), (spot(1.5, 2, 25.5, 26), lip)]
     if old:
@@ -250,11 +270,13 @@ def face(m, tint, eyes, brow, seed=0, old=0, scar=None, woman=False, grim=0.0, s
     if stubble is not None:
         def shadow(p, s):
             return (p[..., 1] < np.where((s.n[2] > 0.5) & (np.abs(p[..., 0]) < 3), 25, 26.5)) & (p[..., 2] > -0.5) & (s.n[1] < 0.8)
-        layers.insert(0, (shadow, lambda p, s: skin(p, s) * 0.78 + S.tone(stubble, np.full(p.shape[:-1], 0.3)) * 0.22))
+        layers.insert(0, (shadow, lambda p, s: skin(p, s) * 0.78 + np.array([10, 9, 10.0])))
     if warpaint is not None:
         layers += warpaint
     if scar is not None:
         layers += [(S.stamp(("x..", "x..", ".x.", ".x.", "..x", "..x", "..x"), scar + (0.5 if scar > 0 else -0.5), 30.0, letter="x"), blend(np.array([232, 150, 134.0]), 0.8))]
+    if mole is not None:
+        layers += [(S.ahead(mole[0], mole[0] + 0.5, mole[1], mole[1] + 0.5), deep)]
     if blood:
         layers += [(S.stamp(("xx", "x.", "x.", "x."), 1.5, 31.0, letter="x"), np.array([110, 18, 16.0]))]
     # An ear on either side, painted.
@@ -266,10 +288,15 @@ def face(m, tint, eyes, brow, seed=0, old=0, scar=None, woman=False, grim=0.0, s
     if m.detail:
         m.part = "blink"
         lid = S.over(S.flesh(tint, seed, 0.5), (S.band(27, 27.5), lash))
-        m.mirrored(lambda: m.box((-3, 27, 3.8), (-1, 28, 4.03), lid, "head"))
+        m.mirrored(lambda: m.box((-3, 27, 3.8), (-1, 28.5, 4.03), lid, "head"))
         m.part = "speak"
         m.box((-1, 24.5, 3.8), (1, 25.5, 4.03), S.over(S.plain((66, 16, 18)), (S.band(25, 25.5), np.array([226, 214, 196.0]))), "head")
         m.part = "body"
+    if patch:
+        hide = S.leather(S.DARKHIDE, 3, 0.36)
+        m.box((0.75 * patch, 26.5, 4), (3.25 * patch, 28.75, 4.3), hide, "head")
+        strap_ = lambda p, s: np.abs(p[..., 1] - 28.75 - 0.25 * patch * np.where(np.abs(s.n[2]) > 0.5, p[..., 0], 4 * np.sign(s.n[0])) * np.sign(s.n[2] or 1)) > 0.4  # noqa: E731
+        m.wrap([Ring((0, 30.5, 0), 4.12, 4.12, 0, "head"), Ring((0, 27.0, 0), 4.12, 4.12, 0, "head")], S.cut(hide, strap_), (False, False))
     return m
 
 
@@ -284,11 +311,15 @@ def hands(m, tint, seed=0, glove=None):
 
 # ---- hair and beards
 
-def cover_ears(m):
+def on_top(m, build):
+    """Hair that stands up from the head; whoever puts on a hat presses it down."""
+    old, m.part = m.part, "crown"
+    build()
+    m.part = old
     return m
 
 
-def short_hair(m, colours, seed=0, part=1, thick=0.4, nape=25.8, sides=28.4, bald=False, hat=False):
+def short_hair(m, colours, seed=0, part=1, thick=0.4, nape=25.8, sides=28.4, bald=False, hat=False, style=None):
     """Cropped at the sides, longer on top and swept to one side. Under a hat only what looks out from it."""
     h = S.hair(colours, seed)
     nape, sides = float(np.round(nape)), float(np.round(sides))
@@ -301,7 +332,8 @@ def short_hair(m, colours, seed=0, part=1, thick=0.4, nape=25.8, sides=28.4, bal
     m.mirrored(lambda: m.box((-4.35, 27, 1.5), (-3.9, sides + 1, 3), h, "head", small=True))
     if not hat:
         x = 0.5 * part
-        style = seed % 3
+        style = seed % 3 if style is None else style
+        old, m.part = m.part, "crown"
         if style == 0:
             m.box((x - 3.5, 32, -2.5), (x + 3, 33.5, 5), h, "head")
             m.box((x - 2.5, 31, 4.2), (x + 1, 32.2, 5), h, "head", small=True)
@@ -310,6 +342,7 @@ def short_hair(m, colours, seed=0, part=1, thick=0.4, nape=25.8, sides=28.4, bal
         else:
             m.box((-3.5 + x, 32, 0), (3 + x, 33.5, 4.9), h, "head")
             m.box((-4, 32, -4), (4, 33, 0), h, "head")
+        m.part = old
     return m
 
 
@@ -346,15 +379,16 @@ def long_hair(m, colours, seed=0, length=20.5, part=1, tied=False, braid=False, 
     return m
 
 
-def beard(m, colours, seed=0, long=1.5, full=1.0, moustache=True, forked=False, braided=False):
-    """A block around the jaw and another hanging from it; `long` is how far it reaches below the chin."""
+def beard(m, colours, seed=0, long=1.5, full=1.0, moustache=True, forked=False, braided=False, side=9.0):
+    """A block around the jaw and another hanging from it; `long` is how far it reaches below the chin, `side` how thick it may be on the cheeks."""
     h = S.hair(colours, seed, 0.44, shine=25.6)
     out = 0.34 + 0.2 * full
     mouth = S.over(h, (S.ahead(-1.0, 1.0, 25, 25.5), S.plain((92, 40, 34))))
     # Its upper edge climbs towards the ears.
     edge = lambda p, s: (s.n[2] > 0.5) & (p[..., 1] > np.where(np.abs(p[..., 0]) < 1, 25.5 if not moustache else 26, np.where(np.abs(p[..., 0]) < 3, 26, 27))) | (np.abs(s.n[0]) > 0.5) & (p[..., 1] > 27 - 1.0 * (p[..., 2] > 3))  # noqa: E731
     low = 24 - (0.5 if long > 0.5 else 0)
-    m.wrap([Ring((0, 27, 2 + out / 2), 4 + out, 2 + out / 2, 0, "head"), Ring((0, low, 2 + out / 2), 4 + out, 2 + out / 2, 0, "head")], S.cut(mouth, edge), (False, True))
+    wide = 4 + min(out, side)
+    m.wrap([Ring((0, 27, 2 + out / 2), wide, 2 + out / 2, 0, "head"), Ring((0, low, 2 + out / 2), wide, 2 + out / 2, 0, "head")], S.cut(mouth, edge), (False, True))
     if long > 0.5:
         end = low - float(np.round(long * 2) / 2)
         z0, z1 = 2.4, 4 + out - 0.15
@@ -652,106 +686,6 @@ def knife(m, x=4.3, seed=0):
     return m
 
 
-def cutthroat(look, detail=1):
-    """Worn wool, a laced jerkin and somebody else's knife."""
-    m = Body(detail, **[MAN, LEAN, BROAD][look])
-    wool = [S.MOSS, S.SOOT, S.MADDER][look]
-    skin, hue = [S.SKIN, S.TAN, S.PALE][look], [S.BROWN_HAIR, S.BLACK_HAIR, S.RED_HAIR][look]
-    cloth = S.cloth(wool, 1.1, look, 0.44, joints=(17,))
-    linen = S.cloth(S.LINEN, 1.2, 7, 0.4, joints=(17,))
-    trousers(m, patches(S.cloth([S.WOOL, S.DARKHIDE, S.SOOT][look], 1, 5 + look, 0.4, joints=(6,)), S.WOOL, 3 + look, 0.9))
-    shirt(m, linen if look == 0 else cloth, puff=0.3)
-    tunic(m, patches(cloth, S.HIDE if look != 1 else S.WOOL, 20 + look), 7.6, 0.3, 0.5)
-    ragged(m, cloth, 7.7, 0.62, look, 1.3)
-    hide = S.leather([S.HIDE, S.DARKHIDE, S.TANNED][look], 30 + look, 0.44)
-    jerkin = S.over(hide, (S.ahead(-0.5, 0.5, 12, 23), S.DARKHIDE[0]), (S.every(S.ahead(-1.0, 1.0, 14, 22.5), 3, axis="up"), S.LINEN[4]),
-                    (S.every(S.band(22.3, 22.8), 2), S.LINEN[2]), (S.every(S.band(12.2, 12.7), 2), S.LINEN[2]))
-    m.trunk(23.1, 12.2, jerkin, 0.5, caps=(True, True))
-    m.skirt(12.4, 10.2, jerkin, 0.52, 0.4)
-    belt(m, S.DARKHIDE, S.IRON, 12.4, 1.0, 0.72, 1, look)
-    knife(m, 4.7, look)
-    boots(m, S.DARKHIDE, 5.2, S.leather(S.HIDE, 8, 0.44), look, straps=2)
-    bracers(m, S.over(S.leather(S.HIDE, look, 0.44), (S.every(S.band(13.5, 17), 3, 1, "up"), S.DARKHIDE[1])))
-    hands(m, skin, look)
-    if look == 0:
-        face(m, skin, GREEN, hue, 1, scar=1.0, grim=1, stubble=hue)
-        hood(m, S.cloth(S.FOREST, 1.2, 3, 0.4))
-    elif look == 1:
-        face(m, skin, DARK, hue, 2, grim=1)
-        short_hair(m, hue, 2, -1)
-        scarf = S.cloth(S.MADDER, 1.3, 9, 0.46)
-        # A scarf over mouth and nose, knotted behind.
-        m.crown(27.0, {FRONT: 23.6, FRONT_L: 23.6, FRONT_R: 23.6, LEFT: 23.6, RIGHT: 23.6, BACK: 23.6, BACK_L: 23.6, BACK_R: 23.6}, scarf, 0.55, cap=False, rows=(25.2,))
-        m.box((-1, 25, -5.25), (1, 26.75, -4.5), scarf, "head")
-        m.box((-1.75, 21.5, -5.1), (-0.25, 25.5, -4.7), scarf, "tail_1").box((0.25, 22.5, -5.3), (1.5, 25.5, -4.9), scarf, "tail_1", small=True)
-        shoulders(m, S.cloth(S.SOOT, 1.2, 4, 0.5), 0.3, 21.4)
-    else:
-        face(m, skin, BLUE, hue, 3, grim=1, freckles=True)
-        beard(m, hue, 3, 1.0)
-        short_hair(m, hue, 4, nape=25.4, hat=True)
-        kettle_hat(m, S.metal(S.IRON, 5, 0.42, rust=0.5, dents=1.2))
-        shoulders(m, S.mail(S.IRON, 6, 0.36), 0.3, 21.0)
-    return m
-
-
-def brute(look, detail=1):
-    """A wall with an axe: furs over padding, one plate of iron over the heart."""
-    m = Body(detail, **GIANT)
-    skin, hue = [S.TAN, S.PALE, S.SKIN][look], [S.BLACK_HAIR, S.RED_HAIR, S.GREY_HAIR][look]
-    pelt = S.fur([S.BEAR, S.WOLF, S.FOX][look], 4 + look, 0.5)
-    flesh = S.flesh(skin, 11 + look)
-    ink = [None, np.array([44, 66, 88.0]), None][look]
-    trousers(m, S.cloth([S.SOOT, S.HIDE, S.WOOL][look], 1.1, 8, 0.4, joints=(6,)), grow=0.2)
-    padded = S.quilt([S.WOOL, S.OCHRE, S.WOAD][look], look, 0.42)
-    m.trunk(23.6, 11.5, padded, 0.3)
-    m.skirt(12.4, 7.2, padded, 0.45, 0.7)
-    ragged(m, S.cloth([S.WOOL, S.OCHRE, S.WOAD][look], 1, 3, 0.38), 7.3, 0.95, look, 1.4)
-    if look == 1:
-        flesh = S.over(flesh, (lambda p, s: (p[..., 1] > 14.6) & (np.abs((p[..., 1] * 0.7 + 0.8 * np.sin(p[..., 2] * 2.2)) % 1.9 - 0.95) < 0.24), ink))
-    if look == 2:
-        m.mirrored(lambda: m.arm(22.9, 13.3, S.cloth(S.LINEN, 1.1, 5, 0.42, joints=(17,)), 0.25, caps=(True, True)))
-    else:
-        m.mirrored(lambda: m.arm(22.9, 13.0, flesh, 0.0, caps=(True, True)))
-    bracers(m, S.over(S.leather(S.DARKHIDE, 6, 0.44), (S.every(S.every(S.band(14.0, 16.4), 3), 3, 1, "up"), S.IRON[6])), 16.4, 13.4, 0.42)
-    strap(m, S.over(S.leather(S.HIDE, 3, 0.5), (S.every(S.band(0, 40), 4, 1, "up"), S.DARKHIDE[1])), True, 0.42, 0.85)
-    strap(m, S.leather(S.HIDE, 5, 0.42), False, 0.36, 0.7)
-    plate = S.metal(S.IRON, 9, 0.44, rust=0.6, dents=1.3)
-    a, b, z = along(m.trunk_outline, 20)
-    m.box((-0.2, 17.8, z + b + 0.1), (3.6, 22.0, z + b + 0.85), S.over(plate, (S.stamp(("x......x", "........", "........", "........", "........", "........", "........", "x......x"), -0.2, 21.8, letter="x"), S.IRON[6])), "chest", tilt=(0, 0, -5), cut=0.25)
-    belt(m, S.HIDE, S.IRON, 12.2, 1.5, 0.75, 2, look)
-    # The beast lies over the shoulders; its paws hang down in front.
-    shoulders(m, S.torn(pelt, 21.5, 2.5, look), 0.7, 19)
-    m.mirrored(lambda: m.box((-3.75, 17.5, m.front(0.9)), (-1.75, 24, m.front(1.6)), pelt, "chest").box((-3.5, 16.75, m.front(0.95)), (-2, 17.5, m.front(1.5)), S.even(S.BONE, 0.5), "chest", small=True))
-    boots(m, S.HIDE, 5.4, pelt, look, straps=2, grow=0.36)
-    hands(m, skin, look)
-    if look == 0:
-        face(m, skin, DARK, hue, 5, grim=1, warpaint=[(S.stamp(("xx", "xx", "xx", ".x"), 1.0, 27.0, mirror=True, letter="x"), np.array([34, 30, 36.0]))])
-        beard(m, hue, 5, 3.4, 1.15, braided=True)
-        # Shaved but for a crest.
-        h = S.hair(hue, 6)
-        m.box((-1, 32, -3.5), (1, 34.5, 4.25), h, "head").box((-1, 34.5, -3), (1, 35.25, 1.5), h, "head").box((-1, 26, -5.25), (1, 33.5, -3.5), h, "head")
-        m.crown(32.5, {LEFT: 30.0, RIGHT: 30.0, BACK_L: 28.5, BACK_R: 28.5, BACK: 27}, lambda p, s: S.flesh(skin, 3)(p, s) * 0.72, 0.1)
-    elif look == 1:
-        face(m, skin, PALE_BLUE, hue, 6, grim=1, warpaint=[(S.stamp(("x", "x", "x", "x", "x", "x", "x", "x"), 1.5, 30.0, mirror=True, letter="x"), ink)])
-        beard(m, hue, 6, 2.8, 1.15, forked=True, braided=True)
-        long_hair(m, hue, 6, 20.6, fringe=False)
-        # The wolf's own head for a cap.
-        m.crown(33.4, {FRONT: 31.2, FRONT_L: 30.8, FRONT_R: 30.8, LEFT: 29.4, RIGHT: 29.4, BACK_L: 27.0, BACK_R: 27.0, BACK: 26.0}, pelt, 0.85)
-        m.box((-2.5, 31.5, 4.75), (2.5, 34, 6), pelt, "head").box((-1.5, 31.5, 6), (1.5, 33.25, 8.25), S.over(pelt, (lambda p, s: (p[..., 2] > 7.5) & (p[..., 1] > 32.5), np.array([24, 20, 22.0]))), "head")
-        m.mirrored(lambda: m.box((-4.25, 32.5, -1), (-2, 35.75, 0.25), S.over(pelt, (S.ahead(-3.5, -2.5, 33, 35), S.even(S.MADDER, 0.4))), "head"))
-        m.mirrored(lambda: m.box((-2.25, 32.75, 5.5), (-1.25, 33.5, 6.1), S.plain((236, 176, 66)), "head", small=True))
-        m.mirrored(lambda: m.box((-1.4, 30.75, 7.25), (-0.9, 31.5, 7.75), S.even(S.BONE, 0.8), "head", small=True))
-    else:
-        face(m, skin, HAZEL, hue, 7, grim=1, old=1, scar=-2.5)
-        beard(m, hue, 7, 2.2, 1.2)
-        iron = S.metal(S.IRON, 7, 0.44, rust=0.35)
-        m.crown(30.6, {LEFT: 23.8, RIGHT: 23.8, BACK_L: 23.4, BACK_R: 23.4, BACK: 23.4}, S.mail(S.IRON, 4, 0.36), 0.62, cap=False, rows=(28, 25.4))
-        helmet(m, iron, rim=S.metal(S.BRASS, 3, 0.4, rust=0.3), tip=True)
-        horn = S.over(S.even(S.BONE, 0.52), (S.blots(0.4, 1.0, 4), S.even(S.BONE, 0.38)))
-        m.mirrored(lambda: m.lock([(-3.9, 31.2, 0), (-5.6, 31.6, 0.1), (-7.0, 33.0, 0.3), (-7.2, 35.4, 0.5), (-6.7, 36.8, 0.6)], [0.95, 0.9, 0.72, 0.42, 0.06], horn, "head", 1.0, side=(0, 0, 1), cut=0.3))
-    return m
-
-
 def quiver(m, seed=0):
     """Slung across the back; the feathers show over the right shoulder."""
     hide = S.over(S.leather(S.HIDE, 12 + seed, 0.46), (S.every(S.band(0, 40), 5, 1, "up"), S.DARKHIDE[2]))
@@ -766,136 +700,8 @@ def quiver(m, seed=0):
     return m
 
 
-def archer(look, detail=1):
-    """A poacher with a grudge: light, hooded or feathered, one long bracer for the bow."""
-    m = Body(detail, **[LEAN, WOMAN, LEAN][look])
-    skin, hue = [S.SKIN, S.PALE, S.TAN][look], [S.BLOND_HAIR, S.BROWN_HAIR, S.BLACK_HAIR][look]
-    wool = [S.WOOL, S.MOSS, S.RUSSET][look]
-    trousers(m, S.cloth([S.FOREST, S.HIDE, S.SOOT][look], 1, 15 + look, 0.4, joints=(6,)))
-    shirt(m, S.cloth(S.LINEN, 1.1, 17, 0.44, joints=(17,)))
-    tunic(m, patches(S.cloth(wool, 1.1, 20 + look, 0.46, joints=(17,)), S.HIDE, 7 + look, 0.92), 7.2, 0.3, 0.6, S.cloth(wool, 1.1, 20 + look, 0.46, joints=(17,)) if look == 1 else None, split=True)
-    vest = S.over(S.leather([S.TANNED, S.DARKHIDE, S.HIDE][look], 24 + look, 0.44), (S.ahead(-0.5, 0.5, 12, 23), S.DARKHIDE[1]), (S.every(S.ahead(-1.0, 1.0, 14, 22.5), 3, axis="up"), S.TANNED[5]))
-    m.trunk(22.6, 12.6, vest, 0.46, caps=(True, True))
-    belt(m, S.HIDE, S.BRASS, 12.0, 1.0, 0.62, 2, look)
-    knife(m, -4.4, look)
-    boots(m, S.HIDE, 6.0, S.leather(S.DARKHIDE, 9, 0.5), look, straps=3)
-    old, m.group = m.group, "arm"
-    before = len(m.faces)
-    guard = S.over(S.leather(S.DARKHIDE, 3, 0.46), (S.every(S.band(13, 18), 3, 1, "up"), S.TANNED[4]))
-    m.mirrored(lambda: m.arm(17.4, 13.5, guard, lambda y: 0.36, caps=(True, True)))
-    # The bow arm needs it; the right one gets off with a cuff.
-    m.faces = m.faces[:before] + [f for f in m.faces[before:] if f.like is not None]
-    for f in m.faces[before:]:
-        f.like = None
-    m.group = old
-    m.arm(15.0, 13.5, S.leather(S.HIDE, 5, 0.46), 0.34, caps=(True, True))
-    hands(m, skin, look, S.leather(S.HIDE, 4, 0.5) if look != 2 else None)
-    quiver(m, look)
-    if look == 0:
-        face(m, skin, BLUE, hue, 12, stubble=hue)
-        short_hair(m, hue, 12, nape=24.8, hat=True)
-        felt = S.cloth(S.FOREST, 0.7, 13, 0.46)
-        # A bycocket: brim turned up behind and at the sides, beak in front, a feather.
-        dark = S.cloth(S.FOREST, 0.7, 14, 0.36)
-        hat(m, [(4.6, 4.6, 30.5, 32.75), (3.25, 3.75, 32.75, 34, 0, -0.75)], felt)
-        m.box((-3.75, 30.5, 4.6), (3.75, 31.1, 7), dark, "head").box((-2, 30.5, 7), (2, 31.1, 9), dark, "head")
-        m.box((-5.2, 30.4, -5.2), (5.2, 33, -4.6), dark, "head")
-        m.mirrored(lambda: m.box((-5.2, 30.4, -4.6), (-4.6, 32.25, 1.5), dark, "head"))
-        m.lock([(5.4, 31.5, 0.5), (5.5, 34.5, -2), (5.5, 36, -5.5)], [0.6, 0.6, 0.6], S.over(S.even(S.MADDER, 0.6), (lambda p, s: p[..., 2] < -4, S.LINEN[5])), "head", 0.2, side=(0, 0.6, 0.8))
-        hood(m, S.cloth(S.WOOL, 1.1, 19, 0.4), up=False)
-    elif look == 1:
-        face(m, skin, GREEN, hue, 13, woman=True, grim=0, warpaint=[(S.stamp(("xxx",), 1.0, 26.5, mirror=True, letter="x"), np.array([46, 58, 40.0]))])
-        hood(m, S.cloth(S.FOREST, 1.2, 23, 0.44))
-        h = S.hair(hue, 3)
-        m.crown(33, {FRONT: 30, FRONT_L: 28, FRONT_R: 29}, h, 0.3, teeth=1.5, seed=4)
-        m.mirrored(lambda: m.box((-3.4, 20.5, m.front(1.1)), (-2, 26, m.front(1.9)), h, "chest", small=True))
-    else:
-        face(m, skin, HAZEL, hue, 14, grim=1, stubble=hue)
-        long_hair(m, hue, 14, tied=True)
-        cloth = S.cloth(S.LINEN, 0.6, 3, 0.46)
-        hat(m, [(4.65, 4.65, 29.5, 30.5)], cloth)
-        shoulders(m, S.leather(S.DARKHIDE, 24, 0.44), 0.3, 21.3)
-    return m
-
-
-def commoner(look, detail=1):
-    """Farmhands, wives, lads and widows of the Ostrane."""
-    kinds = [MAN, WOMAN, LEAN, WOMAN, LEAN, MATRON]
-    m = Body(detail, **kinds[look])
-    skin = [S.SKIN, S.PALE, S.TAN, S.TAN, S.PALE, S.SKIN][look]
-    hue = [S.BROWN_HAIR, S.BLOND_HAIR, S.GREY_HAIR, S.BLACK_HAIR, S.RED_HAIR, S.GREY_HAIR][look]
-    linen = S.cloth(S.LINEN, 1, 37 + look, 0.56, joints=(17,))
-    if look in (1, 3, 5):
-        gown = S.cloth([None, S.WOAD, None, S.MADDER, None, S.WOOL][look], 1.1, 31 + look, 0.48)
-        trim = S.cloth([None, S.LINEN, None, S.OCHRE, None, S.WOAD][look], 0.4, 3, 0.56)
-        m.mirrored(lambda: m.leg(4, 1.6, S.cloth(S.LINEN, 0.6, 3, 0.4), 0.05))
-        shirt(m, linen, puff=0.32)
-        m.trunk(22.9, 11.8, S.over(gown, (S.band(22.0, 22.6), trim)), 0.3)
-        m.skirt(12.3, 1.3, S.over(gown, (S.band(1.2, 2.4), trim)), 0.36, 0.78)
-        if look != 3:
-            m.mirrored(lambda: m.arm(22.9, 16.4, gown, 0.32, caps=(True, True)))
-        boots(m, S.HIDE, 2.4, seed=3)
-        hands(m, skin, look)
-        if look == 1:
-            apron(m, S.cloth(S.LINEN, 0.9, 33, 0.62), low=3.4)
-            belt(m, S.HIDE, S.BRASS, 13.2, 0.8, 0.72, 0, tail=False)
-            face(m, skin, GREEN, hue, 21, woman=True, smile=True, freckles=True)
-            coif_ = S.cloth(S.LINEN, 0.7, 34, 0.7)
-            m.crown(32.9, {FRONT: 31.4, FRONT_L: 30.4, FRONT_R: 30.4, LEFT: 26.2, RIGHT: 26.2, BACK_L: 25, BACK_R: 25, BACK: 24.8}, coif_, 0.62)
-            h = S.hair(hue, 5, 0.5)
-            m.crown(33, {FRONT: 30, FRONT_L: 29, FRONT_R: 28, LEFT: 25, RIGHT: 25}, h, 0.35, teeth=1.5, seed=3)
-            # One braid over the shoulder.
-            f = m.front(0.62)
-            for i in range(4):
-                w = 1.0 - 0.2 * (i % 2)
-                m.box((2.75 - w, 21.5 - 1.75 * i, f), (2.75 + w, 23.25 - 1.75 * i, f + 1.5 - 0.2 * (i % 2)), h, "chest", small=True)
-            m.box((2.1, 15.5, f + 0.2), (3.4, 16.25, f + 1.3), S.cloth(S.MADDER, 0.5, 3, 0.5), "chest", small=True)
-        elif look == 3:
-            belt(m, S.SOOT, S.STEEL, 12.8, 1.5, 0.5, 1, tail=False)
-            face(m, skin, DARK, hue, 23, woman=True)
-            long_hair(m, hue, 23, braid=True, part=-1)
-            kerchief = S.over(S.cloth(S.OCHRE, 0.7, 5, 0.52), (lambda p, s: (np.floor(p[..., 0]).astype(int) % 2 == 0) & (np.floor(p[..., 2]).astype(int) % 2 == 0) & (np.floor(p[..., 1]).astype(int) % 2 == 0), S.LINEN[5]))
-            m.crown(33.1, {FRONT: 31.6, FRONT_L: 31.0, FRONT_R: 31.0, LEFT: 29.6, RIGHT: 29.6, BACK_L: 28.6, BACK_R: 28.6, BACK: 28.0}, kerchief, 0.72)
-        else:
-            shawl = S.over(S.cloth(S.WOAD, 1.1, 9, 0.46), (S.every(S.band(20.4, 21.1), 2), S.LINEN[4]))
-            shoulders(m, shawl, 0.45, 20.4)
-            m.box((-1.25, 17.5, m.front(0.7)), (1.25, 21.5, m.front(1.05)), S.torn(shawl, 18, 0.5, 3), "chest")
-            belt(m, S.HIDE, S.IRON, 12.8, 0.9, 0.5, 1)
-            face(m, skin, PALE_BLUE, hue, 25, woman=True, old=1)
-            wimple = S.cloth(S.LINEN, 0.8, 12, 0.62)
-            m.crown(33, {FRONT: 30, FRONT_L: 29, FRONT_R: 29}, S.hair(hue, 5), 0.25, teeth=1, seed=3)
-            m.shell(wimple, lambda p, s: wimple(p, s) * 0.5, 0.6, 23.5, (3.5, 24.5, 31))
-        return m
-    trousers(m, S.cloth([S.WOOL, None, S.SOOT, None, S.LINEN][look], 1, 38, 0.42, joints=(6,)))
-    shirt(m, linen, puff=0.32)
-    colour = [S.OCHRE, None, S.WOOL, None, S.MOSS][look]
-    coat = S.over(S.cloth(colour, 1.1, 36 + look, 0.47, joints=(17,)), (S.ahead(-0.5, 0.5, 19.5, 24), S.cloth(S.LINEN, 0.6, 3, 0.55)), (S.every(S.ahead(-1.0, 1.0, 19.5, 22.6), 2, axis="up"), S.HIDE[3]))
-    tunic(m, coat, 6.6, 0.36, 0.62, S.cloth(colour, 1.1, 36 + look, 0.47, joints=(17,)) if look == 0 else None, 15.6, S.cloth([S.MADDER, None, S.DARKHIDE, None, S.OCHRE][look], 0.4, 2, 0.46))
-    belt(m, S.HIDE, S.IRON, 12.3, 1.0, 0.6, 1, look)
-    winding = S.over(S.cloth(S.LINEN, 0.5, 6, 0.46), (lambda p, s: ((p[..., 1] + 0.3 * p[..., 2] + 0.2 * p[..., 0]) % 1.0) < 0.36, S.LINEN[1]))
-    boots(m, S.DARKHIDE, 2.6, seed=5)
-    m.mirrored(lambda: m.leg(6.0, 2.4, winding, 0.28, caps=(True, True)))
-    hands(m, skin, look)
-    if look == 0:
-        face(m, skin, HAZEL, hue, 24, stubble=hue)
-        short_hair(m, hue, 25, hat=True)
-        straw_hat(m, S.MADDER, 26)
-    elif look == 2:
-        shoulders(m, S.leather(S.HIDE, 41, 0.46), 0.3, 21.4)
-        face(m, skin, PALE_BLUE, hue, 26, old=1)
-        beard(m, hue, 28, 2.8)
-        long_hair(m, hue, 28, 22, fringe=False)
-        cap(m, S.cloth(S.FOREST, 0.9, 29, 0.42), slouch=1.2)
-    else:
-        face(m, skin, GREEN, hue, 28, freckles=True, smile=True)
-        short_hair(m, hue, 27, -1, sides=27.8)
-        scarf = S.cloth(S.OCHRE, 1.2, 8, 0.5)
-        m.trunk(24.7, 22.8, scarf, lambda y: 0.75 + 0.4 * (y - 23), caps=(True, True), extra=(23.8,))
-        m.box((1, 18.5, m.front(0.5)), (2.75, 23, m.front(0.95)), scarf, "chest")
-    return m
-
-
-ROLES = {"cutthroat": (cutthroat, 3), "brute": (brute, 3), "archer": (archer, 3), "commoner": (commoner, 6)}
+# Everybody without a name is put together from the pieces in wardrobe.py; those who have one are in townsfolk.py.
+ROLES = {}
 
 
 # ---- all of them

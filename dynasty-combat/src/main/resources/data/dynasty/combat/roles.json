@@ -16,7 +16,7 @@
       "combo": 2
     },
     "side": "outlaw",
-    "looks": 3
+    "looks": 65536
   },
   "brute": {
     "weapon": "bearded_axe",
@@ -34,7 +34,7 @@
       "combo": 2
     },
     "side": "outlaw",
-    "looks": 3
+    "looks": 65536
   },
   "archer": {
     "weapon": "hunting_bow",
@@ -52,7 +52,7 @@
       "combo": 1
     },
     "side": "outlaw",
-    "looks": 3
+    "looks": 65536
   },
   "commoner": {
     "weapon": "unarmed",
@@ -70,7 +70,7 @@
       "combo": 2
     },
     "side": "crown",
-    "looks": 6
+    "looks": 65536
   },
   "merchant": {
     "weapon": "unarmed",
@@ -79,7 +79,7 @@
     "speed": 0.2,
     "size": 1.0,
     "side": "crown",
-    "looks": 2,
+    "looks": 65536,
     "temper": {
       "reaction": 9,
       "defence": 0.4,
@@ -97,7 +97,7 @@
     "speed": 0.2,
     "size": 1.04,
     "side": "crown",
-    "looks": 1,
+    "looks": 65536,
     "temper": {
       "reaction": 9,
       "defence": 0.4,
@@ -115,7 +115,7 @@
     "speed": 0.2,
     "size": 0.98,
     "side": "crown",
-    "looks": 1,
+    "looks": 65536,
     "temper": {
       "reaction": 9,
       "defence": 0.4,
@@ -151,7 +151,7 @@
     "speed": 0.2,
     "size": 1.0,
     "side": "crown",
-    "looks": 2,
+    "looks": 65536,
     "temper": {
       "reaction": 9,
       "defence": 0.4,
@@ -224,7 +224,7 @@
     "speed": 0.21,
     "size": 1.02,
     "side": "crown",
-    "looks": 2,
+    "looks": 65536,
     "temper": {
       "reaction": 5,
       "defence": 0.75,
@@ -261,7 +261,7 @@
     "speed": 0.22,
     "size": 1.0,
     "side": "crown",
-    "looks": 2,
+    "looks": 65536,
     "temper": {
       "reaction": 6,
       "defence": 0.6,
@@ -280,7 +280,7 @@
     "speed": 0.22,
     "size": 1.02,
     "side": "crown",
-    "looks": 2,
+    "looks": 65536,
     "temper": {
       "reaction": 4,
       "defence": 0.78,

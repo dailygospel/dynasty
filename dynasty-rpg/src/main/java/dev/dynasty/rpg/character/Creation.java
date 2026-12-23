@@ -10,7 +10,7 @@ import java.util.Optional;
  * @param name given name
  * @param culture culture they grew up in, as an id
  * @param background background id
- * @param look appearance number, 0 to {@link #LOOKS} - 1
+ * @param look an {@link Appearance} as one number
  * @param spent points spent per attribute, {@link #POINTS} in all
  */
 public record Creation(String name, String culture, String background, int look, Map<Attribute, Integer> spent) {
@@ -20,8 +20,6 @@ public record Creation(String name, String culture, String background, int look,
     public static final int CEILING = 8;
     /** Longest name. */
     public static final int NAME = 24;
-    /** Appearances to choose from. */
-    public static final int LOOKS = 8;
 
     /** Defensive copy. */
     public Creation {
@@ -43,7 +41,7 @@ public record Creation(String name, String culture, String background, int look,
         if (b == null) {
             return Optional.of("background");
         }
-        if (look < 0 || look >= LOOKS) {
+        if (look < 0 || look >= Appearance.COUNT) {
             return Optional.of("look");
         }
         int sum = 0;
