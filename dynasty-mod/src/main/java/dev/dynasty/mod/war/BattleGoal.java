@@ -9,10 +9,13 @@ import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.mount.Warhorse;
 import java.util.EnumSet;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /** Lets the battle move somebody: where the feet go, where the eyes look, and around whatever stands in the way. */
@@ -87,9 +90,14 @@ final class BattleGoal extends Goal {
             self.setXRot(HumanoidNpc.turn(self.getXRot(), (float) m.pitch(), limit));
         }
         double v = Math.hypot(m.x(), m.z());
+        boolean placed = s.foe() == null && !s.broken() && s.group() != null && s.group().order() == Order.HOLD;
         Mob body = self.getVehicle() instanceof Warhorse horse ? horse : self;
         // A horse that runs into something loses its speed, and still means to go on.
         detour.watch(body, body != self && body.horizontalCollision && v > 0.004 ? Math.max(v, 0.12) : v);
+        if (placed && detour.makesDo(body, s.group().placeX(s), s.group().placeZ(s))) {
+            stay();
+            return;
+        }
         if (detour.isDue()) {
             findWay(s, m, body);
         }
@@ -107,13 +115,33 @@ final class BattleGoal extends Goal {
         double dx = placed ? s.group().placeX(s) - body.getX() : s.foe() != null && !s.broken() ? s.foe().x() - body.getX() : m.x() * 1000;
         double dz = placed ? s.group().placeZ(s) - body.getZ() : s.foe() != null && !s.broken() ? s.foe().z() - body.getZ() : m.z() * 1000;
         double d = Math.hypot(dx, dz);
-        double k = d > STAGE ? STAGE / d : 1;
+        double stage = detour.isLong() ? 2 * STAGE : STAGE;
+        double k = d > stage ? stage / d : 1;
         double a = Math.toRadians(detour.aside());
         int x = Mth.floor(body.getX() + (dx * Math.cos(a) - dz * Math.sin(a)) * k);
         int z = Mth.floor(body.getZ() + (dz * Math.cos(a) + dx * Math.sin(a)) * k);
         // Nobody finds a path in the middle of a leap.
         if ((body.onGround() || body.isInWater()) && service.battle().mayLook()) {
-            detour.look(body, new BlockPos(x, service.battle().ground().height(x, z), z));
+            detour.look(body, new BlockPos(x, service.battle().ground().near(x, z, body.getY()), z));
+        }
+    }
+
+    private void stay() {
+        if (self.getVehicle() instanceof Warhorse horse) {
+            horse.drive(horse.getYRot(), 0);
+        } else {
+            self.yBodyRot = self.getYRot();
+            self.feet(0, 0, 0);
+        }
+    }
+
+    /** Opens the door somebody is about to walk through. */
+    private void open(Vec3 next) {
+        for (BlockPos p : List.of(BlockPos.containing(next), self.blockPosition())) {
+            BlockState state = self.level().getBlockState(p);
+            if (state.getBlock() instanceof DoorBlock door && DoorBlock.isWoodenDoor(state) && !door.isOpen(state)) {
+                door.setOpen(self, self.level(), state, p, true);
+            }
         }
     }
 
@@ -136,6 +164,7 @@ final class BattleGoal extends Goal {
         }
         double a = Math.toRadians(heading);
         if (v > 0.03 && !free(-Math.sin(a), Math.cos(a), horse.gait() > 0.2 ? 3.2 : 1.6, half)) {
+            detour.meets();
             // A horse sees a tree coming and swings around it, whatever its rider had in mind.
             steering:
             for (double turn : AROUND) {
@@ -166,11 +195,13 @@ final class BattleGoal extends Goal {
             keep--;
         }
         if (next != null) {
+            open(next);
             double d = Math.max(0.01, Math.hypot(next.x - self.getX(), next.z - self.getZ()));
             x = (next.x - self.getX()) / d;
             z = (next.z - self.getZ()) / d;
             v = Math.max(v, 0.1);
         } else if (v > 0.03 && !free(x, z, AHEAD, half)) {
+            detour.meets();
             if (keep == 0) {
                 way = clearer(x, z, half);
                 keep = 40;

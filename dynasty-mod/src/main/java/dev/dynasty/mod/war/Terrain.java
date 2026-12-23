@@ -32,6 +32,10 @@ final class Terrain {
     private static final byte WET = 4;
     /** The top of a trunk, and not the ground. */
     private static final byte TRUNK = 8;
+    /** There are rooms beneath, or at least a place to shelter from the rain. */
+    private static final byte ROOF = 16;
+    /** Blocks beneath the top in which one looks for a room. */
+    private static final int STOREYS = 9;
 
     private final ServerLevel level;
     private final int minX;
@@ -88,7 +92,64 @@ final class Terrain {
         for (int h = (int) Math.ceil(height); h < height + TALL && clear; h++) {
             clear = level.getBlockState(p.set(x, h, z)).getCollisionShape(level, p).isEmpty();
         }
-        return (int) Math.round(height * PARTS) << 8 | traits | (clear ? CLEAR : 0);
+        return (int) Math.round(height * PARTS) << 8 | traits | (clear ? CLEAR : 0) | (hollow(p, x, y - 1, z) ? ROOF : 0);
+    }
+
+    /** Whether somebody could stand upright not far beneath the top. */
+    private boolean hollow(BlockPos.MutableBlockPos p, int x, int top, int z) {
+        int free = 0;
+        for (int h = top - 1; h > top - STOREYS; h--) {
+            BlockState s = level.getBlockState(p.set(x, h, z));
+            if (s.getCollisionShape(level, p).isEmpty() && s.getFluidState().isEmpty()) {
+                if (++free == 2) {
+                    return true;
+                }
+            } else {
+                free = 0;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Where somebody would stand in a room or under the eaves, with a roof over their head.
+     *
+     * @return the height in sixteenths; the lowest integer if there is no such place within a step or a leap
+     */
+    private int floor(int x, int z, double y) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        double free = 0;
+        for (int h = (int) Math.floor(y + STEP + TALL); h >= y - DROP - 1; h--) {
+            VoxelShape shape = level.getBlockState(p.set(x, h, z)).getCollisionShape(level, p);
+            if (shape.isEmpty()) {
+                free++;
+                continue;
+            }
+            double top = h + shape.max(Direction.Axis.Y);
+            double room = h + 1 + free - top;
+            if (room >= TALL - 0.1 && top - y <= STEP) {
+                return (int) Math.round(top * PARTS);
+            }
+            free = shape.min(Direction.Axis.Y);
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    /**
+     * @param x block x
+     * @param z block z
+     * @param y where somebody is who wants to go there
+     * @return height of the first block one could stand in: in a house on its floor, and not on its roof
+     */
+    int near(int x, int z, double y) {
+        int there = at(x, z);
+        if ((there & ROOF) != 0 && (there >> 8) / (double) PARTS - y > STEP) {
+            int floor = floor(x, z, y);
+            if (floor != Integer.MIN_VALUE) {
+                return Math.ceilDiv(floor, PARTS);
+            }
+        }
+        return Math.ceilDiv(there >> 8, PARTS);
     }
 
     /**
@@ -104,6 +165,9 @@ final class Terrain {
     private boolean passable(double y, double x, double z) {
         int there = at((int) Math.floor(x), (int) Math.floor(z));
         double dy = (there >> 8) / (double) PARTS - y;
+        if (dy > STEP && (there & ROOF) != 0) {
+            return floor((int) Math.floor(x), (int) Math.floor(z), y) != Integer.MIN_VALUE;
+        }
         return (there & CLEAR) != 0 && dy <= STEP && dy >= -DROP;
     }
 
@@ -175,9 +239,35 @@ final class Terrain {
     /**
      * @param x block x
      * @param z block z
-     * @return whether somebody can stand there: dry, upright, and not on top of a tree
+     * @return whether somebody can stand there: dry, upright, under the open sky, and not on top of a tree or a house
      */
     boolean standable(int x, int z) {
-        return (at(x, z) & (CLEAR | WET | TRUNK)) == CLEAR;
+        return (at(x, z) & (CLEAR | WET | TRUNK | ROOF)) == CLEAR;
+    }
+
+    /**
+     * How much of a place is good to stand on.
+     *
+     * @param x its middle
+     * @param z its middle
+     * @param fx the way everybody there faces, as a unit vector
+     * @param fz the way everybody there faces, as a unit vector
+     * @param wide blocks to the left and to the right of the middle
+     * @param deep blocks behind it
+     * @return a share, 1 if all of it is open and even
+     */
+    double open(double x, double z, double fx, double fz, double wide, double deep) {
+        int middle = height((int) Math.floor(x), (int) Math.floor(z));
+        int all = 0;
+        int good = 0;
+        for (double a = -wide; a <= wide; a += 1.5) {
+            for (double b = 0; b <= deep; b += 1.5) {
+                int bx = (int) Math.floor(x + fz * a - fx * b);
+                int bz = (int) Math.floor(z - fx * a - fz * b);
+                all++;
+                good += standable(bx, bz) && Math.abs(height(bx, bz) - middle) <= 3 ? 1 : 0;
+            }
+        }
+        return good / (double) all;
     }
 }

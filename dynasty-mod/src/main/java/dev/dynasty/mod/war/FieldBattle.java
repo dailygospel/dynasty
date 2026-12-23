@@ -68,6 +68,8 @@ public final class FieldBattle implements Field.World {
     private static final int AT_ONCE = 8;
     /** Blocks around their place in which somebody may appear if a tree stands on it. */
     private static final int SEARCH = 9;
+    /** Blocks within which the winners look for a place to gather. */
+    private static final int GATHER = 44;
     /** People who may look for a path in the same tick. */
     private static final int LOOKS = 3;
     /** Ticks a shout or horn keeps others from sounding right on top of it. */
@@ -588,14 +590,41 @@ public final class FieldBattle implements Field.World {
                 }
             }
         }
+        List<Vec3> taken = new ArrayList<>();
         for (Group g : field.force(winner).groups()) {
             g.command(false);
-            g.hold(middle(g)[0], middle(g)[1], field.force(winner).faceX(), field.force(winner).faceZ());
+            Vec3 at = gathering(g, field.force(winner), taken);
+            taken.add(at);
+            g.hold(at.x, at.z, field.force(winner).faceX(), field.force(winner).faceZ());
         }
         Vec3 at = new Vec3(field.middleX(), ground.height((int) field.middleX(), (int) field.middleZ()), field.middleZ());
         level.playSound(null, at.x, at.y + 4, at.z, DynastySounds.VICTORY, SoundSource.NEUTRAL, 6, 1);
         players.forEach((p, part) -> Topics.tell(p, page(p, part)));
         Battles.ended(this, toll());
+    }
+
+    /** Where a group gathers after the fight: on open ground close to where it stands, and beside the others. */
+    private Vec3 gathering(Group g, Force f, List<Vec3> taken) {
+        double[] from = middle(g);
+        double wide = g.width() / 2 + 1;
+        Vec3 best = new Vec3(from[0], 0, from[1]);
+        double most = -1;
+        for (int r = 0; r <= GATHER && most < 0.97; r += 4) {
+            for (int i = 0; i < Math.max(1, r); i++) {
+                double a = Math.PI * 2 * i / Math.max(1, r);
+                Vec3 at = new Vec3(from[0] + Math.cos(a) * r, 0, from[1] + Math.sin(a) * r);
+                if (taken.stream().anyMatch(t -> t.distanceTo(at) < 9)) {
+                    continue;
+                }
+                // A little farther is as good as a little less even.
+                double good = ground.open(at.x, at.z, f.faceX(), f.faceZ(), wide, 6) - r * 0.002;
+                if (good > most) {
+                    most = good;
+                    best = at;
+                }
+            }
+        }
+        return best;
     }
 
     private static double[] middle(Group g) {

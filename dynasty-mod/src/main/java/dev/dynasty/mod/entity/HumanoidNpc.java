@@ -289,6 +289,12 @@ public final class HumanoidNpc extends PathfinderMob {
         setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
     }
 
+    /** Whoever sits on a horse can duck. */
+    @Override
+    public boolean isInWall() {
+        return !isPassenger() && super.isInWall();
+    }
+
     @Override
     public void setAggressive(boolean aggressive) {
         if (aggressive && !isAggressive() && getMainHandItem().isEmpty()) {
