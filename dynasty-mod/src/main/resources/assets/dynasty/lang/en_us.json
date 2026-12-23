@@ -848,6 +848,7 @@
   "dynasty.title.marshal": "Marshal of the host",
   "dynasty.title.captain": "Captain",
   "dynasty.command.battle": "%s against %s take the field",
+  "dynasty.command.not_yours": "Only the owner of this world may do that.",
   "dynasty.command.no_culture": "Nobody has ever heard of those people",
   "dynasty.battle.begins": "The horns sound",
   "dynasty.battle.begins.text": "The %s against the %s. Hold on to your shield.",

@@ -60,6 +60,20 @@ Combat tests put real server players into the world with nobody at the keyboard 
 
 One group of tests can be run on its own: `JAVA_TOOL_OPTIONS=-Dfabric-api.gametest.filter=dynasty-gametest:*duels* ./gradlew :dynasty-mod:runGameTest`.
 
+### Small flaws in the world
+
+`FlawGameTests` looks for what a player notices and a designer overlooks: blocks and timber that float or meet only at an edge, blocks that would drop or change as soon as something next to them moves, ladders and stairs that lead nowhere, places that cannot be reached on foot, and people who would stand inside a wall. `Surveyor` measures; the tests take it through every building, the first village and its surroundings, each kind of wilderness, the places quests lead to, and ruins. What they find is written to `dynasty-mod/build/run/gameTest/flaws-*.txt`.
+
+They look at the world of seed 0. Before a change to buildings or land is finished, look at a few more:
+
+```bash
+JAVA_TOOL_OPTIONS="-Ddynasty.seed=11 -Dfabric-api.gametest.filter=dynasty-gametest:*flaw*" ./gradlew :dynasty-mod:runGameTest
+```
+
+The client tour `-Ddynasty.tour=flaws` takes pictures of the same kind of places, for what only an eye can judge.
+
+A change to where buildings stand needs a new `LandModel.LAYOUT`: campaigns remember the edition they were begun with, so that towns which already stand stay as they are.
+
 ### Client game tests without a screen
 
 Minecraft needs an sRGB framebuffer, which Xvfb's GLX does not have but Mesa's EGL does. On Debian or Ubuntu, with `libegl1 libegl-mesa0 mesa-vulkan-drivers xvfb` installed:
@@ -69,7 +83,7 @@ export SDL_VIDEO_FORCE_EGL=1 SDL_VIDEO_X11_FORCE_EGL=1 LIBGL_ALWAYS_SOFTWARE=1
 xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew :dynasty-mod:runClientGameTest
 ```
 
-`-Ddynasty.tour=wanderer` (or `campaign`, `combat`, `battle`, `resume`) picks one tour, and `-Ddynasty.chapters=vault,bell` some chapters of the wanderer's: `village`, `book`, `magic`, `town`, `camp`, `vault`, `bell`, `home`, `company`, `banner`, `work`, `friends`, `parade`, `service`, `oath`, `muster`, `war`. Chapters that are left out are replaced by what they would have changed. `-Dtour.width=640` makes window and pictures smaller, which a shader pack drawn in software needs. All of them go into `JAVA_TOOL_OPTIONS`.
+`-Ddynasty.tour=wanderer` (or `campaign`, `combat`, `battle`, `flaws`, `resume`) picks one tour, and `-Ddynasty.chapters=vault,bell` some chapters of the wanderer's: `village`, `book`, `magic`, `town`, `camp`, `vault`, `bell`, `home`, `company`, `banner`, `work`, `friends`, `parade`, `service`, `oath`, `muster`, `war`. Chapters that are left out are replaced by what they would have changed. `-Dtour.width=640` makes window and pictures smaller, which a shader pack drawn in software needs. All of them go into `JAVA_TOOL_OPTIONS`.
 
 `python3 tools/verify/playthroughs.py` plays all chapters in one go, once in each of five new worlds, and reports crashes and dead ends. Run it alone: `runGameTest`, and so `build`, empties the folder the client plays in. The chapter `reel` films staged scenes tick by tick and writes down every sound the game plays; `python3 tools/verify/reel.py out.mp4` cuts them into a video. `-Dtour.scenes=brawl,bout` films only the scenes named; a full reel takes about 25 minutes without a graphics card.
 
