@@ -47,6 +47,8 @@ public record Wish(Kind kind, String what, int count) implements CustomPacketPay
         SELL,
         /** Buy a thing or a tome from a shop. */
         SHOP,
+        /** Have the smith better a piece of gear. */
+        FORGE,
         /** Hire a soldier. */
         HIRE,
         /** Take on work. */

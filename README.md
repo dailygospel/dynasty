@@ -4,7 +4,7 @@
 
 Begin as a nameless wanderer. Fight, trade and adventure across a procedurally generated continent of rival kingdoms. Earn renown, swear fealty, win land, build settlements with your own hands or your people's, master magic, command armies — and found a dynasty.
 
-> **Project status: early development.** M0 to M6 are built: a simulated continent, the same continent to walk on, fighting, a first playable story, a place in the realm, and its wars. You make a character, follow "The Bell Below" from a village to a vault under a hill, learn spells, trade, take contracts and lead a small company of soldiers and companions. You can serve a crown for silver, swear an oath to it and hold a village. Crowns raise armies and meet in the field, with up to 150 soldiers fighting at once and more behind them; you can ride with a host and lead part of it. See [docs/verification](docs/verification) for what has been checked and what has not. Nothing in this repository should be read as a working feature until a verification record says so.
+> **Project status: early development.** M0 to M6.5 are built: a simulated continent, the same continent to walk on, fighting, a first playable story, a place in the realm, its wars, and gear to grow into. You make a character, follow "The Bell Below" from a village to a vault under a hill, learn spells, trade, take contracts and lead a small company of soldiers and companions. You can serve a crown for silver, swear an oath to it and hold a village. Crowns raise armies and meet in the field, with up to 150 soldiers fighting at once and more behind them; you can ride with a host and lead part of it. See [docs/verification](docs/verification) for what has been checked and what has not. Nothing in this repository should be read as a working feature until a verification record says so.
 
 ## Target Platform (pinned, verified 2026-12-20)
 
@@ -71,7 +71,8 @@ python3 tools/gen_blocks.py           # thatch and plaster
 python3 tools/gen_ui.py               # interface sprites
 python3 tools/gen_worldgen_data.py    # biomes, trees, plants
 python3 tools/structures/ostrane.py   # Ostrane buildings and their blueprints
-python3 tools/art/weapons.py          # weapon and shield models (needs NumPy)
+python3 tools/art/weapons.py          # weapon and shield models, plain and rich (needs NumPy)
+python3 tools/art/gear_icons.py      # armour in the inventory, after wardrobe.py
 python3 tools/art/people.py           # people with a name
 python3 tools/art/wardrobe.py         # faces, hair, clothes and hats for everybody else
 python3 tools/art/effects.py          # combat particles

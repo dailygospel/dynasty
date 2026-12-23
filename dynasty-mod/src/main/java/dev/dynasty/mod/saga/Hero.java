@@ -330,13 +330,27 @@ public final class Hero implements Facts {
      * @param item item id, optionally with {@code *count}
      */
     public void give(String item) {
-        ItemStack stack = stack(item);
+        give(stack(item));
+    }
+
+    /**
+     * Puts something into the player's hands. A shield goes onto a free arm, armour onto whoever wears none.
+     *
+     * @param stack what
+     */
+    public void give(ItemStack stack) {
         ItemStack held = player.getOffhandItem();
         if (stack.getItem() instanceof dev.dynasty.mod.combat.ShieldItem && held.isEmpty()) {
             player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, stack);
+        } else if (stack.getItem() instanceof dev.dynasty.mod.combat.ArmourItem a && player.getItemBySlot(slot(a)).isEmpty()) {
+            player.setItemSlot(slot(a), stack);
         } else if (!player.getInventory().add(stack)) {
             player.drop(stack, false, net.minecraft.util.Prediction.SERVER_ONLY);
         }
+    }
+
+    private static net.minecraft.world.entity.EquipmentSlot slot(dev.dynasty.mod.combat.ArmourItem a) {
+        return a.isHelmet() ? net.minecraft.world.entity.EquipmentSlot.HEAD : net.minecraft.world.entity.EquipmentSlot.CHEST;
     }
 
     /**

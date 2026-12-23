@@ -1,1 +1,1 @@
-{"model":{"type":"minecraft:model","model":"dynasty:item/falchion"}}
+{"model":{"type":"minecraft:range_dispatch","property":"dynasty:grade","fallback":{"type":"minecraft:model","model":"dynasty:item/falchion"},"entries":[{"threshold":2,"model":{"type":"minecraft:model","model":"dynasty:item/falchion_rich"}}]}}

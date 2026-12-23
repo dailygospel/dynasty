@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import dev.dynasty.combat.DamageType;
+import dev.dynasty.combat.Grade;
 import dev.dynasty.content.TroopKind;
 import dev.dynasty.rpg.character.Attribute;
 import dev.dynasty.rpg.character.Background;
@@ -16,6 +17,7 @@ import dev.dynasty.rpg.character.Skill;
 import dev.dynasty.rpg.company.CompanionProfile;
 import dev.dynasty.rpg.company.Troop;
 import dev.dynasty.rpg.magic.Spell;
+import dev.dynasty.rpg.standing.Rank;
 import dev.dynasty.rpg.story.Audit;
 import dev.dynasty.rpg.story.Check;
 import dev.dynasty.rpg.story.Deed;
@@ -23,6 +25,7 @@ import dev.dynasty.rpg.story.Dialogue;
 import dev.dynasty.rpg.story.Gamble;
 import dev.dynasty.rpg.story.Lead;
 import dev.dynasty.rpg.story.Quest;
+import dev.dynasty.rpg.work.Smithing;
 import dev.dynasty.rpg.work.Ware;
 import dev.dynasty.strategy.economy.TaxPolicy;
 import java.io.IOException;
@@ -52,13 +55,14 @@ import java.util.Set;
  * @param quests stories by id
  * @param dialogues conversations by id
  * @param shops wares by shop
+ * @param smithing what a smith can do
  * @param leads what else there is to do, by id, the most important first
  * @param goods trade goods a traveller can deal in, by path, with their weight in the pack
  * @param meals meals by id, the plainest first
  */
 public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> perks, Map<String, Spell> spells, Map<String, Troop> troops,
                          Map<String, CompanionProfile> companions, Map<String, Quest> quests, Map<String, Dialogue> dialogues,
-                         Map<String, List<Ware>> shops, Map<String, Lead> leads, Map<String, Integer> goods, Map<String, Meal> meals) {
+                         Map<String, List<Ware>> shops, Smithing smithing, Map<String, Lead> leads, Map<String, Integer> goods, Map<String, Meal> meals) {
     private static final String ROOT = "/data/dynasty/rpg/";
     private static final List<String> TALKS = List.of("brannoc", "cael", "captain", "corvane", "esmeray", "evander", "guard", "innkeeper", "isolde", "journal", "lord", "marshal", "maud", "merchant",
             "odo", "prelate", "priest", "reeve", "roll", "rook", "seal", "shard", "smith", "soldier", "tome", "trooper", "vane",
@@ -117,7 +121,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
             for (JsonElement w : e.getAsJsonArray()) {
                 JsonObject o = w.getAsJsonObject();
                 wares.add(new Ware(o.has("item") ? text(o, "item") : "", o.has("spell") ? known(spells, text(o, "spell")).id() : "", o.has("horse") ? text(o, "horse") : "",
-                        o.get("price").getAsLong()));
+                        o.get("price").getAsLong(), o.has("rank") ? named(Rank.class, text(o, "rank")) : Rank.WANDERER));
             }
             shops.put(id, List.copyOf(wares));
         });
@@ -139,7 +143,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
                 throw new IllegalArgumentException("dialogue '" + id + "': " + x.getMessage(), x);
             }
         }
-        RpgContent all = new RpgContent(backgrounds, perks, spells, troops, companions, quests, dialogues, shops, leads, goods, meals);
+        RpgContent all = new RpgContent(backgrounds, perks, spells, troops, companions, quests, dialogues, shops, smithing(file("smithing.json")), leads, goods, meals);
         all.check();
         return all;
     }
@@ -203,6 +207,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
                 case "teach" -> known(spells, d.args().get(0));
                 case "join", "leave" -> known(companions, d.args().get(0));
                 case "shop" -> known(shops, d.args().get(0));
+                case "award" -> known(smithing.storied(), d.args().get(0));
                 case "approve" -> {
                     known(companions, d.args().get(0));
                     d.number(1);
@@ -238,6 +243,25 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
                 num(x, "drop"), num(x, "range"), num(x, "burst"), num(x, "poise"), num(x, "guard"), (int) num(x, "pierce"), num(x, "burning"), num(x, "chill")));
         return new Spell(id, text(o, "title"), text(o, "text"), named(Skill.class, text(o, "school")), num(o, "mana"), text(o, "gesture"),
                 num(o, "pace"), bolt, o.has("heal") ? num(o, "heal") : 0, Integer.parseInt(text(o, "colour").substring(1), 16));
+    }
+
+    private static Smithing smithing(JsonObject o) {
+        Map<Grade, Smithing.Step> steps = new EnumMap<>(Grade.class);
+        o.getAsJsonObject("steps").entrySet().forEach(e -> {
+            JsonObject s = e.getValue().getAsJsonObject();
+            steps.put(named(Grade.class, e.getKey()), new Smithing.Step(text(s, "material"), (int) num(s, "count"), named(Rank.class, text(s, "rank")), num(s, "price")));
+        });
+        Map<String, Smithing.Piece> pieces = new LinkedHashMap<>();
+        o.getAsJsonObject("pieces").entrySet().forEach(e -> {
+            JsonObject p = e.getValue().getAsJsonObject();
+            pieces.put(e.getKey(), new Smithing.Piece((long) num(p, "worth"), (int) num(p, "bulk")));
+        });
+        Map<String, Smithing.Storied> storied = new LinkedHashMap<>();
+        o.getAsJsonObject("storied").entrySet().forEach(e -> {
+            JsonObject s = e.getValue().getAsJsonObject();
+            storied.put(e.getKey(), new Smithing.Storied(text(s, "item"), named(Grade.class, text(s, "grade")), text(s, "title"), text(s, "text")));
+        });
+        return new Smithing(steps, pieces, storied);
     }
 
     private static Quest quest(String id, JsonObject o) {

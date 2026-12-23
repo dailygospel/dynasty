@@ -27,6 +27,7 @@ public final class CombatRendering {
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, DynastyEntities.KEEPSAKE, KeepsakeRenderer::new);
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, DynastyEntities.BAGGAGE, BaggageRenderer::new);
         Registry.register(BuiltInClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE, DynastyMod.id("draw"), BowDraw.CODEC);
+        Registry.register(BuiltInClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE, DynastyMod.id("grade"), GradeLook.CODEC);
         LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, layers, context) -> {
             if (renderer instanceof AvatarRenderer<?> r) {
                 layers.register(new WandererLayer(r));
