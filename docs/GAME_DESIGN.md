@@ -83,7 +83,7 @@ Each campaign is a **procedurally generated continent** built in two layers:
 
 ### 2.2 Continent Generation Pipeline
 
-1. **Landmass.** Bounded continent (default 8,192 × 8,192 blocks, configurable 4k–16k) with coastline falloff, so the world is finite and every region is reachable. Beyond the coast: deep ocean that is uncrossable in v1.
+1. **Landmass.** Bounded continent (default 12,288 × 12,288 blocks, configurable 4k–16k) with coastline falloff, so the world is finite and every region is reachable. Beyond the coast: deep ocean that is uncrossable in v1.
 2. **Climate & elevation.** Large-scale elevation/temperature/moisture fields drive custom biome assignment (temperate forest, highland, steppe, marsh, tundra, arid frontier, enchanted woods, blighted lands).
 3. **Regions.** Voronoi-style partition into 40–80 regions (≈ 1 km² each), each with terrain type, resource profile and a magical ley intensity.
 4. **Settlement seeding.** Towns at river/coast/road junctions; castles at chokepoints and high ground; villages near arable/mineable resources. Target density: ~1 town, ~1–2 castles, ~4–6 villages per kingdom.
@@ -234,7 +234,8 @@ What a character carries tells how far they have come. Gear grows in two ways: a
 - **Attacks**: light (fast, low stamina), heavy (charged, breaks guard), special (weapon-type specific).
 - **Directional intent (simplified)**: horizontal sweep vs. overhead vs. thrust chosen by movement direction while attacking (no mouse-direction system; Minecraft input does not support it well).
 - **Blocking**: hold to block, drains stamina per hit; **perfect block** within a timing window staggers attacker.
-- **Dodge**: short dash with brief i-frames, costs stamina.
+- **Dodge**: short dash with brief i-frames. Costs 28 of 100 stamina and keeps the breath away for longer than a blow does, so that four in a row leave a fighter spent.
+- **Running** costs 6 stamina a second, more in heavy armour. A rested fighter in plain clothes runs for about 17 seconds. Whoever has spent all of it can neither run, strike nor dash until half of it is back.
 - **Poise**: hits accumulate poise damage; at zero, target staggers.
 - **Hit detection**: weapon-swept hitboxes (oriented boxes traced across animation keyframes), server-authoritative. Replaces vanilla's instant raycast attack.
 - **Damage model**: damage types (slash, pierce, blunt, fire, frost, arcane…) vs. armour resistances.
@@ -273,7 +274,7 @@ Bows with draw-time accuracy, crossbows with reload, thrown weapons. Projectile 
 
 Custom horse entity with momentum-based charge damage (speed × weapon type), couched lance, and mounted archery. Mounted combat is a mid-roadmap milestone, not part of the first playable.
 
-Horses are bought from innkeepers in towns. **H** whistles for one's own. It walks, trots, canters and gallops, and needs room to turn at speed. A lance is lowered by itself at a gallop and strikes whatever its tip meets, harder the faster the horse is.
+Everybody sets out with a sumpter, a packhorse: faster than running and never out of breath, but slower than every horse that is for sale. Better ones are bought from innkeepers in towns: the rouncey is a third faster, the courser half as fast again. **H** whistles for one's own. It walks, trots, canters and gallops, and needs room to turn at speed. A lance is lowered by itself at a gallop and strikes whatever its tip meets, harder the faster the horse is.
 
 ### 6.5 Battles
 

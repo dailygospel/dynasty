@@ -152,6 +152,44 @@ class FighterTest {
     }
 
     @Test
+    void runningTakesBreathUntilNoneIsLeft() {
+        Fighter f = swordsman();
+        f.run(true);
+        ticks(f, 100);
+        assertEquals(Fighter.STAMINA - 100 * Fighter.RUN_COST, f.stamina(), 1e-9);
+        int far = 100;
+        for (; far < 1000 && !f.isExhausted(); far++) {
+            f.tick();
+        }
+        assertTrue(far >= 15 * 20 && far <= 20 * 20, "ran for " + far + " ticks");
+        assertTrue(f.drainEvents().stream().anyMatch(FightEvent.Exhausted.class::isInstance));
+        // Whoever keeps trying gets their breath back all the same.
+        ticks(f, 70);
+        assertFalse(f.isExhausted());
+        Fighter laden = swordsman();
+        laden.prowess(Prowess.ORDINARY.burdened(1.5));
+        laden.run(true);
+        ticks(laden, 100);
+        assertEquals(Fighter.STAMINA - 150 * Fighter.RUN_COST, laden.stamina(), 1e-9);
+    }
+
+    @Test
+    void aDashIsFeltForAWhileAndFourInARowAreTooMany() {
+        Fighter f = swordsman();
+        f.dodge(Direction.LEFT);
+        ticks(f, 20);
+        assertEquals(Fighter.STAMINA - Fighter.DODGE_COST, f.stamina(), 1e-9);
+        ticks(f, 60);
+        assertEquals(Fighter.STAMINA, f.stamina(), 1e-9);
+        for (int i = 0; i < 4; i++) {
+            assertFalse(f.isExhausted());
+            f.dodge(Direction.LEFT);
+            ticks(f, Fighter.DODGE + 1);
+        }
+        assertTrue(f.isExhausted());
+    }
+
+    @Test
     void aRaisedShieldStopsWhatComesFromTheFrontAndCostsStamina() {
         Fighter f = swordsman();
         f.guard(true);

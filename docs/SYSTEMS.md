@@ -271,6 +271,10 @@ The rules live in `dynasty-combat`, which knows nothing of Minecraft. `dynasty-m
 
 Health and stamina count to 100; one Minecraft health point is five.
 
+**Breath**: a dash costs 28 stamina and holds back recovery for 10 ticks longer than other efforts. Running (`Fighter.run`) costs 0.3 a tick, multiplied by `Prowess.effort` like everything else. Client and server both count it from Minecraft's own sprinting state; `LocalPlayerMixin` keeps whoever is exhausted from sprinting.
+
+**The first horse**: `Mount.FIRST`, a sumpter, is given by `Stable.first` when a character is made, and to characters from older saves that have no horse. No shop sells it, and for stories and hints it does not count as having bought a horse.
+
 **Meals**: `rpg/meals.json`, the plainest first; the first stands for any food nobody named. `Saga` keeps the last meal and the game time at which it ends. `Meals` in `dynasty-mod` puts its health on the body as an attribute modifier of its own, beside the base value that `Sheet` decides, and its stamina into `Prowess.breath`, which client and server both read, so the predicted `Fighter` agrees with the real one.
 
 ### Flow

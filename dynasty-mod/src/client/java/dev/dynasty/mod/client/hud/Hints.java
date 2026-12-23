@@ -40,6 +40,7 @@ public final class Hints {
     private static final List<Hint> ALL = List.of(
             new Hint("compass", Lore.PATH, () -> Tales.followed() != null, List::of),
             new Hint("guide", Lore.PATH, () -> true, () -> List.of(Keys.page(Book.Page.GUIDE))),
+            new Hint("whistle", Lore.HORSES, () -> Known.saga().horse().isPresent(), () -> List.of(Keys.whistle())),
             new Hint("strike", Lore.FIGHT, () -> CLIENT.player.getMainHandItem().getItem() instanceof WeaponItem,
                     () -> List.of(CLIENT.options.keyAttack.getTranslatedKeyMessage(), CLIENT.options.keyUse.getTranslatedKeyMessage())),
             new Hint("dodge", Lore.FIGHT, () -> CLIENT.player.getMainHandItem().getItem() instanceof WeaponItem, () -> List.of(OwnFight.dodge())),
@@ -54,11 +55,10 @@ public final class Hints {
                     () -> List.of(CLIENT.options.keyUse.getTranslatedKeyMessage())),
             new Hint("town", Lore.COIN, () -> Known.world().zone().equals("town"), List::of),
             new Hint("work", Lore.WORK, () -> !Known.world().works().isEmpty(), List::of),
-            new Hint("horse", Lore.HORSES, () -> Known.saga().horse().isEmpty() && Known.sheet().orElseThrow().purse() >= HORSE, List::of),
+            new Hint("horse", Lore.HORSES, () -> Known.saga().horse().filter(m -> !m.isHumble()).isEmpty() && Known.sheet().orElseThrow().purse() >= HORSE, List::of),
             new Hint("points", Lore.GROWTH, () -> Known.sheet().orElseThrow().points() > 0, () -> List.of(Keys.page(Book.Page.CHARACTER))),
             new Hint("order", Lore.COMPANY, () -> !Known.saga().company().people().isEmpty(), () -> List.of(Keys.order())),
             new Hint("crown", Lore.CROWNS, () -> Known.saga().standing().isHired(), List::of),
-            new Hint("whistle", Lore.HORSES, () -> CLIENT.player.getVehicle() instanceof Warhorse, () -> List.of(Keys.whistle())),
             new Hint("lance", Lore.HORSES, () -> CLIENT.player.getVehicle() instanceof Warhorse && CLIENT.player.getMainHandItem().getItem() instanceof WeaponItem w && w.weapon().couched(), List::of));
 
     private static final Set<String> SEEN = read();

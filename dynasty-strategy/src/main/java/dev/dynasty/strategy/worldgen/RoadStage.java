@@ -77,6 +77,11 @@ final class RoadStage {
         }
     }
 
+    /** @return whether a road can cross the cell; rivers are bridged, lakes are not */
+    static boolean passable(Draft d, int cell) {
+        return d.mainland[cell] && !d.terrain[cell].isWater();
+    }
+
     private static double add(double a, double w, double b) {
         return a == Double.MAX_VALUE || b == Double.MAX_VALUE ? Double.MAX_VALUE : a + w + b;
     }
@@ -150,7 +155,7 @@ final class RoadStage {
                 }
                 for (int k = 0; k < 8; k++) {
                     int j = g.neighbour(i, k);
-                    if (j < 0 || !d.mainland[j] || d.terrain[j].isWater()) {
+                    if (j < 0 || !passable(d, j)) {
                         continue;
                     }
                     double c = cost[i] + step(i, j, k);

@@ -71,6 +71,8 @@ public final class FightHud {
 
     private static final Bar HEALTH = new Bar();
     private static final Bar BREATH = new Bar();
+    private static Bar horse = new Bar();
+    private static LivingEntity ridden;
     private static final Map<LivingEntity, Bar> ENEMIES = new WeakHashMap<>();
     private static float clock;
 
@@ -81,6 +83,8 @@ public final class FightHud {
         HudElementRegistry.replaceElement(VanillaHudElements.HEALTH_BAR, old -> FightHud::health);
         // Nobody starves in DYNASTY; breath is what runs out.
         HudElementRegistry.replaceElement(VanillaHudElements.FOOD_BAR, old -> FightHud::breath);
+        // A rider fights as well, so their breath stays in sight, and the horse's health stands above it.
+        HudElementRegistry.replaceElement(VanillaHudElements.MOUNT_HEALTH, old -> FightHud::mount);
         Larder.register();
         HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, DynastyMod.id("enemies"), FightHud::enemies);
         HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, DynastyMod.id("aim"), FightHud::aim);
@@ -118,6 +122,24 @@ public final class FightHud {
         if (f.isExhausted() && Mth.sin(clock * 0.6F) > 0) {
             g.outline(x, y, WIDTH, HEIGHT, 0xFFD8B070);
         }
+    }
+
+    private static void mount(GuiGraphicsExtractor g) {
+        LocalPlayer me = Minecraft.getInstance().player;
+        if (me == null || !(me.getVehicle() instanceof LivingEntity mount)) {
+            ridden = null;
+            return;
+        }
+        if (mount != ridden) {
+            ridden = mount;
+            horse = new Bar();
+        }
+        breath(g);
+        horse.move(mount.getHealth() / mount.getMaxHealth(), elapsed());
+        int x = g.guiWidth() / 2 + 91 - WIDTH;
+        int y = g.guiHeight() - 41 - HEIGHT - 2;
+        bar(g, x, y, horse, "hud/health", "emblem/horse", -1);
+        label(g, x, y, Math.max(mount.isAlive() ? 1 : 0, Math.round(mount.getHealth() * (float) Combat.POINTS)));
     }
 
     private static void bar(GuiGraphicsExtractor g, int x, int y, Bar bar, String fill, String emblem, int tint) {

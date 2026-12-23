@@ -5,7 +5,7 @@ package dev.dynasty.combat;
  *
  * @param harm multiplies the harm of every blow and arrow
  * @param heavy multiplies the harm of heavy blows further
- * @param effort multiplies the stamina an attack or dash costs
+ * @param effort multiplies the stamina an attack, a dash or running costs
  * @param flow multiplies the stamina of strikes that follow another
  * @param guarding multiplies the stamina a blocked blow costs
  * @param sunder multiplies the strain on the guards of others

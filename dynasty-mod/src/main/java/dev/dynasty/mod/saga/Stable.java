@@ -25,6 +25,8 @@ public final class Stable {
      * it. If something stands in the first place it takes the next.
      */
     private static final double[][] HALTS = {{2.6, 1.4}, {2.6, -1.4}, {3.4, 0}, {1.8, 2.4}, {1.8, -2.4}, {4.6, 2}, {4.6, -2}};
+    /** Where the first horse stands when the story opens: beside the road ahead, not across it, and clear of the sword arm if it can be. */
+    private static final double[][] WAITS = {{4, -3}, {4, 3}, {2.6, -3}, {2.6, 3}, {5, 0}};
     private static final double THERE = 1.8;
     /** Blocks before its rider that it has to be at least: from behind it passes close by, and does not stop there. */
     private static final double SEEN = 0.8;
@@ -80,8 +82,7 @@ public final class Stable {
             double a = Math.toRadians(p.getYRot()) + Math.PI + (p.getRandom().nextDouble() - 0.5) * (0.8 + i * 0.1);
             double r = 16 + p.getRandom().nextDouble() * 12 - i * 0.2;
             BlockPos g = Footing.ground(level, (int) Math.floor(p.getX() - Math.sin(a) * r), (int) Math.floor(p.getZ() + Math.cos(a) * r));
-            if (Math.abs(g.getY() - p.getY()) < 9 && level.getFluidState(g).isEmpty()
-                    && level.noCollision(Horses.kinds().get(m.kind()).getDimensions().makeBoundingBox(Vec3.atBottomCenterOf(g).add(0, 0.2, 0)))) {
+            if (Math.abs(g.getY() - p.getY()) < 9 && fits(level, m.kind(), Vec3.atBottomCenterOf(g))) {
                 at = Vec3.atBottomCenterOf(g);
             }
         }
@@ -89,12 +90,43 @@ public final class Stable {
             hero.notice("lost", Line.of("dynasty.horse.no_way"), Line.NONE);
             return;
         }
+        put(level, m, at, (float) Math.toDegrees(Math.atan2(-(p.getX() - at.x), p.getZ() - at.z)));
+    }
+
+    private void put(ServerLevel level, Mount m, Vec3 at, float yaw) {
         away();
         horse = Horses.create(level, m.kind());
         horse.setCoat(m.coat());
-        horse.setOwner(p);
-        horse.snapTo(at.x, at.y, at.z, (float) Math.toDegrees(Math.atan2(-(p.getX() - at.x), p.getZ() - at.z)), 0);
+        horse.setOwner(hero.player());
+        horse.snapTo(at.x, at.y, at.z, yaw, 0);
         level.addFreshEntity(horse);
+    }
+
+    /** Everybody sets out with a horse, if not with a good one. It stands beside them where there is room, and else comes when it is called. */
+    void first() {
+        ServerPlayer p = hero.player();
+        ServerLevel level = hero.campaign().level();
+        keep(Mount.FIRST, p.getRandom().nextInt(Warhorse.COATS));
+        if (p.level() != level) {
+            return;
+        }
+        double yaw = Math.toRadians(p.getYRot());
+        for (double[] h : WAITS) {
+            double x = p.getX() - Math.sin(yaw) * h[0] - Math.cos(yaw) * h[1];
+            double z = p.getZ() + Math.cos(yaw) * h[0] - Math.sin(yaw) * h[1];
+            BlockPos g = Footing.ground(level, Mth.floor(x), Mth.floor(z));
+            Vec3 at = new Vec3(x, g.getY(), z);
+            if (Math.abs(at.y - p.getY()) < 2.5 && fits(level, Mount.FIRST, at)) {
+                // Broadside on, so that nobody takes it for a stranger's.
+                put(level, hero.saga().horse().orElseThrow(), at, p.getYRot() + (h[1] > 0 ? -70 : 70));
+                return;
+            }
+        }
+    }
+
+    private static boolean fits(ServerLevel level, String kind, Vec3 at) {
+        return level.getFluidState(BlockPos.containing(at)).isEmpty()
+                && level.noCollision(Horses.kinds().get(kind).getDimensions().makeBoundingBox(at.add(0, 0.2, 0)));
     }
 
     void tick() {

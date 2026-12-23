@@ -10,6 +10,13 @@ package dev.dynasty.rpg.company;
 public record Mount(String kind, int coat, long lame) {
     /** Days a horse that was struck down needs to mend. */
     public static final int REST = 2;
+    /** The packhorse everybody sets out with. Nobody sells one, and no innkeeper gives anything for it. */
+    public static final String FIRST = "sumpter";
+
+    /** @return whether it is only the horse they set out with, and a better one is still to be had */
+    public boolean isHumble() {
+        return kind.equals(FIRST);
+    }
 
     /**
      * @param today day
