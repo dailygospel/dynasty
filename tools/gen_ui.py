@@ -219,22 +219,21 @@ def soft(name, w, h, value):
     plain(name, im)
 
 
-def stepped(a, parts=5):
-    """Fades in a few clear steps instead of a gradient."""
-    return round(max(0.0, min(1.0, a)) * parts) / parts
-
-
 def step(a, b, v):
     t = max(0.0, min(1.0, (v - a) / (b - a)))
     return t * t * (3 - 2 * t)
 
 
 def ribbons():
-    """Soft things: the darkening at the edge of the screen, the band behind a notice, the tape of the compass, the wheel of spells."""
+    """What lies over the world: the darkening at the edge of the screen, plates behind words and compass, the wheel of spells."""
     soft("panel/vignette", 128, 72, lambda x, y: (10, 6, 4, 190 * step(0.55, 1.45, math.hypot(x, y))))
-    soft("panel/ribbon", 128, 24, lambda x, y: (18, 12, 9, 215 * stepped((x + 1) / 0.6) * (0.55 if abs(y) > 0.92 else 1)))
-    soft("panel/banner", 256, 48, lambda x, y: (14, 9, 7, 205 * stepped((1 - abs(x)) / 0.5) * stepped((1 - abs(y)) / 0.3, 3)))
-    soft("hud/tape", 256, 16, lambda x, y: (16, 11, 8, 190 * stepped((1 - abs(x)) / 0.3) * (0.6 if abs(y) > 0.87 else 1)))
+    # Closed all round, whatever is behind: a band that fades out in steps looks as if it had been cut off.
+    plate = Image.new("RGBA", (24, 15), (24, 16, 12, 205))
+    ring(plate, 0, IRON[0] + (240,), IRON[0] + (240,))
+    ring(plate, 1, IRON[2] + (235,), IRON[1] + (235,))
+    for x, y in ((0, 0), (23, 0), (0, 14), (23, 14)):
+        plate.putpixel((x, y), (0, 0, 0, 0))
+    save("hud/plate", plate, 3)
 
     def wheel(n, parts):
         """A disc of oak in whole pixels: two shades of wood, a rim and spokes of gold, each one pixel wide."""

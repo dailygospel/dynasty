@@ -117,7 +117,7 @@ public final class BattleHud {
         int mid = g.guiWidth() / 2;
         int fade = ARGB.color((int) (255 * k), 0xFFFFFF);
         Component word = word(ours, theirs);
-        Skin.sprite(g, "panel/banner", mid - HALF - 60, TOP - 8, 2 * HALF + 120, word != null ? 62 : 50, fade);
+        Skin.sprite(g, "hud/plate", mid - HALF - 6, TOP - 6, 2 * HALF + 12, word != null ? 56 : 45, fade);
         balance = Mth.lerp(Math.min(1, 0.12F * ticks), balance, ours.left() / (float) Math.max(1, ours.left() + theirs.left()));
         int bar = TOP + 11;
         int from = mid - HALF + CREST + 3;
@@ -214,8 +214,15 @@ public final class BattleHud {
     /** Whoever listens to the player: how many they are, what they were told, and how they stand. */
     private static int bands(GuiGraphicsExtractor g, List<Topics.Band> bands, int y, float k) {
         int fade = ARGB.color((int) (255 * k), 0xFFFFFF);
+        int widest = 0;
         for (Topics.Band b : bands) {
-            Skin.sprite(g, "panel/ribbon", -30, y - 1, 140, 18, ARGB.color((int) (190 * k), 0xFFFFFF));
+            widest = b.count() > 0 ? Math.max(widest, Skin.width(Lettering.SMALL.key("dynasty.band.does." + b.order()))) : widest;
+        }
+        // On a small screen the bar needs the room, and orders are only shown by their emblem.
+        boolean told = 62 + widest + 20 < g.guiWidth() / 2 - HALF - 8;
+        int wide = told ? 62 + widest + 20 : 85;
+        for (Topics.Band b : bands) {
+            Skin.sprite(g, "hud/plate", -4, y - 1, wide + 4, 18, ARGB.color((int) (190 * k), 0xFFFFFF));
             // Whoever is marked hears the next order.
             if (Orders.isMeant(b)) {
                 g.fill(0, y - 1, 3, y + 17, Notices.tint(Skin.GOLD, k));
@@ -224,17 +231,13 @@ public final class BattleHud {
             Skin.text(g, Lettering.BOLD.plain(Integer.toString(b.count())), 26, y + 3, Notices.tint(b.count() == 0 ? Skin.DIM : Skin.PARCHMENT, k));
             if (b.count() > 0) {
                 Skin.emblem(g, b.formation(), 45, y + 1, 13, fade);
-                Component does = Lettering.SMALL.key("dynasty.band.does." + b.order());
-                int end = 62 + Skin.width(does);
-                if (end + 20 < g.guiWidth() / 2 - HALF) {
-                    Skin.text(g, does, 62, y + 4, Notices.tint(Skin.PARCHMENT, k));
+                if (told) {
+                    Skin.text(g, Lettering.SMALL.key("dynasty.band.does." + b.order()), 62, y + 4, Notices.tint(Skin.PARCHMENT, k));
                 } else {
-                    // On a small screen the bar needs the room.
-                    Skin.emblem(g, b.order(), 61, y + 1, 13, fade);
-                    end = 74;
+                    Skin.emblem(g, b.order(), 58, y + 1, 13, fade);
                 }
                 if (b.bows() && !b.fire()) {
-                    Skin.emblem(g, "cease", end + 3, y + 1, 13, fade);
+                    Skin.emblem(g, "cease", wide - 15, y + 1, 13, fade);
                 }
             }
             y += 19;
