@@ -238,6 +238,24 @@ def over(base, *layers):
     return f
 
 
+def cut(base, test):
+    """Leaves out what the test covers: a hole, through which one sees what lies under it."""
+    def f(p, s):
+        c = np.array(base(p, s), float)
+        c[np.broadcast_to(test(p, s), c.shape[:-1])] = np.nan
+        return c
+    return f
+
+
+def torn(base, top, long, seed=0):
+    """A hem in tatters: strips a pixel wide, the longest `long` below `top`."""
+    def gone(p, s):
+        strip = np.floor(around(p, s) + 1e-3).astype(int)
+        deep = 0.25 + 0.75 * _hash(strip, strip * 0 + int(round(s.n[2] * 2 + s.n[0])), strip * 0, seed)
+        return p[..., 1] < top - np.round(deep * long * 2) / 2
+    return cut(base, gone)
+
+
 # ---- tests for layers
 
 def band(y0, y1):

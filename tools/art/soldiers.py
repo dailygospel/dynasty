@@ -5,11 +5,10 @@ trusts with its life; and two kinds of archer. Even looks are men, odd ones wome
 import numpy as np
 
 import stuff as S
-from figure import BACK, BACK_L, BACK_R, FRONT, FRONT_L, FRONT_R, LEFT, RIGHT, Ring, mix
-from people import (BLUE, BROAD, DARK, GREEN, HAZEL, LEAN, MAN, PALE_BLUE, WOMAN, Body, along, beard, belt, boots, bracers, cape as cape_, coif, cover_ears, cuirass, face,
-                    greaves, hands, helmet, hood, kettle_hat, knife, long_hair, patches, pauldrons, quiver, ragged, shirt, short_hair, shoulders, strap, tassets, trousers,
-                    trunk_bones, tunic)
-from townsfolk import collar, robe, stole, surcoat, wheat
+from figure import BACK, BACK_L, BACK_R, FRONT, FRONT_L, FRONT_R, LEFT, RIGHT, Ring
+from people import (BLUE, BROAD, DARK, GREEN, HAZEL, LEAN, MAN, PALE_BLUE, WOMAN, Body, beard, belt, between, boots, bracers, cape as cape_, coif, cuirass, face, greaves,
+                    hands, hat, helmet, hood, kettle_hat, knife, long_hair, patches, pauldrons, quiver, shirt, short_hair, shoulders, strap, tassets, trousers, tunic)
+from townsfolk import collar, feather, robe, stole, surcoat, wheat
 
 SEA = S.ramp("101c2a", "21384f", "3a5f7e", "5d8bab", "97bcd0")
 SUN = S.ramp("3c1c08", "7d4a12", "c08526", "e6b246", "f9dd8c")
@@ -87,6 +86,28 @@ def dyed(colours, seed=0, light=0.5, folds=1.0):
     return S.cloth(colours, folds, seed, light, joints=(17,))
 
 
+def foliage(seed=0, hem=None):
+    """Leaves laid over one another like tiles, no two of quite the same green. Below `hem` only their tips are left."""
+    ramps = (GROVE, S.MOSS, S.FOREST, GROVE, S.MOSS, S.OCHRE)
+
+    def leaf(p, s):
+        v = np.floor(p[..., 1] / 0.5 + 1e-3).astype(int)
+        u = np.floor(flat_around(p, s) / 0.5 + 1e-3).astype(int) + 2 * ((v // 3) % 2)
+        return u // 4, v // 3, u % 4, v % 3
+
+    def f(p, s):
+        col, row, a, t = leaf(p, s)
+        light = 0.52 + 0.24 * (S._hash(col, row, col * 0, seed) - 0.5) + np.where(a == 1, 0.1, 0) - np.where(t == 2, 0.12, 0)
+        light = np.where((t == 0) & ((a == 0) | (a == 3)), 0.27, light)
+        kind = (S._hash(col, row, col * 0, seed + 7) * (len(ramps) - 0.45)).astype(int)
+        return np.select([(kind == i)[..., None] for i in range(len(ramps))], [S.tone(r, S.lit(p, s, light)) for r in ramps])
+
+    def between_tips(p, s):
+        _, _, a, t = leaf(p, s)
+        return (abs(s.n[1]) < 0.5) & (p[..., 1] < hem + 0.5) & (t == 0) & ((a == 0) | (a == 3))
+    return f if hem is None else S.cut(f, between_tips)
+
+
 def leaves(seed=0):
     return S.over(S.cloth(GROVE, 1.1, seed, 0.44), (S.blots(0.22, 0.9, seed + 2), S.cloth(S.MOSS, 0.8, seed, 0.6)), (S.blots(0.14, 0.7, seed + 5), S.cloth(S.HIDE, 0.8, seed, 0.44)))
 
@@ -101,13 +122,15 @@ def mail(m, colours=S.STEEL, seed=5, low=6.6, wrist=13.4, light=0.36):
     return rings
 
 
-def bands(m, paint, top=22.4, low=13.0, count=6, grow=0.46, rim=None):
-    """Hoops of plate, each hanging over the one below."""
+def bands(m, paint, top=22.0, low=13.0, count=6, grow=0.4, rim=None):
+    """Hoops of plate, every other one standing out over its neighbours."""
     step = (top - low) / count
     for i in range(count):
         y = top - i * step
-        p = paint if rim is None else S.over(paint, (S.every(S.band(y - step - 0.1, y - step + 0.45), 6), rim))
-        m.trunk(y + 0.15, y - step - 0.2, p, lambda q, y=y: grow + 0.3 * (y + 0.15 - q) / step, caps=(True, True))
+        p = S.over(paint, (S.band(y - step, y - step + 0.5), lambda q, s: paint(q, s) * 0.62))
+        if rim is not None:
+            p = S.over(p, (S.every(S.band(y - 1.0, y - 0.5), 6), rim))
+        m.trunk(y, y - step, p, grow + 0.18 * (i % 2 == 0), caps=(True, True))
     return m
 
 
@@ -130,203 +153,205 @@ def strips(colours, tip, seed=0, wide=1.5):
     return S.over(base, (gap, S.tone(colours, np.array(0.08))), (stud, tip))
 
 
-def turban(m, paint, high=1.0, tail=True, jewel=None, seed=0, low=30.3):
-    """Wound around the head in three turns, each lying over the last."""
-    a, b = 4.35, 4.6
-    m.loft([Ring((0, 32.8 + 1.8 * high, -0.5), 1.5, 1.7, 0.38, "head"), Ring((0, 32.4 + 1.5 * high, -0.4), 3.2, 3.4, 0.38, "head"), Ring((0, 32.2, -0.2), 4.4, 4.6, 0.38, "head")], paint, (True, False))
-    for i, (y, k, lean) in enumerate(((low + 0.2, 0.55, 0.0), (low + 1.4, 0.75, 0.35), (low + 2.5 * high, 0.45, -0.3))):
-        m.loft([Ring((0, y + 1.25, -0.2), a + 0.1, b + 0.1, 0.38, "head"), Ring((lean, y + 0.75, -0.1), a + k + 0.35, b + k + 0.3, 0.38, "head"), Ring((lean, y + 0.1, -0.1), a + k + 0.3, b + k + 0.25, 0.38, "head"), Ring((0, y - 0.45, 0), a - 0.1, b - 0.1, 0.38, "head")],
-               paint, (False, False))
-    # The last turn crosses over the brow.
-    m.lock([(-4.3, 30.5, 2.0), (-2.2, 31.2, 4.9), (0.6, 32.6, 5.1), (3.2, 33.6, 2.9), (3.9, 33.4, 0.2)], [0.8, 0.95, 1.05, 0.95, 0.4], paint, "head", 0.45, side=(0, 1, 0.3), cut=0.25)
+def turban(m, paint, high=1.0, tail=True, jewel=None, low=30.0):
+    """Wound around the head in blocks, each turn a little aside of the one below; the last crosses over the brow."""
+    wound = S.over(paint, (lambda p, s: (abs(s.n[1]) < 0.5) & (np.floor((p[..., 1] + 0.25 * np.floor(flat_around(p, s) + 1e-3)) / 0.5 + 1e-3).astype(int) % 4 == 0), lambda p, s: paint(p, s) * 0.82))
+    hat(m, [(5.0, 5.0, low, low + 1.5), (5.5, 5.5, low + 1.5, low + 3, 0.25, -0.25), (4.5, 4.5, low + 3, low + 4, -0.25, -0.25)] + ([(2.5, 2.5, low + 4, low + 4.75, 0, -0.25)] if high > 0.7 else []), wound)
+    for i in range(4):
+        m.box((2 * i - 4, low + 0.25 + 0.5 * i, 4.5), (2 * i - 2, low + 1.75 + 0.5 * i, 5.75), paint, "head")
     if tail:
-        m.lock([(2.2, 31.2, -4.4), (2.7, 28.0, -5.4), (2.5, 24.0, -5.2), (2.3, 20.4, -4.8)], [0.8, 1.15, 1.2, 0.9], paint, ["head", "head", "tail_1", "tail_2"], 0.28)
+        m.box((1, 25, -6.1), (3, 31.5, -5.1), paint, "head").box((1.25, 21, -6), (3, 25.25, -5.3), paint, "tail_1").box((1.25, 18.5, -5.9), (2.75, 21, -5.4), paint, "tail_2")
     if jewel is not None:
-        m.box((-0.75, 31.2, 5.0), (0.75, 32.9, 5.6), S.over(GOLD, (S.ahead(-0.5, 0.5, 31.6, 32.5), np.array(jewel, float))), "head", cut=0.35)
+        m.box((-1, low + 0.5, 5.5), (1, low + 2.5, 6.1), S.over(GOLD, (S.ahead(-0.5, 0.5, low + 1, low + 2), np.array(jewel, float))), "head")
     return m
 
 
-def veil(m, paint, up=26.9, high=24.6):
-    """Across nose and mouth, close to the face, and down upon the chest."""
-    cover_ears(m)
-    rings = []
-    for y, grow in ((up, 0.3), (25.8, 0.42), (24.6, 0.5), (23.2, 0.9)):
-        a, b, z = along(m.head_outline, y)
-        rings.append(Ring((0, y, z * 0.8), max(a, 2.4) + grow, max(b, 2.5) + grow, 0.36, "head" if y > 24 else [("head", 0.4), ("chest", 0.6)]))
-    m.loft(rings, paint, (False, False))
-    ahead = along(m.head_outline, 27)[1] + along(m.head_outline, 27)[2]
-    m.loft([Ring((0, 27.4, ahead + 0.2), 0.5, 0.4, 0.3, "head"), Ring((0, 26.3, ahead + 0.5), 1.05, 0.72, 0.3, "head"), Ring((0, 24.4, ahead - 0.1), 1.5, 0.6, 0.3, "head")], paint, small=True)
-    m.trunk(high, 22.4, paint, lambda y: 0.6 + 0.35 * (24.4 - y), caps=(True, True), extra=(23.4,))
-    return m
+def veil(m, paint):
+    """Across nose and mouth, and down upon the chest."""
+    m.crown(27.0, {side: 23.5 for side in range(8)}, paint, 0.5, cap=False)
+    m.box((-1, 25.5, 4.2), (1, 27.25, 4.75), paint, "head")
+    return m.trunk(24, 22.5, paint, 0.95, caps=(True, True))
 
 
 def drape(m, paint):
     """The end of a headcloth, over the back of the head and the neck."""
-    cover_ears(m)
-    m.crown(31.4, {LEFT: 26.6, RIGHT: 26.6, BACK_L: 24.2, BACK_R: 24.2, BACK: 23.8}, paint, lambda y: 0.4 if y > 26 else 0.75, cap=False, rows=(29.0, 25.4))
-    return m
+    return m.crown(31, {LEFT: 26, RIGHT: 26, BACK_L: 23.5, BACK_R: 23.5, BACK: 23.5}, paint, 0.6, cap=False)
 
 
-def plume(m, paint, tall=3.0, long=6.0, thick=1.0, base=(0, 33.6, -0.6)):
+def plume(m, paint, tall=3.0, long=6.0, thick=1.0, base=(0, 33.75, -0.5)):
     """Hair or feathers that stand up from a helmet and fall behind it."""
     x, y, z = base
-    m.lock([(x, y, z), (x, y + tall * 0.7, z - 0.4), (x, y + tall, z - 2.4), (x, y + tall * 0.55, z - 4.7), (x, y - long * 0.45, z - 5.4), (x, y - long, z - 5.0)],
-           [0.45 * thick, 0.85 * thick, 1.15 * thick, 1.1 * thick, 0.8 * thick, 0.1], paint, ["head"] * 4 + ["tail_1", "tail_2"], 1.1)
+    w, end, mid = 1.0 if thick >= 1 else 0.75, float(np.round(y - long)), float(np.round(y - long * 0.4))
+    m.box((x - 0.5, y - 0.5, z - 0.5), (x + 0.5, y + 1, z + 0.5), paint, "head")
+    m.box((x - w, y + 0.75, -4.9), (x + w, y + tall, z + 1.25), paint, "head").box((x - w, y + 1.5, z + 1.25), (x + w, y + tall - 0.5, z + 2.25), paint, "head", small=True)
+    m.box((x - w, mid, -6.4), (x + w, y + tall - 0.75, -4.9), paint, "head").box((x - w, mid - 2.5, -6.3), (x + w, mid, -5.0), paint, "tail_1")
+    return m.box((x - w, end, -6.2), (x + w, mid - 2.5, -5.1), S.cut(paint, m.bitten({side: end for side in range(8)}, 1.5, 3)), "tail_2")
+
+
+def crest(m, paint, holder, across=False, tall=2.75):
+    """Bristles in a comb of metal, from brow to nape or from ear to ear, stepping down on either side."""
+    def piece(a, b, foot, top, w, p):
+        if across:
+            m.mirrored(lambda: m.box((-b, foot, -w), (-a, top, w), p, "head"))
+        else:
+            for k in (1, -1):
+                m.box((-w, foot, min(k * a, k * b)), (w, top, max(k * a, k * b)), p, "head")
+    for a, b, foot, less in ((0, 3, 33.75, 0), (3, 4.5, 32.75, 0.5), (4.5, 6, 30.75 if across else 31.25, 1.75)):
+        piece(a, b, foot, foot + 0.5, 1.0, holder)
+        piece(a, b, foot + 0.5, 34.25 + tall - less, 0.75, paint)
+    if not across:
+        # Behind, it reaches down to the neck.
+        m.box((-0.75, 27.5, -6), (0.75, 31.25, -4.9), S.cut(paint, m.bitten({side: 27.5 for side in range(8)}, 1.5, 5)), "head")
     return m
 
 
-def crest(m, paint, holder, across=False, tall=2.6):
-    """Bristles in a comb of metal, from brow to nape or from ear to ear."""
-    n = 9 if m.detail else 5
-    for part, (low, high) in enumerate(((0.0, 0.5), (0.45, 0.5 + tall))):
-        pts = []
-        for i in range(n):
-            t = i / (n - 1) * 2 - 1
-            up, out = np.cos(t * 1.25), np.sin(t * 1.25)
-            r = (4.5 if part == 0 else 4.65 + tall * 0.5) if across else (4.75 if part == 0 else 4.9 + tall * 0.5)
-            pts.append((out * r, 29.6 + up * r, -0.3) if across else (0, 29.6 + up * r, -out * r - 0.2))
-        w = [0.35 if part == 0 else 0.55] * n
-        side = (0, 0, 1) if across else (1, 0, 0)
-        m.lock(pts, w, holder if part == 0 else paint, "head", (0.4 if part == 0 else tall * 0.5) / w[0], side=side)
-    return m
-
-
-def neck_guard(m, paint, low=24.8, out=1.6):
-    """Flares away behind the neck."""
-    keep = lambda k, s: s in (BACK, BACK_L, BACK_R, LEFT, RIGHT)  # noqa: E731
-    m.loft([Ring((0, 30.4, -0.1), 4.15, 4.4, 0.36, "head"), Ring((0, 27.2, -0.3), 4.1, 4.5, 0.36, "head"), Ring((0, low, -0.6 - out * 0.4), 4.4, 4.9 + out * 0.6, 0.36, "head")], paint, (False, False), keep)
-    m.loft([Ring((0, low, -0.6 - out * 0.4), 4.25, 4.75 + out * 0.6, 0.36, "head"), Ring((0, 27.2, -0.3), 3.95, 4.35, 0.36, "head"), Ring((0, 30.4, -0.1), 4.0, 4.25, 0.36, "head")], lambda p, s: paint(p, s) * 0.4, (False, False), keep)
-    return m
+def neck_guard(m, paint, low=25.0, out=1.75):
+    """A shelf of metal that keeps blows off the neck."""
+    m.box((-4.7, low + 0.75, -5.1), (4.7, 29.75, -4.5), paint, "head")
+    return m.box((-4.95, low, -4.75 - out), (4.95, low + 0.75, -2.5), paint, "head")
 
 
 def cheek_plates(m, paint, rim=None):
-    p = paint if rim is None else S.over(paint, (S.band(24.6, 25.3), rim))
-    return m.mirrored(lambda: m.loft([Ring((-3.85, 30.2, 1.3), 0.4, 1.8, 0.2, "head"), Ring((-3.85, 28.2, 1.2), 0.42, 1.5, 0.2, "head"), Ring((-3.65, 26.2, 1.9), 0.42, 1.7, 0.2, "head"), Ring((-2.7, 24.5, 2.9), 0.5, 1.0, 0.2, "head")], p))
+    p = paint if rim is None else S.over(paint, (S.band(24.5, 25.0), rim))
+    return m.mirrored(lambda: m.box((-4.65, 25, 0.5), (-4.05, 29.75, 4.65), paint, "head").box((-4.65, 24.5, 4.05), (-3, 27, 4.7), p, "head"))
 
 
-def sallet(m, paint, rim=None, visor=None, tail=2.4):
+def sallet(m, paint, rim=None, visor=None, tail=2.0):
     """Smooth and dark, with a long tail over the neck; `visor` closes it."""
     edge = rim or paint
-    m.loft([Ring((0, 34.3, -0.5), 1.2, 1.8, 0.36, "head"), Ring((0, 33.7, -0.4), 2.7, 3.1, 0.36, "head"), Ring((0, 32.2, -0.2), 3.9, 4.2, 0.36, "head"), Ring((0, 30.2, 0), 4.25, 4.55, 0.36, "head"), Ring((0, 29.3, 0), 4.3, 4.6, 0.36, "head")], paint, (True, False))
-    keep = lambda k, s: s not in (FRONT, FRONT_L, FRONT_R)  # noqa: E731
-    p = S.over(paint, (S.band(25.3, 25.9), edge))
-    rings = [Ring((0, 29.5, 0), 4.3, 4.6, 0.36, "head"), Ring((0, 27.4, -0.4), 4.4, 5.0, 0.36, "head"), Ring((0, 25.4, -0.5 - tail / 2), 4.75, 5.0 + tail / 2, 0.36, "head")]
-    m.loft(rings, p, (False, False), keep)
-    m.loft([Ring(r.at, r.a - 0.15, r.b - 0.15, r.cut, r.bones) for r in rings][::-1], lambda q, s: paint(q, s) * 0.4, (False, False), keep)
+    hat(m, [(4.6, 4.6, 29.5, 32.75), (3.5, 3.5, 32.75, 33.75)], paint)
+    hat(m, [(4.8, 4.8, 29.25, 30)], edge)
+    m.box((-4.65, 26, -4.65), (4.65, 29.5, 1), paint, "head")
+    m.box((-4.95, 25.25, -4.75 - tail), (4.95, 26.25, 0), S.over(paint, (S.band(25.25, 25.75), edge)), "head")
     # A ridge along the skull.
-    m.lock([(0, 30.4, 4.3), (0, 33.2, 3.1), (0, 34.5, -0.4), (0, 33.4, -3.6), (0, 30.2, -4.6)], [0.32] * 5, edge, "head", 1.1, small=True)
+    m.box((-0.5, 33.5, -3.75), (0.5, 34.5, 3.75), edge, "head").box((-0.5, 30, 4.5), (0.5, 33.25, 4.95), edge, "head", small=True).box((-0.5, 27, -4.95), (0.5, 33.25, -4.5), edge, "head", small=True)
     if visor is not None:
-        front = lambda k, s: s in (FRONT, FRONT_L, FRONT_R)  # noqa: E731
-        slit = S.over(visor, (lambda q, s: (q[..., 1] > 27.6) & (q[..., 1] < 28.4) & (np.abs(q[..., 0]) < 3.2) & (np.abs(q[..., 0]) > 0.4), np.array([10, 8, 10.0])),
-                      (lambda q, s: (q[..., 1] < 26.6) & (q[..., 1] > 24.9) & (np.floor(q[..., 0] / 0.5).astype(int) % 3 == 0) & (np.abs(q[..., 0]) < 2.4), np.array([12, 10, 12.0])), (S.band(29.0, 29.6), edge))
-        m.loft([Ring((0, 29.6, 0), 4.5, 4.75, 0.36, "head"), Ring((0, 28.4, 0.1), 4.5, 5.0, 0.36, "head"), Ring((0, 26.9, 0.1), 4.3, 5.7, 0.4, "head"), Ring((0, 24.6, 0.1), 3.5, 4.6, 0.4, "head"), Ring((0, 23.7, 0.1), 2.9, 3.9, 0.4, "head")], slit, (False, True), front)
-        m.mirrored(lambda: m.box((-4.95, 28.6, 0.6), (-4.35, 29.8, 1.8), edge, "head", cut=0.35, small=True))
+        slit = S.over(visor, (S.ahead(-3.5, 3.5, 27.5, 28), np.array([9, 7, 9.0])), (S.band(24, 24.5), edge), (S.band(28.5, 29.25), edge))
+        m.box((-4.7, 24, 0.5), (4.7, 29.25, 5.0), slit, "head")
+        holes = S.over(visor, (lambda p, s: (s.n[2] > 0.5) & (p[..., 1] > 24.5) & (p[..., 1] < 26.5) & (np.floor(p[..., 1] / 0.5).astype(int) % 2 == 0) & (np.floor(p[..., 0] / 0.5).astype(int) % 2 == 0), np.array([12, 10, 12.0])))
+        m.box((-2.5, 24, 4.9), (2.5, 27, 5.75), holes, "head")
+        m.mirrored(lambda: m.box((-5.1, 28, -0.5), (-4.6, 29.5, 1), edge, "head", small=True))
     return m
 
 
-def felt_hat(m, felt, band, lean=-0.4, wide=6.8):
-    m.loft([Ring((0, 34.8, -0.3), 2.0, 2.2, 0.38, "head"), Ring((0, 34.2, -0.3), 3.1, 3.3, 0.38, "head"), Ring((0, 31.4, -0.1), 3.95, 4.2, 0.38, "head")], felt, (True, False))
-    m.loft([Ring((0, 32.4, -0.1), 3.95, 4.2, 0.38, "head"), Ring((0, 31.4, -0.1), 4.12, 4.38, 0.38, "head")], band)
-    m.loft([Ring((0, 31.7, 0), 4.0, 4.3, 0.38, "head"), Ring((lean * 0.5, 31.2, 0), wide * 0.84, wide * 0.86, 0.4, "head"), Ring((lean, 31.7, 0.1), wide, wide * 0.96, 0.4, "head"), Ring((lean, 31.45, 0.1), wide - 0.1, wide * 0.95, 0.4, "head"), Ring((0, 30.9, 0), 3.9, 4.1, 0.38, "head")],
-           felt, (False, False))
-    return m
-
-
-def feather(m, paint, at=(4.0, 31.8, 0.8), up=4.0, back=6.0, wide=0.85, small=False):
-    x, y, z = at
-    k = np.sign(x) or 1
-    return m.lock([(x, y, z), (x + 0.9 * k, y + up * 0.7, z - back * 0.2), (x + 1.1 * k, y + up, z - back * 0.55), (x + 0.6 * k, y + up * 0.9, z - back)], [0.3, wide, wide * 0.9, 0.06], paint, "head", 0.14, side=(0, 0.6, 0.8), small=small)
+def felt_hat(m, felt, band, side=1, wide=7.0):
+    """Broad in the brim, which is turned up on one side."""
+    hat(m, [(4.6, 4.6, 30.5, 33.5), (3.5, 3.5, 33.5, 34.5, 0, -0.5)], felt)
+    hat(m, [(4.8, 4.8, 30.5, 31.75)], band)
+    hat(m, [(wide, wide, 30, 30.75)], felt)
+    x = side * (wide - 0.25)
+    return m.box((x - 0.35, 30.5, -4), (x + 0.35, 32.25, 4), felt, "head")
 
 
 def beast_hood(m, pelt, eyes=(214, 160, 60), nose=(24, 20, 22)):
     """The animal's own head, worn as a cap: it still looks out over the brow of whoever killed it."""
-    cover_ears(m)
-    m.crown(33.4, {FRONT: 31.2, FRONT_L: 30.6, FRONT_R: 30.6, LEFT: 26.4, RIGHT: 26.4, BACK_L: 24.0, BACK_R: 24.0, BACK: 23.6}, pelt, lambda y: 0.85 if y > 26 else 1.15)
-    m.lock([(0, 33.4, 2.4), (0, 33.7, 4.5), (0, 33.0, 6.3), (0, 32.4, 7.3)], [2.4, 1.95, 1.3, 0.9], S.over(pelt, (lambda p, s: p[..., 2] > 6.8, np.array(nose, float))), "head", 0.65, cut=0.25)
-    m.mirrored(lambda: m.lock([(-2.3, 33.4, 0.4), (-2.9, 35.0, -0.1), (-3.1, 36.6, -0.5)], [0.95, 0.85, 0.1], pelt, "head", 0.5))
-    m.mirrored(lambda: m.box((-1.8, 33.7, 3.5), (-1.05, 34.3, 4.6), S.plain(eyes), "head", small=True))
-    m.mirrored(lambda: m.lock([(-0.85, 32.3, 6.4), (-0.9, 31.3, 6.5)], [0.22, 0.05], S.even(S.BONE, 0.7), "head", 1, small=True))
-    # Jaws beside the wearer's cheeks.
-    m.mirrored(lambda: m.lock([(-3.9, 30.4, 2.6), (-4.0, 27.4, 2.7), (-3.4, 24.8, 3.0), (-2.6, 22.4, 3.9)], [0.8, 0.95, 0.9, 0.3], pelt, ["head", "head", "head", "chest"], 0.6, side=(0, 0, 1)))
+    m.crown(33.4, {FRONT: 31, FRONT_L: 30.5, FRONT_R: 30.5, LEFT: 24.5, RIGHT: 24.5, BACK_L: 23.5, BACK_R: 23.5, BACK: 23.5}, pelt, 0.85)
+    m.box((-2.5, 31.5, 4.75), (2.5, 34, 6), pelt, "head").box((-1.5, 31.5, 6), (1.5, 33.25, 8.25), S.over(pelt, (lambda p, s: (p[..., 2] > 7.5) & (p[..., 1] > 32.5), np.array(nose, float))), "head")
+    m.mirrored(lambda: m.box((-4.25, 32.5, -1), (-2, 35.75, 0.25), S.over(pelt, (S.ahead(-3.5, -2.5, 33, 35), S.even(S.MADDER, 0.5))), "head"))
+    m.mirrored(lambda: m.box((-2.25, 32.75, 5.5), (-1.25, 33.5, 6.1), S.plain(eyes), "head", small=True))
+    m.mirrored(lambda: m.box((-1.4, 30.75, 7.25), (-0.9, 31.5, 7.75), S.even(S.BONE, 0.8), "head", small=True))
+    # Its jaws hang beside the wearer's cheeks.
+    return m.mirrored(lambda: m.box((-4.95, 24, 3.75), (-3.75, 30.5, 5.0), pelt, "head"))
+
+
+def mantle(m, pelt, grow=0.5, low=21.2, seed=0, arms=True):
+    """Fur over the shoulders, with a ragged edge; without `arms` it ends where the plates on them begin."""
+    low = float(np.round(low))
+    if not arms:
+        return m.trunk(24, low - 2, S.torn(pelt, low, 2.0, seed), grow + 0.3, caps=(True, True))
+    return shoulders(m, S.torn(pelt, low, 2.0, seed), grow, low - 2)
+
+
+def leaf_mantle(m, seed=0):
+    """Two rows of leaves about the shoulders, their tips hanging free."""
+    for low, grow in ((19.5, 0.55), (22.5, 0.9)):
+        paint = foliage(seed + int(low), low)
+        m.trunk(24, low, paint, grow + 0.2, caps=(True, False))
+        m.mirrored(lambda: m.arm(24, low, paint, grow, caps=(True, False)))
     return m
 
 
-def mantle(m, pelt, grow=0.5, low=21.2, tufts=True):
-    """Fur over the shoulders, with a ragged edge."""
-    shoulders(m, pelt, grow, low)
-    wide = m.trunk_outline_width(22.4)[0] + 2.6
-    for i in range(9 if m.detail and tufts else 0):
-        x = (i / 4 - 1) * wide
-        for zz in (3.0, -3.0):
-            zz = zz * (1.1 - 0.010 * x * x)
-            hang = [("chest", 0.45), ("arm_r" if x < 0 else "arm_l", 0.55)] if abs(x) > 4.4 else "chest"
-            m.lock([(x, low + 1.1, zz * 0.92), (x * 1.03, low - 0.2, zz * 1.08), (x * 1.04, low - 1.7 - 0.6 * (i % 2), zz * 1.08)], [0.95, 1.0, 0.12], pelt, hang, 0.45)
-    return m
+def fly(m, paint, x, half, low, clear=0.9, top=24):
+    """A narrow length of cloth down the back, that swings like a cape."""
+    def hung(y):
+        return [("chest", 1.0)] if y > 21 else between(y, 21.0, 19.0, "chest", "cape_1") if y > 18.5 else between(y, 18.0, 14.0, "cape_1", "cape_2") if y > 13 else between(y, 12.0, 8.0, "cape_2", "cape_3")
+    z = m.back(clear)
+    return m.wrap([Ring((x, y, z - 0.25 - 0.06 * (24 - y)), half, 0.25, 0, hung(y)) for y in (*(y for y in (top, 21, 19, 16, 12, 8) if y > low + 1), low)], paint)
 
 
-def torc(m, metal=None):
+def braids(m, colours, seed=0, low=18.5, top=28.0, ring=None):
+    """One on either side of the face, down in front of the shoulders."""
+    h = S.hair(colours, seed)
+    plaited = S.over(h, (lambda p, s: np.floor(p[..., 1] / 0.5 + 1e-3).astype(int) % 3 == 0, lambda p, s: h(p, s) * 0.66))
+    m.mirrored(lambda: m.wrap([Ring((-3.9, y, 3.5), 0.7, 1.05, 0, bone) for y, bone in ((top, "head"), (24, "head"), (low, "chest"))], plaited))
+    return m.mirrored(lambda: m.box((-4.75, low + 0.5, 2.3), (-3.05, low + 1.25, 4.7), ring or GOLD, "chest", small=True))
+
+
+def shoulder_straps(m, paint, x0, x1, low, grow, thick=0.35):
+    """From the breast over the shoulders to the back."""
+    f, b = m.front(grow), m.back(grow)
+    return m.mirrored(lambda: m.box((-x1, low, f - 0.2), (-x0, 24.4, f + thick), paint, "chest").box((-x1, low, b - thick), (-x0, 24.4, b + 0.2), paint, "chest"))
+
+
+def torc(m, metal=None, grow=0.55):
     metal = metal or S.metal(BRONZE, 5, 0.6)
     twist = S.over(metal, (lambda p, s: np.floor((p[..., 0] + p[..., 1]) / 0.5).astype(int) % 2 == 0, S.metal(BRONZE, 5, 0.38)))
-    m.lock([(-1.0, 23.2, 2.9), (-2.4, 23.4, 1.9), (-2.7, 23.9, 0), (-1.8, 24.2, -2.0), (0, 24.3, -2.4), (1.8, 24.2, -2.0), (2.7, 23.9, 0), (2.4, 23.4, 1.9), (1.0, 23.2, 2.9)], [0.38] * 9, twist, "chest", 1.0, side=(0, 1, 0))
-    m.mirrored(lambda: m.box((-1.35, 22.75, 2.6), (-0.6, 23.6, 3.4), metal, "chest", cut=0.35, small=True))
-    return m
+    f, b = m.front(grow), m.back(grow)
+    m.mirrored(lambda: m.box((-3.25, 22.75, f - 0.2), (-1, 23.5, f + 0.5), twist, "chest").box((-1.5, 22.5, f - 0.1), (-0.75, 23.75, f + 0.75), metal, "chest"))
+    return m.box((-3.25, 22.75, b - 0.5), (3.25, 23.5, b + 0.2), twist, "chest", small=True)
 
 
-def antlers(m, big=1.0, seed=0, at=(3.4, 32.6, 0)):
+def antlers(m, big=1.0, seed=0, at=(4.0, 32.0, 0)):
+    """Two beams with their tines, every branch a block."""
     horn = S.over(S.even(S.BONE, 0.5), (S.blots(0.4, 1.0, 4 + seed), S.even(S.BONE, 0.34)))
     x, y, z = at
+    w = 0.5 if big > 0.8 else 0.4
+
+    def bar(a, b, small=False):
+        lo, hi = np.minimum(a, b) * big - w, np.maximum(a, b) * big + w
+        m.box(lo + [-x, y, z], hi + [-x, y, z], horn, "head", small=small)
 
     def one():
-        beam = [(-x, y, z), (-x - 1.8 * big, y + 1.7 * big, z - 0.4), (-x - 2.6 * big, y + 4.2 * big, z - 0.8), (-x - 1.8 * big, y + 6.8 * big, z - 0.4)]
-        m.lock(beam, [0.55, 0.5, 0.4, 0.05], horn, "head", 1.0, side=(0, 0, 1), cut=0.3)
-        for k, out in ((1, (-0.4, 1.5, 2.1)), (2, (-1.9, 1.0, 0.9))):
-            q = np.array(beam[k])
-            m.lock([q, q + np.array(out) * 0.6 * big, q + np.array(out) * [0.9, 1.5, 1.0] * big], [0.36, 0.3, 0.04], horn, "head", 1.0, side=(0, 0, 1), small=k == 2)
+        bar((0, 0, 0), (-2, 0, 0))
+        bar((-2, 1, 0), (-2, 4.5, 0))
+        bar((-2, 2, 1), (-2, 2, 2.25))
+        bar((-2, 3, 2.25), (-2, 4, 2.25), True)
+        bar((-3, 4.5, 0), (-3.75, 4.5, 0))
+        bar((-3.75, 5.5, 0), (-3.75, 7.5, 0))
+        bar((-2, 5.5, -1), (-2, 6.75, -1), True)
     return m.mirrored(one)
 
 
 def spectacles(m, paint):
-    """A guard for the eyes and the nose that hangs from the helmet's brow, as an owl looks."""
-    def ring():
-        # From the brow band down around the eye and up again beside the nose.
-        pts = [(-3.45, 30.2, 3.7), (-3.4, 28.5, 3.75), (-2.85, 27.1, 4.2), (-1.8, 26.6, 4.5), (-0.8, 27.0, 4.7), (-0.45, 28.2, 4.75)]
-        m.lock(pts, [0.5, 0.5, 0.5, 0.5, 0.46, 0.4], paint, "head", 0.7, side=(0, 0, 1))
-    m.mirrored(ring)
-    m.loft([Ring((0, 30.6, 4.5), 0.65, 0.32, 0.2, "head"), Ring((0, 27.6, 4.75), 0.5, 0.32, 0.2, "head"), Ring((0, 26.0, 4.95), 0.9, 0.32, 0.2, "head")], paint)
-    return m
+    """A guard for eyes and nose that hangs from the helmet's brow, as an owl looks."""
+    rows = ("xxxxxxxxxxxxxxxx", "xx....xxxx....xx", "x......xx......x", "x......xx......x", "x......xx......x", "x......xx......x", "xx....xxxx....xx", ".xxxxxxxxxxxxxx.")
+    there = S.stamp(rows, -4, 30, letter="x")
+    m.box((-4, 26, 4.0), (4, 30, 4.6), S.cut(paint, lambda p, s: (s.n[2] > 0.5) & ~there(p, s)), "head")
+    return m.box((-0.5, 25.75, 4.5), (0.5, 30, 5.1), paint, "head")
 
 
-def shell(m, paint, top=30.4, low=24.0, out=0.55):
+def shell(m, paint):
     """A mask over the whole face."""
-    front = lambda k, s: s in (FRONT, FRONT_L, FRONT_R)  # noqa: E731
-    rings = []
-    for y in (top, 28.8, 27.2, 25.6, low):
-        a, b, z = along(m.head_outline, y)
-        rings.append(Ring((0, y, z), a + out * 0.8, b + out + 0.12 * (y < 26), 0.36, "head"))
-    m.loft(rings, paint, (False, True), front)
-    nose = S.over(paint, (lambda p, s: s.n[1] < -0.5, S.BRASS[1]))
-    z = along(m.head_outline, 27)[1] + along(m.head_outline, 27)[2] + out
-    m.loft([Ring((0, 28.8, z - 0.15), 0.34, 0.35, 0.2, "head"), Ring((0, 26.6, z + 0.35), 0.72, 0.6, 0.2, "head"), Ring((0, 26.2, z), 0.5, 0.5, 0.2, "head")], nose)
-    return m
+    m.box((-4.4, 24, 3), (4.4, 30.5, 4.75), paint, "head")
+    return m.box((-0.5, 26, 4.7), (0.5, 28.5, 5.4), S.over(paint, (lambda p, s: s.n[1] < -0.5, S.BRASS[1])), "head")
 
 
 def buried_head(m):
     """For closed helmets: nobody sees the face, so nothing more than a dark shape is there."""
-    dark = S.even(S.SOOT, 0.1)
-    m.crown(31.5, {k: 23.6 for k in range(8)}, dark, -0.15, rows=(28, 25))
-    return m
+    return m.box((-4, 24, -4), (4, 32, 4), S.even(S.SOOT, 0.1), "head")
 
 
 def beads(m, pts, paint, bones="chest", size=0.34):
     return m.lock(pts, [size] * len(pts), S.over(paint, (S.every(S.band(0, 40), 2, 1, "up"), S.BRASS[1])), bones, 0.9, small=True, side=(0, 0, 1))
 
 
-def sash(m, paint, tails=True, y=11.8, high=1.6, grow=0.62):
-    """Wound twice around the waist, its ends hanging down."""
-    m.trunk(y + high, y, paint, lambda q: grow + 0.22 * np.sin((q - y) / high * np.pi), caps=(True, True), extra=(y + high / 2,))
+def sash(m, paint, tails=True, y=11.75, high=1.75, grow=0.62):
+    """Wound around the waist, its ends hanging down from a knot."""
+    m.trunk(y + high, y, S.over(paint, (S.band(y + 0.75, y + 1.25), lambda p, s: paint(p, s) * 0.72)), grow + 0.1, caps=(True, True))
     if tails:
-        for x, long in ((1.7, 5.4), (2.7, 4.4)):
-            m.lock([(x, y + 0.7, 3.2), (x + 0.2, y - long * 0.5, 4.0), (x + 0.3, y - long, 4.1)], [0.65, 0.75, 0.7], paint, ["torso", "hips", [("hips", 0.5), ("leg_l", 0.5)]], 0.25)
+        f = m.front(grow + 0.1)
+        m.box((1, y - 0.25, f - 0.2), (3.25, y + high, f + 0.6), paint, "torso")
+        m.strip(1.6, 0.75, y + 0.5, y - 6, paint, grow + 0.3).strip(3.0, 0.5, y + 0.5, y - 4.5, S.over(paint, (lambda p, s: s.n[2] > 0, lambda p, s: paint(p, s) * 0.86)), grow + 0.2)
     return m
 
 
@@ -371,22 +396,21 @@ def ostrane(tier, bow, look, detail):
             # A great helm; brass bars in a cross over sight and breath.
             buried_head(m)
             coif(m, S.mail(S.STEEL, 5, 0.34))
-            slit = S.over(steel, (lambda p, s: (s.n[2] > 0.2) & (p[..., 1] > 27.8) & (p[..., 1] < 28.6), np.array([10, 9, 12.0])),
-                          (lambda p, s: (s.n[2] > 0.2) & (p[..., 1] < 26.8) & (p[..., 1] > 24.8) & (np.abs(p[..., 0]) > 0.9) & (np.floor(p[..., 1] / 0.5).astype(int) % 2 == 0) & (np.floor(p[..., 0] / 0.5).astype(int) % 2 == 0), np.array([12, 11, 14.0])),
-                          (S.every(S.band(31.4, 31.9), 4), S.STEEL[6]))
-            m.loft([Ring((0, 34.3, 0), 2.4, 2.6, 0.36, "head"), Ring((0, 33.7, 0), 3.7, 3.95, 0.36, "head"), Ring((0, 31.6, 0), 4.25, 4.55, 0.36, "head"), Ring((0, 28.2, 0.1), 4.4, 4.9, 0.36, "head"), Ring((0, 25.4, 0.1), 4.2, 4.75, 0.36, "head"), Ring((0, 23.5, 0.1), 3.7, 4.2, 0.36, "head")], slit, (True, False))
-            m.lock([(0, 32.2, 4.55), (0, 28.2, 5.1), (0, 23.6, 4.4)], [0.42, 0.42, 0.3], rim, "head", 0.6)
-            m.mirrored(lambda: m.lock([(0, 29.0, 5.1), (-2.7, 29.0, 4.95), (-4.45, 29.0, 2.6), (-4.6, 29.0, 0)], [0.3] * 4, rim, "head", 0.6, side=(0, 1, 0)))
-            m.trunk(33.0, 32.3, rim, 0, keep=lambda k, s: False)
-            plume(m, S.hair(S.MADDER, 5, 0.5, 40), 3.2, 5.5, 1.15, (0, 34.2, -0.4))
+            slit = S.over(steel, (S.ahead(-4, 4, 27.5, 28), np.array([10, 9, 12.0])),
+                          (lambda p, s: (s.n[2] > 0.5) & (p[..., 1] < 26.5) & (p[..., 1] > 24.5) & (np.abs(p[..., 0]) > 1) & (np.floor(p[..., 1] / 0.5).astype(int) % 2 == 0) & (np.floor(p[..., 0] / 0.5).astype(int) % 2 == 0), np.array([12, 11, 14.0])),
+                          (S.every(S.band(31.5, 32), 4), S.STEEL[6]))
+            hat(m, [(4.75, 4.75, 23.75, 32.75), (3.75, 3.75, 32.75, 33.75)], slit)
+            m.box((-0.5, 24.25, 4.6), (0.5, 32.25, 5.15), rim, "head").box((-4.9, 28.25, 2.5), (4.9, 29, 5.05), rim, "head")
+            plume(m, S.hair(S.MADDER, 5, 0.5, 40), 3.25, 6, 1, (0, 33.75, -0.5))
         else:
             face(m, skin, eye, hue, seed, woman=True)
             coif(m, S.mail(S.STEEL, 5, 0.36))
             helmet(m, steel, nasal=False, rim=rim, cheeks=True)
             # The visor is up: it stands over the brow like the bill of a bird.
-            m.loft([Ring((0, 33.6, 2.7), 3.5, 1.0, 0.3, "head"), Ring((0, 32.9, 4.9), 3.1, 0.9, 0.3, "head"), Ring((0, 31.8, 6.0), 1.5, 0.5, 0.3, "head")], S.over(steel, (lambda p, s: (s.n[1] > 0.1) & (np.floor(p[..., 0] / 0.5).astype(int) % 3 == 0) & (p[..., 2] > 3.4), np.array([20, 20, 26.0]))), (True, True))
-            m.mirrored(lambda: m.box((-4.85, 30.2, -0.5), (-4.2, 31.4, 0.7), rim, "head", cut=0.35, small=True))
-            plume(m, S.hair(S.LINEN, 5, 0.6, 40), 3.0, 5.5, 1.05, (0, 33.8, -0.4))
+            bill = S.over(steel, (lambda p, s: (abs(s.n[2]) < 0.5) & (abs(s.n[0]) < 0.5) & (np.floor(p[..., 0] / 0.5).astype(int) % 3 == 0) & (np.abs(p[..., 0]) < 3) & (p[..., 2] > 5), np.array([20, 20, 26.0])))
+            m.box((-4, 31, 4.6), (4, 33.25, 6.25), bill, "head").box((-2.5, 31.25, 6.25), (2.5, 32.75, 7.25), bill, "head")
+            m.mirrored(lambda: m.box((-5.1, 30, -0.75), (-4.6, 31.5, 0.75), rim, "head", small=True))
+            plume(m, S.hair(S.LINEN, 5, 0.6, 40), 3.0, 6, 1, (0, 33.75, -1))
         return m
     linen = S.cloth(S.LINEN, 1, 17 + look, 0.54, joints=(17,))
     trousers(m, S.cloth([S.WOOL, S.SOOT][look], 1, 15, 0.44, joints=(6,)))
@@ -407,7 +431,8 @@ def ostrane(tier, bow, look, detail):
             short_hair(m, hue, seed, nape=24.8, hat=True)
             hood(m, S.cloth(S.MADDER, 1.1, 19, 0.44), up=False)
             iron = S.metal(S.STEEL, 7, 0.44, dents=1.1)
-            m.loft([Ring((0, 33.9, -0.2), 1.6, 1.8, 0.36, "head"), Ring((0, 33.3, -0.2), 2.9, 3.1, 0.36, "head"), Ring((0, 31.8, -0.1), 3.95, 4.2, 0.36, "head"), Ring((0, 30.0, 0), 4.3, 4.55, 0.36, "head")], S.over(iron, (S.every(S.band(30.2, 30.7), 4), S.STEEL[6])), (True, False))
+            hat(m, [(4.6, 4.6, 30.5, 32.75), (3.5, 3.5, 32.75, 33.75)], iron)
+            hat(m, [(4.8, 4.8, 30, 30.75)], S.over(iron, (S.every(S.band(30, 30.5), 4), S.STEEL[6])))
         else:
             face(m, skin, eye, hue, seed, woman=True, freckles=True)
             hood(m, S.over(S.cloth(S.MADDER, 1.2, 23, 0.46), (S.band(21, 21.9), THREAD)))
@@ -435,7 +460,7 @@ def ostrane(tier, bow, look, detail):
         long_hair(m, hue, seed, braid=True, fringe=False)
     hood(m, S.cloth(S.FOREST, 1.1, 19, 0.44), up=False)
     kettle_hat(m, S.metal(S.STEEL, 7, 0.46), S.metal(S.STEEL, 7, 0.7))
-    feather(m, S.over(S.even(S.LINEN, 0.72), (lambda p, s: p[..., 2] < -4.2, S.MADDER[4])), (4.0, 31.4, 0.6), 3.4, 6.4, 0.8)
+    feather(m, S.over(S.even(S.LINEN, 0.72), (lambda p, s: p[..., 2] < -4, S.MADDER[4])))
     return m
 
 
@@ -478,16 +503,16 @@ def vaelmark(tier, bow, look, detail):
             beard_of_a_man()
             hood(m, wolf)
         else:
-            mantle(m, wolf, 0.4, 21.6)
+            mantle(m, wolf, 0.4, 21.6, look)
             beard_of_a_man()
             if look:
                 long_hair(m, hue, seed, braid=True, fringe=False)
             else:
                 short_hair(m, hue, seed, nape=24.4, hat=True)
             hide = S.leather(S.DARKHIDE, 5, 0.46)
-            m.loft([Ring((0, 34.0, -0.2), 1.4, 1.6, 0.36, "head"), Ring((0, 33.2, -0.2), 3.0, 3.2, 0.36, "head"), Ring((0, 30.8, 0), 4.05, 4.3, 0.36, "head")], hide, (True, False))
-            m.lock([(0, 31.0, 4.35), (0, 33.4, 3.0), (0, 34.3, -0.2), (0, 33.4, -3.4), (0, 31.0, -4.4)], [0.45] * 5, iron, "head", 0.5)
-            m.loft([Ring((0, 31.9, 0), 4.35, 4.6, 0.36, "head"), Ring((0, 31.0, 0), 4.9, 5.15, 0.36, "head"), Ring((0, 30.1, 0), 4.4, 4.65, 0.36, "head")], wolf, (False, False))
+            hat(m, [(4.55, 4.55, 31, 33), (3.5, 3.5, 33, 34)], hide)
+            hat(m, [(0.5, 4.75, 31, 33.25), (4.75, 0.5, 31, 33.25), (0.5, 3.7, 33.25, 34.25), (3.7, 0.5, 33.25, 34.25)], iron)
+            hat(m, [(5.1, 5.1, 30, 31.75)], wolf)
         return m
     if tier == 2:
         # A huscarl: mail to the knee, rings of iron around the eyes.
@@ -501,16 +526,17 @@ def vaelmark(tier, bow, look, detail):
         bracers(m, S.over(S.leather(S.DARKHIDE, 6, 0.46), (S.every(S.every(S.band(14, 16.4), 3), 3, 1, "up"), S.IRON[6])), 16.4, 13.5, 0.44)
         shoes()
         cape(m, S.over(blue, (S.band(3.4, 4.6), border)), 4.9, 3.6, S.cloth(S.SOOT, 0.8, 4, 0.4))
-        mantle(m, wolf, 0.45, 21.6)
+        mantle(m, wolf, 0.45, 21.6, look)
         hands(m, skin, look, S.leather(S.HIDE, 4, 0.48))
         face(m, skin, eye, hue, seed, woman=look == 1, grim=1 - look)
         m.crown(30.6, {LEFT: 23.8, RIGHT: 23.8, BACK_L: 23.4, BACK_R: 23.4, BACK: 23.4}, S.mail(S.IRON, 4, 0.38), 0.62, cap=False, rows=(28, 25.4))
         beard_of_a_man()
         if look:
-            m.mirrored(lambda: m.lock([(-2.8, 29.0, 3.2), (-3.4, 26.2, 3.0), (-3.0, 23.0, 3.4), (-2.6, 19.0, 3.9)], [0.45, 0.65, 0.7, 0.1], S.hair(hue, 5), ["head", "head", "chest", "chest"], 0.7, small=True))
+            braids(m, hue, 5, 18.5)
         helmet(m, iron, nasal=False, rim=S.metal(S.BRASS, 4, 0.48), tip=False)
         spectacles(m, iron)
-        m.lock([(0, 31.0, 4.5), (0, 33.3, 3.2), (0, 34.3, -0.2), (0, 33.3, -3.6), (0, 30.8, -4.6)], [0.4] * 5, S.metal(S.BRASS, 4, 0.5), "head", 0.7)
+        comb = S.metal(S.BRASS, 4, 0.5)
+        m.box((-0.5, 33.25, -3.75), (0.5, 34.5, 3.75), comb, "head").box((-0.5, 30.5, 4.5), (0.5, 33.25, 5.1), comb, "head").box((-0.5, 28.5, -5.1), (0.5, 33.25, -4.5), comb, "head", small=True)
         return m
     if bow:
         # The wolf bow: under a white pelt, with its head for a cap.
@@ -527,7 +553,7 @@ def vaelmark(tier, bow, look, detail):
         quiver(m, look)
         hands(m, skin, look, S.leather(S.DARKHIDE, 4, 0.5))
         face(m, skin, eye, hue, seed, woman=look == 1, grim=1 - look, warpaint=[(S.stamp(("xxxxx", "x.x.x"), 0.5, 27.0, mirror=True, letter="x"), INK)])
-        mantle(m, white, 0.4, 21.6)
+        mantle(m, white, 0.4, 21.6, look)
         beard_of_a_man()
         beast_hood(m, white, (120, 180, 210))
         return m
@@ -544,22 +570,23 @@ def vaelmark(tier, bow, look, detail):
     greaves(m, iron, rim=gold)
     boots(m, S.DARKHIDE, 4.6, wolf, 5)
     cape(m, S.fur(S.BEAR if look else S.WOLF, 8, 0.44), 5.1, 3.4, S.cloth(SEA, 0.8, 4, 0.4))
-    mantle(m, S.fur(S.BEAR if look else S.WOLF, 8, 0.52), 0.7, 21.8)
+    mantle(m, S.fur(S.BEAR if look else S.WOLF, 8, 0.52), 0.7, 21.8, look, arms=False)
     hands(m, skin, look, S.metal(S.IRON, 6, 0.44))
     face(m, skin, eye, hue, seed, woman=look == 1, grim=1 - look, scar=None if look else 1.0)
     m.crown(30.6, {LEFT: 23.8, RIGHT: 23.8, BACK_L: 23.4, BACK_R: 23.4, BACK: 23.4}, S.mail(S.IRON, 4, 0.38), 0.62, cap=False, rows=(28, 25.4))
     beard_of_a_man()
     if look:
-        m.mirrored(lambda: m.lock([(-2.8, 29.0, 3.2), (-3.4, 26.2, 3.0), (-3.0, 23.0, 3.4), (-2.4, 18.4, 4.2)], [0.45, 0.7, 0.75, 0.1], S.hair(hue, 5), ["head", "head", "chest", "chest"], 0.7, small=True))
+        braids(m, hue, 5, 18.5, top=24.5)
     helmet(m, iron, nasal=False, rim=gold, cheeks=True)
     spectacles(m, gold)
     # The boar: snout over the brow, bristles down the back.
-    m.lock([(0, 32.6, 5.6), (0, 33.8, 4.3), (0, 35.2, 2.0), (0, 35.4, -1.4), (0, 34.0, -4.0), (0, 31.6, -5.0)], [0.55, 0.8, 0.95, 0.85, 0.6, 0.2], gold, "head", 1.05, cut=0.25)
-    m.mirrored(lambda: m.lock([(-0.6, 32.9, 4.9), (-1.1, 33.0, 5.5), (-1.2, 33.8, 5.6)], [0.2, 0.18, 0.03], S.even(S.BONE, 0.7), "head", 1, small=True))
-    m.mirrored(lambda: m.lock([(-0.7, 35.6, 2.2), (-1.2, 36.6, 1.8)], [0.45, 0.05], gold, "head", 0.5, small=True))
-    for i in range(5):
-        t = i / 4
-        m.lock([(0, 35.9 - 2.4 * t * t, 1.4 - 5.2 * t), (0, 37.3 - 2.9 * t * t, 0.9 - 6.0 * t)], [0.42, 0.05], S.metal(S.BRASS, 4, 0.7), "head", 1.6, small=True)
+    m.box((-1, 33.5, -3.5), (1, 35.5, 2.5), gold, "head").box((-0.75, 33, 2.5), (0.75, 35, 4.75), gold, "head")
+    m.box((-0.5, 32.75, 4.75), (0.5, 34, 6), S.over(gold, (lambda p, s: (s.n[2] > 0.5) & (p[..., 1] > 33) & (p[..., 1] < 33.5), S.BRASS[1])), "head")
+    m.box((-0.75, 30.75, -5.1), (0.75, 34.5, -3.5), gold, "head")
+    m.mirrored(lambda: m.box((-1.1, 33, 4.5), (-0.6, 34.25, 5.25), S.even(S.BONE, 0.7), "head", small=True))
+    m.mirrored(lambda: m.box((-1.25, 35, 1.25), (-0.5, 36.25, 2.25), gold, "head", small=True))
+    # Bristles down its back.
+    m.box((-0.25, 35.5, -3.25), (0.25, 36.75, 1), S.over(S.metal(S.BRASS, 4, 0.7), (lambda p, s: (abs(s.n[0]) > 0.5) & (np.floor(p[..., 2] / 0.5 + 1e-3).astype(int) % 2 == 0), S.BRASS[2])), "head")
     return m
 
 
@@ -577,7 +604,8 @@ def sarith(tier, bow, look, detail):
     m.trunk(13.2, 10.0, pants, 0.3, caps=(False, True))
     m.mirrored(lambda: m.leg(12.2, 4.0, pants, lambda y: 0.35 + 0.45 * np.exp(-((y - 6.2) / 1.8) ** 2), caps=(False, True)))
     boots(m, S.TANNED, 4.6, S.leather(S.MADDER, 3, 0.46), 2)
-    m.mirrored(lambda: m.lock([(-2.1, 0.8, 3.7), (-2.1, 0.9, 4.8), (-2.1, 1.8, 5.2)], [0.8, 0.5, 0.06], S.leather(S.TANNED, 3, 0.46), "foot_r", 0.7, small=True))
+    # Their toes turn up.
+    m.mirrored(lambda: m.box((-3, 0.25, 2.2), (-1, 1.25, 3.25), S.leather(S.TANNED, 3, 0.46), "foot_r").box((-2.5, 1, 2.75), (-1.5, 2, 3.4), S.leather(S.TANNED, 3, 0.56), "foot_r", small=True))
 
     def whiskers(long=0.6):
         if look == 0:
@@ -608,7 +636,8 @@ def sarith(tier, bow, look, detail):
         if look and not bow:
             long_hair(m, hue, seed, braid=True, fringe=False)
         wound = [S.cloth(SAND, 1.5, 9, 0.62), S.cloth(SUN, 1.5, 9, 0.52)][(look + bow) % 2]
-        cover_ears(m) if look and not bow else drape(m, wound)
+        if bow or not look:
+            drape(m, wound)
         turban(m, wound, 0.9, jewel=(60, 150, 160) if bow else None)
         return m
     if bow:
@@ -627,10 +656,11 @@ def sarith(tier, bow, look, detail):
         hands(m, skin, look, S.leather(S.HIDE, 4, 0.5))
         face(m, skin, eye, hue, seed, woman=look == 1, grim=1 - look)
         veil(m, S.cloth(SAND, 1.2, 9, 0.62))
-        m.loft([Ring((0, 38.6, -0.2), 0.12, 0.12, 0.3, "head"), Ring((0, 36.2, -0.2), 0.8, 0.8, 0.36, "head"), Ring((0, 34.6, -0.2), 2.4, 2.6, 0.36, "head"), Ring((0, 33.0, -0.2), 3.6, 3.8, 0.36, "head")], brass)
+        hat(m, [(3.5, 3.5, 32.5, 35), (2, 2, 35, 36), (1, 1, 36, 37), (0.4, 0.4, 37, 39)], brass)
         drape(m, S.cloth(SUN, 1.5, 9, 0.48))
         turban(m, S.cloth(SUN, 1.5, 9, 0.52), 0.55, jewel=(190, 40, 50))
-        feather(m, S.even(CHALK, 0.72), (0.6, 32.6, 5.0), 4.6, 4.6, 0.7)
+        white_ = S.over(S.even(CHALK, 0.72), (S.band(37, 40), SUN[4]))
+        m.box((-0.75, 32, 5.6), (0.75, 36, 5.9), white_, "head").box((-0.5, 36, 5.3), (0.5, 38, 5.6), white_, "head")
         return m
     plates = lamellar([S.STEEL, S.BRASS][tier - 2], [S.MADDER, SAND][tier - 2], seed, 0.5)
     shirt(m, white, puff=0.45, grow=0.2)
@@ -639,22 +669,22 @@ def sarith(tier, bow, look, detail):
         m.skirt(12.3, 4.6, S.over(sun, (S.band(4.5, 5.6), hem)), 0.4, 0.8, keep=lambda k, s: s != FRONT or k < 1)
         m.trunk(22.8, 12.2, plates, 0.5, caps=(True, True))
         m.skirt(12.4, 8.4, plates, 0.62, 0.7, keep=lambda k, s: s != FRONT or k < 1)
-        disc = S.over(brass, (lambda p, s: np.hypot(p[..., 0], p[..., 1] - 19.2) < 0.8, S.MADDER[4]), (lambda p, s: np.abs(np.hypot(p[..., 0], p[..., 1] - 19.2) - 1.5) < 0.26, S.BRASS[1]))
-        a, b, z = along(m.trunk_outline, 19.2)
-        m.lock([(0, 21.3, z + b + 0.45), (0, 20.4, z + b + 0.75), (0, 18.0, z + b + 0.75), (0, 17.1, z + b + 0.45)], [0.9, 2.0, 2.0, 0.9], disc, "chest", 0.2, cut=0.0)
+        disc = S.over(brass, (S.stamp((".xxxxxx.", "x......x", "x......x", "x......x", "x......x", "x......x", "x......x", ".xxxxxx."), -2, 21, letter="x"), S.BRASS[1]), (S.stamp((".xx.", "xxxx", "xxxx", ".xx."), -1, 20, letter="x"), S.MADDER[4]))
+        m.box((-2, 17, m.front(0.4)), (2, 21, m.front(1.0)), disc, "chest")
         sash(m, S.cloth(S.MADDER, 1, 5, 0.48))
         pauldrons(m, S.metal(S.STEEL, 4, 0.48), 1.0, 2, rim=brass)
         bracers(m, S.over(S.metal(S.STEEL, 4, 0.48), (S.band(13.5, 14.1), brass), (S.band(15.9, 16.6), brass)), 16.6, 13.5, 0.46)
         hands(m, skin, look, S.leather(S.HIDE, 4, 0.48))
         face(m, skin, eye, hue, seed, woman=look == 1, grim=1 - look)
-        steel = S.over(S.metal(S.STEEL, seed, 0.5), (lambda p, s: (p[..., 1] > 31.8) & (np.floor(np.arctan2(p[..., 0], p[..., 2]) * 3.2).astype(int) % 2 == 0), S.metal(S.STEEL, seed, 0.4)))
+        steel = S.over(S.metal(S.STEEL, seed, 0.5), (lambda p, s: (p[..., 1] > 31.8) & (np.floor(flat_around(p, s) + 0.5).astype(int) % 2 == 0), S.metal(S.STEEL, seed, 0.4)))
         coif(m, S.mail(S.STEEL, 5, 0.4))
         whiskers(1.6)
-        m.loft([Ring((0, 39.6, -0.2), 0.1, 0.1, 0.3, "head"), Ring((0, 36.6, -0.2), 0.5, 0.5, 0.36, "head"), Ring((0, 35.4, -0.2), 1.7, 1.8, 0.36, "head"), Ring((0, 33.4, -0.2), 3.4, 3.6, 0.36, "head"), Ring((0, 31.0, 0), 4.2, 4.45, 0.36, "head"), Ring((0, 30.0, 0), 4.25, 4.5, 0.36, "head")], steel, (True, False))
-        m.loft([Ring((0, 30.6, 4.5), 0.45, 0.25, 0.2, "head"), Ring((0, 27.4, 4.75), 0.4, 0.25, 0.2, "head"), Ring((0, 26.0, 4.9), 0.75, 0.25, 0.2, "head")], brass)
+        hat(m, [(4.6, 4.6, 30, 32.75), (3.5, 3.5, 32.75, 34), (2.25, 2.25, 34, 35), (1, 1, 35, 36), (0.4, 0.4, 36, 38.5)], steel)
+        m.box((-0.5, 26, 4.3), (0.5, 30.5, 5.1), brass, "head")
         wrap = S.cloth([SAND, SUN][look], 1.5, 9, 0.6)
-        m.loft([Ring((0, 32.3, -0.1), 4.1, 4.3, 0.38, "head"), Ring((0.2, 31.6, 0), 4.95, 5.2, 0.38, "head"), Ring((0.2, 30.8, 0), 4.9, 5.1, 0.38, "head"), Ring((0, 30.2, 0), 4.3, 4.5, 0.38, "head")], wrap, (False, False))
-        m.lock([(2.0, 30.9, -4.6), (2.5, 28.0, -5.4), (2.4, 24.0, -5.2), (2.2, 20.8, -4.8)], [0.7, 1.05, 1.1, 0.8], wrap, ["head", "head", "tail_1", "tail_2"], 0.28)
+        hat(m, [(5.1, 5.1, 30.25, 31.75, 0.25, 0)], wrap)
+        m.box((-3.5, 30.5, 4.8), (0, 32, 5.6), wrap, "head").box((-0.5, 31, 4.8), (2.5, 32.5, 5.6), wrap, "head", small=True)
+        m.box((1, 25, -6), (3, 31.25, -5), wrap, "head").box((1.25, 20.5, -5.9), (2.75, 25.25, -5.2), wrap, "tail_1")
         return m
     # Immortals: nobody has ever seen one of their faces.
     gold = S.metal(S.BRASS, 4, 0.6)
@@ -670,18 +700,18 @@ def sarith(tier, bow, look, detail):
     hands(m, skin, look, gold)
     buried_head(m)
     coif(m, S.mail(S.BRASS, 5, 0.42))
-    lips = S.stamp((".xxxxxx.", "xxxxxxxx") if look == 0 else (".xxxx.", "xxxxxx"), -2.0 if look == 0 else -1.5, 25.75, letter="x")
-    mask = S.over(gold, (S.stamp(("xxxxx", "xxxxx", ".xxx."), 0.5, 28.75, mirror=True, letter="x"), S.BRASS[1]), (S.stamp(("xxx", "xxx"), 1.0, 28.5, mirror=True, letter="x"), np.array([12, 8, 6.0])), (S.stamp(("x",), 1.5, 28.0, mirror=True, letter="x"), np.array([232, 226, 206.0])),
-                  (S.stamp((".xxxx", "xx..."), 0.5, 29.75, mirror=True, letter="x"), S.BRASS[2]), (lips, S.BRASS[2]), (S.stamp(("x",), 2.0, 26.25, mirror=True, letter="x"), S.BRASS[2]),
-                  (lambda p, s: (s.n[2] > 0.2) & (p[..., 1] < 25.2) & (np.floor(p[..., 0] / 0.5).astype(int) % 2 == 0) & (look == 0), S.BRASS[3]))
+    lips = S.stamp((".xxxxxx.", "xxxxxxxx") if look == 0 else (".xx.", "xxxx"), -2.0 if look == 0 else -1.0, 25.5, letter="x")
+    # Eyes of black glass under long brows; whoever is behind them is nobody's business.
+    mask = S.over(gold, (S.stamp(("xxxxxx",), 0.5, 28.5, mirror=True, letter="x"), S.BRASS[2]), (S.stamp(("xxxx", "xxxx"), 1.0, 28.0, mirror=True, letter="x"), np.array([14, 9, 7.0])), (S.stamp(("x",), 1.5, 28.0, mirror=True, letter="x"), np.array([232, 226, 206.0])),
+                  (S.stamp((".xxxxx", "xxx..."), 0.5, 30.0, mirror=True, letter="x"), S.BRASS[2]), (lips, S.BRASS[2]), (S.stamp(("xxxx",), 1.0, 27.0, mirror=True, letter="x"), S.BRASS[6]),
+                  (lambda p, s: (s.n[2] > 0.5) & (p[..., 1] < 24.75) & (np.floor(p[..., 0] / 0.5).astype(int) % 2 == 0) & (look == 0), S.BRASS[2]))
     shell(m, mask)
-    m.loft([Ring((0, 37.6, -0.2), 0.1, 0.1, 0.3, "head"), Ring((0, 35.8, -0.2), 1.1, 1.2, 0.36, "head"), Ring((0, 34.0, -0.2), 3.1, 3.3, 0.36, "head"), Ring((0, 31.6, 0), 4.35, 4.65, 0.36, "head"), Ring((0, 30.0, 0), 4.4, 4.8, 0.36, "head")],
-           S.over(gold, (lambda p, s: (p[..., 1] > 31.4) & (np.floor(np.arctan2(p[..., 0], p[..., 2]) * 3.2).astype(int) % 2 == 0), S.metal(S.BRASS, 4, 0.46)), (S.every(S.band(30.4, 31.0), 3), S.MADDER[3])), (True, False))
-    for i in range(7):
-        # Rays of the sun behind the brow.
-        t = (i - 3) / 3
-        m.lock([(2.6 * t, 31.6, 4.6 - 0.8 * t * t), (3.6 * t, 34.2 - 1.4 * abs(t), 5.0 - 1.4 * t * t), (4.4 * t, 36.0 - 2.4 * abs(t), 5.1 - 1.8 * t * t)], [0.5, 0.36, 0.04], gold, "head", 0.35, small=i % 2 == 1)
-    plume(m, S.hair(CHALK, 5, 0.6, 40), 2.6, 7.0, 1.0, (0, 35.0, -1.2))
+    hat(m, [(4.7, 4.7, 30, 33), (3.5, 3.5, 33, 34.25), (2, 2, 34.25, 35.25), (0.75, 0.75, 35.25, 37)],
+           S.over(gold, (lambda p, s: (p[..., 1] > 31.4) & (np.floor(flat_around(p, s) + 0.5).astype(int) % 2 == 0), S.metal(S.BRASS, 4, 0.46)), (S.every(S.band(30.5, 31.0), 3), S.MADDER[3])))
+    for x, high in ((-4, 34.5), (-2, 36.5), (0, 38.5), (2, 36.5), (4, 34.5)):
+        # Rays of the sun above the brow.
+        m.box((x - 0.75, 31.25, 4.4), (x + 0.75, high - 1, 5.2), gold, "head").box((x - 0.4, high - 1, 4.5), (x + 0.4, high, 5.1), gold, "head", small=True)
+    plume(m, S.hair(CHALK, 5, 0.6, 40), 3.0, 8.0, 1.0, (0, 34, -2))
     return m
 
 
@@ -689,10 +719,12 @@ def sarith(tier, bow, look, detail):
 
 def woad(kind):
     """Painted before every fight, never twice the same."""
-    return [[(S.stamp(("xxx", "...", "xxx", "...", ".xx"), 1.5, 27.0, mirror=True, letter="x"), INK), (S.ahead(-0.25, 0.25, 29.6, 31.4), INK)],
-            [(lambda p, s: (s.n[2] > 0.2) & (p[..., 0] > 0.4) & (p[..., 0] < 2.9) & (np.abs((p[..., 1] + p[..., 0] * 0.6) % 1.5 - 0.6) < 0.27) & ((p[..., 1] < 27) | (p[..., 1] > 29.6)), INK)],
-            [(lambda p, s: (s.n[2] > 0.2) & (p[..., 1] > 26.9) & (p[..., 1] < 29.2) & (np.abs(np.abs(p[..., 0]) - 1.6) > 1.2), INK), (S.stamp(("x", "x", "x"), 1.5, 26.5, mirror=True, letter="x"), INK)],
-            [(S.stamp(("x.x", "x.x", "x.x", "x.x"), 1.5, 27.0, mirror=True, letter="x"), INK)]][kind % 4]
+    return [[(S.stamp(("xxxxx", ".....", "xxxx.", ".....", "xxx.."), 1.0, 26.5, mirror=True, letter="x"), INK), (S.ahead(-0.5, 0.5, 29, 32), INK)],
+            # One half of the face; the eye looks out of it.
+            [(lambda p, s: (s.n[2] > 0.5) & (p[..., 0] > 0) & ((p[..., 1] < 27) | (p[..., 1] > 28.5) | (p[..., 0] < 1) | (p[..., 0] > 3)) & ((p[..., 1] > 25.5) | (p[..., 0] > 1)), INK)],
+            # A band across the eyes, its lower edge run.
+            [(lambda p, s: (s.n[2] > 0.5) & (p[..., 1] < 29) & ((p[..., 1] > 28.5) | (p[..., 1] < 27) | (np.abs(p[..., 0]) < 1) | (np.abs(p[..., 0]) > 3)) & (p[..., 1] > 26.5 - 1.5 * (np.floor(np.abs(p[..., 0]) / 0.5).astype(int) % 3 == 2)), INK)],
+            [(S.stamp(("x..x", "x..x", "x..x", "x..x", "x..."), 1.0, 27.0, mirror=True, letter="x"), INK), (S.ahead(-1, 1, 29.5, 30), INK)]][kind % 4]
 
 
 def inked(skin, seed):
@@ -724,8 +756,8 @@ def druhmar(tier, bow, look, detail):
         m.skirt(12.6, 6.2, check, 0.42, 0.8)
         m.mirrored(lambda: m.arm(20.2, 19.3, bronze, 0.22, caps=(True, True)))
         strap(m, check, True, 0.55, 1.35, 23.2, 13.2)
-        m.lock([(3.0, 23.4, -2.6), (3.4, 18.0, -3.7), (3.2, 11.0, -4.0), (2.8, 7.4, -4.0)], [1.3, 1.6, 1.8, 1.4], check, ["chest", "chest", "cape_2", "cape_3"], 0.2)
-        m.box((2.2, 21.6, 2.6), (3.5, 22.9, 3.5), rim, "chest", cut=0.36, small=True)
+        fly(m, check, 2.5, 1.5, 7, 0.75)
+        m.box((-3.75, 21.5, m.front(0.5)), (-2.25, 23, m.front(1.1)), rim, "chest", small=True)
         belt(m, S.HIDE, BRONZE, 12.2, 1.2, 0.6, 1, look)
         knife(m, -4.6, 3)
         bracers(m, S.over(S.leather(S.HIDE, 3, 0.46), (S.every(S.band(13, 17), 3, 1, "up"), S.DARKHIDE[1])), 15.8, 13.4, 0.4)
@@ -734,7 +766,7 @@ def druhmar(tier, bow, look, detail):
         hands(m, skin, look)
         face(m, skin, eye, hue, seed, woman=look == 1, warpaint=woad(look), freckles=True)
         hair_and_beard()
-        m.loft([Ring((0, 30.9, 0), 4.15, 4.4, 0.36, "head"), Ring((0, 30.2, 0), 4.2, 4.45, 0.36, "head")], S.leather(S.HIDE, 6, 0.46), (False, False))
+        hat(m, [(4.65, 4.65, 29.5, 30.5)], S.over(S.leather(S.HIDE, 6, 0.46), (S.every(S.band(29.75, 30.25), 4), rim)))
         return m
     if not bow and tier == 2:
         shirt(m, check, puff=0.3, wrist=16.0)
@@ -748,16 +780,17 @@ def druhmar(tier, bow, look, detail):
         knife(m, -4.8, 3)
         bracers(m, S.over(bronze, (S.band(13.5, 14.1), rim), (S.band(15.7, 16.4), rim)), 16.4, 13.4, 0.42)
         boots(m, S.HIDE, 5.0, pelt, seed, straps=2)
-        m.lock([(-3.6, 22.8, -2.8), (-3.4, 16.0, -4.0), (-3.0, 9.0, -4.2), (-2.6, 6.0, -4.2)], [1.4, 1.8, 1.9, 1.4], check, ["chest", "cape_1", "cape_2", "cape_3"], 0.2)
+        fly(m, check, -2.25, 1.75, 6, 1.0)
         torc(m, bronze)
         hands(m, skin, look)
         face(m, skin, eye, hue, seed, woman=look == 1, grim=1 - look, warpaint=woad(2 + look))
         hair_and_beard(True, 2.2)
         # A bronze cap with a heron's wings.
         helmet(m, bronze, nasal=False, rim=rim)
-        white = S.over(S.even(S.LINEN, 0.7), (lambda p, s: p[..., 2] < -4.0, S.LINEN[2]))
-        for i in range(3):
-            m.mirrored(lambda i=i: m.lock([(-4.3, 30.9 + 0.6 * i, 0.6), (-5.1 - 0.25 * i, 32.8 + 1.0 * i, -1.4), (-5.3 - 0.35 * i, 34.6 + 1.3 * i, -4.6 + 0.3 * i)], [0.6, 0.8, 0.1], white, "head", 0.22, side=(0, 0.8, 0.6), small=i == 1))
+        white = S.over(S.even(S.LINEN, 0.7), (lambda p, s: (abs(s.n[0]) > 0.5) & (np.floor(p[..., 2] / 0.5 + 1e-3).astype(int) % 4 == 0), S.LINEN[3]), (lambda p, s: p[..., 2] < -4.5, S.LINEN[2]))
+        # Three rows of feathers on either side, each reaching further back.
+        for i, (y, a, b) in enumerate(((30.5, -2, 2), (32.5, -4, 1), (34.5, -6, -1))):
+            m.mirrored(lambda i=i, y=y, a=a, b=b: m.box((-5.4 - 0.25 * i, y, a), (-4.75 - 0.25 * i, y + 2.25, b), white, "head", small=i == 1))
         return m
     if not bow:
         # Grovewardens go under antlers, and the wood goes with them.
@@ -773,12 +806,8 @@ def druhmar(tier, bow, look, detail):
         greaves(m, ringed, rim=rim)
         boots(m, S.HIDE, 4.6, pelt, seed)
         cape(m, S.over(check, (S.band(2.6, 3.8), S.cloth(S.OCHRE, 0.4, 3, 0.5))), 5.1, 2.8, S.fur(S.BEAR, 4, 0.36))
-        mantle(m, pelt, 0.7, 21.7)
-        for i in range(9 if detail else 0):
-            # Oak leaves in the fur.
-            x = (i / 4 - 1) * 6.4
-            m.lock([(x, 22.7, 3.1 - 0.03 * x * x), (x * 1.03, 21.6, 3.9 - 0.03 * x * x), (x * 1.05, 20.4 - 0.4 * (i % 2), 4.0 - 0.03 * x * x)], [0.3, 0.6, 0.05], leaves(i), [("chest", 0.5), ("arm_r" if x < 0 else "arm_l", 0.5)] if abs(x) > 4.4 else "chest", 0.2, small=True)
-        torc(m, S.metal(S.BRASS, 5, 0.6))
+        leaf_mantle(m, seed)
+        torc(m, S.metal(S.BRASS, 5, 0.6), 1.1)
         hands(m, skin, look, S.leather(S.HIDE, 4, 0.46))
         face(m, skin, eye, hue, seed, woman=look == 1, grim=1 - look, warpaint=woad(look))
         hair_and_beard(True, 3.0)
@@ -803,7 +832,8 @@ def druhmar(tier, bow, look, detail):
         hood(m, cloak)
         cape(m, cloak, 4.4, 7.0)
         if look:
-            m.mirrored(lambda: m.lock([(-1.2, 32.0, 3.6), (-2.6, 30.4, 4.05), (-3.2, 27.6, 3.4), (-3.0, 24.6, 3.2), (-2.6, 21.0, 3.8)], [0.7, 0.75, 0.6, 0.6, 0.1], S.hair(hue, 3), ["head", "head", "head", "head", "chest"], 0.5, small=True))
+            m.crown(33, {FRONT: 30, FRONT_L: 28, FRONT_R: 29}, S.hair(hue, 3), 0.3, teeth=1.5, seed=4)
+            braids(m, hue, 3, 19, top=24.5, ring=rim)
         return m
     # Greenbows: a coat of leaves, and the brow of a young stag.
     bronze_scale = fish(BRONZE, seed, 0.44)
@@ -816,21 +846,13 @@ def druhmar(tier, bow, look, detail):
     boots(m, S.HIDE, 6.0, pelt, look, straps=3)
     quiver(m, look)
     cape(m, leaves(seed), 4.6, 4.6, S.cloth(S.HIDE, 0.8, 4, 0.36))
-    shoulders(m, leaves(seed + 1), 0.0, 21.6)
-    for row, (y, long, out) in enumerate(((21.6, 2.9, 0.4), (22.6, 2.6, 0.1), (23.5, 2.2, -0.2))):
-        n = 14 - 2 * row
-        for i in range(n if detail else 0):
-            t = (i + 0.5 * (row % 2)) / n * 2 * np.pi
-            x, z = np.sin(t) * (6.4 - 1.6 * row), np.cos(t) * (3.4 - 0.5 * row)
-            hang = [("chest", 0.5), ("arm_r" if x < 0 else "arm_l", 0.5)] if abs(x) > 4.5 else "chest"
-            leaf = S.cloth([GROVE, S.MOSS, GROVE, S.FOREST][(i + row) % 4], 0.6, i, 0.52)
-            m.lock([(x * 0.86, y + 0.7, z * 0.86), (x * (1.06 + 0.05 * out), y - long * 0.45, z * 1.1), (x * (1.12 + 0.06 * out), y - long, z * 1.16)], [0.35, 0.85, 0.06], leaf, hang, 0.2, side=(np.cos(t), 0, -np.sin(t)))
+    leaf_mantle(m, seed)
     hands(m, skin, look, S.leather(S.HIDE, 4, 0.5))
     face(m, skin, eye, hue, seed, woman=look == 1, grim=1 - look, warpaint=woad(2))
     if look == 0:
         beard(m, hue, seed, 1.6, braided=True)
-    hood(m, leaves(seed + 1), mantle=False)
-    antlers(m, 0.62, look, (3.3, 33.0, 1.6))
+    hood(m, foliage(seed + 1), mantle=False)
+    antlers(m, 0.62, look, (3.5, 33.25, 1.5))
     return m
 
 
@@ -880,18 +902,15 @@ def celestine(tier, bow, look, detail):
             short_hair(m, hue, seed, hat=tier == 3)
         if tier == 2:
             # A band across the brow, and a scarf in the crown's colour.
-            m.loft([Ring((0, 30.7, 0), 4.3, 4.55, 0.36, "head"), Ring((0, 29.7, 0), 4.35, 4.6, 0.36, "head")], S.over(bronze, (S.ahead(-0.5, 0.5, 29.9, 30.5), np.array([150, 90, 200.0]))), (False, False))
+            hat(m, [(4.75, 4.75, 29.5, 30.5)], S.over(bronze, (S.ahead(-0.5, 0.5, 29.5, 30.5), np.array([150, 90, 200.0]))))
             m.trunk(24.8, 22.8, purple, lambda y: 0.75 + 0.4 * (y - 23), caps=(True, True), extra=(23.8,))
-            m.lock([(-1.2, 23.4, 2.9), (-1.6, 21.4, 3.7), (-1.7, 18.6, 3.9)], [0.7, 0.85, 0.5], purple, "chest", 0.35)
+            m.box((-3, 18.5, m.front(0.5)), (-1.25, 23, m.front(1.0)), S.over(purple, (S.band(18.5, 19), S.BRASS[5])), "chest")
         else:
-            cover_ears(m)
             helmet(m, gold, nasal=False, rim=S.metal(S.STEEL, 3, 0.6))
             neck_guard(m, gold, 25.4, 1.2)
             # A star of eight points over the brow.
-            for i in range(8 if detail else 4):
-                t = i / (8 if detail else 4) * 2 * np.pi
-                r = 2.3 if i % 2 == 0 else 1.4
-                m.lock([(0.3 * np.sin(t), 32.4 + 0.3 * np.cos(t), 4.3), (r * np.sin(t), 32.4 + r * np.cos(t), 4.9 - 0.1 * r)], [0.5, 0.04], S.metal(CHALK, 3, 0.7), "head", 0.4, side=(np.cos(t), -np.sin(t), 0))
+            star_ = S.stamp((".....x.....", ".....x.....", ".x...x...x.", "..x.xxx.x..", "...xxxxx...", "xxxxxxxxxxx", "...xxxxx...", "..x.xxx.x..", ".x...x...x.", ".....x.....", ".....x....."), -2.75, 35.5, letter="x")
+            m.box((-2.75, 30, 4.8), (2.75, 35.5, 5.2), S.cut(S.metal(CHALK, 3, 0.7), lambda p, s: (abs(s.n[2]) < 0.5) | ~star_(p, s)), "head")
             plume(m, S.hair(CHALK, 5, 0.6, 40), 2.4, 6.0, 0.9)
         return m
     if tier == 1:
@@ -902,7 +921,7 @@ def celestine(tier, bow, look, detail):
         m.skirt(12.4, 6.4, S.over(chalk, (S.band(6.3, 7.4), trim)), 0.36, 0.8)
         m.trunk(23.4, 12.0, quilt, 0.42)
         m.trunk(20.4, 13.4, S.over(S.leather(S.HIDE, seed, 0.46), (S.every(S.every(S.band(13, 20), 3), 3, 1, "up"), S.BRASS[5])), 0.62, caps=(True, True))
-        m.mirrored(lambda: m.lock([(-2.6, 20.2, 3.5), (-2.9, 22.6, 2.8), (-2.8, 23.8, 0.2), (-2.4, 20.4, -3.1)], [0.65] * 4, S.leather(S.HIDE, 4, 0.5), "chest", 0.35))
+        shoulder_straps(m, S.leather(S.HIDE, 4, 0.5), 2, 3.25, 19.5, 0.62)
         belt(m, S.HIDE, S.BRASS, 12.2, 1.1, 0.72, 1, look)
         m.trunk(24.8, 22.8, purple, lambda y: 0.7 + 0.4 * (y - 23), caps=(True, True), extra=(23.8,))
         bracers(m, S.leather(S.HIDE, 3, 0.48), 16.0, 13.4, 0.3)
@@ -921,7 +940,7 @@ def celestine(tier, bow, look, detail):
         m.skirt(12.4, 5.6, S.over(purple, (S.band(5.5, 6.6), S.cloth(S.BRASS, 0.3, 3, 0.52))), 0.36, 0.8)
         straps_below(m, strips(S.HIDE, S.BRASS[6], seed), 7.6, 0.5)
         bands(m, steel, 22.2, 13.0, 6, 0.4, S.BRASS[5])
-        m.mirrored(lambda: m.lock([(-2.6, 20.4, 3.7), (-3.1, 22.8, 3.0), (-3.1, 24.1, 0.1), (-2.8, 22.6, -2.9), (-2.4, 20.2, -3.5)], [1.0] * 5, steel, "chest", 0.3, cut=0.2))
+        shoulder_straps(m, S.over(steel, (S.band(20, 20.5), S.BRASS[5])), 1.75, 3.75, 20, 0.6, 0.45)
         pauldrons(m, steel, 1.02, 3, rim=S.metal(S.STEEL, 3, 0.7))
         belt(m, S.DARKHIDE, S.BRASS, 12.0, 1.2, 0.76, 0, look)
         knife(m, -4.7, 3)
@@ -1001,13 +1020,13 @@ def grael(tier, bow, look, detail):
         if tier == 3:
             veil(m, scarf)
         m.trunk(24.8, 22.8, scarf, lambda y: 0.8 + 0.4 * (y - 23), caps=(True, True), extra=(23.8,))
-        m.lock([(-0.6, 24.0, -3.2), (-1.4, 21.4, -5.0), (-1.8, 17.8, -5.0)], [0.7, 1.0, 0.3], scarf, ["chest", "tail_1", "tail_2"], 0.3)
-        felt_hat(m, S.cloth([S.HIDE, JET][tier - 2], 0.6, 5, 0.42), S.cloth([RUSTRED, RUSTRED][tier - 2], 0.5, 3, 0.52), [-0.5, 0.5][look], [6.6, 7.2][tier - 2])
+        m.box((-2.75, 20, m.back(1.9)), (-1, 24.25, m.back(1.1)), scarf, "chest").box((-2.5, 17, m.back(1.85)), (-1.25, 20, m.back(1.25)), scarf, "tail_1")
+        felt_hat(m, S.cloth([S.HIDE, JET][tier - 2], 0.6, 5, 0.42), S.cloth([RUSTRED, RUSTRED][tier - 2], 0.5, 3, 0.52), [-1, 1][look], [6.5, 7.0][tier - 2])
         k = [1, -1][look]
         plume_ = S.over(S.even(RUSTRED, 0.6), (lambda p, s: p[..., 2] < -4.4, JET[2])) if tier == 3 else S.over(S.even(S.WOLF, 0.6), (S.blots(0.4, 0.8, 4), S.WOLF[1]))
-        feather(m, plume_, (4.0 * k, 32.0, 0.8), 3.6 + tier * 0.4, 6.4, 0.85)
+        feather(m, plume_, k, 0.0, 35 + tier)
         if tier == 3:
-            feather(m, S.even(JET, 0.5), (3.9 * k, 32.0, -0.2), 3.0, 6.8, 0.7, small=True)
+            feather(m, S.even(JET, 0.5), k, 1.5, 36, small=True)
         return m
     if tier == 1:
         # The march gives its people a coat, one plate and a direction.
@@ -1017,8 +1036,7 @@ def grael(tier, bow, look, detail):
         m.mirrored(lambda: m.arm(22.9, 13.8, quilt, 0.36, caps=(True, True)))
         strap(m, S.over(red, (S.every(S.band(0, 40), 6, 1, "up"), RUSTRED[2])), True, 0.64, 1.1)
         plate = S.metal(S.IRON, 9, 0.44, rust=0.5, dents=1.3)
-        a, b, z = along(m.trunk_outline, 19)
-        m.box((-2.0, 17.6, z + b + 0.35), (2.0, 21.4, z + b + 0.95), S.over(plate, (S.stamp(("x......x", "........", "........", "........", "........", "........", "x......x"), -2.0, 21.2, letter="x"), S.IRON[6])), "chest", cut=0.25)
+        m.box((-2.0, 17.5, m.front(0.6)), (2.0, 21.5, m.front(1.3)), S.over(plate, (S.stamp(("x......x", "........", "........", "........", "........", "........", ".......", "x......x"), -2.0, 21.5, letter="x"), S.IRON[6])), "chest")
         pauldrons(m, plate, 1.06, 2, right=False)
         belt(m, S.DARKHIDE, S.IRON, 12.0, 1.2, 0.7, 1, look)
         knife(m, -4.7, 3)
@@ -1032,9 +1050,9 @@ def grael(tier, bow, look, detail):
             short_hair(m, hue, seed, nape=24.6, hat=True)
         m.trunk(24.4, 23.0, red, 0.66, caps=(True, True))
         hide = S.leather(S.DARKHIDE, 5, 0.46)
-        m.loft([Ring((0, 34.6, -0.4), 1.5, 1.7, 0.36, "head"), Ring((0, 33.6, -0.3), 3.1, 3.3, 0.36, "head"), Ring((0, 31.6, 0), 4.0, 4.25, 0.36, "head")], hide, (True, False))
-        m.loft([Ring((0, 32.6, 0), 4.3, 4.55, 0.36, "head"), Ring((0, 31.7, 0), 5.0, 5.25, 0.36, "head"), Ring((0, 30.6, 0), 4.9, 5.15, 0.36, "head"), Ring((0, 30.0, 0), 4.2, 4.5, 0.36, "head")], bear, (False, False))
-        m.mirrored(lambda: m.lock([(-4.0, 30.6, -0.4), (-4.4, 28.2, -0.3), (-4.0, 25.6, 0.2)], [1.2, 1.3, 0.7], bear, "head", 0.45, side=(0, 0, 1)))
+        hat(m, [(4.5, 4.5, 31.5, 34), (3, 3, 34, 35, 0, -0.5)], hide)
+        hat(m, [(5.2, 5.2, 30, 32)], bear)
+        m.mirrored(lambda: m.box((-5.1, 25.5, -2), (-4.1, 30.25, 1.5), S.cut(bear, m.bitten({side: 25.5 for side in range(8)}, 1.0, 3)), "head"))
         return m
     rings = mail(m, JET, 5, 6.0, 13.6, 0.52)
     if tier == 2:
@@ -1051,6 +1069,7 @@ def grael(tier, bow, look, detail):
         boots(m, S.DARKHIDE, 4.6, S.leather(S.HIDE, 3, 0.4), 5)
         hands(m, skin, look, S.leather(S.DARKHIDE, 4, 0.44))
         face(m, skin, eye, hue, seed, woman=look == 1, grim=1 - look, scar=-2.0 if look else None, stubble=None if look else hue)
+        short_hair(m, hue, seed, hat=True)
         if look == 0:
             beard(m, hue, seed, 0.7)
         m.trunk(24.8, 22.6, rings, 0.7, caps=(True, True), extra=(23.8,))
@@ -1063,20 +1082,21 @@ def grael(tier, bow, look, detail):
     tassets(m, black, rim=edge)
     belt(m, S.DARKHIDE, S.IRON, 12.2, 1.3, 0.86, 0, look)
     pauldrons(m, black, 1.26, 3, rim=edge)
-    m.mirrored(lambda: [m.lock([(-5.6 - 0.9 * i, 23.6 - 0.6 * i, 0.8 - 1.0 * i), (-6.2 - 1.3 * i, 26.2 - 0.9 * i, 0.7 - 1.3 * i)], [0.5, 0.04], edge, [("arm_r", 0.7), ("chest", 0.3)], 1, small=i == 1) for i in range(3)])
+    # Spikes on the shoulders.
+    m.mirrored(lambda: [m.box((-6.25 - 1.25 * i, 25.25, 0.25 - 1.25 * i), (-5.5 - 1.25 * i, 27.5 - 0.5 * i, 1 - 1.25 * i), edge, "arm_r", small=i == 1) for i in range(3)])
     m.mirrored(lambda: m.arm(20.4, 17.8, black, 0.46, caps=(True, True)))
-    m.mirrored(lambda: m.lock([(-6.0, 17.0, -1.9), (-6.1, 17.2, -3.8)], [0.7, 0.05], edge, [("arm_r", 0.5), ("forearm_r", 0.5)], 1, small=True))
+    m.mirrored(lambda: m.box((-6.5, 16.5, -3.75), (-5.5, 17.5, -2.25), edge, [("arm_r", 0.5), ("forearm_r", 0.5)], small=True))
     bracers(m, S.over(black, (S.band(13.5, 14.1), edge), (S.band(16.0, 16.7), edge)), 16.7, 13.5, 0.54)
     m.mirrored(lambda: m.leg(10.6, 7.0, black, 0.42, caps=(True, True)))
     greaves(m, black, rim=edge)
     boots(m, S.DARKHIDE, 4, seed=5, metal=black)
     cape(m, S.over(S.cloth([RUSTRED, JET][look], 1.1, 4, 0.46), (S.band(1.8, 3.2), [dark, red][look])), 5.2, 2.0, S.cloth(S.SOOT, 0.8, 4, 0.34), None)
-    mantle(m, S.fur(S.BLACK_HAIR, 4, 0.5), 0.3, 22.4)
+    mantle(m, S.fur(S.BLACK_HAIR, 4, 0.5), 0.3, 22.4, look)
     hands(m, skin, look, black)
     buried_head(m)
     m.trunk(24.8, 22.6, rings, 0.8, caps=(True, True), extra=(23.8,))
     sallet(m, black, edge if look == 0 else glint, visor=black)
-    plume(m, S.hair([RUSTRED, S.WOLF][look], 5, 0.52, 40), 3.4, 7.5, 1.2, (0, 34.0, -1.0))
+    plume(m, S.hair([RUSTRED, S.WOLF][look], 5, 0.52, 40), 3.5, 8, 1, (0, 34.25, -1))
     return m
 
 
@@ -1099,23 +1119,18 @@ def brannoc(look, detail=1):
     front = lambda k, s: s in (FRONT, FRONT_L, FRONT_R)  # noqa: E731
     m.skirt(12.8, 4.6, hide, 0.78, 0.6, keep=front)
     m.trunk(20.8, 12.4, hide, 0.6, keep=lambda k, s: s == FRONT)
-    m.mirrored(lambda: m.lock([(-2.5, 20.7, 3.7), (-3.0, 22.8, 3.0), (-2.9, 23.9, 0.2), (-2.0, 22.4, -3.0)], [0.45] * 4, S.leather(S.HIDE, 6, 0.4), "chest", 0.35, small=True))
+    shoulder_straps(m, S.leather(S.HIDE, 6, 0.4), 2, 3, 20, 0.6)
     belt(m, S.DARKHIDE, BRONZE, 12.2, 1.4, 0.9, 1, 3)
     # A roll of chisels, a knife, and an otter that is nearly finished.
-    for i, x in enumerate((-3.6, -2.9, -2.2)):
-        m.lock([(x, 13.6, 4.2), (x, 11.4, 4.4)], [0.24, 0.2], S.wood([S.OAK, S.STRAW, S.OAK][i], i, 0.56), "torso", 1, small=True)
-        m.box((x - 0.18, 13.5, 4.05), (x + 0.18, 14.5, 4.4), S.metal(S.STEEL, i, 0.56), "torso", small=True)
+    f = m.front(0.95)
+    for i, x in enumerate((-3.75, -3.0, -2.25)):
+        m.box((x - 0.25, 13.5, f), (x + 0.25, 15.25, f + 0.5), S.wood([S.OAK, S.STRAW, S.OAK][i], i, 0.56), "torso", small=True)
+        m.box((x - 0.15, 10.5, f + 0.1), (x + 0.15, 12.25, f + 0.4), S.metal(S.STEEL, i, 0.56), "torso", small=True)
     otter = S.wood(S.STRAW, 4, 0.5)
-    m.lock([(3.2, 11.6, 4.3), (3.1, 10.4, 4.8), (3.2, 8.8, 4.8), (3.5, 7.6, 4.6)], [0.4, 0.62, 0.66, 0.1], otter, [("hips", 0.6), ("leg_l", 0.4)], 0.8, cut=0.3, small=True)
+    m.box((2.25, 10, f), (3.75, 11.25, f + 1.1), S.over(otter, (S.stamp(("x.x",), 2.25, 11, letter="x"), S.DARKHIDE[1])), "hips").box((2.5, 8, f), (3.5, 10, f + 0.75), otter, "hips").box((2.75, 7, f), (3.25, 8, f + 0.4), otter, "hips", small=True)
     knife(m, -5.2, 2)
-    shoulders(m, bear, 0.75, 21.4)
-    for i in range(11 if detail else 0):
-        x = -7.4 + i * 1.48
-        for zz in (3.2, -3.3):
-            zz = zz * (1.1 - 0.012 * x * x)
-            hang = [("chest", 0.45), ("arm_r" if x < 0 else "arm_l", 0.55)] if abs(x) > 4.6 else "chest"
-            m.lock([(x, 22.4, zz * 0.88), (x * 1.02, 21.2, zz * 1.04), (x * 1.03, 19.6 + 0.5 * (i % 2), zz * 1.05)], [0.95, 1.0, 0.12], bear, hang, 0.5)
-    m.lock([(-3.4, 23.0, -3.2), (0, 19.0, -4.8), (0, 14.0, -5.0), (0, 10.2, -4.8)], [2.0, 4.0, 3.6, 0.8], bear, ["chest", "chest", "cape_1", "cape_2"], 0.22, cut=0.25)
+    mantle(m, bear, 0.75, 21, 3)
+    fly(m, S.torn(bear, 12, 2.5, 5), 0, 3.5, 9.5, 1.2)
     bracers(m, S.over(S.leather(S.HIDE, 6, 0.46), (S.every(S.band(13, 17), 3, 1, "up"), S.DARKHIDE[1])), 16.2, 13.4, 0.42)
     m.mirrored(lambda: m.arm(17.6, 16.8, bronze, 0.22, caps=(True, True)))
     boots(m, S.HIDE, 5.2, bear, 3, straps=2, grow=0.36)
@@ -1124,11 +1139,10 @@ def brannoc(look, detail=1):
     face(m, skin, GREEN, hue, 701, smile=True, freckles=True)
     beard(m, hue, 702, 4.0, 1.2, forked=True, braided=True)
     long_hair(m, hue, 703, 20.6, tied=True, part=-1)
-    m.mirrored(lambda: m.lock([(-3.6, 29.4, 1.8), (-3.9, 26.4, 2.2), (-3.5, 23.0, 3.0), (-3.2, 19.4, 4.4)], [0.5, 0.62, 0.62, 0.42], S.hair(hue, 6), ["head", "head", "chest", "chest"], 0.8))
-    m.mirrored(lambda: m.box((-3.7, 19.2, 3.8), (-2.7, 20.0, 4.8), bronze, "chest", cut=0.3, small=True))
+    braids(m, hue, 6, 18.5, ring=bronze)
     shaving = S.wood(S.STRAW, 5, 0.7)
-    for x, y, z in ((-0.9, 23.4, 4.3), (1.1, 22.2, 4.4), (0.2, 21.4, 4.4)):
-        m.lock([(x, y, z), (x + 0.4, y - 0.3, z + 0.5), (x + 0.2, y - 0.8, z + 0.3)], [0.25, 0.25, 0.08], shaving, "head", 0.3, small=True)
+    for x, y in ((-1.25, 23.25), (0.75, 22.0)):
+        m.box((x, y, 4.6), (x + 0.75, y + 0.5, 5.25), shaving, "head", small=True)
     return m
 
 
@@ -1150,7 +1164,7 @@ def esmeray(look, detail=1):
     open_ = lambda k, s: s != FRONT  # noqa: E731
     m.trunk(23.6, 11.8, coat, 0.48, keep=open_)
     m.skirt(12.2, 4.3, coat, 0.52, 1.0, keep=open_, inside=S.cloth(S.WINE, 0.8, 4, 0.44))
-    m.mirrored(lambda: m.lock([(-1.9, 23.3, 3.1), (-2.1, 20.0, 3.8), (-2.0, 15.6, 3.2), (-2.1, 12.4, 3.3), (-2.4, 8.0, 4.3), (-2.6, 4.4, 4.7)], [0.5] * 6, hem, ["chest", "chest", "torso", "torso", [("hips", 0.6), ("leg_r", 0.4)], [("hips", 0.3), ("leg_r", 0.7)]], 0.4))
+    m.mirrored(lambda: m.strip(-2.4, 0.5, 23.5, 4.3, hem, 0.55))
     m.mirrored(lambda: m.arm(22.9, 17.4, S.over(night, (S.band(17.3, 18.4), hem)), 0.4, caps=(True, True)))
     sash(m, S.cloth(S.MADDER, 1.1, 5, 0.5), grow=0.56)
     belt(m, S.HIDE, S.BRASS, 11.4, 0.8, 0.84, 2, 1, tail=False)
@@ -1159,23 +1173,25 @@ def esmeray(look, detail=1):
     quiver(m, 1)
     # The map case, capped with brass, and one sheet that never fits.
     tube = S.over(S.leather(S.DARKHIDE, 7, 0.5), (S.every(S.band(0, 40), 9, 2, "up"), S.BRASS[5]))
-    m.lock([(4.6, 23.6, -4.6), (1.0, 18.0, -5.8), (-2.6, 12.4, -4.8)], [1.05, 1.1, 1.05], tube, "chest", 1.0, cut=0.3)
-    m.lock([(4.5, 23.4, -4.6), (5.4, 25.2, -4.4)], [0.75, 0.7], S.over(S.even(S.BONE, 0.72), (S.blots(0.3, 0.7, 5), S.BONE[3])), "chest", 1.0, cut=0.3, small=True)
+    z = m.back(2.6)
+    pivot, lean = (0.5, 17.5, z), (0, 0, -34)
+    m.box((-0.75, 12, z - 1), (1.75, 24, z + 1), tube, "chest", lean, pivot).box((-1, 23.25, z - 1.25), (2, 24.5, z + 1.25), GOLD, "chest", lean, pivot)
+    m.box((-0.25, 24.5, z - 0.6), (1.25, 26.5, z + 0.6), S.over(S.even(S.BONE, 0.72), (S.blots(0.3, 0.7, 5), S.BONE[3])), "chest", lean, pivot, small=True)
     # A compass on a chain, and brass dividers in the belt.
-    beads(m, [(-1.8, 23.2, 3.2), (-1.0, 20.6, 4.0), (0, 19.0, 4.2), (1.0, 20.6, 4.0), (1.8, 23.2, 3.2)], GOLD, size=0.2)
-    m.box((-0.9, 17.6, 3.7), (0.9, 19.4, 4.5), S.over(GOLD, (S.ahead(-0.5, 0.5, 18.0, 19.0), CHALK[5]), (S.stamp(("x.", ".x"), -0.5, 19.0, letter="x"), S.MADDER[3])), "chest", cut=0.36)
-    m.mirrored(lambda: m.lock([(-3.3, 12.6, 3.6), (-3.7, 9.6, 4.1)], [0.2, 0.05], GOLD, [("hips", 0.6), ("leg_r", 0.4)], 1, small=True))
+    f = m.front(0.8)
+    beads(m, [(-1.75, 23.5, f), (-1.0, 21, f), (0, 19.25, f), (1.0, 21, f), (1.75, 23.5, f)], GOLD, size=0.25)
+    m.box((-1, 17.5, f - 0.2), (1, 19.5, f + 0.5), S.over(GOLD, (S.ahead(-0.5, 0.5, 18.0, 19.0), CHALK[5]), (S.stamp(("x.", ".x"), -0.5, 19.0, letter="x"), S.MADDER[3])), "chest")
+    m.mirrored(lambda: m.box((-3.75, 8.5, f), (-3.25, 12.5, f + 0.3), GOLD, "hips", small=True))
     hands(m, skin, 5, S.leather(S.TANNED, 4, 0.46))
     face(m, skin, (176, 122, 48), hue, 731, woman=True, lips=np.array([140, 62, 58.0]), warpaint=[(S.stamp(("x",), -0.25, 30.0, letter="x"), S.BRASS[5])])
     long_hair(m, hue, 732, braid=True, fringe=False)
-    m.mirrored(lambda: m.lock([(-0.6, 32.0, 3.4), (-2.3, 30.9, 4.0), (-3.6, 28.8, 3.0), (-3.6, 26.0, 2.6)], [0.7, 0.85, 0.7, 0.1], S.hair(hue, 5), "head", 0.5, small=True))
     # A scarf over the crown of the head, thrown across one shoulder.
-    scarf = S.over(S.cloth(SUN, 1.2, 9, 0.52), (lambda p, s: np.floor(p[..., 1] / 0.5).astype(int) % 5 == 0, S.MADDER[3]))
-    m.crown(33.1, {FRONT: 31.9, FRONT_L: 31.2, FRONT_R: 31.2, LEFT: 28.4, RIGHT: 28.4, BACK_L: 24.4, BACK_R: 24.4, BACK: 24.2}, scarf, lambda y: 0.72 if y > 26 else 0.95)
+    scarf = S.over(S.cloth(SUN, 1.2, 9, 0.52), (lambda p, s: (abs(s.n[1]) < 0.5) & (np.floor(p[..., 1] / 0.5).astype(int) % 5 == 0), S.MADDER[3]))
+    m.crown(33.1, {FRONT: 31.9, FRONT_L: 31.2, FRONT_R: 31.2, LEFT: 28.4, RIGHT: 28.4, BACK_L: 24.4, BACK_R: 24.4, BACK: 24.2}, scarf, 0.75)
     m.trunk(24.8, 22.6, scarf, lambda y: 0.75 + 0.35 * (24.8 - y), caps=(True, True), extra=(23.8,))
-    m.lock([(1.6, 23.6, 2.9), (2.9, 21.4, 3.9), (3.3, 18.0, 4.1), (3.4, 15.4, 3.9)], [1.0, 1.2, 1.1, 0.8], scarf, "chest", 0.25)
-    m.lock([(0, 31.6, 4.6), (0, 30.9, 4.7), (0, 30.3, 4.6)], [0.3, 0.4, 0.1], GOLD, "head", 0.6, small=True)
-    m.mirrored(lambda: m.lock([(-3.9, 27.0, 0.4), (-4.0, 26.0, 0.5), (-3.9, 25.2, 0.5)], [0.14, 0.32, 0.06], GOLD, "head", 1, small=True))
+    m.box((1.5, 16, m.front(0.7)), (3.75, 23.5, m.front(1.3)), scarf, "chest").box((1.5, 23, m.back(1.4)), (3.75, 24.5, m.front(1.3)), scarf, "chest")
+    m.box((-0.5, 30, 4.7), (0.5, 31.5, 5.1), S.over(GOLD, (S.ahead(-0.25, 0.25, 30.25, 30.75), S.MADDER[4])), "head", small=True)
+    m.mirrored(lambda: m.box((-4.9, 24.75, -0.75), (-4.4, 26.25, 0.25), GOLD, "head", small=True))
     return m
 
 
@@ -1207,9 +1223,11 @@ def evander(look, detail=1):
     m.box((4.2, 6.6, -1.9), (5.8, 11.4, 2.3), cross, hang, cut=0.2)
     m.box((4.1, 9.8, -2.1), (6.0, 11.7, 2.5), S.leather(S.TANNED, 8, 0.56), hang, cut=0.2, small=True)
     strap(m, S.leather(S.HIDE, 4, 0.48), True, 0.64, 0.6)
-    for i, (x, c) in enumerate(((-3.7, S.MOSS), (-2.9, S.MADDER), (-2.1, S.WOAD))):
-        m.lock([(x, 12.5, 3.7), (x, 11.6, 3.9), (x, 10.2, 3.9)], [0.18, 0.36, 0.34], S.over(S.even(c, 0.62), (S.band(12.1, 13), S.BONE[4])), "torso", 1, cut=0.3, small=True)
-    m.lock([(-4.7, 11.8, 0.2), (-5.0, 10.8, 0.2), (-4.9, 9.8, 0.2)], [0.9, 1.0, 0.9], winding, [("hips", 0.6), ("leg_r", 0.4)], 0.7, cut=0.3, small=True)
+    f = m.front(0.6)
+    for x, c in ((-3.5, S.MOSS), (-2.6, S.MADDER), (-1.7, S.WOAD)):
+        m.box((x - 0.35, 10, f), (x + 0.35, 12, f + 0.7), S.over(S.even(c, 0.62), (S.band(11.5, 12), S.BONE[4])), "hips", small=True)
+    # A roll of linen.
+    m.box((-5.4, 9.5, -1), (-4.3, 11.5, 1), winding, "hips", small=True)
     boots(m, S.HIDE, 4.6, S.leather(S.TANNED, 3, 0.44), 2, straps=1)
     hood(m, S.cloth(PURPLE, 1.1, 8, 0.42), up=False)
     hands(m, skin, 3)
@@ -1217,7 +1235,7 @@ def evander(look, detail=1):
     beard(m, hue, 752, 0.7, 0.98)
     short_hair(m, hue, 753)
     # Grey came early, at the temples.
-    m.mirrored(lambda: m.lock([(-3.5, 30.4, 1.9), (-3.72, 28.9, 1.75), (-3.55, 27.4, 1.6)], [0.6, 0.55, 0.1], S.hair(S.GREY_HAIR, 5, 0.5), "head", 0.4, side=(0, 0, 1)))
+    m.mirrored(lambda: m.box((-4.6, 27, 1), (-3.9, 30, 3.25), S.hair(S.GREY_HAIR, 5, 0.5), "head"))
     return m
 
 
