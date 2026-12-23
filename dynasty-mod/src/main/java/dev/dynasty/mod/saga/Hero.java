@@ -152,7 +152,10 @@ public final class Hero implements Facts {
                 saga.mana(Math.min(most, saga.mana() + sheet().manaPerTick()));
             }
             Meals.tick(this);
-            retinue.tick();
+            if (!saga.rap().isLocked()) {
+                retinue.tick();
+            }
+            Law.tick(this);
             stable.tick();
             if (player.tickCount % LOOK == 7) {
                 warpath.look();
@@ -394,6 +397,8 @@ public final class Hero implements Facts {
             case "sworn" -> saga.standing().isSworn() ? 1 : 0;
             case "fiefs" -> Court.fiefs(this).size();
             case "chest" -> Court.own(this) == null ? 0 : Court.own(this).treasury();
+            case "crime" -> Law.value(this, of);
+            case "silver" -> Law.silver(this);
             case "horse" -> saga.horse().isPresent() ? 1 : 0;
             case "men" -> saga.company().soldiers();
             case "approval" -> saga.approval(of);
@@ -489,6 +494,7 @@ public final class Hero implements Facts {
         m.put("camp", places.get(h.camp()).name());
         m.put("den", places.get(h.den()).name());
         Court.names(this, m);
+        Law.names(this, m);
         m.put("lord", Townsfolk.holder(campaign, campaign.plan(h.castle())).name());
         return m;
     }

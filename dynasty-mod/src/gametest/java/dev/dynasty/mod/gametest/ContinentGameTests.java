@@ -204,7 +204,7 @@ public final class ContinentGameTests {
         return (System.nanoTime() - begin) / 1e6 / (SPEED_CHUNKS * SPEED_CHUNKS);
     }
 
-    static ServerLevel level(GameTestHelper helper, String name) {
+    public static ServerLevel level(GameTestHelper helper, String name) {
         ServerLevel level = helper.getLevel().getServer().getLevel(
                 ResourceKey.create(Registries.DIMENSION, Identifier.fromNamespaceAndPath("dynasty-gametest", name)));
         helper.assertTrue(level != null, "test dimension " + name + " is missing");

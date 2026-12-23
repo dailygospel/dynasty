@@ -117,6 +117,7 @@ final class Deeds {
                     talk.gone().run();
                 }
             });
+            case "fine", "jail", "resist", "pardon", "serve", "breakout", "pawn" -> Law.perform(hero, d.verb());
             case "cue" -> {
                 if (d.args().get(0).equals("oath")) {
                     // The conversation falls silent for this one, and the company cheers once it is over.
@@ -182,15 +183,27 @@ final class Deeds {
 
     /** Sleeps until six, wounds closed and mana full. */
     static void rest(Hero hero) {
+        sleep(hero, 1);
+        Topics.tell(hero.player(), new Topics.Scene("rest"));
+        hero.presence().autosave(true);
+    }
+
+    /**
+     * Nights go by, in the world as well.
+     *
+     * @param hero who sleeps through them
+     * @param nights how many
+     */
+    static void sleep(Hero hero, int nights) {
         Campaign c = hero.campaign();
+        // The sun tells the realms about the last night; those before it they have to be told of.
+        c.sim().advance(24L * (nights - 1));
         long now = c.level().getOverworldClockTime();
         var clock = c.level().registryAccess().get(WorldClocks.OVERWORLD).orElseThrow();
-        c.server().clockManager().setTotalTicks(clock, (now / DAY + 1) * DAY + 200);
+        c.server().clockManager().setTotalTicks(clock, (now / DAY + nights) * DAY + 200);
         hero.player().setHealth(hero.player().getMaxHealth());
         hero.player().removeAllEffects();
         hero.saga().mana(hero.sheet().maxMana());
         hero.company().rest();
-        Topics.tell(hero.player(), new Topics.Scene("rest"));
-        hero.presence().autosave(true);
     }
 }

@@ -1,0 +1,168 @@
+{
+ "greetings": [
+  [
+   "crime:blood",
+   "blood"
+  ],
+  [
+   "",
+   "hello"
+  ]
+ ],
+ "nodes": {
+  "hello": {
+   "say": "That's far enough. Somebody in {here} saw your hand where it had no business being. What you took goes back, and it will cost you {fine} besides, or {sentence} in a cell. Your choice, and I'm in no hurry.",
+   "gesture": "talk",
+   "answers": [
+    {
+     "say": "Here is {fine}. We are even.",
+     "when": [
+      "crime:payable"
+     ],
+     "do": [
+      "fine",
+      "honour -1"
+     ],
+     "to": "paid"
+    },
+    {
+     "say": "I was hungry, and I was wrong. Take it back, and I'll not do it again.",
+     "try": {
+      "way": "honesty",
+      "hard": 5,
+      "else": "unmoved"
+     },
+     "do": [
+      "pardon",
+      "mood honesty"
+     ],
+     "to": "spared"
+    },
+    {
+     "say": "One frightened witness and no two stories alike? A magister would laugh at you.",
+     "try": {
+      "way": "reason",
+      "hard": 6,
+      "else": "unmoved"
+     },
+     "do": [
+      "pardon",
+      "mood guile"
+     ],
+     "to": "doubt"
+    },
+    {
+     "say": "I'll come quietly.",
+     "do": [
+      "jail",
+      "honour -2"
+     ],
+     "to": "end"
+    },
+    {
+     "say": "You'll have to take me.",
+     "do": [
+      "resist",
+      "honour -4",
+      "mood freedom"
+     ],
+     "to": "end"
+    }
+   ]
+  },
+  "unmoved": {
+   "say": "Pretty. I've heard it prettier from people with less in their pockets. {fine}, or {sentence}. Pick one.",
+   "answers": [
+    {
+     "say": "Here is {fine}. We are even.",
+     "when": [
+      "crime:payable"
+     ],
+     "do": [
+      "fine",
+      "honour -1"
+     ],
+     "to": "paid"
+    },
+    {
+     "say": "I'll come quietly.",
+     "do": [
+      "jail",
+      "honour -2"
+     ],
+     "to": "end"
+    },
+    {
+     "say": "You'll have to take me.",
+     "do": [
+      "resist",
+      "honour -4",
+      "mood freedom"
+     ],
+     "to": "end"
+    }
+   ]
+  },
+  "blood": {
+   "say": "You. There's a bed in the barracks nobody sleeps in now, because of you. It's {fine}, or it's {sentence} in the dark. If it were mine to say, it would be neither.",
+   "gesture": "talk",
+   "answers": [
+    {
+     "say": "Here is {fine}. We are even.",
+     "when": [
+      "crime:payable"
+     ],
+     "do": [
+      "fine",
+      "honour -1"
+     ],
+     "to": "paid"
+    },
+    {
+     "say": "I'll come quietly.",
+     "do": [
+      "jail",
+      "honour -2"
+     ],
+     "to": "end"
+    },
+    {
+     "say": "You'll have to take me.",
+     "do": [
+      "resist",
+      "honour -4",
+      "mood freedom"
+     ],
+     "to": "end"
+    }
+   ]
+  },
+  "paid": {
+   "say": "Counted, and right. Then I didn't see you, and I'd like to go on not seeing you.",
+   "answers": [
+    {
+     "say": "You won't.",
+     "to": "end"
+    }
+   ]
+  },
+  "spared": {
+   "say": "...Give it here. All of it. I've a sister who stole bread one winter. That's the last time I tell that story, and the last time you hear it.",
+   "answers": [
+    {
+     "say": "Thank you.",
+     "to": "end"
+    }
+   ]
+  },
+  "doubt": {
+   "say": "He does laugh, that one. Fine. The things go back, you go on, and next time I'll bring two witnesses who can count.",
+   "answers": [
+    {
+     "say": "A fair arrangement.",
+     "to": "end"
+    }
+   ]
+  }
+ }
+}

@@ -411,6 +411,7 @@ EMBLEMS = {
     "mana": lambda: stack((P().poly((16, 1.6), (23, 11), (21, 25), (16, 30.4), (11, 25), (9, 11)), LEY)),
     "heart": lambda: stack((smooth(P().oval(10.4, 11.6, 6.6).oval(21.6, 11.6, 6.6).poly((4.4, 14), (27.6, 14), (16, 29)), 4), WAX)),
     "breath": lambda: stack((P().arc(18, 11, 5, -200, 60, 2.8).line(2.8, (3, 16.4), (20, 16.4)).arc(13, 23.6, 3.6, -60, 130, 2.6).line(2.6, (6, 20.8), (14.4, 20.4)), LEAF)),
+    "wanted": lambda: stack((P().arc(9.6, 18.6, 6, 0, 360, 3.4), STEEL), (P().arc(22.4, 18.6, 6, 0, 360, 3.4), STEEL), (P().line(2.6, (12, 9), (16, 5.6), (20, 9)), STEEL), (P().box(7, 10.4, 12.2, 15.4, 1).box(19.8, 10.4, 25, 15.4, 1), WAX)),
     "talk": lambda: stack((smooth(P().oval(16, 13.6, 13, 9.4).poly((8, 18), (17, 21), (6, 29))), BREAD), (P().oval(10.4, 13.6, 1.6).oval(16, 13.6, 1.6).oval(21.6, 13.6, 1.6), WOOD)),
     "look": lambda: stack((P().line(4, (20, 20), (28, 28)), WOOD), (P().oval(13, 13, 10), GOLD), (P().oval(13, 13, 7), LEY)),
     "pack": lambda: stack((P().arc(16, 9, 5, 180, 360, 2.2), HIDE), (smooth(P().box(6, 9, 26, 28, 4), 3), HIDE), (P().box(9, 18, 23, 26, 2), HIDE), (P().box(14.6, 16, 17.4, 21, 0.8), GOLD)),

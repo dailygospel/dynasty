@@ -5,6 +5,7 @@ import dev.dynasty.rpg.character.Sheet;
 import dev.dynasty.rpg.company.Company;
 import dev.dynasty.rpg.company.Mount;
 import dev.dynasty.rpg.company.CompanionProfile;
+import dev.dynasty.rpg.crime.Rap;
 import dev.dynasty.rpg.standing.Rank;
 import dev.dynasty.rpg.standing.Standing;
 import dev.dynasty.rpg.story.QuestLog;
@@ -41,6 +42,7 @@ public final class Saga {
     private Mount horse;
     private String meal;
     private long mealEnds;
+    private final Rap rap = new Rap();
 
     /** @return the wanderer; empty until the player has made one */
     public Optional<Sheet> sheet() {
@@ -258,6 +260,11 @@ public final class Saga {
         meal = null;
         mealEnds = 0;
         return was;
+    }
+
+    /** @return what the player is wanted for */
+    public Rap rap() {
+        return rap;
     }
 
     /** @return mana left */
