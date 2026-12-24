@@ -1428,4 +1428,5 @@ if __name__ == "__main__":
     import ostrane  # The module the designs register with, not this script's own copy of it.
     import ostrane_town  # noqa: F401
     import ostrane_walls  # noqa: F401
+    import ostrane_castles  # noqa: F401
     ostrane.main()

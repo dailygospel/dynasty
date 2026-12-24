@@ -26,6 +26,7 @@ final class SitePlanner {
     private final int reach;
     private final byte[] cover;
     private final List<SitePlan.Piece> pieces = new ArrayList<>();
+    private final List<SitePlan.Lot> lots = new ArrayList<>();
 
     /** The land as it is before settlements cover it. */
     interface Lie {
@@ -87,7 +88,7 @@ final class SitePlanner {
             p.lamps(streams.stream("terrain/lamps", frame.info().site().id().value()));
         }
         p.verges();
-        return new SitePlan(frame.info(), frame.palette().base(), p.pieces, p.reach, p.cover);
+        return new SitePlan(frame.info(), frame.palette().base(), p.pieces, p.reach, p.cover, p.lots);
     }
 
     /** Takes over a place that was drawn up before the roads were. */
@@ -96,6 +97,9 @@ final class SitePlanner {
             throw new IllegalArgumentException("Drawn for " + plan.reach + ", not " + reach);
         }
         System.arraycopy(plan.cover, 0, cover, 0, cover.length);
+        for (SitePlan.Lot l : plan.lots) {
+            lots.add(new SitePlan.Lot(frame.x() + l.x(), frame.z() + l.z(), l.sizeX(), l.sizeZ()));
+        }
         for (GroundPlan.Plot q : plan.plots) {
             pieces.add(new SitePlan.Piece(q.blueprint(), frame.x() + q.x(), frame.z() + q.z(), frame.groundY(), q.turns(), q.look()));
         }
@@ -704,14 +708,25 @@ final class SitePlanner {
 
     /** Whether a column is out of the way of every door and not in the passage of a gate, which counts as street. */
     private boolean clearOfHouses(int x, int z) {
+        int bx = frame.x() + x;
+        int bz = frame.z() + z;
+        if (lots.stream().anyMatch(l -> l.holds(bx, bz))) {
+            return false;
+        }
         for (SitePlan.Piece p : pieces) {
-            int bx = frame.x() + x;
-            int bz = frame.z() + z;
             if (bx >= p.x() && bx <= p.maxX() && bz >= p.z() && bz <= p.maxZ()) {
                 return false;
             }
             if (Math.abs(p.doorX() - frame.x() - x) + Math.abs(p.doorZ() - frame.z() - z) <= 3) {
                 return false;
+            }
+            // Nothing stands in the way of whoever rides up to a stronghold's gate or to the steps of its keep.
+            String use = p.blueprint().function();
+            if (layout >= 5 && frame.info().site().type() == SettlementType.CASTLE && (use.equals("gate") || use.equals("keep"))) {
+                int[] to = GroundPlan.unspin(bx - p.doorX(), bz - p.doorZ(), p.turns());
+                if (Math.abs(to[0]) <= (use.equals("gate") ? 2 : 7) && to[1] >= 0 && to[1] <= 17) {
+                    return false;
+                }
             }
         }
         return true;

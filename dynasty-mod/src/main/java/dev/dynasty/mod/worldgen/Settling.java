@@ -22,7 +22,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * Has blocks look at their neighbours once the chunks around them exist. Walls and panes of one building join those of the
- * next, and vines and flowers that lost their hold to something built or grown later are gone before anybody sees them.
+ * next, vines and flowers that lost their hold to something built or grown later are gone before anybody sees them, and
+ * nobody has to look for the road under the snow.
  */
 final class Settling {
     private static final Set<Block> ROCKS = Set.of(Blocks.STONE, Blocks.ANDESITE, Blocks.GRANITE, Blocks.SANDSTONE, Blocks.SMOOTH_BASALT, Blocks.MOSSY_COBBLESTONE);
@@ -39,6 +40,10 @@ final class Settling {
             int x = chunk.getPos().getMinBlockX() + (i & 15);
             int z = chunk.getPos().getMinBlockZ() + (i >> 4);
             int ground = land.ground(i);
+            // Streets, courts and roads are kept swept, or a town in the mountains would have none to be seen.
+            if (land.cover(i).isRoad() && chunk.getBlockState(at.set(x, ground, z)).is(Blocks.SNOW)) {
+                chunk.setBlockState(at, Blocks.AIR.defaultBlockState());
+            }
             int top = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
             top = Math.max(top, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) + 1);
             for (int y = ground; y <= top; y++) {

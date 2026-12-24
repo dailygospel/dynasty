@@ -14,9 +14,9 @@ import java.util.SplittableRandom;
  * outside, and depth counts outwards from the centre; {@link #spin} turns such a pair into x and z.
  */
 class GroundPlan {
-    /** Half the wall's thickness and the least a gate or tower needs around it. */
-    private static final int TOWER = 4;
-    private static final int GATE = 7;
+    /** From the middle of a corner tower and of a gatehouse to their edges. */
+    int tower = 4;
+    int gate = 7;
 
     /**
      * One building.
@@ -55,6 +55,8 @@ class GroundPlan {
     final byte[] cover;
     final List<Plot> plots = new ArrayList<>();
     final List<Way> ways = new ArrayList<>();
+    /** Level ground kept free for whoever rules here to build on. */
+    final List<SitePlan.Lot> lots = new ArrayList<>();
     final Blueprints kit;
     final SplittableRandom rng;
     final Looks.Palette palette;
@@ -100,9 +102,9 @@ class GroundPlan {
     }
 
     /** Whether a gate can stand at a place on a wall. */
-    static boolean gated(Edge e, int at) {
-        int left = at - GATE - (e.from + TOWER + 1);
-        int right = e.to - TOWER - 1 - (at + GATE);
+    final boolean gated(Edge e, int at) {
+        int left = at - gate - (e.from + tower + 1);
+        int right = e.to - tower - 1 - (at + gate);
         return left >= 0 && right >= 0 && fits(left) && fits(right);
     }
 
@@ -118,7 +120,7 @@ class GroundPlan {
     }
 
     /** The same with a gatehouse of another kind. */
-    final void walls(String set, String gate, int[][] corners, List<Edge> edges, Integer[] gates, String tower, String murals) {
+    final void walls(String set, String gatehouse, int[][] corners, List<Edge> edges, Integer[] gates, String cornerTower, String murals) {
         Look look = palette.base();
         for (int i = 0; i < corners.length; i++) {
             boolean[] open = new boolean[4];
@@ -129,17 +131,17 @@ class GroundPlan {
             while (!open[1 + turns & 3] || !open[2 + turns & 3]) {
                 turns++;
             }
-            Blueprint b = kit.get(tower);
+            Blueprint b = kit.get(cornerTower);
             put(b, corners[i][0] - b.width() / 2, corners[i][1] - b.depth() / 2, turns, look);
         }
         for (int i = 0; i < edges.size(); i++) {
             Edge e = edges.get(i);
-            int from = e.from + TOWER + 1;
-            int to = e.to - TOWER - 1;
+            int from = e.from + tower + 1;
+            int to = e.to - tower - 1;
             if (gates[i] != null) {
-                along(kit.get(gate), gates[i] - GATE, e, look);
-                stretch(set, e, from, gates[i] - GATE - from, murals, look);
-                stretch(set, e, gates[i] + GATE + 1, to - gates[i] - GATE, murals, look);
+                along(kit.get(gatehouse), gates[i] - gate, e, look);
+                stretch(set, e, from, gates[i] - gate - from, murals, look);
+                stretch(set, e, gates[i] + gate + 1, to - gates[i] - gate, murals, look);
             } else {
                 stretch(set, e, from, to - from + 1, murals, look);
             }
@@ -152,19 +154,19 @@ class GroundPlan {
 
     private void stretch(String set, Edge e, int from, int n, String murals, Look look) {
         if (murals != null && n >= 34) {
-            Blueprint tower = kit.get(murals);
-            int left = (n - tower.width()) / 2;
+            Blueprint mural = kit.get(murals);
+            int left = (n - mural.width()) / 2;
             for (int k = 0; k < 12; k++) {
                 int t = left + rng.nextInt(-5, 6);
-                if (fits(t) && fits(n - tower.width() - t)) {
+                if (fits(t) && fits(n - mural.width() - t)) {
                     left = t;
                     break;
                 }
             }
-            if (fits(left) && fits(n - tower.width() - left)) {
+            if (fits(left) && fits(n - mural.width() - left)) {
                 stretch(set, e, from, left, murals, look);
-                along(tower, from + left, e, look);
-                stretch(set, e, from + left + tower.width(), n - tower.width() - left, murals, look);
+                along(mural, from + left, e, look);
+                stretch(set, e, from + left + mural.width(), n - mural.width() - left, murals, look);
                 return;
             }
         }
@@ -232,9 +234,19 @@ class GroundPlan {
 
     /** Digs a moat round the walls, except where a street goes out. */
     final void moat() {
+        moat(MOAT_FROM, MOAT_TO);
+    }
+
+    /**
+     * The same at another distance.
+     *
+     * @param first first column of water, counted from the middle of the wall
+     * @param last last column of water
+     */
+    final void moat(int first, int last) {
         int w = 2 * reach + 1;
         byte[] near = new byte[w * w];
-        for (int k = 1; k <= MOAT_TO; k++) {
+        for (int k = 1; k <= last; k++) {
             for (int z = -reach + 1; z < reach; z++) {
                 for (int x = -reach + 1; x < reach; x++) {
                     int i = (z + reach) * w + x + reach;
@@ -253,7 +265,7 @@ class GroundPlan {
         for (int i = 0; i < near.length; i++) {
             int x = i % w - reach;
             int z = i / w - reach;
-            if (near[i] >= MOAT_FROM && at(x, z) == Ground.WILD) {
+            if (near[i] >= first && at(x, z) == Ground.WILD) {
                 set(x, z, Ground.MOAT);
             }
         }
@@ -338,7 +350,8 @@ class GroundPlan {
                 int nx = x + SiteFrame.DX[s];
                 int nz = z + SiteFrame.DZ[s];
                 int k = (nz + reach) * w + nx + reach;
-                if (Math.max(Math.abs(nx), Math.abs(nz)) < reach && from[k] == 0 && at(nx, nz) != Ground.BUILDING) {
+                if (Math.max(Math.abs(nx), Math.abs(nz)) < reach && from[k] == 0 && at(nx, nz) != Ground.BUILDING
+                        && lots.stream().noneMatch(l -> l.holds(nx, nz))) {
                     from[k] = c;
                     todo.add(k);
                 }

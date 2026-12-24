@@ -10,8 +10,28 @@ import java.util.List;
  * @param pieces buildings, walls and towers
  * @param reach half the edge of the covered square
  * @param cover {@link Ground} ordinals over the square, row-major by z
+ * @param lots level ground inside the walls on which nothing stands, for a lord to build on; empty before the fifth edition
  */
-public record SitePlan(SettlementInfo info, Look look, List<Piece> pieces, int reach, byte[] cover) {
+public record SitePlan(SettlementInfo info, Look look, List<Piece> pieces, int reach, byte[] cover, List<Lot> lots) {
+    /**
+     * A building plot.
+     *
+     * @param x lowest x
+     * @param z lowest z
+     * @param sizeX size along x
+     * @param sizeZ size along z
+     */
+    public record Lot(int x, int z, int sizeX, int sizeZ) {
+        /**
+         * @param bx block x
+         * @param bz block z
+         * @return whether the column belongs to it
+         */
+        public boolean holds(int bx, int bz) {
+            return bx >= x && bx < x + sizeX && bz >= z && bz < z + sizeZ;
+        }
+    }
+
     /**
      * One placed template.
      *
@@ -56,6 +76,7 @@ public record SitePlan(SettlementInfo info, Look look, List<Piece> pieces, int r
     /** Defensive copy; the cover grid is handed over, not copied. */
     public SitePlan {
         pieces = List.copyOf(pieces);
+        lots = List.copyOf(lots);
     }
 
     /** Ordinal of the {@link LandChunk.Paving} of its streets. */
