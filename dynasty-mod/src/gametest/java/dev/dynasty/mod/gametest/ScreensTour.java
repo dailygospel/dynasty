@@ -1,0 +1,396 @@
+package dev.dynasty.mod.gametest;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.dynasty.combat.Grade;
+import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.mod.campaign.CampaignManager;
+import dev.dynasty.mod.client.campaign.NewCampaignScreen;
+import dev.dynasty.mod.client.hud.BattleHud;
+import dev.dynasty.mod.client.hud.Hints;
+import dev.dynasty.mod.client.hud.Notices;
+import dev.dynasty.mod.client.saga.Known;
+import dev.dynasty.mod.client.saga.Lore;
+import dev.dynasty.mod.client.saga.Tales;
+import dev.dynasty.mod.client.screen.Book;
+import dev.dynasty.mod.client.screen.CounterScreen;
+import dev.dynasty.mod.client.screen.CreationScreen;
+import dev.dynasty.mod.client.screen.DefeatScreen;
+import dev.dynasty.mod.client.screen.DynastyTitleScreen;
+import dev.dynasty.mod.client.screen.LoadScreen;
+import dev.dynasty.mod.client.screen.PauseMenu;
+import dev.dynasty.mod.client.screen.TalkScreen;
+import dev.dynasty.mod.client.ui.Area;
+import dev.dynasty.mod.client.ui.TextField;
+import dev.dynasty.mod.net.Line;
+import dev.dynasty.mod.net.News;
+import dev.dynasty.mod.net.Topics;
+import dev.dynasty.mod.saga.Hero;
+import dev.dynasty.mod.saga.Heroes;
+import dev.dynasty.rpg.character.Attribute;
+import dev.dynasty.rpg.character.Skill;
+import dev.dynasty.rpg.chronicle.Stash;
+import dev.dynasty.rpg.company.Mount;
+import dev.dynasty.strategy.worldgen.SettlementType;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Supplier;
+import java.util.regex.Pattern;
+import java.util.stream.IntStream;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+
+/**
+ * Opens every screen of the game on screens of several sizes, filled with the longest names and highest numbers there can
+ * be, and lets {@link Ledger} look for words that touch something they should not. {@code -Dtour.fast=true} takes pictures
+ * only of what is wrong, and {@code -Dtour.widths=854} looks at windows of that width alone.
+ */
+public final class ScreensTour implements FabricClientGameTest {
+    private static final boolean FAST = Boolean.getBoolean("tour.fast");
+    /**
+     * Sizes of the window at a scale of 2. The first is what a wide screen of any size leaves at the largest scale, the
+     * second is full HD at a scale of 4, the third the same at 3.
+     */
+    private static final int[][] SIZES = {{854, 480}, {960, 540}, {1280, 720}};
+
+    private static final String LORD = "Wilhelmina of Wolframshausen";
+    private static final String TOWN = "Wolframshausen";
+    private static final String CROWN = "Margravate of Wolframshausen";
+
+    private final Set<String> troubles = new TreeSet<>();
+    private ClientGameTestContext context;
+
+    @Override
+    public void runTest(ClientGameTestContext c) {
+        if (!Guide.wants("screens")) {
+            Guide.finish(c);
+            return;
+        }
+        context = c;
+        quiet();
+        context.runOnClient(m -> {
+            m.options.guiScale().set(2);
+            m.options.renderDistance().set(4);
+            m.gui.setScreen(new DynastyTitleScreen());
+        });
+        sizes("title", () -> { });
+        Guide.press(context, "dynasty.menu.new_campaign");
+        context.waitFor(m -> m.gui.screen() instanceof NewCampaignScreen);
+        context.runOnClient(m -> {
+            List<TextField> fields = Guide.widgets(m.gui.screen(), TextField.class);
+            fields.get(0).setValue("The Margravine of Wolframshausen");
+            fields.get(1).setValue(System.getProperty("tour.seed", "3"));
+        });
+        sizes("new-campaign", () -> { });
+        Guide.press(context, "dynasty.new_campaign.begin");
+        context.waitFor(m -> m.gui.screen() instanceof CreationScreen, 6000);
+        context.runOnClient(m -> Guide.widgets(m.gui.screen(), TextField.class).getFirst().setValue("Wilhelmina Wolframsdottir".substring(0, 24)));
+        int pasts = context.computeOnClient(m -> Campaign.rules().backgrounds().size());
+        int peoples = context.computeOnClient(m -> Guide.widgets(m.gui.screen(), Area.class).size()) - pasts;
+        sizes("creation", () -> {
+            for (int i = 0; i < peoples + pasts; i++) {
+                press(i);
+                look("creation-" + i);
+            }
+        });
+        Guide.create(context);
+        sizes("creation-looks", () -> { });
+        Guide.press(context, "dynasty.creation.begin");
+        context.waitFor(m -> m.gui.screen() == null, 200);
+        context.waitTicks(200);
+        provide();
+        sizes("", this::every);
+        // Last of all, because once advice is given again it goes on for a while.
+        sizes("", () -> {
+            context.runOnClient(m -> Hints.again());
+            look("display-hint", 50);
+        });
+        context.runOnClient(m -> m.disconnectFromWorld(Component.empty()));
+        context.waitFor(m -> m.getSingleplayerServer() == null && CampaignManager.simulation().isEmpty(), 400);
+        context.waitTicks(2);
+        Guide.finish(context);
+        troubles.forEach(t -> System.out.println("[screens] " + t));
+        if (!troubles.isEmpty()) {
+            throw new AssertionError(troubles.size() + " places where words touch something, the first: " + troubles.iterator().next());
+        }
+    }
+
+    /** Pretends that all advice was given before, or it would come up between the pictures. Has to happen before the display is first drawn. */
+    private static void quiet() {
+        try (InputStream in = ScreensTour.class.getResourceAsStream("/assets/dynasty/lang/en_us.json")) {
+            String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            Files.write(FabricLoader.getInstance().getConfigDir().resolve("dynasty_hints.txt"),
+                    Pattern.compile("\"dynasty\\.hint\\.([a-z_]+)\"").matcher(text).results().map(r -> r.group(1)).toList());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    // ---- looking
+
+    private int[] size = SIZES[0];
+
+    private void sizes(String name, Runnable more) {
+        for (int[] s : SIZES) {
+            if (!Set.of(System.getProperty("tour.widths", "" + s[0]).split(",")).contains(s[0] + "")) {
+                continue;
+            }
+            size = s;
+            context.getInput().resizeWindow(s[0], s[1]);
+            context.waitTicks(3);
+            if (!name.isEmpty()) {
+                look(name);
+            }
+            more.run();
+        }
+    }
+
+    private void look(String name) {
+        look(name, 2);
+    }
+
+    private void look(String name, int ticks) {
+        context.waitTicks(ticks);
+        Set<String> found = context.computeOnClient(m -> Ledger.troubles(m.getWindow().getGuiScaledWidth(), m.getWindow().getGuiScaledHeight()));
+        String at = size[0] / 2 + "x" + size[1] / 2 + "-" + name;
+        found.forEach(t -> troubles.add(at + ": " + t));
+        if (!FAST || !found.isEmpty()) {
+            context.takeScreenshot(TestScreenshotOptions.of("screens-" + at).disableCounterPrefix());
+        }
+    }
+
+    private void show(String name, Supplier<Screen> screen) {
+        context.runOnClient(m -> m.gui.setScreen(screen.get()));
+        look(name, 3);
+    }
+
+    private void press(int area) {
+        context.runOnClient(m -> Guide.widgets(m.gui.screen(), Area.class).get(area).onPress(null));
+    }
+
+    /** As if the server had said it. */
+    private void hear(Record news) {
+        context.runOnClient(m -> {
+            try {
+                Method hear = Known.class.getDeclaredMethod("hear", Minecraft.class, News.class);
+                hear.setAccessible(true);
+                hear.invoke(null, m, new News(news.getClass().getSimpleName().toLowerCase(Locale.ROOT), Topics.GSON.toJson(news)));
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+    }
+
+    // ---- what there is to see
+
+    /** Somebody who has everything, and much of it. */
+    private void provide() {
+        Guide.onServer(context, (server, player) -> {
+            Hero h = Heroes.of(player);
+            var saga = h.saga();
+            Campaign.rules().companions().forEach((id, p) -> saga.company().join(id, p.name(), 0));
+            Campaign.rules().troops().values().stream().limit(8).forEach(t -> saga.company().hire(t, "Wilhelmina", 0, 0, h.sheet(), 12));
+            Campaign.rules().spells().keySet().forEach(h.sheet()::learn);
+            for (Skill s : Skill.values()) {
+                h.sheet().practise(s, 3000);
+            }
+            for (Attribute a : Attribute.values()) {
+                h.sheet().raise(a);
+            }
+            h.sheet().renown(1234);
+            h.coin(12_345_678);
+            saga.standing().honour(-100);
+            saga.standing().influence(1234);
+            saga.horse(new Mount(Campaign.rules().shops().values().stream().flatMap(List::stream).filter(w -> !w.horse().isEmpty()).findFirst().orElseThrow().horse(), 0, 0));
+            Campaign.rules().goods().keySet().forEach(g -> saga.load(g, 128));
+            for (int i = 0; i < 9; i++) {
+                saga.chronicle().keep(new Stash(100_000 + i, 70, -100_000, TOWN, i % 2 == 0,
+                        IntStream.range(0, 14).mapToObj(n -> new Stash.Thing("minecraft:cobblestone", Grade.values()[0].ordinal(), "", 1000 + n)).toList()));
+            }
+            Campaign.rules().quests().values().forEach(q -> saga.quests().start(q));
+            var town = CampaignManager.campaign().land().plans().stream().filter(p -> !p.info().ruined() && p.info().site().type() == SettlementType.TOWN).findFirst().orElseThrow().info().site();
+            player.teleportTo(server.overworld(), town.x() + 0.5, town.groundY() + 1, town.z() + 0.5, Set.of(), 0, 0, true);
+        });
+        context.waitTicks(100);
+    }
+
+    private void deed(String deed) {
+        Guide.onServer(context, (server, player) -> perform(player, deed));
+        context.waitTicks(4);
+    }
+
+    private static void perform(ServerPlayer player, String deed) {
+        player.level().getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack()
+                .withPermission(net.minecraft.server.permissions.LevelBasedPermissionSet.OWNER), "dynasty tell " + deed);
+    }
+
+    private void every() {
+        // Notices of what was just given have gone by the time the display is looked at.
+        counters();
+        book();
+        talk();
+        show("defeat", () -> new DefeatScreen(false));
+        look("defeat-shown", 30);
+        show("defeat-last", () -> new DefeatScreen(true));
+        look("defeat-last-shown", 30);
+        show("pause", PauseMenu::new);
+        show("load", () -> new LoadScreen(new PauseMenu()));
+        look("load-listed", 20);
+        context.setScreen(() -> null);
+        display();
+    }
+
+    private void counters() {
+        List<String> open = new ArrayList<>(List.of("trade", "forge", "hire", "board"));
+        open.addAll(context.computeOnClient(m -> Campaign.rules().shops().keySet().stream().map(s -> "shop " + s).toList()));
+        for (String deed : open) {
+            deed(deed);
+            context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 100);
+            rows("counter-" + deed.replace(' ', '-').replace('/', '-'));
+        }
+        // The dearest market there can be, and a cheap one with next to nothing.
+        for (long price : new long[] {15_099, 87}) {
+            List<Topics.Row> rows = context.computeOnClient(m -> Campaign.rules().goods().keySet().stream().map(g -> new Topics.Row(g, Line.of("dynasty.good." + g),
+                    Line.of("dynasty.work.wanted", Line.plain("12 barrels of ale").nested(), TOWN), 999, price, price * 4 / 5, price > 100 ? 200 : 40, true)).toList());
+            hear(new Topics.Counter("market", Line.of("dynasty.counter.market", TOWN), rows));
+            look("counter-market-" + price);
+            context.setScreen(() -> null);
+        }
+        List<Topics.Row> jobs = IntStream.range(0, 7).mapToObj(i -> new Topics.Row("work" + i, Line.plain("Bring twelve bales of cloth from here to " + TOWN),
+                Line.plain("The reeve of " + TOWN + " waits for twelve bales of cloth, and wants them within nine days. You have to buy them yourself, in a market where they are cheap."),
+                1, 0, 12_399, 100, true)).toList();
+        for (String shop : context.computeOnClient(m -> List.copyOf(Campaign.rules().shops().keySet()))) {
+            hear(new Topics.Counter("shop/" + shop, Line.of("dynasty.counter.shop." + shop, TOWN), List.of()));
+            look("counter-empty-" + shop);
+            context.setScreen(() -> null);
+        }
+        hear(new Topics.Counter("board", Line.of("dynasty.counter.board", TOWN), jobs));
+        look("counter-board-long");
+        context.setScreen(() -> null);
+    }
+
+    private void rows(String name) {
+        int rows = context.computeOnClient(m -> Guide.widgets(m.gui.screen(), Area.class).size());
+        look(name);
+        for (int i = 1; i < rows; i++) {
+            press(i);
+            look(name + "-" + i, 1);
+        }
+        context.setScreen(() -> null);
+        context.waitTicks(2);
+    }
+
+    private void book() {
+        for (Book.Page p : Book.Page.values()) {
+            if (p == Book.Page.REALM) {
+                continue;
+            }
+            show("book-" + p.name().toLowerCase(Locale.ROOT), () -> new Book(p));
+        }
+        int tales = context.computeOnClient(m -> Tales.all().size()) + 1;
+        int tabs = Book.Page.values().length;
+        show("book-journal", () -> new Book(Book.Page.JOURNAL));
+        for (int i = 0; i < Math.min(tales, context.computeOnClient(m -> Guide.widgets(m.gui.screen(), Area.class).size()) - tabs); i++) {
+            press(tabs + i);
+            look("book-journal-" + i, 1);
+        }
+        if (size == SIZES[0]) {
+            stages();
+        }
+        for (Lore l : Lore.values()) {
+            context.runOnClient(m -> Lore.latest(l));
+            show("book-guide-" + l.name().toLowerCase(Locale.ROOT), () -> new Book(Book.Page.GUIDE));
+        }
+        List<Topics.Fief> fiefs = List.of(new Topics.Fief(TOWN, "dynasty.zone.village", "standard", 100, 100), new Topics.Fief("Ulfsgard", "dynasty.zone.village", "light", 20, 40));
+        for (int lords : new int[] {2, 9}) {
+            List<Topics.Acquaintance> met = IntStream.range(0, lords).mapToObj(i -> new Topics.Acquaintance(LORD, "Wolframsberg", CROWN, 100 - 25 * i,
+                    Line.of("dynasty.court.riding", TOWN), "@dynasty.trait.honourable")).toList();
+            hear(new Topics.Court("vassal", CROWN, LORD, "Wolframsberg", 123, 12_345, 1_234_567, fiefs, met));
+            show("book-realm-sworn-" + lords, () -> new Book(Book.Page.REALM));
+            hear(new Topics.Court("sellsword", CROWN, LORD, "", 123, 12_345, 0, List.of(), met));
+            show("book-realm-hired-" + lords, () -> new Book(Book.Page.REALM));
+            show("book-belongings-" + lords, () -> new Book(Book.Page.BELONGINGS));
+        }
+        context.setScreen(() -> null);
+    }
+
+    /** Every step of every story, as the journal tells it where there is least room. */
+    private void stages() {
+        List<String> all = context.computeOnClient(m -> Campaign.rules().quests().values().stream().flatMap(q -> q.stages().stream().map(s -> q.id() + " " + s.id())).toList());
+        for (String at : all) {
+            context.setScreen(() -> null);
+            Guide.onServer(context, (server, player) -> {
+                var rules = Campaign.rules();
+                var log = Heroes.of(player).saga().quests();
+                String[] p = at.split(" ");
+                log.jump(rules.quests().get(p[0]), p[1]);
+                log.follow(p[0]);
+                Heroes.of(player).sync();
+            });
+            context.waitTicks(2);
+            show("book-stage-" + at.replace(' ', '-'), () -> new Book(Book.Page.JOURNAL));
+        }
+    }
+
+    private void talk() {
+        List<Topics.Answer> answers = List.of(
+                new Topics.Answer(0, Line.plain("Give me twelve bales of cloth, and I will carry them to " + TOWN + " before the week is out."), true, "presence 5,coin 12345", "reason", 65),
+                new Topics.Answer(1, Line.plain("Who are you?"), true, "", "", 0),
+                new Topics.Answer(2, Line.plain("Your crown has no better friend than me, and well you know it."), false, "", "flattery", 0),
+                new Topics.Answer(3, Line.plain("Farewell."), true, "", "", 0));
+        hear(new Topics.Say(-1, Line.plain(LORD), Line.plain("Ruler of the " + CROWN),
+                Line.plain("The roads are not what they were when my father held this town. ".repeat(4)), answers));
+        look("talk", 3);
+        context.getInput().pressKey(InputConstants.KEY_SPACE);
+        look("talk-said", 3);
+        if (context.computeOnClient(m -> Guide.widgets(m.gui.screen(), Area.class).size()) != answers.size()) {
+            throw new AssertionError("The space bar does not finish what somebody is saying");
+        }
+        context.runOnClient(m -> TalkScreen.end(m));
+    }
+
+    /** What is on the screen while one walks about, and in a battle. */
+    private void display() {
+        context.runOnClient(m -> Notices.clear());
+        context.waitTicks(30);
+        look("display", 5);
+        context.runOnClient(m -> {
+            for (int i = 0; i < 4; i++) {
+                Notices.add(new Topics.Notice("coin", Line.of("dynasty.notice.coin.gain", "123 cr 99 p"),
+                        Line.plain("The reeve of " + TOWN + " is glad to have the cloth, and has told others.")));
+            }
+        });
+        look("display-news", 20);
+        context.runOnClient(m -> Notices.add(new Topics.Notice("quest", Line.plain("The Bell Beneath " + TOWN), Line.plain("A new story has begun. Your journal knows more about it."))));
+        look("display-banner", 25);
+        context.runOnClient(m -> Notices.clear());
+        List<Topics.Host> hosts = List.of(new Topics.Host("The " + CROWN, "grael", 480, 412, 120, 30), new Topics.Host("The Exarchate of Novara", "celestine", 510, 498, 200, 90));
+        List<Topics.Band> bands = List.of(new Topics.Band("company1", 112, "follow", "line", true, false), new Topics.Band("foot", 212, "retreat", "wall", true, false),
+                new Topics.Band("bows", 103, "charge", "loose", false, true), new Topics.Band("horse", 104, "hold", "wedge", true, false));
+        for (Topics.Battle b : List.of(new Topics.Battle("forming", 0, hosts, bands, true, -1), new Topics.Battle("fighting", 0, hosts, bands, false, -1))) {
+            hear(b);
+            look("display-battle-" + b.stage(), 40);
+        }
+        hear(Topics.Battle.NONE);
+        context.waitTicks(30);
+        hear(new Topics.Aftermath(true, 0, hosts, 123, 45, 754, 120, 45, 1_234_599));
+        context.waitTicks(110);
+        look("display-aftermath");
+        context.runOnClient(m -> BattleHud.clear());
+    }
+}

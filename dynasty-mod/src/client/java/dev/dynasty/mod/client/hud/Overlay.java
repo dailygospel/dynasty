@@ -92,8 +92,14 @@ public final class Overlay {
                 compass(g, me, 1 - Orders.shown());
             }
             // On a battlefield stories can wait.
-            int y = BattleHud.isOn() ? 10 : tale(g, me);
-            Coach.draw(g, BattleHud.draw(g, company(g, y), ticks), ticks);
+            // They make way for whatever is written large across the screen, if there is no room for both.
+            int edge = LEFT + 13 + taleWide(g);
+            var pose = g.pose();
+            pose.pushMatrix();
+            pose.translate(-edge * Notices.aside(g, edge), 0);
+            int y = company(g, BattleHud.isOn() ? 10 : tale(g, me));
+            pose.popMatrix();
+            Coach.draw(g, BattleHud.draw(g, y, ticks), ticks);
             great(g, me, ticks);
             before(g, client, ticks);
             Wheel.draw(g, ticks);
@@ -184,13 +190,17 @@ public final class Overlay {
 
     // ---- story and company
 
+    private static int taleWide(GuiGraphicsExtractor g) {
+        return Math.min(150, g.guiWidth() / 2 - TAPE / 2 - 20);
+    }
+
     private static int tale(GuiGraphicsExtractor g, LocalPlayer me) {
         Tales.Tale t = Tales.followed();
         int y = 10;
         if (t == null) {
             return y;
         }
-        int w = Math.min(150, g.guiWidth() / 2 - TAPE / 2 - 20);
+        int w = taleWide(g);
         Skin.emblem(g, t.icon(), LEFT - 2, y - 2, 12);
         // A long name takes up less room in Minecraft's letters than in ours.
         var title = Skin.lines(t.title(), Lettering.CAPTION, w);
@@ -219,10 +229,14 @@ public final class Overlay {
         if (people.isEmpty()) {
             return y;
         }
-        List<Follower> ranks = people.stream().filter(f -> !f.isCompanion()).toList();
-        boolean many = ranks.size() > NAMED;
+        // Beside the bar of a battle there may be no room for names.
+        int room = BattleHud.isOn() ? BattleHud.beside(g) - LEFT : Integer.MAX_VALUE;
+        boolean slim = people.stream().anyMatch(f -> Skin.width(Lettering.SMALL.plain(f.name())) > room);
+        List<Follower> ranks = people.stream().filter(f -> slim || !f.isCompanion()).toList();
+        boolean many = slim || ranks.size() > NAMED;
+        int abreast = Math.min(ABREAST, room / 15);
         for (Follower f : people) {
-            if (many && !f.isCompanion()) {
+            if (many && ranks.contains(f)) {
                 continue;
             }
             int health = Known.world().company().getOrDefault(f.id(), Math.round((float) f.health() * 100));
@@ -236,14 +250,14 @@ public final class Overlay {
         for (int i = 0; many && i < ranks.size(); i++) {
             Follower f = ranks.get(i);
             int health = Math.max(0, Known.world().company().getOrDefault(f.id(), Math.round((float) f.health() * 100)));
-            int px = LEFT + i % ABREAST * 15;
-            int py = y + i / ABREAST * 17;
+            int px = LEFT + i % abreast * 15;
+            int py = y + i / abreast * 17;
             Skin.emblem(g, Book.arm(f.kind()), px, py, 12, health < 30 ? 0xFFFF9A8A : -1);
             g.fill(px, py + 12, px + 12, py + 15, 0xC0181211);
             g.fill(px + 1, py + 13, px + 1 + Math.round(10 * health / 100F), py + 14, health < 30 ? 0xFFD85A4A : 0xFFB4302A);
         }
         if (many) {
-            y += (ranks.size() + ABREAST - 1) / ABREAST * 17 + 2;
+            y += (ranks.size() + abreast - 1) / abreast * 17 + 2;
         }
         if (BattleHud.isOn()) {
             return y + 4;

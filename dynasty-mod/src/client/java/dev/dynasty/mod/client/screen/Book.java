@@ -201,7 +201,7 @@ public final class Book extends Screen {
         Sheet s = sheet();
         int x = left + 14;
         int half = attributesWide();
-        Skin.ink(g, Lettering.TITLE.plain(s.name()), x, top + 11, Skin.WAX);
+        Skin.ink(g, Skin.fit(Component.literal(s.name()), half, Lettering.TITLE, Lettering.BOLD), x, top + 11, Skin.WAX);
         Component who = Component.translatable("dynasty.book.who", s.level(), Component.translatableWithFallback("dynasty.background." + s.background(),
                 Optional.ofNullable(Campaign.rules().backgrounds().get(s.background())).map(b -> b.title()).orElse("")));
         Skin.ink(g, Lettering.SMALL.of(who), x, top + 27, Skin.FADED);
@@ -426,12 +426,12 @@ public final class Book extends Screen {
         Skin.emblem(g, c.crown().isEmpty() ? "you" : "realm", x, top + 9, 26);
         Component who = !c.house().isEmpty() ? Component.translatable("dynasty.realm.sworn", c.house())
                 : Component.translatable(c.crown().isEmpty() ? "dynasty.rank." + c.rank() : "dynasty.realm.hired");
-        Skin.ink(g, Lettering.TITLE.of(who), x + 32, top + 10, Skin.WAX);
+        Skin.ink(g, Skin.fit(who, w - 32, Lettering.TITLE, Lettering.BOLD), x + 32, top + 10, Skin.WAX);
         Component rank = c.house().isEmpty() ? c.crown().isEmpty() ? Component.translatable("dynasty.realm.free") : Component.translatable("dynasty.realm.retainer", c.served() + 1, Coins.of(c.retainer()))
                 : Component.translatable("dynasty.realm.oath", c.served());
-        Skin.ink(g, Lettering.SMALL.of(rank), x + 32, top + 26, Skin.FADED);
+        int under = Skin.paragraph(g, rank, Lettering.SMALL, x + 32, top + 24, w - 32, Skin.FADED, false);
         int y = Skin.paragraph(g, c.crown().isEmpty() ? Component.translatable("dynasty.realm.free.text") : Component.translatable("dynasty.realm.serves", c.crown(), c.ruler()),
-                Lettering.ITALIC, x, top + 42, w, Skin.INK, false) + 5;
+                Lettering.ITALIC, x, Math.max(top + 42, under + 4), w, Skin.INK, false) + 5;
         y = worth(g, "honour", Integer.toString(s.honour()), y, w, Component.translatable("dynasty.realm.honour.tip"));
         y = worth(g, "influence", Integer.toString(s.influence()), y, w, Component.translatable("dynasty.realm.influence.tip"));
         y = worth(g, "renown", Integer.toString(sheet().renown()), y, w, Component.translatable("dynasty.realm.renown.tip", Rank.SELLSWORD.renown(), Rank.VASSAL.renown()));

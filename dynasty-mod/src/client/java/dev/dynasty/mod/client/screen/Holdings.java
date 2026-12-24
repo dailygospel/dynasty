@@ -155,11 +155,16 @@ final class Holdings {
             Stash.Thing t = s.things().get(i);
             ItemStack stack = stack(t);
             g.fakeItem(stack, tx + i * 18, a.getY() + 13);
-            g.itemDecorations(font(), stack, tx + i * 18, a.getY() + 13, t.count() > 1 ? Integer.toString(t.count()) : "");
+            g.itemDecorations(font(), stack, tx + i * 18, a.getY() + 13, count(t.count()));
         }
         if (!all) {
             Skin.ink(g, Lettering.SMALL.key("dynasty.belongings.more", s.things().size() - room + 1), tx + (room - 1) * 18 + 2, a.getY() + 18, Skin.FADED);
         }
+    }
+
+    /** Thousands are rounded down, or the numbers of two things side by side would run into each other. */
+    private static String count(int n) {
+        return n < 2 ? "" : n < 1000 ? Integer.toString(n) : n / 1000 + "k";
     }
 
     // ---- who comes along, and what bears one's name
@@ -187,9 +192,9 @@ final class Holdings {
     void draw(GuiGraphicsExtractor g) {
         int lx = x + 14;
         Skin.ink(g, Lettering.TITLE.key("dynasty.belongings"), lx, y + 11, Skin.WAX);
-        worn(g, lx, y + 30);
-        horse(g, lx, y + 116);
-        goods(g, lx, y + 152);
+        worn(g, lx, y + 28);
+        horse(g, lx, y + 111);
+        goods(g, lx, y + 143);
         Skin.emblem(g, "purse", lx, y + tall - 22, 13);
         Skin.ink(g, Lettering.BOLD.of(Coins.of(Known.sheet().orElseThrow().purse())), lx + 17, y + tall - 19, Skin.INK);
         int rx = rightX();
@@ -260,7 +265,7 @@ final class Holdings {
             int gx = lx + i % 5 * 34;
             int gy = top + 12 + i / 5 * 18;
             Skin.emblem(g, e.getKey(), gx, gy, 16);
-            Skin.ink(g, Lettering.SMALL.plain(Integer.toString(e.getValue())), gx + 18, gy + 5, Skin.INK);
+            Skin.ink(g, Lettering.SMALL.plain(Integer.toString(e.getValue())), gx + 17, gy + 5, Skin.INK);
             if (over(g, gx, gy, 33, 17)) {
                 g.setTooltipForNextFrame(Lettering.BODY.key("dynasty.belongings.goods.tip", Component.translatable("dynasty.good." + e.getKey()), e.getValue()), g.mouseX(), g.mouseY());
             }

@@ -118,7 +118,7 @@ public final class Hints {
     static void draw(GuiGraphicsExtractor g, float ticks) {
         if (now == null) {
             quiet -= ticks;
-            if (quiet > 0 || CLIENT.gui.screen() != null || Notices.hasAny() || Score.isFighting() || BattleHud.isOn()) {
+            if (quiet > 0 || CLIENT.gui.screen() != null || Notices.hasAny() || Score.isFighting() || BattleHud.isOn() || BattleHud.read() > 0) {
                 return;
             }
             quiet = 20;
@@ -131,6 +131,10 @@ public final class Hints {
             Lore.latest(now.more);
         }
         age += ticks;
+        if (BattleHud.isOn() || BattleHud.read() > 0) {
+            // The state of a battle stands in the same place, and matters more.
+            age = Math.max(age, STAY - 16);
+        }
         float k = Math.min(Notices.smooth(age / 10), Notices.smooth((STAY - age) / 16));
         if (age > STAY) {
             now = null;

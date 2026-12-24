@@ -27,9 +27,13 @@ public final class Notices {
     private static final float STAY = 110;
     private static final float GREAT_STAY = 84;
     private static final int BANNER_HEIGHT = 49;
+    /** What the bars and the hotbar take at the lower edge. */
+    private static final int FOOT = 44;
 
     /** How much of a banner is to be seen, 0 to 1. */
     private static float unrolled;
+    /** Where the banner begins at its left. */
+    private static int bannerLeft;
 
     private static final class Shown {
         private final Topics.Notice what;
@@ -79,7 +83,20 @@ public final class Notices {
         return hasBanner() || !SIDE.isEmpty() || !WAITING.isEmpty();
     }
 
+    /**
+     * @param edge how far something reaches from the left edge of the screen
+     * @return how far it has to step aside for what is in the middle, 0 to 1
+     */
+    static float aside(GuiGraphicsExtractor g, int edge) {
+        return Math.max(bannerLeft < edge ? unrolled : 0, BattleHud.pageLeft(g) < edge ? BattleHud.read() : 0);
+    }
+
     static void draw(GuiGraphicsExtractor g, float ticks) {
+        boolean talking = Minecraft.getInstance().gui.screen() instanceof TalkScreen;
+        if (!talking && BattleHud.read() > 0) {
+            unrolled = 0;
+            return;
+        }
         banner(g, ticks);
         while (SIDE.size() < MOST && !WAITING.isEmpty()) {
             SIDE.add(WAITING.poll());
@@ -89,18 +106,21 @@ public final class Notices {
             return;
         }
         // Above the panel of a conversation there is room for one at a time.
-        boolean talking = Minecraft.getInstance().gui.screen() instanceof TalkScreen;
         int y = talking ? 21 : Math.max(BattleHud.isOn() ? BattleHud.BELOW : 58, Hints.below());
         // Makes way for a banner.
         y += Math.round(Math.max(0, bannerTop(g) + BANNER_HEIGHT + 3 - y) * unrolled);
         for (Shown s : talking && !SIDE.isEmpty() ? List.of(SIDE.getFirst()) : SIDE) {
+            boolean more = !s.text.getString().isEmpty();
+            var lines = more ? Skin.lines(s.text, Lettering.SMALL, WIDEST) : List.<FormattedCharSequence>of();
+            int h = 17 + (more ? 9 : 0) + 10 * Math.max(0, lines.size() - 1);
+            if (y + h > g.guiHeight() - FOOT && s != SIDE.getFirst()) {
+                // The rest waits until there is room above what lies in the player's hands.
+                break;
+            }
             s.age += ticks;
             float in = smooth(s.age / 8);
             float out = smooth((STAY - s.age) / 14);
             float k = Math.min(in, out);
-            boolean more = !s.text.getString().isEmpty();
-            var lines = more ? Skin.lines(s.text, Lettering.SMALL, WIDEST) : List.<FormattedCharSequence>of();
-            int h = 17 + (more ? 9 : 0) + 10 * Math.max(0, lines.size() - 1);
             if (k > 0.01F) {
                 Component title = Lettering.BOLD.of(s.title);
                 var font = Minecraft.getInstance().font;
@@ -140,6 +160,7 @@ public final class Notices {
         int y = bannerTop(g) + 9;
         int spread = Math.round(24 * (1 - smooth(s.age / 26)));
         int half = Math.max(114, Math.max(Skin.width(Lettering.TITLE.of(s.title)), Skin.width(Lettering.ITALIC.of(s.text))) / 2) + 12;
+        bannerLeft = mid - half;
         Skin.sprite(g, "hud/plate", mid - half, y - 9, 2 * half, BANNER_HEIGHT, ARGB.color((int) (255 * k), 0xFFFFFF));
         Skin.emblem(g, s.what.icon(), mid - 10, y - 18, 20, ARGB.color((int) (255 * k), 0xFFFFFF));
         Skin.centred(g, Lettering.TITLE.of(s.title), mid, y + 4, tint(Skin.GOLD, k), true);

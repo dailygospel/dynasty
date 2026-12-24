@@ -163,7 +163,7 @@ final class Coach {
         // Under the player's groups, or on the other side if they take up all the room there.
         boolean left = top + height + 6 < g.guiHeight();
         int x = left ? Math.round(6 - (1 - k) * (width + 12)) : Math.round(g.guiWidth() - width - 6 + (1 - k) * (width + 12));
-        int y = left ? top : g.guiHeight() - height - 64;
+        int y = left ? top : Math.max(BattleHud.UNDER, g.guiHeight() - height - 64);
         Skin.parchment(g, x, y, width, height);
         Skin.emblem(g, did ? "done" : now.icon, x + EDGE - 2, y + 9, 18);
         for (int i = 0; i < heading.size(); i++) {

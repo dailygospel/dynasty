@@ -15,6 +15,7 @@ import dev.dynasty.mod.saga.Hero;
 import dev.dynasty.rpg.character.Sheet;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -33,7 +34,15 @@ public final class CounterScreen extends Screen {
     private static boolean leftEarly;
 
     private static final int HEAD = 46;
+    /** The most room for the chosen thing. */
     private static final int SIDE = 142;
+    /** The least room for it, where the screen is small. */
+    private static final int LEAST_SIDE = 112;
+    /** Room between two columns of a market, and the least there can be. */
+    private static final int GAP = 7;
+    private static final int LEAST_GAP = 4;
+    /** Width of the marks that say how dear something is. */
+    private static final int TREND = 15;
     /** How high the picture of a horse is. */
     private static final int STALL = 88;
 
@@ -43,6 +52,7 @@ public final class CounterScreen extends Screen {
     private int top;
     private int wide;
     private int tall;
+    private int side;
     private int row;
     /** First row in sight, when there are more than fit. */
     private int from;
@@ -105,6 +115,7 @@ public final class CounterScreen extends Screen {
     protected void init() {
         wide = Math.min(440, width - 20);
         tall = Math.min(228, height - 20);
+        side = Math.clamp(wide * SIDE / 400, LEAST_SIDE, SIDE);
         left = (width - wide) / 2;
         top = (height - tall) / 2;
         List<Topics.Row> rows = counter.rows();
@@ -114,7 +125,7 @@ public final class CounterScreen extends Screen {
             chosen = rows.isEmpty() ? "" : rows.getFirst().id();
         }
         int y = top + HEAD;
-        int w = wide - SIDE - 26;
+        int w = wide - side - 26;
         for (Topics.Row r : rows.subList(from, Math.min(rows.size(), from + fit()))) {
             addRenderableWidget(new Area(left + 10, y, w, row - 1, r.title().show(), (g, a, lit) -> line(g, a, r, lit), () -> {
                 chosen = r.id();
@@ -123,7 +134,7 @@ public final class CounterScreen extends Screen {
             y += row;
         }
         rows.stream().filter(r -> r.id().equals(chosen)).findFirst().ifPresent(this::offers);
-        addRenderableWidget(new OakButton(left + wide - SIDE - 4, top + tall - 28, SIDE - 6, Component.translatable("dynasty.counter.leave"), this::onClose));
+        addRenderableWidget(new OakButton(left + wide - side - 4, top + tall - 28, side - 6, Component.translatable("dynasty.counter.leave"), this::onClose));
     }
 
     private int fit() {
@@ -142,8 +153,8 @@ public final class CounterScreen extends Screen {
     }
 
     private void offers(Topics.Row r) {
-        int x = left + wide - SIDE - 4;
-        int w = SIDE - 6;
+        int x = left + wide - side - 4;
+        int w = side - 6;
         int y = top + tall - 52;
         Sheet sheet = Known.sheet().orElse(null);
         if (sheet == null) {
@@ -185,14 +196,17 @@ public final class CounterScreen extends Screen {
         int ink = r.open() ? Skin.INK : 0xFF9A8768;
         if (isMarket()) {
             Skin.ink(g, Lettering.BOLD.of(r.title().show()), x + 21, mid, ink);
-            Skin.right(g, Lettering.SMALL.plain(Integer.toString(r.stock())), x + w - 134, mid, Skin.FADED, false);
-            Skin.right(g, r.buy() > 0 ? price(r.buy()) : Lettering.SMALL.plain("-"), x + w - 66, mid, ink, false);
-            Skin.right(g, price(r.sell()), x + w - 22, mid, ink, false);
+            Columns c = columns();
+            if (c.stock > 0) {
+                Skin.right(g, Lettering.SMALL.plain(Integer.toString(r.stock())), c.stock, mid, Skin.FADED, false);
+                trend(g, c.trend, mid + 1, r.trend());
+            }
+            Skin.right(g, asked(r, c.brief), c.price, mid, ink, false);
+            Skin.right(g, offered(r, c.brief), c.offer, mid, ink, false);
             int mine = Known.saga().pack().getOrDefault(r.id(), 0);
             if (mine > 0) {
-                Skin.right(g, Lettering.BOLD.plain(Integer.toString(mine)), x + w - 5, mid, Skin.MOSS, false);
+                Skin.right(g, Lettering.BOLD.plain(Integer.toString(mine)), c.own, mid, Skin.MOSS, false);
             }
-            trend(g, x + w - 129, mid + 1, r.trend());
         } else {
             long cost = counter.kind().equals("board") ? r.sell() : r.buy();
             Component p = cost == 0 ? Component.empty() : price(cost);
@@ -213,6 +227,59 @@ public final class CounterScreen extends Screen {
         }
     }
 
+    /**
+     * Where the columns of a market end; the marks of the trend begin where theirs says.
+     *
+     * @param stock 0 if there is no room for it and the trend
+     * @param brief whether prices are written the short way
+     */
+    private record Columns(int stock, int trend, int price, int offer, int own, boolean brief) {
+    }
+
+    /** Every column is as wide as the widest thing in it, so that nothing runs into its neighbour whatever the prices are. */
+    private Columns columns() {
+        int from = left + 10;
+        int end = from + wide - side - 26 - 5;
+        List<Topics.Row> rows = counter.rows();
+        int name = rows.stream().mapToInt(r -> Skin.width(Lettering.BOLD.of(r.title().show()))).max().orElse(0) + 21;
+        int own = widest("own", rows.stream().map(r -> Lettering.BOLD.plain(Integer.toString(Known.saga().pack().getOrDefault(r.id(), 0)))));
+        int stock = widest("stock", rows.stream().map(r -> Lettering.SMALL.plain(Integer.toString(r.stock()))));
+        for (int gap : new int[] {GAP, LEAST_GAP}) {
+            for (boolean brief : new boolean[] {false, true}) {
+                int offer = widest("offer", rows.stream().map(r -> offered(r, brief)));
+                int price = widest("price", rows.stream().map(r -> asked(r, brief)));
+                int spare = end - from - name - own - offer - price - stock - TREND - 5 * gap;
+                if (spare >= 0) {
+                    // What is left over is shared out, up to a point.
+                    int more = gap + Math.min(6, spare / 5);
+                    int offerEnd = end - own - more;
+                    int priceEnd = offerEnd - offer - more;
+                    int trend = priceEnd - price - more - TREND;
+                    return new Columns(trend - gap, trend, priceEnd, offerEnd, end, brief);
+                }
+            }
+        }
+        int offerEnd = end - own - LEAST_GAP;
+        return new Columns(0, 0, offerEnd - widest("offer", rows.stream().map(r -> offered(r, true))) - LEAST_GAP, offerEnd, end, true);
+    }
+
+    /** Width of a column: its heading or the widest thing under it. */
+    private static int widest(String head, Stream<? extends Component> cells) {
+        return Math.max(Skin.width(heading(head)), cells.mapToInt(Skin::width).max().orElse(0));
+    }
+
+    private static Component heading(String key) {
+        return Lettering.SMALL.key("dynasty.counter.head." + key);
+    }
+
+    private static Component asked(Topics.Row r, boolean brief) {
+        return r.buy() > 0 ? price(r.buy(), brief) : Lettering.SMALL.plain("-");
+    }
+
+    private static Component offered(Topics.Row r, boolean brief) {
+        return price(r.sell(), brief);
+    }
+
     /** Dearer than usual points up in red, cheaper points down in green. */
     private static void trend(GuiGraphicsExtractor g, int x, int y, int percent) {
         int steps = percent > 145 ? 3 : percent > 118 ? 2 : percent > 106 ? 1 : percent < 62 ? -3 : percent < 82 ? -2 : percent < 94 ? -1 : 0;
@@ -227,7 +294,11 @@ public final class CounterScreen extends Screen {
     }
 
     private static Component price(long pence) {
-        return Lettering.SMALL.of(Coins.of(pence));
+        return price(pence, false);
+    }
+
+    private static Component price(long pence, boolean brief) {
+        return Lettering.SMALL.of(brief ? Coins.brief(pence) : Coins.of(pence));
     }
 
     private void picture(GuiGraphicsExtractor g, Topics.Row r, int x, int y, int size) {
@@ -258,43 +329,47 @@ public final class CounterScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
         Skin.parchment(g, left, top, wide, tall);
-        Skin.ink(g, Lettering.TITLE.of(title), left + 14, top + 11, Skin.WAX);
+        int room = wide - 28;
         Sheet sheet = Known.sheet().orElse(null);
         if (sheet != null) {
             Component purse = Lettering.BOLD.of(Coins.of(sheet.purse()));
             Skin.right(g, purse, left + wide - 14, top + 12, Skin.INK, false);
             Skin.emblem(g, "purse", left + wide - 30 - Skin.width(purse), top + 10, 14);
+            room -= Skin.width(purse) + 22;
         }
+        Skin.ink(g, Skin.fit(title, room, Lettering.TITLE, Lettering.BOLD), left + 14, top + 11, Skin.WAX);
         Skin.rule(g, left + 10, top + 29, wide - 20, 0xFFA8752A);
         if (isMarket()) {
-            int w = left + 10 + wide - SIDE - 26;
-            head(g, "stock", w - 134);
-            head(g, "price", w - 66);
-            head(g, "offer", w - 22);
-            head(g, "own", w - 3);
+            Columns c = columns();
+            if (c.stock > 0) {
+                head(g, "stock", c.stock);
+            }
+            head(g, "price", c.price);
+            head(g, "offer", c.offer);
+            head(g, "own", c.own);
         }
         if (counter.rows().size() > fit()) {
             int high = fit() * row - 1;
             int bar = Math.max(12, high * fit() / counter.rows().size());
-            int x = left + wide - SIDE - 14;
+            int x = left + wide - side - 14;
             int y = top + HEAD + (high - bar) * from / (counter.rows().size() - fit());
             g.fill(x, top + HEAD, x + 2, top + HEAD + high, 0x40A8752A);
             g.fill(x, y, x + 2, y + bar, 0xFFA8752A);
         }
         if (counter.rows().isEmpty()) {
-            Skin.paragraph(g, Component.translatable("dynasty.counter.nothing"), Lettering.ITALIC, left + 16, top + HEAD + 6, wide - SIDE - 40, Skin.FADED, false);
+            Skin.paragraph(g, Component.translatable("dynasty.counter.nothing"), Lettering.ITALIC, left + 16, top + HEAD + 6, wide - side - 40, Skin.FADED, false);
         }
         counter.rows().stream().filter(r -> r.id().equals(chosen)).findFirst().ifPresent(r -> about(g, r));
         super.extractRenderState(g);
     }
 
     private void head(GuiGraphicsExtractor g, String key, int x) {
-        Skin.right(g, Lettering.SMALL.key("dynasty.counter.head." + key), x, top + 34, Skin.FADED, false);
+        Skin.right(g, heading(key), x, top + 34, Skin.FADED, false);
     }
 
     private void about(GuiGraphicsExtractor g, Topics.Row r) {
-        int x = left + wide - SIDE - 4;
-        int w = SIDE - 6;
+        int x = left + wide - side - 4;
+        int w = side - 6;
         g.fill(x - 7, top + 36, x - 6, top + tall - 10, 0x60A8752A);
         int y = top + 71;
         if (r.id().startsWith("horse:")) {
