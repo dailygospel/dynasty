@@ -157,7 +157,7 @@ final class Plots {
      * @param function what it is meant to be
      * @param a one corner
      * @param b the corner across from it
-     * @return the space it takes up, from its lowest marked corner to its ridge, and why it cannot be entered, if so
+     * @return the space it takes up, from the ground below it to its ridge, and why it cannot be entered, if so
      */
     static Verdict mark(Campaign c, ServerLevel level, SitePlan here, String function, BlockPos a, BlockPos b) {
         Box flat = Box.between(a.getX(), Math.min(a.getY(), b.getY()), a.getZ(), b.getX(), Math.min(a.getY(), b.getY()), b.getZ());

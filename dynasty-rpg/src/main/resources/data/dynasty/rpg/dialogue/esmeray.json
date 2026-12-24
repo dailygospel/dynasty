@@ -1,5 +1,5 @@
 {
-  "greetings": [["governs:esmeray", "governs"], ["companion:esmeray & quest:blank = 2", "drawn"], ["companion:esmeray & quest:blank", "sights"], ["companion:esmeray & approval:esmeray >= 50", "devoted"], ["companion:esmeray", "company"], ["flag:met_esmeray", "again"], ["", "hello"]],
+  "greetings": [["governs:esmeray", "governs"], ["companion:esmeray & quest:blank = 2", "drawn"], ["companion:esmeray & quest:blank", "sights"], ["companion:esmeray & approval:esmeray >= 50 & done:blank", "devoted"], ["companion:esmeray", "company"], ["flag:met_esmeray", "again"], ["", "hello"]],
   "nodes": {
     "governs": {"say": "I have redrawn your boundaries. They are now correct, and three farmers are furious. The accounts I did for pleasure. Do not tell anyone.", "gesture": "talk", "answers": [{"say": "Let us go over the books.", "do": ["holding"], "to": "end"}, {"say": "Leave the ledgers. I need your eyes.", "to": "recalled"}, {"say": "Carry on.", "to": "end"}]},
     "recalled": {"say": "At last. I was beginning to put sea monsters in the grain tallies.", "do": ["recall esmeray"], "answers": [{"say": "Let's go.", "to": "end"}]},

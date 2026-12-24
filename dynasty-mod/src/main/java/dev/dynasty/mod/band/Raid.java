@@ -59,6 +59,8 @@ public final class Raid {
     private static final int DESERTED = 200;
     /** Ticks in which somebody has to have got somewhere. */
     private static final int STUCK = 240;
+    /** Ticks without a scratch on any outlaw until those who came are taken for unable to get at anybody. */
+    private static final int QUIET = 1200;
     private static final double FAR = 72;
 
     private static Raid now;
@@ -78,6 +80,8 @@ public final class Raid {
     private int pause = FIRST_PAUSE;
     private int deserted;
     private int clock;
+    private float strength;
+    private int struck;
 
     private Raid(Campaign c) {
         this.c = c;
@@ -176,7 +180,16 @@ public final class Raid {
             return;
         }
         if (!outlaws.isEmpty()) {
-            outlaws.forEach(o -> press(o, defenders));
+            float health = (float) outlaws.stream().mapToDouble(LivingEntity::getHealth).sum();
+            if (health != strength) {
+                strength = health;
+                struck = clock;
+            }
+            boolean quiet = clock - struck > QUIET;
+            outlaws.forEach(o -> press(o, defenders, quiet));
+            if (quiet) {
+                struck = clock;
+            }
             return;
         }
         if (wave == WAVES.size()) {
@@ -223,7 +236,7 @@ public final class Raid {
                 sight.setBaseValue(FAR);
             }
             outlaws.add(npc);
-            press(npc, defenders);
+            press(npc, defenders, false);
         }
         horn(DynastySounds.HORN_SHORT);
         tell("order", Line.of("dynasty.notice.raid.wave." + wave), Line.of("dynasty.notice.raid.wave." + wave + ".text"));
@@ -267,8 +280,12 @@ public final class Raid {
         return null;
     }
 
-    /** Sends an outlaw at whoever is nearest, and helps along whoever has lost the way. */
-    private void press(HumanoidNpc o, List<Hero> defenders) {
+    /**
+     * Sends an outlaw at whoever is nearest, and helps along whoever has lost the way.
+     *
+     * @param quiet whether nobody has been fighting for so long that even somebody close by and in plain sight must be out of reach
+     */
+    private void press(HumanoidNpc o, List<Hero> defenders, boolean quiet) {
         LivingEntity foe = o.getTarget();
         if (foe == null || !foe.isAlive()) {
             List<LivingEntity> all = new ArrayList<>(militia);
@@ -276,13 +293,13 @@ public final class Raid {
             all.stream().filter(e -> e.isAlive() && o.isEnemy(e)).min(Comparator.comparingDouble(o::distanceToSqr)).ifPresent(o::setTarget);
         }
         Step last = steps.get(o);
-        if (last == null || last.at.distanceTo(o.position()) > 3) {
+        if (!quiet && (last == null || last.at.distanceTo(o.position()) > 3)) {
             steps.put(o, new Step(o.position(), clock));
             return;
         }
-        int waited = clock - last.tick;
+        int waited = quiet ? 0 : clock - last.tick;
         LivingEntity near = defenders.stream().map(Hero::player).min(Comparator.comparingDouble(o::distanceToSqr)).orElseThrow();
-        if (waited < STUCK || near.distanceTo(o) < 12 && near.hasLineOfSight(o) || waited < STUCK * 3 && !Footing.unseen(level, o.position())) {
+        if (!quiet && (waited < STUCK || near.distanceTo(o) < 12 && near.hasLineOfSight(o) || waited < STUCK * 3 && !Footing.unseen(level, o.position()))) {
             return;
         }
         for (int i = 0; i < 16; i++) {

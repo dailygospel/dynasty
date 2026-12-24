@@ -91,4 +91,13 @@ public interface Purpose {
      */
     default void tick(HumanoidNpc who) {
     }
+
+    /**
+     * @param who somebody
+     * @param enemy somebody they are out to hurt
+     * @return whether it is worth going after them, or going on with it
+     */
+    default boolean pursues(HumanoidNpc who, LivingEntity enemy) {
+        return true;
+    }
 }

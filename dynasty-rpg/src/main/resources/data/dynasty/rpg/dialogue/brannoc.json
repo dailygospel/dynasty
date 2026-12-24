@@ -1,5 +1,5 @@
 {
-  "greetings": [["governs:brannoc", "governs"], ["quest:unpaid = 3", "told"], ["companion:brannoc & quest:unpaid = 2", "brother"], ["companion:brannoc & quest:unpaid", "asking"], ["companion:brannoc & approval:brannoc >= 50", "devoted"], ["companion:brannoc", "company"], ["flag:met_brannoc", "again"], ["", "hello"]],
+  "greetings": [["governs:brannoc", "governs"], ["quest:unpaid = 3", "told"], ["companion:brannoc & quest:unpaid = 2", "brother"], ["companion:brannoc & quest:unpaid", "asking"], ["companion:brannoc & approval:brannoc >= 50 & done:unpaid", "devoted"], ["companion:brannoc", "company"], ["flag:met_brannoc", "again"], ["", "hello"]],
   "nodes": {
     "governs": {"say": "Folk come to me with a quarrel, I give them each a shovel, and by evening there's a ditch and no quarrel. We've a lot of ditches now.", "gesture": "talk", "answers": [{"say": "Let us go over the books.", "do": ["holding"], "to": "end"}, {"say": "Come back on the road with me.", "to": "recalled"}, {"say": "Carry on.", "to": "end"}]},
     "recalled": {"say": "I'll tell them where I left the shovels. Give me a moment. I'd got fond of the ditches.", "do": ["recall brannoc"], "answers": [{"say": "Let's go.", "to": "end"}]},

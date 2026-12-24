@@ -367,7 +367,7 @@ public final class ScreensTour implements FabricClientGameTest {
 
     private static Topics.Holding books(HoldingRules rules, String matter) {
         Map<String, Double> all = effects(new Boons(java.util.Arrays.stream(Boon.values()).collect(java.util.stream.Collectors.toMap(b -> b, b -> b.isShare() ? -0.125 : 12.5))));
-        List<Topics.Order> orders = rules.policies().entrySet().stream().map(e -> new Topics.Order(e.getKey().key(), true, 12_345, effects(e.getValue().boons()))).toList();
+        List<Topics.Order> orders = rules.policies().entrySet().stream().map(e -> new Topics.Order(e.getKey().key(), true, e.getValue().price() > 0 ? 12_345 : 0, effects(e.getValue().boons()))).toList();
         List<Topics.Official> officials = IntStream.range(0, 9).mapToObj(i -> new Topics.Official("lord:" + i, LORD, Line.of("dynasty.holding.lord", 100),
                 Map.of("martial", 20, "stewardship", 20, "diplomacy", 20, "learning", 20), all)).toList();
         List<Topics.House> houses = new ArrayList<>();
