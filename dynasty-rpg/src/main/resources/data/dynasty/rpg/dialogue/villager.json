@@ -13,7 +13,7 @@
    "robbed"
   ],
   [
-   "done:bell & at:home",
+   "done:bell & at:home & !flag:cheese",
    "thanks"
   ],
   [
@@ -40,7 +40,22 @@
    ]
   },
   "life": {
-   "say": "{mood}",
+   "say": "{life}",
+   "gesture": "talk",
+   "answers": [
+    {
+     "say": "Any news?",
+     "to": "news"
+    },
+    {
+     "say": "Good day.",
+     "to": "end"
+    }
+   ]
+  },
+  "news": {
+   "say": "{gossip}",
+   "gesture": "talk",
    "answers": [
     {
      "say": "Good day.",
@@ -49,7 +64,7 @@
    ]
   },
   "night": {
-   "say": "It's late. I've animals to see to at first light.",
+   "say": "{chat}",
    "answers": [
     {
      "say": "Good night.",
@@ -61,6 +76,10 @@
    "say": "You're the one Maud sent for. Please make it stop. My youngest counts along with it in her sleep.",
    "answers": [
     {
+     "say": "How's life in {here}?",
+     "to": "life"
+    },
+    {
      "say": "I'm working on it.",
      "to": "end"
     }
@@ -68,7 +87,14 @@
   },
   "thanks": {
    "say": "We slept! All of us! My mother says you're to have a cheese. I'll find you the cheese.",
+   "do": [
+    "set cheese"
+   ],
    "answers": [
+    {
+     "say": "How's life in {here}?",
+     "to": "life"
+    },
     {
      "say": "That's kind.",
      "to": "end"
@@ -87,6 +113,10 @@
   "robbed": {
    "say": "You're the one who's after our grain? Hob taught me the spear, you know. My ears still ring. Do what he says and don't let him near your ale.",
    "answers": [
+    {
+     "say": "How's life in {here}?",
+     "to": "life"
+    },
     {
      "say": "Thanks for the warning.",
      "to": "end"

@@ -195,7 +195,8 @@ final class ContentLoader {
             regionPatterns.forEach(p -> check(p.contains("{place}"), "pattern has no {place}: " + p));
             out.put(key, new Culture(DynastyId.of(key), o.get("name").getAsString(),
                     Integer.parseInt(o.get("colour").getAsString().substring(1), 16), terrain, traits, muster, patterns,
-                    new Culture.Names(strings(n, "male", 16), strings(n, "female", 16), strings(n, "clan_prefixes", 8),
+                    new Culture.Names(strings(n, "male", 16), strings(n, "female", 16), strings(n, "folk_male", 52),
+                            strings(n, "folk_female", 52), strings(n, "bynames", 40), strings(n, "clan_prefixes", 8),
                             strings(n, "clan_suffixes", 6), strings(n, "place_prefixes", 12),
                             strings(n, "place_suffixes", 8), regionPatterns)));
         }

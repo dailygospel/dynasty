@@ -38,8 +38,11 @@ public final class Overlay {
     private static final int TAPE = 200;
     private static final float DEGREES = 130;
     private static final int LEFT = 8;
+    private static final int GREAT_WIDTH = 240;
     private static final int DANGER = 0xFFE8907A;
 
+    /** Where the story, the company and the groups of a battle ended in the last frame. */
+    private static int columnFoot;
     private static float mana = 1;
     private static HumanoidNpc boss;
     private static float bossShown;
@@ -93,8 +96,15 @@ public final class Overlay {
                 compass(g, me, 1 - Orders.shown());
             }
             // On a battlefield stories can wait.
-            int y = BattleHud.isOn() ? 10 : tale(g, me);
-            Coach.draw(g, BattleHud.draw(g, company(g, y), ticks), ticks);
+            // They make way for whatever is written large across the screen, if there is no room for both.
+            int edge = LEFT + 13 + taleWide(g);
+            var pose = g.pose();
+            pose.pushMatrix();
+            pose.translate(-edge * Notices.aside(g, edge), 0);
+            int y = company(g, BattleHud.isOn() ? 10 : tale(g, me));
+            pose.popMatrix();
+            columnFoot = BattleHud.draw(g, y, ticks);
+            Coach.draw(g, columnFoot, ticks);
             great(g, me, ticks);
             if (!Siting.isOn()) {
                 before(g, client, ticks);
@@ -108,6 +118,22 @@ public final class Overlay {
         if (!talking) {
             Hints.draw(g, ticks);
         }
+    }
+
+    /**
+     * What floats above people's heads must not run through words.
+     *
+     * @return whether something is written there, or a wheel is open
+     */
+    public static boolean isTaken(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
+        if (Wheel.shown() > 0 || Orders.shown() > 0) {
+            return true;
+        }
+        int off = Math.max(0, Math.max(x0 - g.guiWidth() / 2, g.guiWidth() / 2 - x1));
+        boolean above = BattleHud.isOn() ? y0 < BattleHud.UNDER && x1 > BattleHud.beside(g) && x0 < g.guiWidth() - BattleHud.beside(g) : y0 < 32 && off < TAPE / 2 + 9;
+        boolean beside = x0 < LEFT + 13 + taleWide(g) && y0 < columnFoot;
+        boolean great = isGreatShown() && off < GREAT_WIDTH / 2 + 2 && y1 > g.guiHeight() - 94 && y0 < g.guiHeight() - 67;
+        return above || beside || great || Notices.isTaken(y0, x1, y1);
     }
 
     // ---- compass
@@ -188,13 +214,17 @@ public final class Overlay {
 
     // ---- story and company
 
+    private static int taleWide(GuiGraphicsExtractor g) {
+        return Math.min(150, g.guiWidth() / 2 - TAPE / 2 - 20);
+    }
+
     private static int tale(GuiGraphicsExtractor g, LocalPlayer me) {
         Tales.Tale t = Tales.followed();
         int y = 10;
         if (t == null) {
             return y;
         }
-        int w = Math.min(150, g.guiWidth() / 2 - TAPE / 2 - 20);
+        int w = taleWide(g);
         Skin.emblem(g, t.icon(), LEFT - 2, y - 2, 12);
         // A long name takes up less room in Minecraft's letters than in ours.
         var title = Skin.lines(t.title(), Lettering.CAPTION, w);
@@ -223,10 +253,14 @@ public final class Overlay {
         if (people.isEmpty()) {
             return y;
         }
-        List<Follower> ranks = people.stream().filter(f -> !f.isCompanion()).toList();
-        boolean many = ranks.size() > NAMED;
+        // Beside the bar of a battle there may be no room for names.
+        int room = BattleHud.isOn() ? BattleHud.beside(g) - LEFT : Integer.MAX_VALUE;
+        boolean slim = people.stream().anyMatch(f -> Skin.width(Lettering.SMALL.plain(f.name())) > room);
+        List<Follower> ranks = people.stream().filter(f -> slim || !f.isCompanion()).toList();
+        boolean many = slim || ranks.size() > NAMED;
+        int abreast = Math.min(ABREAST, room / 15);
         for (Follower f : people) {
-            if (many && !f.isCompanion()) {
+            if (many && ranks.contains(f)) {
                 continue;
             }
             int health = Known.world().company().getOrDefault(f.id(), Math.round((float) f.health() * 100));
@@ -240,14 +274,14 @@ public final class Overlay {
         for (int i = 0; many && i < ranks.size(); i++) {
             Follower f = ranks.get(i);
             int health = Math.max(0, Known.world().company().getOrDefault(f.id(), Math.round((float) f.health() * 100)));
-            int px = LEFT + i % ABREAST * 15;
-            int py = y + i / ABREAST * 17;
+            int px = LEFT + i % abreast * 15;
+            int py = y + i / abreast * 17;
             Skin.emblem(g, Book.arm(f.kind()), px, py, 12, health < 30 ? 0xFFFF9A8A : -1);
             g.fill(px, py + 12, px + 12, py + 15, 0xC0181211);
             g.fill(px + 1, py + 13, px + 1 + Math.round(10 * health / 100F), py + 14, health < 30 ? 0xFFD85A4A : 0xFFB4302A);
         }
         if (many) {
-            y += (ranks.size() + ABREAST - 1) / ABREAST * 17 + 2;
+            y += (ranks.size() + abreast - 1) / abreast * 17 + 2;
         }
         if (BattleHud.isOn()) {
             return y + 4;
@@ -279,6 +313,11 @@ public final class Overlay {
 
     // ---- great enemies
 
+    /** @return whether the health of a great enemy is on the screen */
+    static boolean isGreatShown() {
+        return bossShown > 0;
+    }
+
     private static void great(GuiGraphicsExtractor g, LocalPlayer me, float ticks) {
         HumanoidNpc now = null;
         for (Onlooker o : Onlookers.all()) {
@@ -298,8 +337,12 @@ public final class Overlay {
         float share = boss.getHealth() / boss.getMaxHealth();
         bossHealth = Mth.lerp(Math.min(1, 0.5F * ticks), bossHealth, share);
         bossGhost = Math.max(bossHealth, bossGhost - 0.008F * ticks);
-        float k = Notices.smooth(bossShown);
-        int w = 240;
+        // The wheel of spells reaches down to it.
+        float k = Notices.smooth(bossShown) * (1 - Wheel.shown());
+        if (k <= 0) {
+            return;
+        }
+        int w = GREAT_WIDTH;
         int x = (g.guiWidth() - w) / 2;
         int y = g.guiHeight() - 78;
         Component name = boss.hasCustomName() ? boss.getCustomName() : boss.getType().getDescription();
@@ -345,7 +388,7 @@ public final class Overlay {
         if (prompt <= 0) {
             return;
         }
-        float k = Notices.smooth(prompt) * (1 - bossShown) * (1 - Orders.shown());
+        float k = Notices.smooth(prompt) * (1 - bossShown) * (1 - Orders.shown()) * (1 - Wheel.shown());
         int x = g.guiWidth() / 2;
         int y = g.guiHeight() / 2 + 18;
         Component name = Lettering.BOLD.of(promptName);
@@ -355,7 +398,7 @@ public final class Overlay {
             Skin.centred(g, Lettering.SMALL.of(promptTitle), x, y, Notices.tint(promptInk, k), true);
             y += 11;
         }
-        if (promptOpen && k > 0.6F && !Orders.isOpen()) {
+        if (promptOpen && k > 0.6F && !Orders.isOpen() && !Wheel.isOpen()) {
             Component verb = Lettering.SMALL.key("dynasty.hud." + promptIcon);
             Component key = client.options.keyUse.getTranslatedKeyMessage();
             int w = Math.max(13, Skin.width(Lettering.SMALL.of(key)) + 8) + 4 + Skin.width(verb);

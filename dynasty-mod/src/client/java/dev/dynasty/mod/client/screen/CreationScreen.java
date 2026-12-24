@@ -129,7 +129,8 @@ public final class CreationScreen extends Screen {
             less.setTooltip(tip);
             more.setTooltip(tip);
         }
-        begin = addRenderableWidget(new OakButton(left + wide - column - 14, top + tall - 32, column, Component.translatable(KEY + "next"), () -> turn(true)));
+        // On a small screen what one begins with needs the room above it.
+        begin = addRenderableWidget(new OakButton(left + wide - column - 14, top + tall - (tall < 240 ? 28 : 32), column, Component.translatable(KEY + "next"), () -> turn(true)));
         check();
     }
 

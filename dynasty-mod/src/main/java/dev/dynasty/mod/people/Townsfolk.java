@@ -209,7 +209,7 @@ public final class Townsfolk {
     private static Line name(Campaign c, SitePlan plan, Resident r) {
         SettlementId at = plan.info().site().id();
         return Line.plain(at.equals(c.homeland().home()) && r.role().equals("reeve") ? "Maud" : at.equals(c.homeland().town()) && r.role().equals("magister") ? "Corvane"
-                : r.role().equals("lord") ? holder(c, plan).name() : r.name());
+                : r.role().equals("lord") ? styled(c, holder(c, plan)) : r.name());
     }
 
     /**
@@ -263,6 +263,15 @@ public final class Townsfolk {
     public static Lord holder(Campaign c, SitePlan plan) {
         Settlement s = c.settlement(plan.info().site().id());
         return c.sim().state().lords().get(c.sim().state().clans().get(s.owner()).head());
+    }
+
+    /**
+     * @param c campaign
+     * @param l a lord
+     * @return their name and their house's; there is an Aldric in every other castle
+     */
+    public static String styled(Campaign c, Lord l) {
+        return l.name() + " " + c.sim().state().clans().get(l.clan()).name();
     }
 
     /**

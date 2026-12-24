@@ -156,6 +156,10 @@ final class Coach {
 
     private static void card(GuiGraphicsExtractor g, int top, float k) {
         int width = Math.clamp((int) (g.guiWidth() * 0.34), LEAST_WIDTH, MOST_WIDTH);
+        if (!Known.battle().bands().isEmpty()) {
+            // What it says about the wheel has to be readable beside the open wheel.
+            width = Math.min(width, g.guiWidth() / 2 - Orders.reach(g) - 10);
+        }
         Component key = Component.literal("[").append(Keys.order()).append("]").withColor(Skin.WAX);
         List<FormattedCharSequence> lines = Skin.lines(Component.translatable("dynasty.coach." + now.id + ".text", key), Lettering.BODY, width - 2 * EDGE);
         List<FormattedCharSequence> heading = Skin.lines(Component.translatable("dynasty.coach." + now.id), Lettering.BOLD, width - 2 * EDGE - 21);
@@ -163,7 +167,7 @@ final class Coach {
         // Under the player's groups, or on the other side if they take up all the room there.
         boolean left = top + height + 6 < g.guiHeight();
         int x = left ? Math.round(6 - (1 - k) * (width + 12)) : Math.round(g.guiWidth() - width - 6 + (1 - k) * (width + 12));
-        int y = left ? top : g.guiHeight() - height - 64;
+        int y = left ? top : Math.max(BattleHud.UNDER, g.guiHeight() - height - 64);
         Skin.parchment(g, x, y, width, height);
         Skin.emblem(g, did ? "done" : now.icon, x + EDGE - 2, y + 9, 18);
         for (int i = 0; i < heading.size(); i++) {
