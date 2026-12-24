@@ -3304,7 +3304,7 @@ public final class WandererTour implements FabricClientGameTest {
             var map = h.campaign().sim().map();
             Contract w = map.sites().stream().filter(s -> !h.campaign().sim().state().settlements().get(s.id()).ruined())
                     .sorted(Comparator.comparingDouble(s -> Math.hypot(s.x() - player.getX(), s.z() - player.getZ())))
-                    .flatMap(s -> Answers.board(h, s.id()).stream()).filter(which).findFirst().orElseThrow();
+                    .flatMap(s -> Answers.board(h, s.id()).stream()).filter(x -> !h.saga().took(x.id())).filter(which).findFirst().orElseThrow();
             h.saga().accept(w);
             out.set(w);
         });
