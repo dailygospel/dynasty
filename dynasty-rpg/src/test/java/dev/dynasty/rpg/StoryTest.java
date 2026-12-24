@@ -237,6 +237,9 @@ class StoryTest {
         assertProblem("not everybody has an answer", new Dialogue("t", List.of(all), Map.of("a", node("a", "Hi.", poor))));
         assertProblem("without saying why", new Dialogue("t", List.of(all), Map.of("a", node("a", "Hi.", answer("Bye.", "end"),
                 new Dialogue.Choice("At night.", List.of(), List.of(Check.parse("night")), List.of(), "end", Optional.empty())))));
+        Dialogue.Choice bed = new Dialogue.Choice("A bed.", List.of(), List.of(), List.of(Deed.parse("rest")), "end", Optional.empty());
+        assertProblem("nobody can ask for 'rest'", new Dialogue("t", List.of(new Dialogue.Way(List.of(Check.parse("night")), "a"), new Dialogue.Way(List.of(), "b")),
+                Map.of("a", node("a", "News!", answer("Bye.", "end")), "b", node("b", "Hi.", bed))));
         assertProblem("do not fit", new Dialogue("t", List.of(all), Map.of("a", node("a", "x".repeat(500), answer("Bye.", "end")))));
         assertThrows(IllegalArgumentException.class, () -> new Dialogue("t", List.of(all), Map.of("a", node("a", "Hi.",
                 new Dialogue.Choice("Try.", List.of(), List.of(), List.of(), "end", Optional.of(new Gamble(Gamble.Way.REASON, 5, "nowhere", List.of())))))));
@@ -288,6 +291,26 @@ class StoryTest {
 
     private static boolean can(Dialogue d, String from, Facts facts, String to) {
         return d.nodes().get(from).choices().stream().anyMatch(c -> c.to().equals(to) && c.gamble().isEmpty() && Dialogue.all(c.when(), facts) && Dialogue.all(c.needs(), facts));
+    }
+
+    /** Whoever is trusted without ever having asked can still ask. */
+    @Test
+    void noCompanionKeepsTheirStoryToThemselves() {
+        for (CompanionProfile p : RULES.companions().values()) {
+            Dialogue d = RULES.dialogues().get(p.id());
+            Map<String, Double> f = Map.of("companion:" + p.id(), 1.0, "approval:" + p.id(), 90.0, "flag:met_" + p.id(), 1.0);
+            Set<String> heard = new HashSet<>();
+            java.util.ArrayDeque<String> open = new java.util.ArrayDeque<>(List.of(d.open(s -> f.getOrDefault(s, 0.0)).id()));
+            Set<String> started = new HashSet<>();
+            while (!open.isEmpty()) {
+                String at = open.poll();
+                if (!at.equals(Dialogue.END) && heard.add(at)) {
+                    Audit.deeds(d.nodes().get(at)).stream().filter(x -> x.verb().equals("start")).forEach(x -> started.add(x.args().get(0)));
+                    d.nodes().get(at).choices().stream().filter(c -> Dialogue.all(c.when(), s -> f.getOrDefault(s, 0.0))).forEach(c -> open.add(c.to()));
+                }
+            }
+            assertTrue(started.contains(p.quest()), p.id() + " never tells of " + p.quest());
+        }
     }
 
     /** Four people with a story each, who agree with nobody about everything. */

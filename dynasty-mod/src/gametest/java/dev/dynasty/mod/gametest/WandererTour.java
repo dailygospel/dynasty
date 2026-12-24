@@ -733,7 +733,20 @@ public final class WandererTour implements FabricClientGameTest {
         deed("event work:done");
         deed("event work:done");
         talk(n -> n.role().id().equals("innkeeper"));
-        say("What do you know about Hamo");
+        context.waitTicks(40);
+        shoot("talk-rider");
+        // Bad news sells no fewer horses.
+        say("First, something else");
+        say("I'm looking for a horse");
+        say("Show me");
+        context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
+        context.waitTicks(10);
+        shoot("horses-during-the-raid");
+        close();
+        talk(n -> n.role().id().equals("innkeeper"));
+        context.waitTicks(40);
+        shoot("talk-rider-again");
+        say("What was that about");
         context.waitTicks(40);
         shoot("talk-hamo");
         say("I'll go to");

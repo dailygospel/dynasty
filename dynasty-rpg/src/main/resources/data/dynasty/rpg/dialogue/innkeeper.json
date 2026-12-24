@@ -9,7 +9,7 @@
    "letter"
   ],
   [
-   "quest:road = 3 & at:town",
+   "quest:road = 3 & at:town & !flag:heard_rider",
    "rider"
   ],
   [
@@ -61,6 +61,15 @@
     {
      "say": "Is there work in {here}?",
      "to": "work"
+    },
+    {
+     "say": "What was that about {neighbour}?",
+     "when": [
+      "quest:road = 3",
+      "at:town",
+      "flag:heard_rider"
+     ],
+     "to": "hamo"
     },
     {
      "say": "Nothing, thank you.",
@@ -188,6 +197,10 @@
     {
      "say": "I'll look around first.",
      "to": "end"
+    },
+    {
+     "say": "First, something else.",
+     "to": "hello"
     }
    ]
   },
@@ -219,7 +232,14 @@
     {
      "say": "Something to eat for the road.",
      "to": "food"
+    },
+    {
+     "say": "First, something else.",
+     "to": "hello"
     }
+   ],
+   "do": [
+    "set heard_rider"
    ]
   },
   "hamo": {
