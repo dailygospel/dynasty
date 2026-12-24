@@ -166,6 +166,15 @@ public final class Orders {
         return meant.isEmpty() || b.name().equals(meant) || Known.battle().bands().stream().noneMatch(o -> o.name().equals(meant));
     }
 
+    private static float fits(GuiGraphicsExtractor g) {
+        return Math.min(1, (g.guiHeight() - 60F) / (SIZE + ABOVE));
+    }
+
+    /** @return how far the wheel reaches to either side of the middle of the screen */
+    static int reach(GuiGraphicsExtractor g) {
+        return Math.round(SIZE / 2F * fits(g));
+    }
+
     static void draw(GuiGraphicsExtractor g, float ticks) {
         open = isOpen() ? Math.min(1, open + ticks * 0.3F) : Math.max(0, open - ticks * 0.35F);
         List<Topics.Band> bands = Known.battle().bands();
@@ -177,7 +186,7 @@ public final class Orders {
         var pose = g.pose();
         pose.pushMatrix();
         // Between the upper edge and what lies in the player's hands, with the groups above it.
-        float fits = Math.min(1, (g.guiHeight() - 60F) / (SIZE + ABOVE));
+        float fits = fits(g);
         pose.translate(g.guiWidth() / 2F, 4 + (SIZE / 2F + ABOVE) * fits);
         pose.scale(fits * (0.8F + 0.2F * k));
         Skin.sprite(g, "hud/orders", -SIZE / 2, -SIZE / 2, SIZE, SIZE, fade);

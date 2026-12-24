@@ -234,7 +234,7 @@ final class Counters {
                 hero.saga().load(what, deal.units());
                 ring(hero);
                 open.stream().filter(w -> lacking(hero, w) == 0).forEach(w -> hero.notice("work", title(hero, w), Line.of("dynasty.work.loaded",
-                        w.patron() >= 0 ? patron(hero, w).name() : paymaster(hero, w).name(), hero.name(new SettlementId(w.to())))));
+                        w.patron() >= 0 ? Townsfolk.styled(hero.campaign(), patron(hero, w)) : paymaster(hero, w).name(), hero.name(new SettlementId(w.to())))));
             }
         });
     }
@@ -353,7 +353,10 @@ final class Counters {
         // Nearly never the same person twice; every other look is a woman's.
         int look = random.nextInt(1 << 16);
         var pool = c.sim().content().culture(s.culture()).names();
-        List<String> names = look % 2 == 1 ? pool.female() : pool.male();
+        List<String> all = look % 2 == 1 ? pool.folkFemale() : pool.folkMale();
+        // Nobody answers to a name that is already called in the company.
+        List<String> free = all.stream().filter(n -> hero.saga().company().people().stream().noneMatch(f -> f.name().equals(n))).toList();
+        List<String> names = free.isEmpty() ? all : free;
         long price = charmed(hero, t.bounty());
         hero.saga().company().hire(t, names.get(random.nextInt(names.size())), look, price, hero.sheet(), hero.saga().rank().soldiers()).ifPresent(f -> {
             c.sim().apply(new StrategicCommand.Spend(hero.desk().town, price));
@@ -397,7 +400,7 @@ final class Counters {
     static Line title(Hero hero, Contract w) {
         return switch (w.kind()) {
             case CLEAR -> Line.of("dynasty.work.clear", hideout(hero, w).name());
-            case DELIVER -> w.patron() >= 0 ? Line.of("dynasty.work.fetch", w.units(), "@dynasty.good." + DynastyId.parse(w.good()).path(), patron(hero, w).name())
+            case DELIVER -> w.patron() >= 0 ? Line.of("dynasty.work.fetch", w.units(), "@dynasty.good." + DynastyId.parse(w.good()).path(), Townsfolk.styled(hero.campaign(), patron(hero, w)))
                     : Line.of("dynasty.work.deliver", w.units(), "@dynasty.good." + DynastyId.parse(w.good()).path(), hero.name(new SettlementId(w.to())));
             case ESCORT -> Line.of("dynasty.work.escort", w.who(), hero.name(new SettlementId(w.to())));
         };
@@ -442,7 +445,7 @@ final class Counters {
 
     /** What to do about goods that are not in the pack yet, and what comes after. */
     private static Line errand(Hero hero, Contract w, long days) {
-        String whom = w.patron() >= 0 ? patron(hero, w).name() : paymaster(hero, w).name();
+        String whom = w.patron() >= 0 ? Townsfolk.styled(hero.campaign(), patron(hero, w)) : paymaster(hero, w).name();
         String to = hero.name(new SettlementId(w.to()));
         return source(hero, w).map(p -> Line.of("dynasty.work.buy.text", goods(hero, w).nested(), p.info().name(), Gossip.money(ask(hero, p, w).pence()), whom, to, days, Gossip.money(w.pay())))
                 .orElseGet(() -> Line.of("dynasty.work.buy.none", goods(hero, w).nested(), whom, to, days, Gossip.money(w.pay())));
@@ -454,7 +457,7 @@ final class Counters {
             return errand(hero, w, days);
         }
         if (w.patron() >= 0 && w.kind() == Contract.Kind.DELIVER) {
-            return Line.of("dynasty.work.fetch.text", patron(hero, w).name(), hero.name(new SettlementId(w.to())), days, Gossip.money(w.pay()));
+            return Line.of("dynasty.work.fetch.text", Townsfolk.styled(hero.campaign(), patron(hero, w)), hero.name(new SettlementId(w.to())), days, Gossip.money(w.pay()));
         }
         return switch (w.kind()) {
             case CLEAR -> w.isReady() ? pay(hero, w) : Line.of("dynasty.work.clear.text", w.left(), hero.name(new SettlementId(w.from())), days, Gossip.money(w.pay()));
@@ -476,7 +479,7 @@ final class Counters {
     /** Where the pay waits, and with whom. */
     private static Line pay(Hero hero, Contract w) {
         if (w.patron() >= 0) {
-            return Line.of("dynasty.work.pay_lord", patron(hero, w).name(), Gossip.money(w.pay()));
+            return Line.of("dynasty.work.pay_lord", Townsfolk.styled(hero.campaign(), patron(hero, w)), Gossip.money(w.pay()));
         }
         Townsfolk.Paymaster p = paymaster(hero, w);
         return Line.of("dynasty.work.pay", p.name(), "@dynasty.role." + p.role(), hero.name(new SettlementId(w.payer())), Gossip.money(w.pay()));

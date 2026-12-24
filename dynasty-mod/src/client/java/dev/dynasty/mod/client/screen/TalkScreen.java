@@ -1,5 +1,6 @@
 package dev.dynasty.mod.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.client.sound.Chimes;
 import dev.dynasty.mod.client.ui.Area;
@@ -39,6 +40,8 @@ public final class TalkScreen extends Screen {
     private int top;
     private int wide;
     private int tall;
+    /** Room for the title on a line of its own, if it does not fit beside the name. */
+    private int extra;
 
     /** Height of the black bars. */
     private static final int BAR = 18;
@@ -63,6 +66,11 @@ public final class TalkScreen extends Screen {
         Chimes.page();
     }
 
+    /** @return what is being said */
+    public String words() {
+        return say.text().show().getString();
+    }
+
     /** Ends the conversation. */
     public static void end(Minecraft client) {
         if (client.gui.screen() instanceof TalkScreen t) {
@@ -77,12 +85,25 @@ public final class TalkScreen extends Screen {
         lines = Skin.lines(say.text().show(), Lettering.BODY, wide - 28);
         letters = lines.stream().mapToInt(TalkScreen::length).sum();
         replies = say.answers().stream().map(a -> font.split(words(a), wide - 46)).toList();
-        tall = 32 + lines.size() * Lettering.BODY.line() + 8 + answersTall() + 8;
+        extra = isTitled() && 28 + Skin.width(name()) + 7 + Skin.width(role()) > wide ? 11 : 0;
+        tall = 32 + extra + lines.size() * Lettering.BODY.line() + 8 + answersTall() + 8;
         left = (width - wide) / 2;
         top = Math.max(4, height - tall - 20);
         if (isSaid()) {
             offer();
         }
+    }
+
+    private Component name() {
+        return Skin.fit(say.name().show(), wide - 28, Lettering.TITLE, Lettering.BOLD);
+    }
+
+    private Component role() {
+        return Skin.fit(say.title().show(), wide - 28, Lettering.SMALL);
+    }
+
+    private boolean isTitled() {
+        return !say.title().show().getString().equals(say.name().show().getString());
     }
 
     private static int tall(List<FormattedCharSequence> reply) {
@@ -167,8 +188,8 @@ public final class TalkScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        int n = event.key() - '1';
-        if (event.key() == ' ' || event.key() == 257) {
+        int n = event.key() - InputConstants.KEY_1;
+        if (event.key() == InputConstants.KEY_SPACE || event.key() == InputConstants.KEY_RETURN) {
             if (!isSaid()) {
                 hurry();
                 return true;
@@ -261,14 +282,13 @@ public final class TalkScreen extends Screen {
             return;
         }
         Skin.board(g, left, top, wide, tall);
-        Component name = Lettering.TITLE.of(say.name().show());
+        Component name = name();
         Skin.text(g, name, left + 14, top + 9, Skin.GOLD);
-        Component role = Lettering.SMALL.of(say.title().show());
-        if (!role.getString().equals(name.getString())) {
-            Skin.text(g, role, left + 14 + Skin.width(name) + 7, top + 9, Skin.DIM);
+        if (isTitled()) {
+            Skin.text(g, role(), extra > 0 ? left + 14 : left + 14 + Skin.width(name) + 7, top + 9 + extra, Skin.DIM);
         }
-        Skin.rule(g, left + 10, top + 25, wide - 20, 0xFF8A6A34);
-        int y = top + 32;
+        Skin.rule(g, left + 10, top + 25 + extra, wide - 20, 0xFF8A6A34);
+        int y = top + 32 + extra;
         int still = (int) spoken;
         for (FormattedCharSequence line : lines) {
             if (still <= 0) {

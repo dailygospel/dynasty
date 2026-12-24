@@ -378,11 +378,12 @@ public final class FollowGameTests {
         w.each = () -> {
             if (!shut[0]) {
                 shut[0] = true;
-                for (HumanoidNpc n : w.people()) {
-                    for (BlockPos p : BlockPos.betweenClosed(n.blockPosition().offset(-2, 0, -2), n.blockPosition().offset(2, 3, 2))) {
-                        if (Math.abs(p.getX() - n.getBlockX()) == 2 || Math.abs(p.getZ() - n.getBlockZ()) == 2 || p.getY() == n.getBlockY() + 3) {
-                            w.level.setBlockAndUpdate(p, Blocks.STONE_BRICKS.defaultBlockState());
-                        }
+                // One room for all: a wall between them would go up inside whoever stands there.
+                BlockPos low = w.people().stream().map(HumanoidNpc::blockPosition).reduce(BlockPos::min).orElseThrow().offset(-2, 0, -2);
+                BlockPos high = w.people().stream().map(HumanoidNpc::blockPosition).reduce(BlockPos::max).orElseThrow().offset(2, 3, 2);
+                for (BlockPos p : BlockPos.betweenClosed(low, high)) {
+                    if (p.getX() == low.getX() || p.getX() == high.getX() || p.getZ() == low.getZ() || p.getZ() == high.getZ() || p.getY() == high.getY()) {
+                        w.level.setBlockAndUpdate(p, Blocks.STONE_BRICKS.defaultBlockState());
                     }
                 }
             }

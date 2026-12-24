@@ -152,6 +152,29 @@ public final class Skin {
         return font().split(type.of(text), width);
     }
 
+    /**
+     * Makes a text fit on one line: in the first of several typefaces in which it does, or cut off in the last of them.
+     *
+     * @param text a text
+     * @param width room for it
+     * @param types typefaces, the finest first
+     * @return the text as it can be written
+     */
+    public static Component fit(Component text, int width, Lettering... types) {
+        for (Lettering type : types) {
+            Component whole = type.of(text);
+            if (width(whole) <= width) {
+                return whole;
+            }
+        }
+        Lettering last = types[types.length - 1];
+        String part = text.getString();
+        while (part.length() > 1 && width(last.plain(part + "\u2026")) > width) {
+            part = part.substring(0, part.length() - 1).stripTrailing();
+        }
+        return last.plain(part + "\u2026");
+    }
+
     /** Width of a text. */
     public static int width(Component text) {
         return font().width(text);
