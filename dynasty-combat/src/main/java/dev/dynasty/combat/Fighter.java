@@ -46,6 +46,8 @@ public final class Fighter {
     private static final int REEL = 36;
     private static final int LOOSE = 9;
     private static final int MIN_DRAW = 6;
+    /** Breath an arrow costs: eight in a row and one has to rest. */
+    private static final double LOOSED = 13;
     private static final int STEADY = 50;
     private static final double REGEN = 1.35;
     private static final int REGEN_DELAY = 14;
@@ -373,7 +375,7 @@ public final class Fighter {
         if (!pressing && drawing >= MIN_DRAW) {
             double power = drawn();
             events.add(new FightEvent.Loosed(power, spread()));
-            spend(9 * prowess.effort());
+            spend(LOOSED * prowess.effort());
             begin(Act.LOOSE, LOOSE);
         }
     }

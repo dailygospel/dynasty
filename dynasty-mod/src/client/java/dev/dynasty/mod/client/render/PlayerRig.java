@@ -31,7 +31,7 @@ import org.jspecify.annotations.Nullable;
 /** Gives Minecraft's player model joints and puts it into DYNASTY's poses. One per model; armour is a model of its own. */
 public final class PlayerRig {
     /** What a player is to look like; absent when Minecraft's own animation is right. */
-    public record Seen(Pose pose, boolean bow, boolean dying) {
+    public record Seen(Pose pose, boolean bow, boolean dying, Bowstring.Look string, Avatar who) {
     }
 
     /** How a player is dressed who has made a character; absent for everybody else, who keep their own skin. */
@@ -88,7 +88,7 @@ public final class PlayerRig {
             return;
         }
         state.setData(SEEN, new Seen(o.pose(partial), who.getMainHandItem().getItem() instanceof WeaponItem w
-                && w.weapon().type() == WeaponClass.BOW, who.isDeadOrDying()));
+                && w.weapon().type() == WeaponClass.BOW, who.isDeadOrDying(), o.string(partial), who));
         float head = state.bodyRot + state.yRot;
         state.bodyRot = o.facing(partial);
         state.yRot = Mth.wrapDegrees(head - state.bodyRot);
@@ -132,6 +132,24 @@ public final class PlayerRig {
      */
     public static boolean isDressed(LivingEntityRenderState state) {
         return state.getData(DRESS) != null;
+    }
+
+    /**
+     * Draws the string of a player's bow, and the arrow on it.
+     *
+     * @param state what is being drawn
+     * @param stack in the model's space
+     * @param out collector
+     */
+    static void string(AvatarRenderState state, PoseStack stack, SubmitNodeCollector out) {
+        Seen seen = state.getData(SEEN);
+        if (seen == null || !seen.bow || seen.dying || state.isInvisible) {
+            return;
+        }
+        stack.pushPose();
+        Likeness.fromModel(stack);
+        Bowstring.submit(seen.who, seen.string, seen.pose, stack, out, state.distanceToCameraSq, state.lightCoords);
+        stack.popPose();
     }
 
     /**

@@ -3,6 +3,7 @@ package dev.dynasty.combat.brain;
 import dev.dynasty.combat.Act;
 import dev.dynasty.combat.Direction;
 import dev.dynasty.combat.Fighter;
+import dev.dynasty.combat.Guard;
 import dev.dynasty.combat.WeaponClass;
 import java.util.random.RandomGenerator;
 
@@ -17,6 +18,9 @@ public final class Brain {
     private static final double WAITING = 4.2;
     private static final double BOW_NEAR = 7;
     private static final double BOW_FAR = 20;
+    /** Degrees within which an arrow is meant for oneself, and how near an archer has to be for cutting them down to be the better answer. */
+    private static final double AIMED = 14;
+    private static final double SHELTER = 3.5;
 
     /** How much of a good day goes into the arms. */
     static final double EAGER = 0.6;
@@ -45,6 +49,9 @@ public final class Brain {
     private double rhythm;
     private boolean seen;
     private int seenFor;
+    /** Whether it has seen the arrow that is pointed at it, and what it will do about it. */
+    private boolean watched;
+    private Answer arrow = Answer.NONE;
     private Answer answer = Answer.NONE;
     private int answerAt;
 
@@ -108,6 +115,7 @@ public final class Brain {
         if (self.loadout().weapon().type() == WeaponClass.BOW) {
             return shoot(s);
         }
+        shelter(s);
         defend(s);
         self.guard(guardFor-- > 0, sharp);
         return duel(s);
@@ -118,6 +126,30 @@ public final class Brain {
     }
 
     // ---- answering attacks
+
+    /** An archer takes aim: a shield goes up, and whoever has none steps out of the way as the string sings. Not everybody pays attention. */
+    private void shelter(Senses s) {
+        Fighter foe = s.foe();
+        boolean aimed = foe != null && s.foeFacing() < AIMED && s.distance() > SHELTER && (foe.act() == Act.DRAW || foe.act() == Act.LOOSE);
+        if (!aimed) {
+            arrow = Answer.NONE;
+            watched = false;
+            return;
+        }
+        boolean shield = self.loadout().guard().filter(Guard::stopsArrows).isPresent();
+        if (!watched) {
+            watched = true;
+            arrow = random.nextDouble() >= (shield ? temper.defence() : 0.2 + 0.5 * temper.dodging()) ? Answer.NONE : shield ? Answer.BLOCK : Answer.DODGE;
+            answerAt = temper.reaction() + random.nextInt(6);
+        }
+        double flight = s.distance() / 2.4;
+        if (arrow == Answer.BLOCK && (foe.act() == Act.LOOSE || foe.actTick() > answerAt)) {
+            guardFor = Math.max(guardFor, 3 + (int) flight);
+        } else if (arrow == Answer.DODGE && foe.act() == Act.LOOSE && foe.actTick() >= flight - 3 && self.stamina() > 30) {
+            self.dodge(circle > 0 ? Direction.LEFT : Direction.RIGHT);
+            arrow = Answer.NONE;
+        }
+    }
 
     private void defend(Senses s) {
         Fighter foe = s.foe();

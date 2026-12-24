@@ -129,7 +129,7 @@ def look(name, make=""):
     model = {"type": "minecraft:model", "model": f"dynasty:item/{name}{make}"}
     if name == "hunting_bow":
         model = {"type": "minecraft:range_dispatch", "property": "dynasty:draw", "fallback": model, "entries": [
-            {"threshold": t, "model": {"type": "minecraft:model", "model": f"dynasty:item/{name}_{i}{make}"}} for i, t in ((1, 0.08), (2, 0.45), (3, 0.92))]}
+            {"threshold": num((i - 0.5) / pixels.BENDS), "model": {"type": "minecraft:model", "model": f"dynasty:item/{name}_{i}{make}"}} for i in range(1, pixels.BENDS + 1)]}
     if f"{name}{make}" in ICONS:
         flat = {"type": "minecraft:model", "model": f"dynasty:item/{name}{make}_icon"}
         model = {"type": "minecraft:select", "property": "minecraft:display_context", "cases": [{"when": ["gui", "ground", "fixed", "on_shelf"], "model": flat}], "fallback": model}
@@ -165,6 +165,9 @@ def main():
             im.paste(s, (x, 0))
             x += s.width
         im.save(sys.argv[1])
+    # Twisted fibres, for the string that Bowstring.java draws.
+    cord = np.array([[pixels.STRING["s"] if (x + y) % 4 else (0xb4, 0xa4, 0x84) for x in range(4)] for y in range(16)], np.uint8)
+    Image.fromarray(cord).save(OUT / "textures/entity/bowstring.png")
     print(f"{len(WEAPONS)} item models")
 
 

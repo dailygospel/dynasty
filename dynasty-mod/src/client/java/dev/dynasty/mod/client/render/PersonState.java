@@ -4,6 +4,7 @@ import dev.dynasty.combat.anim.Bone;
 import dev.dynasty.combat.anim.Pose;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.world.entity.LivingEntity;
 import org.joml.Matrix4f;
 
 /** What is to be drawn of a person. */
@@ -19,6 +20,9 @@ public final class PersonState extends EntityRenderState {
     Flag.Shape flag;
     /** Degrees by which it leans ahead: a little in a run, and all the way when its bearer falls. */
     float tilt;
+    /** What the string of their bow does; null for whoever holds none. */
+    Bowstring.Look string;
+    LivingEntity who;
     Bone mainHand;
     float size;
     float facing;
@@ -35,5 +39,7 @@ public final class PersonState extends EntityRenderState {
         seat = s.seat;
         flag = s.flag;
         tilt = s.tilt;
+        string = s.string;
+        who = s.who;
     }
 }

@@ -94,6 +94,7 @@ public final class HumanoidNpc extends PathfinderMob {
     private boolean threading;
     private Goal duty;
     private Player partner;
+    private LivingEntity quarry;
 
     HumanoidNpc(EntityType<HumanoidNpc> type, Level level, Role role) {
         super(type, level);
@@ -409,6 +410,22 @@ public final class HumanoidNpc extends PathfinderMob {
      */
     public boolean mayBeStruck(Player by) {
         return !isPermanentlyInvulnerable() && (service != null ? service.battle().isEnemy(service.side(), by) : role.side() != Side.CROWN || purpose.hostile(this, by));
+    }
+
+    @Override
+    public void setTarget(LivingEntity target) {
+        super.setTarget(target);
+        quarry = target;
+    }
+
+    /**
+     * Whom they are after, without asking whether they still should be: {@link #getTarget} asks {@link #canAttack}, which asks
+     * {@link Purpose#pursues}, so whoever answers there must not ask back.
+     *
+     * @return the last one they were set on; null if they were called off
+     */
+    public LivingEntity quarry() {
+        return quarry;
     }
 
     @Override
