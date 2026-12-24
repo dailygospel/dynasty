@@ -6,7 +6,6 @@
 
 Built like DYNASTY's people from upright blocks, on the skeleton of tools/anim/horse.py, in whose resting pose it stands.
 """
-import math
 import sys
 from pathlib import Path
 
@@ -163,20 +162,20 @@ def body(m, c):
     m.wrap([Ring((0, 29.6, 17.4), 2.25, 3.0, 0, [("crest", 0.5), ("head", 0.5)], along((0, 0.8, 0.6))), Ring((0, 26.0, 14.6), 2.5, 3.75, 0, [("neck", 0.4), ("crest", 0.6)], along((0, 0.78, 0.62))),
             Ring((0, 21.8, 11.6), 2.75, 4.5, 0, [("neck", 1.0)], along((0, 0.8, 0.6))), Ring((0, 17.6, 9.0), 3.25, 5.0, 0, [("breast", 0.7), ("neck", 0.3)], along((0, 0.85, 0.5)))], skin)
     head(m, c)
-    # Mane: blocks along the crest, each hanging to the right a little further than the one above.
+    # Mane: a ridge along the middle of the crest, parted there and falling as far on the left as on the right.
     hair = strands(c)
+    spine = [np.array((0, 31.0, 14.9)), np.array((0, 26.6, 10.8)), np.array((0, 21.4, 6.3))]
+    bones = [[("head", 0.5), ("crest", 0.5)], [("crest", 0.6), ("neck", 0.4)], [("neck", 1.0)]]
     if near:
-        tilt = -math.degrees(math.atan2(0.62, 0.78))
-        for i, (t, drop) in enumerate(((0.02, 2.5), (0.2, 3.25), (0.38, 3.75), (0.56, 4.0), (0.74, 3.75), (0.9, 3.0))):
-            y, z = 31.0 - 9.6 * t, 14.9 - 9.0 * t
-            bones = [("crest", 1.0)] if t < 0.5 else [("neck", 1.0)]
-            if t < 0.1:
-                bones = [("head", 0.5), ("crest", 0.5)]
-            m.box((-1.0, y - 1.1, z - 1.0), (0.75, y + 1.1, z + 1.0), hair, bones, tilt=(tilt, 0, 0))
-            m.box((-3.0 - 0.04 * i, y - 0.9 - drop, z - 0.8), (-2.6 - 0.04 * i, y + 0.4, z + 1.3), hair, bones)
-            m.box((-2.9, y - 0.1, z - 0.8), (-0.6, y + 0.6, z + 1.1), hair, bones)
+        m.lock([p + (0, 0.5, -0.5) for p in spine], [1, 1, 1], hair, bones, depth=1.0)
+        m.lock(spine, [2.5, 2.75, 3.0], hair, bones, depth=0.25)
+        for i, drop in enumerate((2.25, 3.25, 3.0, 3.75, 3.0, 2.25)):
+            t = 0.04 + 0.17 * i
+            y, z, wide = 31.0 - 9.6 * t, 14.9 - 8.6 * t, 2.65 + 0.5 * t + 0.1 * (i % 2)
+            hang = bones[0] if i == 0 else [("crest", 1.0)] if t < 0.5 else [("neck", 1.0)]
+            m.mirrored(lambda: m.box((-wide, y - 0.8 - drop, z - 0.9), (-wide + 0.5, y + 0.3, z + 1.0), hair, hang))  # noqa: B023
     else:
-        m.lock([(0, 31.4, 14.6), (0, 26, 10.6), (0, 21.6, 6.8)], [2, 2, 2], hair, [[("head", 1.0)], [("crest", 1.0)], [("neck", 1.0)]])
+        m.lock([p + (0, -0.7, 0.7) for p in spine], [2.5, 2.75, 3.0], hair, bones, depth=0.6)
     # Tail.
     m.lock([(0, 23.4, -13.2), (0, 22.4, -15.4), (0, 17.4, -16.4), (0, 11.0, -16.9), (0, 7.4, -17.1)], [1.75, 2.75, 3.5, 3.25, 2.0], hair,
            [[("dock", 1.0)], [("dock", 0.5), ("tail", 0.5)], [("tail", 0.4), ("switch", 0.6)], [("switch", 1.0)], [("switch", 1.0)]], depth=0.85)
