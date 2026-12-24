@@ -66,6 +66,11 @@ public final class TalkScreen extends Screen {
         Chimes.page();
     }
 
+    /** @return what is being said */
+    public String words() {
+        return say.text().show().getString();
+    }
+
     /** Ends the conversation. */
     public static void end(Minecraft client) {
         if (client.gui.screen() instanceof TalkScreen t) {

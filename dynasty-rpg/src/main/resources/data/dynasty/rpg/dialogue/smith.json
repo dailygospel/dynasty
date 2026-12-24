@@ -44,7 +44,7 @@
    ]
   },
   "trade": {
-   "say": "{mood}",
+   "say": "{dear}",
    "answers": [
     {
      "say": "Show me your weapons.",
