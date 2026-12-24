@@ -5,6 +5,7 @@ import dev.dynasty.strategy.worldgen.SettlementSite;
 import dev.dynasty.strategy.worldgen.SettlementType;
 import dev.dynasty.terrain.LandModel;
 import dev.dynasty.terrain.SitePlan;
+import dev.dynasty.terrain.Spot;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
@@ -50,8 +51,24 @@ public final class TownTour implements FabricClientGameTest {
     private static void visit(ClientGameTestContext context, SitePlan plan) {
         SettlementSite s = plan.info().site();
         String name = "towns-" + s.type().name().toLowerCase(Locale.ROOT) + "-" + s.id().value() + "-" + plan.info().culture().path();
-        double far = s.type() == SettlementType.TOWN ? 80 : 52;
-        Guide.look(context, s.x() + 0.5 - far, s.groundY() + far * 0.95, s.z() + 0.5 + far, s.x(), s.groundY(), s.z());
+        double far = s.type() == SettlementType.VILLAGE ? 52 : 80;
+        double ax = -far;
+        double az = far;
+        double up = far * 0.95;
+        SitePlan.Piece gate = plan.pieces().stream().filter(p -> p.blueprint().function().equals("gate")).findFirst().orElse(null);
+        if (s.type() == SettlementType.CASTLE && gate != null) {
+            // Castles are to be seen the way one comes to them, and from lower down.
+            double gx = gate.doorX() - s.x();
+            double gz = gate.doorZ() - s.z();
+            double d = Math.hypot(gx, gz);
+            ax = (gx + 0.6 * gz) / d * 105;
+            az = (gz - 0.6 * gx) / d * 105;
+            up = 52;
+        }
+        // Land in the mountains is slow to appear, so look twice.
+        for (int i = 0; i < 2; i++) {
+            Guide.look(context, s.x() + 0.5 + ax, s.groundY() + up, s.z() + 0.5 + az, s.x(), s.groundY() + (up == 52 ? 16 : 0), s.z());
+        }
         shoot(context, name + "-above");
         // From the edge of the square, at the height of a rider's eyes.
         SitePlan.Piece church = plan.pieces().stream().filter(p -> List.of("church", "hall", "inn", "chapel").contains(p.blueprint().function()))
@@ -87,6 +104,17 @@ public final class TownTour implements FabricClientGameTest {
         double d = Math.max(1, Math.hypot(dx, dz));
         Guide.look(context, s.x() + 0.5 + 6 * dx / d, eye, s.z() + 0.5 + 6 * dz / d, landmark.doorX(), eye + 4, landmark.doorZ());
         shoot(context, name + "-3-square");
+        SitePlan.Piece keep = plan.pieces().stream().filter(p -> p.blueprint().function().equals("keep")).findFirst().orElse(null);
+        Spot throne = keep == null ? null : keep.blueprint().anchors().stream().filter(a -> a.kind().equals("throne")).findFirst().map(keep::spot).orElse(null);
+        if (throne != null) {
+            // From the door of the throne hall, and what the lord sees from the foot of the steps.
+            double fx = Math.signum(keep.doorX() - throne.x()) * (keep.doorX() == throne.x() ? 0 : 1);
+            double fz = Math.signum(keep.doorZ() - throne.z()) * (keep.doorZ() == throne.z() ? 0 : 1);
+            Guide.look(context, throne.x() + 0.5 + 15 * fx, throne.y() + 1, throne.z() + 0.5 + 15 * fz, throne.x() + 0.5, throne.y() + 2, throne.z() + 0.5);
+            shoot(context, name + "-4-throne");
+            Guide.look(context, keep.doorX() + 0.5 - 6 * fx, s.groundY() + 6.7, keep.doorZ() + 0.5 - 6 * fz, keep.doorX() + 0.5 + 30 * fx, s.groundY() + 7, keep.doorZ() + 0.5 + 30 * fz);
+            shoot(context, name + "-5-court");
+        }
     }
 
     private static void shoot(ClientGameTestContext context, String name) {

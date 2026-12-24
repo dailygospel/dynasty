@@ -1,5 +1,6 @@
 package dev.dynasty.terrain;
 
+import dev.dynasty.strategy.worldgen.SettlementSite;
 import dev.dynasty.strategy.worldgen.SettlementType;
 import java.util.ArrayList;
 import java.util.List;
@@ -46,6 +47,13 @@ record SiteFrame(SettlementInfo info, int plateau, int ring, int gate, int gates
         // A plan that knows its own size gets as much level ground as it needs.
         return plan == null || plan.ring == 0 ? new SiteFrame(info, plateau, ring, gate, gates, built, plan)
                 : new SiteFrame(info, plan.ring + 6, plan.ring, gate, gates, built, plan);
+    }
+
+    /** The same place on a mound. */
+    SiteFrame raised(int by) {
+        SettlementSite s = info.site();
+        SettlementSite up = new SettlementSite(s.id(), s.type(), s.x(), s.z(), s.groundY() + by, s.region(), s.marketTown(), s.capacity(), s.yields());
+        return new SiteFrame(new SettlementInfo(up, info.name(), info.culture(), info.ruined()), plateau, ring, gate, gates, palette, drawn);
     }
 
     /** Its gates and the streets behind them; empty without walls. */
