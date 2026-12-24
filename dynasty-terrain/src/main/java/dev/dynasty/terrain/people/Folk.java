@@ -311,13 +311,17 @@ public final class Folk {
     private void castle() {
         evenings.addAll(all("great_hall", "seat", "sit_drink"));
         evenings.addAll(all("barracks", "seat", "sit"));
-        List<Stop> court = all("great_hall", "throne", "sit");
+        // A great keep has a throne room; elsewhere the lord holds court in the hall.
+        List<Stop> court = all("keep", "throne", "sit");
+        if (court.isEmpty()) {
+            court = all("great_hall", "throne", "sit");
+        }
         add("lord", Rhythm.LABOUR, "keep", court, all("great_hall", "hearth", "warm_hands"));
         add("captain", Rhythm.LABOUR, "barracks", join(all("barracks", "captain", "arms_crossed"), List.of(square(1))));
         add("smith", Rhythm.LABOUR, "barracks", join(all("forge", "anvil", "work_hammer"), all("forge", "bench", "work_counter")));
         add("commoner", Rhythm.LABOUR, "barracks", join(all("stable", "fodder", "work_field"), all("stable", "floor", "work_sweep")));
         add("commoner", Rhythm.LABOUR, "keep", join(all("great_hall", "hearth", "warm_hands"), all("great_hall", "floor", "work_sweep")));
-        watch(8, "barracks", List.of(square(2), square(5)));
+        watch(pieces("barracks").size() > 1 ? 16 : 8, "barracks", List.of(square(2), square(5)));
     }
 
     /** Guards: pairs on every gate, then on the rounds. */
