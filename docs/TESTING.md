@@ -60,6 +60,12 @@ Combat tests put real server players into the world with nobody at the keyboard 
 
 `FollowGameTests` leads a companion, somebody under escort and a whole company about, on foot and on horseback: over open ground, between trees, through a river, through a door that falls shut and up the stairs. Nobody may jump, stop and start, or run in circles. `-Ddynasty.follow.trace=true` writes down every step.
 
+`SiegeGameTests` breaks a castle's wall and has it mended, block for block, and storms a castle, a town and a breach with soldiers in the real world. The storms run in an environment of their own because each needs a place to itself. The same assaults without the game:
+
+```bash
+./gradlew :dynasty-simharness:battles --args="storm castle whole ostrane:levy=30,footman=35,bowman=35 ostrane:levy=10,footman=15,bowman=15 30"
+```
+
 One group of tests can be run on its own: `JAVA_TOOL_OPTIONS=-Dfabric-api.gametest.filter=dynasty-gametest:*duels* ./gradlew :dynasty-mod:runGameTest`.
 
 ### Small flaws in the world
@@ -94,6 +100,10 @@ xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew :dynasty-mod:runClientGameTest
 The tour `screens` (`-Ddynasty.tour=screens`) opens every screen, every counter, every page of the book and every step of every story, filled with long names and high numbers, on screens of three sizes. `Ledger` notes where each word, emblem, bar and panel is drawn, and the tour fails if words run into something, leave their panel or are covered. Run it after any change to a screen. `-Dtour.fast=true` takes pictures only of what is wrong, and `-Dtour.widths=854` looks at one size alone (854, 960 or 1280). `-Dtour.only=counters`, `book` or `display` looks at one part alone; `display` is what is on the screen while one walks about and fights: the battle, the wheels of orders and spells, and the great enemies. All of it takes about six minutes.
 
 The tour `battle` puts up what an army is made of and films it. `-Dtour.scenes=` picks from `stable` (horses of all peoples), `riders`, `ride`, `camp`, `field` (a battle from its lines to its end), `inside` (a battle as whoever fights in it sees it, and how the beaten leave), `afar` (the same soldiers in full and as the simple figures one sees from far away) and `pace` (what a frame costs on an empty field, before the horn and in the thick of the fight; `-Dtour.side=100` for more than fifty on each side). `-Dtour.sides=druhmar,grael` says who fights. `python3 tools/verify/pace.py dynasty-mod/build/run/clientGameTest` then says what the time went into, apart for the picture and for the shadows of a shader pack.
+
+The tour `siege` storms places of the generated continent and films it. `-Dtour.scenes=` picks from `works` (trebuchets batter a castle until its wall is down), `castle`, `town` and `breach`; `-Dtour.host=100` says how many storm, `-Dtour.every=160` how many ticks lie between two pictures. Without a graphics card one assault takes about ten minutes.
+
+`/dynasty siege 100` stages an assault on the nearest castle or town, `/dynasty siege 100 breached` one through a hole in its wall, and `/dynasty horn` starts it. `/dynasty siege works` sends trebuchets against it, and `/dynasty siege lift` ends all of it and mends the wall.
 
 To run a tour with the modpack's mods and Velumbra, put the mods (without Fabric API) into `dynasty-mod/build/run/clientGameTest/mods`, the packs into `shaderpacks` and `resourcepacks` beside it, and add `-x :dynasty-mod:deleteGameTestRunDir` to the command, which would empty that folder.
 

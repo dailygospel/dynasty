@@ -172,7 +172,7 @@ record TroopRoster(Map<TroopTypeId, TroopStack{count, wounded, xp}>) {}
 **As built (M6)**: `strategy/war`. `Warfare` runs once an hour.
 - Two crowns fall out (the first time on day 3, and always with one of the home people in it), and each raises a `Host`: a marshal and up to six lords with a `Contingent` each, who ride in while the host gathers for 44 hours. The attacker marches on the nearest holding of the enemy, the defender to where the blow will fall, at 150 blocks an hour. Where they meet, `Fields` finds open, dry and even ground, and they draw up at least five hours before a battle that begins between 8 and 15 o'clock.
 - A host is gathering, marching, waiting, facing or homeward (`Host.Stage`). A lord brings the soldiers of the household and calls up the villages; the more militia they have, the more come. The dead are missing there afterwards.
-- A battle is decided by the resolver unless somebody plays it; then `StrategicCommand` hands the outcome back. After a few battles both crowns have had enough, and a truce of 24 days follows. Land does not change hands yet: that comes with sieges and diplomacy (M8).
+- A battle is decided by the resolver unless somebody plays it; then `StrategicCommand` hands the outcome back. After a few battles both crowns have had enough, and a truce of 24 days follows. What the winner does next is a matter of land: see §9 and §21.
 - `Heraldry` gives the oldest crown of a people its arms, and every later one the same sign in other colours. When two crowns of one people meet, all their soldiers also wear a sash and armbands in their own colour.
 
 ### 7.1 Field battles
@@ -220,6 +220,15 @@ Whoever changes a weapon, an animation, a troop or a rule of battle has to do th
 - `Relations`: sparse matrix (kingdom×kingdom, lord×lord), decays toward baseline.
 - `WarState{attackers, defenders, startDay, warScore, weariness}`.
 - Proposals: `DiplomaticProposal{from, to, type, terms}` evaluated by `ProposalEvaluator` returning `Evaluation{accept, utility, reasons[]}` (reasons are shown to the player).
+
+**As built (M8)**: `strategy/diplomacy` for what crowns agree on, `strategy/war` for what they fight over.
+- `Statecraft.weigh` is the only place where a crown makes up its mind. It returns an `Evaluation`: a list of `Motive`s with weights, whose sum is the answer. The page of the crowns and the chancellors show the same reasons that moved the crown, so an explanation can never differ from the decision.
+- `Embassies` runs once a day. Neighbours send envoys now and then; a `Treaty` is an alliance (112 days), a pact (56), trade (84, worth silver to both treasuries) or tribute. Whoever attacks a crown with an ally has to deal with both. Feelings fade towards nothing.
+- A war has a `Cause`, a score and the weariness of both sides. It ends when both have had enough; whoever is behind can sweeten it with silver, and a crushing defeat costs tribute. Afterwards both crowns leave each other alone for 24 days.
+- A village opens its gates to a host that has won. A castle or a town has to be besieged (§21). What has been taken stays taken: whoever led the host holds it, unless they have plenty.
+- Three things keep a realm from swallowing the continent. A crown with more than 27 % of all land makes everybody uneasy, its own lords included (`Statecraft.GREAT`); fewer of its lords answer a call to arms; and a strong vassal house may walk out with its lands (`Secession`).
+- A player who has sworn an oath can speak at court for war, peace or a treaty. It costs influence and becomes one more reason, `COUNSEL`, in the next decision.
+- Marriages, asking for vassalage and offers to change sides belong to sovereignty (M9). Prisoners are not exchanged, because there are none.
 
 ---
 
@@ -437,6 +446,13 @@ An oath (`cue oath`) is played while the conversation is still open: the client'
 - Battle instance: participants, deployment zones, reinforcement queues, battle-end conditions (rout/annihilation/retreat), write-back.
 - Battle area: chosen around the encounter location, flattened check for suitability; if unsuitable, shift along road.
 - Siege: castle template has `SiegeMarkers` (gate, breach segments, ladder points, keep). Ram targets gate; breach segments switch to "damaged" template states.
+
+**As built (M8)**, from the map down to the stones:
+- `Sieges` (strategy): a `Siege` starts with tents, then ladders, a ram, a tower and at last trebuchets, which bring one stretch of the wall down. Those inside eat what they have stored. The marshal storms between 7 and 14 o'clock once the odds are good or nothing is left to wait for, and hunger opens the gate otherwise. The owner's host may come to the rescue. `Scars` remember a broken gate or a hole in the wall until the owner has paid the masons.
+- `Curtain` (terrain) finds the side of a place from which it is stormed: its gate and the straight walls beside it, measured on the very plan the place was built from. No castle or town needs markers.
+- `Works` (combat) are the walls, the gate, the breach and the engines of a `Field`. There are two ways through a wall, a broken gate and a breach, and two over it, ladders and a tower. Engines are pushed by soldiers and stand still without them; ladders can be thrown down; whoever is on the wall and whoever is below cannot touch each other, but arrows find their way both ways. `Meadow` fights assaults without the game, and that is where the worth of a wall in the resolver comes from: 1.25 for a castle, 1.18 for a town, 0.7 of that where the wall has come down.
+- `Leaguer`, `Masonry` and `Engines` (mod) show it: a gate that stays shut to the enemy, trebuchets that take turns, a wall that falls layer by layer with its rubble, and masons who put back every block. `Masonry` compares the world with the plan and stores nothing, so an interrupted siege cannot leave a wrong wall behind. Townspeople stay indoors, and guards leave the fighting to the garrison.
+- Soldiers climb with a clip of their own.
 
 ---
 
