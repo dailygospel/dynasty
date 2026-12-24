@@ -95,8 +95,8 @@ final class BankGoal extends Goal {
         double d = to.horizontalDistance();
         self.getMoveControl().setWantedPosition(bank.getX() + 0.5, bank.getY(), bank.getZ() + 0.5, SWIM);
         if (d < 1.6 && d > 0.05 && to.y > -0.1) {
-            // Hands on the edge, and up.
-            self.setDeltaMovement(to.x / d * PUSH, to.y > 0 ? PULL : 0, to.z / d * PUSH);
+            // Hands on the edge, and up. Once up they have to come down on their feet, or nobody would notice that they stand.
+            self.setDeltaMovement(to.x / d * PUSH, to.y > 0 ? PULL : Math.min(0, self.getDeltaMovement().y), to.z / d * PUSH);
         }
     }
 
