@@ -206,6 +206,10 @@ public final class ChapterGameTests {
         int[] waiting = new int[1];
         p.until("the village is held", 12000, () -> p.at("road") == 5 || p.body.player.isDeadOrDying() && Raid.wave() == 0, () -> {
             seen[0] |= !p.people(n -> n.role().id().equals("hamo")).isEmpty();
+            if (helper.getTick() % 2000 == 0) {
+                DynastyMod.LOG.info("Chapters: wave {} at tick {}, defender at {} with {} health and {} tonics in, against {}", Raid.wave(), helper.getTick(), p.body.player.blockPosition(),
+                        p.body.player.getHealth(), p.tonics, p.people(n -> n.isEnemy(p.body.player)).stream().map(n -> n.role().id() + " at " + n.blockPosition() + " with " + n.getHealth()).toList());
+            }
             // The reeve's advice: stand on the green with the others and let them come. Whoever stays away with a bow is fetched.
             boolean close = Raid.foremost().map(o -> o.distanceTo(p.body.player.position()) < 11).orElse(false);
             waiting[0] = close || Raid.foremost().isEmpty() ? 0 : waiting[0] + 1;
