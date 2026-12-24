@@ -1,6 +1,8 @@
 {
-  "greetings": [["quest:iron = 2", "judged"], ["companion:isolde & quest:iron", "marching"], ["companion:isolde & done:iron", "friend"], ["companion:isolde", "company"], ["flag:met_isolde", "again"], ["", "hello"]],
+  "greetings": [["governs:isolde", "governs"], ["quest:iron = 2", "judged"], ["companion:isolde & quest:iron", "marching"], ["companion:isolde & done:iron", "friend"], ["companion:isolde", "company"], ["flag:met_isolde", "again"], ["", "hello"]],
   "nodes": {
+    "governs": {"say": "Your roads are quiet. I had the watch walk them backwards on Tuesday, to see who'd be surprised. Two people were. They're in the cellar.", "gesture": "talk", "answers": [{"say": "Let us go over the books.", "do": ["holding"], "to": "end"}, {"say": "I need your sword beside me.", "to": "recalled"}, {"say": "Carry on.", "to": "end"}]},
+    "recalled": {"say": "Finally. I was starting to have opinions about curtains.", "do": ["recall isolde"], "answers": [{"say": "Let's go.", "to": "end"}]},
     "hello": {"say": "That chair is taken. So is that one. ...You're standing like somebody who's been hit from behind before. Fine. Sit.", "do": ["set met_isolde"],
       "answers": [{"say": "Who are you expecting?", "to": "who"}, {"say": "You look like you can use that sword.", "to": "sword"}, {"say": "I'll stand.", "to": "end"}]},
     "again": {"say": "Back again. The ale hasn't improved.", "answers": [{"say": "Come with me. I could use another sword.", "to": "offer"}, {"say": "What happened to your company?", "to": "who"}, {"say": "Enjoy it anyway.", "to": "end"}]},

@@ -3,6 +3,7 @@ package dev.dynasty.mod.saga;
 import dev.dynasty.content.Trait;
 import dev.dynasty.core.id.DynastyId;
 import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.mod.holding.Ledger;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.Topics;
 import dev.dynasty.rpg.Saga;
@@ -30,6 +31,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import dev.dynasty.strategy.worldgen.SettlementType;
 import java.util.stream.Collectors;
 
 /** How a player gets on with lords and crowns, and what comes of it: pay, oaths, land and taxes. */
@@ -97,6 +100,8 @@ final class Court {
         }
         return switch (subject) {
             case "crown:same" -> same(hero, id) ? 1 : 0;
+            case "crown:castle" -> seat(hero, house(hero, id).kingdom(), SettlementType.CASTLE).isPresent() ? 1 : 0;
+            case "crown:town" -> seat(hero, house(hero, id).kingdom(), SettlementType.TOWN).isPresent() ? 1 : 0;
             case "crown:land" -> land(hero, house(hero, id).kingdom()).isPresent() ? 1 : 0;
             case "work:lord" -> Counters.due(hero, house(hero, id)).size();
             case "lord:met" -> hero.saga().standing().acquaintances().containsKey(id.value()) ? 1 : 0;
@@ -253,10 +258,44 @@ final class Court {
         return Fiefs.village(c.sim().state(), c.sim().map(), crown, home, here == null ? home : here.info().site().id());
     }
 
+    /** A crown gives a proven vassal one of its castles or towns. */
+    static void seat(Hero hero, String type) {
+        Clan own = own(hero);
+        if (own == null) {
+            return;
+        }
+        seat(hero, own.kingdom(), SettlementType.valueOf(type.toUpperCase(Locale.ROOT)))
+                .filter(s -> hero.campaign().sim().apply(new StrategicCommand.GrantFief(s.id(), own.id())).accepted())
+                .ifPresent(s -> {
+                    seated(hero);
+                    hero.notice("triumph", Line.of("dynasty.notice.fief", s.name()), Line.of("dynasty.notice.seat.text"));
+                });
+    }
+
+    private static Optional<Settlement> seat(Hero hero, KingdomId crown, SettlementType type) {
+        Campaign c = hero.campaign();
+        var here = hero.here();
+        // The castle of the first story keeps the lord it is about.
+        return Fiefs.seat(c.sim().state(), c.sim().map(), crown, type, here == null ? c.homeland().home() : here.info().site().id(), Set.of(c.homeland().castle()));
+    }
+
+    /** Whoever holds a castle or a town is a lord, for as long as they hold it. */
+    private static void seated(Hero hero) {
+        Rank before = hero.saga().rank();
+        hero.saga().standing().seat(fiefs(hero).stream().anyMatch(s -> s.type() != SettlementType.VILLAGE));
+        Rank now = hero.saga().rank();
+        if (now.compareTo(before) > 0) {
+            hero.notice("triumph", Line.of("dynasty.rank." + now.key()), Line.of("dynasty.notice.rank.text", now.soldiers()));
+        }
+    }
+
     static void tithe(Hero hero) {
         Clan own = own(hero);
-        if (own != null && own.treasury() > 0 && hero.campaign().sim().apply(new StrategicCommand.DrawIncome(own.id(), own.treasury())).accepted()) {
-            hero.coin(own.treasury());
+        long free = own == null ? 0 : own.treasury() - Ledger.reserve(hero);
+        if (free > 0 && hero.campaign().sim().apply(new StrategicCommand.DrawIncome(own.id(), free)).accepted()) {
+            hero.coin(free);
+        } else {
+            hero.notice("lost", Line.of("dynasty.holding.no"), Line.of("dynasty.holding.no.reserve"));
         }
     }
 
@@ -306,6 +345,7 @@ final class Court {
                 hero.saga().close(w);
             }
         }
+        seated(hero);
         Standing s = hero.saga().standing();
         Clan own = own(hero);
         if (own != null && own.kingdom().value() != s.crown()) {

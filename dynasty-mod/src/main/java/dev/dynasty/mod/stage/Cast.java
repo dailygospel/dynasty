@@ -136,7 +136,7 @@ public final class Cast {
     /** Somebody who waits in a place of their own until a player asks them along. */
     private static Part companion(String id, String town, String building, String kind, String clip, Rest rest) {
         Function<Campaign, Spot> spot = c -> Marks.spot(c.plan(town.equals("town") ? c.homeland().town() : c.homeland().home()), building, kind).orElseThrow();
-        return new Part(id, c -> !any(h -> h.value("companion:" + id) > 0), c -> Marks.point(spot.apply(c)),
+        return new Part(id, c -> !any(h -> h.value("companion:" + id) > 0 || h.value("governs:" + id) > 0), c -> Marks.point(spot.apply(c)),
                 c -> person(c, id, Campaign.rules().companions().get(id).name(), id, spot.apply(c), clip, rest));
     }
 

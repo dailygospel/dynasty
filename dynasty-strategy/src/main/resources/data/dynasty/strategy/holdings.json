@@ -1,0 +1,97 @@
+{
+  "buildings": {
+    "housing": {
+      "most": {"village": 6, "town": 8},
+      "plans": {"village": {"village/cottage_a": 1, "village/cottage_b": 1.2, "village/longhouse": 2},
+                "town": {"town/house_a": 2.4, "town/house_c": 3, "town/house_e": 3.2, "town/house_g": 3.8}},
+      "goods": {"timber": 8, "stone": 4}, "wages": 900, "hours": 30, "upkeep": 2,
+      "boons": {"room": 30, "loyalty": 0.8},
+      "needs": {"bed": 1, "door": 1, "roof": 14}
+    },
+    "well": {
+      "most": {"village": 1, "castle": 1, "town": 2},
+      "plans": {"village": {"village/well": 1}, "castle": {"village/well": 1}, "town": {"village/well": 1, "town/fountain": 2}},
+      "goods": {"timber": 1, "stone": 4}, "wages": 400, "hours": 12, "upkeep": 1,
+      "boons": {"loyalty": 2, "prosperity": 1},
+      "needs": {"water": 2, "height": 3}
+    },
+    "farm": {
+      "most": {"village": 2, "castle": 1},
+      "plans": {"village": {"village/barn": 1}, "castle": {"village/barn": 1}},
+      "goods": {"timber": 16, "stone": 5, "tools": 1}, "wages": 1800, "hours": 48, "upkeep": 8,
+      "boons": {"harvest": 0.08, "prosperity": 1},
+      "needs": {"hay": 4, "composter": 1, "roof": 30}
+    },
+    "mill": {
+      "most": {"village": 1},
+      "plans": {"village": {"village/windmill": 1}},
+      "goods": {"timber": 24, "stone": 8, "tools": 2, "cloth": 1}, "wages": 4000, "hours": 72, "upkeep": 15,
+      "boons": {"harvest": 0.1, "prosperity": 3, "dues": 0.05},
+      "needs": {"grindstone": 1, "height": 12, "roof": 30}
+    },
+    "smithy": {
+      "most": {"village": 1, "castle": 1, "town": 2},
+      "plans": {"village": {"village/smithy": 1}, "castle": {"village/smithy": 1}, "town": {"town/smithy": 1.6}},
+      "goods": {"timber": 12, "stone": 14, "tools": 2}, "wages": 3000, "hours": 60, "upkeep": 12,
+      "boons": {"craft": 0.1, "prosperity": 3, "harvest": 0.02},
+      "needs": {"anvil": 1, "furnace": 1, "roof": 30}
+    },
+    "market": {
+      "most": {"village": 2, "castle": 1, "town": 4},
+      "plans": {"village": {"village/stall_a": 1, "village/stall_b": 1}, "castle": {"village/stall_a": 1, "village/stall_b": 1},
+                "town": {"village/stall_a": 1, "village/stall_b": 1}},
+      "goods": {"timber": 3, "cloth": 1}, "wages": 500, "hours": 10, "upkeep": 4,
+      "boons": {"dues": 0.06, "prosperity": 1.5},
+      "needs": {"cloth": 4, "barrel": 1, "roof": 9}
+    },
+    "chapel": {
+      "most": {"village": 1, "castle": 1, "town": 2},
+      "plans": {"village": {"village/chapel": 1}, "castle": {"village/chapel": 1}, "town": {"village/chapel": 1, "town/church": 2.6, "town/church_b": 2.6}},
+      "goods": {"timber": 8, "stone": 32, "tools": 2}, "wages": 5000, "hours": 96, "upkeep": 14,
+      "boons": {"loyalty": 6},
+      "needs": {"bell": 1, "lectern": 1, "roof": 50}
+    },
+    "inn": {
+      "most": {"village": 1, "castle": 1, "town": 2},
+      "plans": {"village": {"town/inn": 1}, "castle": {"town/inn": 1}, "town": {"town/inn": 1, "town/inn_b": 1}},
+      "goods": {"timber": 30, "stone": 14, "tools": 2, "cloth": 2}, "wages": 6500, "hours": 90, "upkeep": 18,
+      "boons": {"dues": 0.08, "prosperity": 3, "loyalty": 2},
+      "needs": {"bed": 3, "barrel": 6, "door": 1, "roof": 60}
+    },
+    "tower": {
+      "most": {"village": 1, "castle": 2, "town": 2},
+      "plans": {"village": {"palisade/corner_tower": 1}, "castle": {"castle/corner_tower": 1.6, "castle/corner_tower_b": 1.6},
+                "town": {"castle/corner_tower": 1.6, "castle/corner_tower_b": 1.6}},
+      "goods": {"timber": 24, "stone": 16, "tools": 1}, "wages": 3500, "hours": 54, "upkeep": 12,
+      "boons": {"security": 7},
+      "needs": {"ladder": 6, "height": 14}
+    },
+    "barracks": {
+      "most": {"village": 1, "castle": 2, "town": 1},
+      "plans": {"village": {"castle/barracks": 1}, "castle": {"castle/barracks": 1}, "town": {"castle/barracks": 1}},
+      "goods": {"timber": 28, "stone": 10, "tools": 2, "weapons": 1}, "wages": 5500, "hours": 84, "upkeep": 16,
+      "boons": {"garrison": 12, "security": 3},
+      "needs": {"bed": 8, "barrel": 2, "roof": 50}
+    },
+    "stable": {
+      "most": {"village": 1, "castle": 1, "town": 1},
+      "plans": {"village": {"castle/stable": 1}, "castle": {"castle/stable": 1}, "town": {"castle/stable": 1}},
+      "goods": {"timber": 16, "stone": 2, "tools": 1}, "wages": 2000, "hours": 42, "upkeep": 14,
+      "boons": {"security": 2, "dues": 0.03, "prosperity": 1},
+      "needs": {"hay": 3, "cauldron": 1, "roof": 24}
+    },
+    "guild": {
+      "most": {"town": 1},
+      "plans": {"town": {"town/guild_hall": 1, "town/guild_hall_b": 1.2}},
+      "goods": {"timber": 50, "stone": 40, "tools": 5, "cloth": 4}, "wages": 18000, "hours": 144, "upkeep": 40,
+      "boons": {"craft": 0.15, "dues": 0.12, "prosperity": 4},
+      "needs": {"books": 6, "lectern": 1, "barrel": 4, "roof": 80}
+    }
+  },
+  "policies": {
+    "conscription": {"boons": {"garrison": 15, "security": 4, "loyalty": -9, "harvest": -0.04}},
+    "festivals": {"boons": {"loyalty": 9, "prosperity": 2}, "price": 30},
+    "martial_law": {"boons": {"security": 16, "loyalty": -12, "prosperity": -5, "dues": -0.05}},
+    "free_market": {"boons": {"prosperity": 7, "loyalty": 3, "dues": -0.25}}
+  }
+}

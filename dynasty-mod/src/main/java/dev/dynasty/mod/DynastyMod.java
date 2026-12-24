@@ -13,6 +13,7 @@ import dev.dynasty.mod.combat.DynastySounds;
 import dev.dynasty.mod.crime.Stores;
 import dev.dynasty.mod.entity.DynastyEntities;
 import dev.dynasty.mod.entity.Guise;
+import dev.dynasty.mod.holding.Ledger;
 import dev.dynasty.mod.magic.Magic;
 import dev.dynasty.mod.mount.Horses;
 import dev.dynasty.mod.people.Townsfolk;
@@ -69,6 +70,7 @@ public final class DynastyMod implements ModInitializer {
         Theatre.register();
         Hosts.register();
         WarCommands.register();
+        Ledger.register();
     }
 
     /**

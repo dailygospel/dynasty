@@ -159,7 +159,8 @@ public final class Townsfolk {
                 return true;
             }
             SitePlan plan = c.plan(e.getKey().home);
-            if (!Footing.near(level, middle(plan), plan.reach() + GO)) {
+            boolean deposed = npc.purpose() instanceof Neighbour n && n.who.role().equals("lord") && npc.partner() == null && absent(c, plan, n.who) && Footing.unseen(level, npc.position());
+            if (deposed || !Footing.near(level, middle(plan), plan.reach() + GO)) {
                 npc.discard();
                 return true;
             }
@@ -293,6 +294,10 @@ public final class Townsfolk {
     private static boolean absent(Campaign c, SitePlan plan, Resident r) {
         if (!r.role().equals("lord")) {
             return false;
+        }
+        if (c.sim().state().clans().get(c.settlement(plan.info().site().id()).owner()).player()) {
+            // The seat is the player's own, and stays empty until they sit down on it.
+            return true;
         }
         var party = c.sim().state().parties().get(holder(c, plan).id());
         return party != null && (party.marching() || !party.at().equals(plan.info().site().id()));

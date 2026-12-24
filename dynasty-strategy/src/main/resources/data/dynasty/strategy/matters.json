@@ -1,0 +1,156 @@
+{
+  "good_harvest": {
+    "weight": 3, "when": ["season = 2"],
+    "choices": {
+      "feast": {"coin": 600, "skill": "diplomacy", "outcomes": {
+        "merry": {"weight": 4, "good": true, "loyalty": 9},
+        "brawl": {"weight": 1, "loyalty": 3, "security": -4}}},
+      "sell": {"skill": "stewardship", "outcomes": {
+        "sold": {"weight": 3, "good": true, "coin": 1400, "food": -0.15},
+        "cheap": {"weight": 2, "coin": 600, "food": -0.15}}},
+      "store": {"outcomes": {"stored": {"food": 0.25}}}
+    }
+  },
+  "plague": {
+    "weight": 1.5, "when": ["people >= 80"],
+    "choices": {
+      "healers": {"coin": 1500, "skill": "learning", "outcomes": {
+        "healed": {"weight": 4, "good": true, "people": -0.02, "loyalty": 7},
+        "late": {"weight": 1, "people": -0.08, "loyalty": 2}}},
+      "quarantine": {"skill": "martial", "outcomes": {
+        "contained": {"weight": 3, "good": true, "people": -0.05, "loyalty": -4, "prosperity": -3},
+        "escaped": {"weight": 2, "people": -0.12, "loyalty": -8, "prosperity": -4}}},
+      "pray": {"outcomes": {
+        "passed": {"weight": 1, "people": -0.06},
+        "spread": {"weight": 2, "people": -0.15, "loyalty": -7, "prosperity": -6}}}
+    }
+  },
+  "sighting": {
+    "weight": 2, "when": ["security < 75"],
+    "choices": {
+      "hunt": {"coin": 500, "skill": "martial", "outcomes": {
+        "slain": {"weight": 3, "good": true, "security": 9, "loyalty": 5},
+        "fled": {"weight": 2, "security": 3},
+        "mauled": {"weight": 1, "security": -5, "soldiers": -3, "loyalty": -2}}},
+      "watch": {"skill": "martial", "outcomes": {
+        "quiet": {"weight": 3, "good": true, "security": 2},
+        "sheep": {"weight": 2, "security": -4, "food": -0.05}}},
+      "ignore": {"outcomes": {
+        "sheep": {"weight": 2, "security": -5, "food": -0.05, "loyalty": -3},
+        "quiet": {"weight": 1}}}
+    }
+  },
+  "ley_surge": {
+    "weight": 2, "when": ["yield:ley_crystal"],
+    "choices": {
+      "harness": {"coin": 800, "skill": "learning", "outcomes": {
+        "crystals": {"weight": 3, "good": true, "goods": {"ley_crystal": 2}, "prosperity": 3},
+        "burst": {"weight": 2, "people": -0.02, "security": -5}}},
+      "ward": {"skill": "learning", "outcomes": {
+        "calm": {"weight": 3, "good": true, "security": 3},
+        "dreams": {"weight": 1, "loyalty": -4}}},
+      "wait": {"outcomes": {
+        "dreams": {"weight": 2, "loyalty": -4},
+        "bloom": {"weight": 1, "food": 0.2, "loyalty": 3}}}
+    }
+  },
+  "petition": {
+    "weight": 2, "when": ["prosperity >= 40"],
+    "choices": {
+      "grant": {"coin": 900, "skill": "stewardship", "outcomes": {
+        "thriving": {"weight": 3, "good": true, "prosperity": 8, "loyalty": 3},
+        "squandered": {"weight": 1, "prosperity": 2}}},
+      "bargain": {"skill": "stewardship", "outcomes": {
+        "agreed": {"weight": 2, "good": true, "prosperity": 4, "coin": 500},
+        "insulted": {"weight": 2, "loyalty": -4}}},
+      "refuse": {"outcomes": {"grumbling": {"loyalty": -4}}}
+    }
+  },
+  "refugees": {
+    "weight": 2, "when": ["crowd < 0.95"],
+    "choices": {
+      "shelter": {"coin": 700, "skill": "diplomacy", "outcomes": {
+        "settled": {"weight": 4, "good": true, "people": 0.09, "loyalty": 3, "food": -0.05},
+        "quarrels": {"weight": 1, "people": 0.06, "security": -5, "food": -0.05}}},
+      "enlist": {"skill": "martial", "outcomes": {
+        "soldiers": {"weight": 3, "good": true, "soldiers": 6, "loyalty": -2},
+        "deserted": {"weight": 1, "security": -3}}},
+      "turn_away": {"outcomes": {"gone": {"loyalty": -3}}}
+    }
+  },
+  "thief": {
+    "weight": 2, "when": ["people >= 60"],
+    "choices": {
+      "judge": {"skill": "diplomacy", "outcomes": {
+        "fair": {"weight": 3, "good": true, "loyalty": 5, "security": 2},
+        "doubted": {"weight": 1, "loyalty": -2}}},
+      "example": {"skill": "martial", "outcomes": {
+        "feared": {"weight": 2, "good": true, "security": 7, "loyalty": -5},
+        "hated": {"weight": 1, "security": 3, "loyalty": -10}}},
+      "pardon": {"outcomes": {
+        "grateful": {"weight": 1, "loyalty": 3, "security": -2},
+        "emboldened": {"weight": 1, "security": -6}}}
+    }
+  },
+  "fire": {
+    "weight": 1.5, "when": ["people >= 60"],
+    "choices": {
+      "rebuild": {"coin": 400, "goods": {"timber": 6}, "skill": "stewardship", "outcomes": {
+        "rebuilt": {"weight": 4, "good": true, "loyalty": 8, "prosperity": 2},
+        "slow": {"weight": 1, "loyalty": 3, "prosperity": -2}}},
+      "neighbours": {"skill": "diplomacy", "outcomes": {
+        "helped": {"weight": 2, "good": true, "loyalty": 2, "prosperity": -1},
+        "homeless": {"weight": 2, "loyalty": -5, "people": -0.03}}},
+      "nothing": {"outcomes": {"homeless": {"loyalty": -8, "people": -0.03, "prosperity": -4}}}
+    }
+  },
+  "merchant": {
+    "weight": 2, "when": ["prosperity >= 30"],
+    "choices": {
+      "tools": {"coin": 900, "skill": "stewardship", "outcomes": {
+        "delivered": {"weight": 4, "good": true, "goods": {"timber": 8, "stone": 8, "tools": 1}},
+        "short": {"weight": 1, "goods": {"timber": 5, "stone": 4}}}},
+      "toll": {"skill": "stewardship", "outcomes": {
+        "paid": {"weight": 3, "good": true, "coin": 500},
+        "detour": {"weight": 1, "prosperity": -2}}},
+      "welcome": {"outcomes": {"trade": {"prosperity": 2}}}
+    }
+  },
+  "levy_grumble": {
+    "weight": 4, "when": ["policy:conscription"],
+    "choices": {
+      "bread": {"coin": 500, "skill": "diplomacy", "outcomes": {
+        "eased": {"weight": 4, "good": true, "loyalty": 6},
+        "more": {"weight": 1, "loyalty": 1}}},
+      "drill": {"skill": "martial", "outcomes": {
+        "hardened": {"weight": 2, "good": true, "soldiers": 3, "security": 3, "loyalty": -2},
+        "deserted": {"weight": 2, "soldiers": -4, "loyalty": -4}}},
+      "shrug": {"outcomes": {"sulking": {"loyalty": -5}}}
+    }
+  },
+  "unrest": {
+    "weight": 14, "when": ["loyalty < 30"],
+    "choices": {
+      "listen": {"coin": 1000, "skill": "diplomacy", "outcomes": {
+        "heard": {"weight": 3, "good": true, "loyalty": 14},
+        "shouted": {"weight": 1, "loyalty": 5}}},
+      "disperse": {"skill": "martial", "outcomes": {
+        "cowed": {"weight": 2, "good": true, "security": 5, "loyalty": -4},
+        "bloody": {"weight": 2, "people": -0.03, "loyalty": -10, "security": -6}}},
+      "hide": {"outcomes": {
+        "looted": {"weight": 2, "coin": -400, "security": -8, "loyalty": -4},
+        "tired": {"weight": 1, "loyalty": 2}}}
+    }
+  },
+  "wedding": {
+    "weight": 1.5, "when": ["loyalty >= 55"],
+    "choices": {
+      "gift": {"coin": 300, "skill": "diplomacy", "outcomes": {
+        "toasted": {"weight": 1, "good": true, "loyalty": 6}}},
+      "attend": {"skill": "diplomacy", "outcomes": {
+        "danced": {"weight": 3, "good": true, "loyalty": 4},
+        "spilled": {"weight": 1, "loyalty": 1}}},
+      "decline": {"outcomes": {"shrugged": {"loyalty": -1}}}
+    }
+  }
+}

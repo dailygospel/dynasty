@@ -10,6 +10,7 @@ import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.Combatant;
 import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.holding.Ledger;
 import dev.dynasty.mod.magic.Magic;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.News;
@@ -268,6 +269,11 @@ public final class Heroes {
             case ACCEPT -> Counters.accept(h, w.what());
             case ABANDON -> Counters.abandon(h, w.what());
             case DONE -> h.desk(null);
+            case RULE -> {
+                Ledger.order(h, w.what());
+                // Most orders are questions about a plot, and change nothing about the player.
+                return;
+            }
             default -> {
             }
         }

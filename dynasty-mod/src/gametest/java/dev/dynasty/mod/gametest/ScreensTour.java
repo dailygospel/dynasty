@@ -35,6 +35,10 @@ import dev.dynasty.rpg.character.Attribute;
 import dev.dynasty.rpg.character.Skill;
 import dev.dynasty.rpg.chronicle.Stash;
 import dev.dynasty.rpg.company.Mount;
+import dev.dynasty.strategy.holding.Boon;
+import dev.dynasty.strategy.holding.Boons;
+import dev.dynasty.strategy.holding.BuildingType;
+import dev.dynasty.strategy.holding.HoldingRules;
 import dev.dynasty.strategy.worldgen.SettlementType;
 import java.io.IOException;
 import java.io.InputStream;
@@ -66,7 +70,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
  * Opens every screen of the game on screens of several sizes, filled with the longest names and highest numbers there can
  * be, and lets {@link Ledger} look for words that touch something they should not. {@code -Dtour.fast=true} takes pictures
  * only of what is wrong, {@code -Dtour.widths=854} looks at windows of that width alone, and {@code -Dtour.only=display}
- * only at what is on the screen while one walks about and fights ({@code counters} and {@code book} at those).
+ * only at what is on the screen while one walks about and fights ({@code counters}, {@code book} and {@code holding} at those).
  */
 public final class ScreensTour implements FabricClientGameTest {
     private static final boolean FAST = Boolean.getBoolean("tour.fast");
@@ -260,6 +264,7 @@ public final class ScreensTour implements FabricClientGameTest {
         switch (System.getProperty("tour.only", "")) {
             case "counters" -> counters();
             case "book" -> book();
+            case "holding" -> holding();
             case "display" -> display();
             default -> everything();
         }
@@ -269,6 +274,7 @@ public final class ScreensTour implements FabricClientGameTest {
         // Notices of what was just given have gone by the time the display is looked at.
         counters();
         book();
+        holding();
         talk();
         show("defeat", () -> new DefeatScreen(false));
         look("defeat-shown", 30);
@@ -319,6 +325,79 @@ public final class ScreensTour implements FabricClientGameTest {
         }
         context.setScreen(() -> null);
         context.waitTicks(2);
+    }
+
+    /** The books of a town with everything in them, and whatever can come before its lord. */
+    private void holding() {
+        HoldingRules rules = context.computeOnClient(m -> CampaignManager.campaign().sim().stewardship().rules());
+        hear(books(rules, null));
+        for (String page : List.of("state", "orders", "stores", "governor", "build", "houses")) {
+            leaf("dynasty.holding.page." + page);
+            look("holding-" + page);
+            if (page.equals("build") || page.equals("houses")) {
+                for (String id : rules.buildings().keySet()) {
+                    leaf("dynasty.building." + id);
+                    look("holding-" + page + "-" + id, 1);
+                }
+            }
+        }
+        for (String id : rules.matters().keySet()) {
+            hear(books(rules, id));
+            leaf("dynasty.holding.page.matter");
+            look("holding-matter-" + id, 1);
+        }
+        context.setScreen(() -> null);
+    }
+
+    /** Presses the line with these words, turning the wheel until it can be seen. */
+    private void leaf(String key) {
+        String words = Component.translatable(key).getString();
+        for (int i = 0; i < 24; i++) {
+            int down = i < 12 ? 1 : -1;
+            if (context.computeOnClient(m -> {
+                var at = Guide.widgets(m.gui.screen(), Area.class).stream().filter(a -> a.getMessage().getString().equals(words)).findFirst();
+                at.ifPresentOrElse(a -> a.onPress(null), () -> m.gui.screen().mouseScrolled(0, 0, 0, -down));
+                return at.isPresent();
+            })) {
+                return;
+            }
+        }
+        throw new AssertionError("No line " + words);
+    }
+
+    private static Topics.Holding books(HoldingRules rules, String matter) {
+        Map<String, Double> all = effects(new Boons(java.util.Arrays.stream(Boon.values()).collect(java.util.stream.Collectors.toMap(b -> b, b -> b.isShare() ? -0.125 : 12.5))));
+        List<Topics.Order> orders = rules.policies().entrySet().stream().map(e -> new Topics.Order(e.getKey().key(), true, e.getValue().price() > 0 ? 12_345 : 0, effects(e.getValue().boons()))).toList();
+        List<Topics.Official> officials = IntStream.range(0, 9).mapToObj(i -> new Topics.Official("lord:" + i, LORD, Line.of("dynasty.holding.lord", 100),
+                Map.of("martial", 20, "stewardship", 20, "diplomacy", 20, "learning", 20), all)).toList();
+        List<Topics.House> houses = new ArrayList<>();
+        List<Topics.Project> projects = new ArrayList<>();
+        for (BuildingType t : rules.buildings().values()) {
+            int n = houses.size();
+            houses.add(new Topics.House(n, t.id(), n % 3 == 0 ? "raising" : n % 3 == 1 ? "broken" : "standing", n % 2 == 1, 88, 143, 0, 0, n % 3 == 1 ? t.needs() : Map.of()));
+            Map<String, Integer> goods = new java.util.TreeMap<>();
+            t.goods().forEach((g, many) -> goods.put(g, many * 4));
+            List<Topics.Crew> crews = List.of(new Topics.Crew(2, 123_456, 555), new Topics.Crew(4, 123_456, 555), new Topics.Crew(6, 123_456, 555));
+            projects.add(new Topics.Project(t.id(), 8, 8, 12_345, effects(t.boons()), t.needs(),
+                    IntStream.range(0, 4).mapToObj(i -> new Topics.Plan("p" + i, goods, Map.of(), n % 2 == 0 ? Map.of() : goods, 1_234_567, crews)).toList()));
+        }
+        Topics.Matter asked = matter == null ? null : new Topics.Matter(matter, 3, rules.matters().get(matter).choices().stream()
+                .map(o -> new Topics.Option(o.id(), o.coin(), o.goods(), o.skill(), 66, "")).toList());
+        return new Topics.Holding(true, 1, TOWN, "town", List.of(new Topics.Place(1, TOWN, "town"), new Topics.Place(2, TOWN, "town")), true, 100, 29, 54, 1234, 1234,
+                200, 200, 123, 123_456_789, 123_456_789, 123_456, all, "standard", "full", orders, officials.getFirst(), officials, houses, 2, projects,
+                List.of("timber", "stone", "tools", "cloth", "weapons").stream().map(g -> new Topics.Store(g, 1234, 1234)).toList(), asked,
+                rules.matters().values().stream().map(k -> new Topics.Told(0, "settled", Line.of("dynasty.matter." + k.id() + "." + k.choices().getFirst().id() + "."
+                        + k.choices().getFirst().outcomes().getFirst().id()))).toList());
+    }
+
+    private static Map<String, Double> effects(Boons b) {
+        Map<String, Double> out = new java.util.LinkedHashMap<>();
+        for (Boon k : Boon.values()) {
+            if (b.get(k) != 0) {
+                out.put(k.key(), b.get(k));
+            }
+        }
+        return out;
     }
 
     private void book() {
