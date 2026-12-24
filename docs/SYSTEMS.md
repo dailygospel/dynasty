@@ -394,10 +394,31 @@ An oath (`cue oath`) is played while the conversation is still open: the client'
 }
 ```
 
-**As built (M4)**: `rpg/quests.json`. A stage has goals, a goal waits for an event such as `take:journal` or `slay:prelate` and says where the compass points. `band/Thieves`, `band/Raid`, `stage/Sparring` and `vault/Stones` put the people of the first stories where they belong while somebody is near and needs them, take them away again, and send the events. Stages are saved by their id, so new ones can be put between old ones. Contracts are not written but drawn each day from the simulation (`Board`): outlaws that trouble a settlement, a good it is short of, somebody who has to travel.
+**As built (M4)**: `rpg/quests.json`. A stage has goals, a goal waits for an event such as `take:journal` or `slay:prelate` and says where the compass points. `band/Thieves`, `band/Raid`, `stage/Sparring` and `vault/Stones` put the people of the first stories where they belong while somebody is near and needs them, take them away again, and send the events. Stages are saved by their id, so new ones can be put between old ones. Contracts are drawn from the simulation, see below.
 
 - Quest engine subscribes to events; objectives are pluggable `ObjectiveType`s.
 - Quest state persisted per instance; quest definitions are versioned so in-progress quests survive content updates (stage ids are stable keys).
+
+### Work from notice boards
+
+`Board` hangs up four notices of four different kinds in every settlement and changes them every three days. A board goes through all kinds that suit the place, in an order of its own, before one comes back. Towns have no wolves and no raiders, castles have nobody who needs herbs or a night's watch. Every notice tells a `Tale` (`rpg/work.json`), and a board goes through all tales of a kind before one is told again. Foes and pay grow with the reader's rank.
+
+| Kind | What to do | What makes it different |
+|---|---|---|
+| `CLEAR` | Drive outlaws from a hideout | The band is one of the simulation's |
+| `DELIVER` | Buy goods, bring them somewhere | Asks for what is dear there |
+| `ESCORT` | Bring somebody somewhere | Two of the tales have robbers lying in wait on the road, once |
+| `BOUNTY` | Find an outlaw and win the fight | They kneel; bring them in, take their silver or let them go |
+| `HUNT` | Kill a pack of wolves | In one tale the last is a huge grey one |
+| `SEARCH` | Find something lost | The compass only knows roughly where; it can be kept instead, for coin |
+| `LETTER` | Hand a letter to one person by name | Half as much again until the day after it was taken; paid on the spot |
+| `FORAGE` | Gather herbs, mushrooms, flowers or honeycomb | No fighting |
+| `RESCUE` | Beat the guards, cut a prisoner loose, walk them home | The prisoner can die on the way |
+| `WATCH` | Be in the settlement after dark | The paymaster lets one rest until then; whoever leaves has to try again the next night |
+
+`work/Worksites` puts all of this into the world for the player who took the work, wakes it within 84 blocks and takes it away beyond 140, or when the work is over and nobody looks. The band remembers who has fallen; nothing but the contract itself is saved. `Counters.step` always names the one next thing to do; the notice, the journal and the tracker on the screen all show it.
+
+A new tale is an entry in `work.json`. `SEARCH` and `LETTER` also need a greeting in `dialogue/found.json` or `letter.json`, and the content check says so if it is missing.
 
 ### Keeping track
 

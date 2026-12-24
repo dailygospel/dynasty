@@ -4,11 +4,13 @@ import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.Topics;
+import dev.dynasty.mod.work.Worksites;
 import dev.dynasty.rpg.story.Check;
 import dev.dynasty.rpg.story.Deed;
 import dev.dynasty.rpg.story.Dialogue;
 import dev.dynasty.rpg.story.Facts;
 import dev.dynasty.rpg.story.Gamble;
+import dev.dynasty.rpg.work.Contract;
 import dev.dynasty.strategy.id.LordId;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -31,6 +33,7 @@ final class Talk implements Facts {
     private final Map<String, String> sayings = new HashMap<>();
     private final List<Runnable> after = new ArrayList<>();
     private final LordId lord;
+    private final Contract about;
     private Dialogue.Node node;
 
     /**
@@ -41,8 +44,9 @@ final class Talk implements Facts {
      * @param name name of the other
      * @param title who that is
      * @param gone makes the other disappear
+     * @param about work it is about; null if it is about anything else
      */
-    Talk(Hero hero, Dialogue dialogue, HumanoidNpc who, Vec3 at, Line name, Line title, Runnable gone) {
+    Talk(Hero hero, Dialogue dialogue, HumanoidNpc who, Vec3 at, Line name, Line title, Runnable gone, Contract about) {
         this.hero = hero;
         this.dialogue = dialogue;
         this.who = who;
@@ -50,6 +54,7 @@ final class Talk implements Facts {
         this.name = name;
         this.title = title;
         this.gone = gone;
+        this.about = about;
         this.lord = who == null ? null : who.purpose().lord();
     }
 
@@ -58,8 +63,19 @@ final class Talk implements Facts {
         return lord;
     }
 
+    /** @return the work it is about; null if it is about anything else */
+    Contract about() {
+        return about;
+    }
+
     @Override
     public double value(String subject) {
+        if (about != null && subject.startsWith("tale:")) {
+            return about.tale().equals(subject.substring(5)) ? 1 : 0;
+        }
+        if (about != null && subject.startsWith("job:")) {
+            return (subject.endsWith("dark") ? hero.campaign().isNight() : Worksites.isGuarded(hero, about)) ? 1 : 0;
+        }
         if (lord != null && subject.startsWith("host:")) {
             return Warpath.is(hero, lord, who, subject.substring(5)) ? 1 : 0;
         }
@@ -121,6 +137,9 @@ final class Talk implements Facts {
         if (lord != null) {
             Court.names(hero, lord, names);
             Warpath.names(hero, lord, who, names);
+        }
+        if (about != null) {
+            names.putAll(Counters.names(hero, about));
         }
         Gossip.fill(hero, names, sayings, next.text());
         String key = "dynasty.talk." + dialogue.id() + "." + next.id();

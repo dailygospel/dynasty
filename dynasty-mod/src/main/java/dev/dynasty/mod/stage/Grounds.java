@@ -2,6 +2,7 @@ package dev.dynasty.mod.stage;
 
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.worldgen.LiveLand;
+import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.worldgen.PointOfInterest;
 import dev.dynasty.strategy.worldgen.SettlementSite;
 import dev.dynasty.terrain.Ground;
@@ -52,6 +53,20 @@ public final class Grounds {
             SettlementSite s = c.sim().map().site(c.homeland().home());
             int reach = c.plan(s.id()).reach();
             return room(c, s.x(), s.z(), reach + 70, reach + 150, 0, Math.PI * 2, 9, 80);
+        });
+    }
+
+    /**
+     * @param c campaign
+     * @param work name of some work; each has a place of its own
+     * @param home the settlement it is around
+     * @return where in the wilds it is to be done: out of sight of the settlement, but not far
+     */
+    public static BlockPos work(Campaign c, String work, SettlementId home) {
+        return once(c, "work/" + work, () -> {
+            SettlementSite s = c.sim().map().site(home);
+            int reach = c.plan(home).reach();
+            return room(c, s.x(), s.z(), reach + 80, reach + 230, Math.floorMod(work.hashCode(), 6283) / 1000.0, Math.PI * 1.4, 8, 80);
         });
     }
 

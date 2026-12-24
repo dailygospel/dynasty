@@ -26,7 +26,10 @@ import dev.dynasty.rpg.story.Dialogue;
 import dev.dynasty.rpg.story.Gamble;
 import dev.dynasty.rpg.story.Lead;
 import dev.dynasty.rpg.story.Quest;
+import dev.dynasty.rpg.work.Contract;
 import dev.dynasty.rpg.work.Smithing;
+import dev.dynasty.rpg.work.Tale;
+import dev.dynasty.rpg.work.Tales;
 import dev.dynasty.rpg.work.Ware;
 import dev.dynasty.strategy.economy.TaxPolicy;
 import java.io.IOException;
@@ -62,14 +65,16 @@ import java.util.Set;
  * @param meals meals by id, the plainest first
  * @param loot what people keep in barrels and chests
  * @param horses names for horses
+ * @param tales what notices are about
  */
 public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> perks, Map<String, Spell> spells, Map<String, Troop> troops,
                          Map<String, CompanionProfile> companions, Map<String, Quest> quests, Map<String, Dialogue> dialogues,
-                         Map<String, List<Ware>> shops, Smithing smithing, Map<String, Lead> leads, Map<String, Integer> goods, Map<String, Meal> meals, Loot loot, List<String> horses) {
+                         Map<String, List<Ware>> shops, Smithing smithing, Map<String, Lead> leads, Map<String, Integer> goods, Map<String, Meal> meals, Loot loot, List<String> horses,
+                         Tales tales) {
     private static final String ROOT = "/data/dynasty/rpg/";
-    private static final List<String> TALKS = List.of("arrest", "brannoc", "cael", "captain", "cell", "corvane", "esmeray", "evander", "grain", "guard", "hob", "innkeeper", "isolde", "journal", "lord", "marshal", "maud", "merchant",
+    private static final List<String> TALKS = List.of("arrest", "brannoc", "cael", "captain", "captive", "cell", "corvane", "esmeray", "evander", "found", "grain", "guard", "hob", "innkeeper", "isolde", "journal", "letter", "lord", "marshal", "maud", "merchant",
             "odo", "prelate", "priest", "reeve", "roll", "rook", "seal", "shard", "smith", "soldier", "tome", "trooper", "vane",
-            "villager");
+            "villager", "wanted", "watch");
 
     /**
      * Reads what ships with DYNASTY.
@@ -147,7 +152,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
             }
         }
         RpgContent all = new RpgContent(backgrounds, perks, spells, troops, companions, quests, dialogues, shops, smithing(file("smithing.json")), leads, goods, meals, loot(file("loot.json")),
-                List.copyOf(strings(file("horses.json"), "names")));
+                List.copyOf(strings(file("horses.json"), "names")), tales(file("work.json")));
         all.check();
         return all;
     }
@@ -225,6 +230,13 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
                 }
             }
         }
+        // Whatever is found or handed over has something to say for itself, and nobody asks about a tale that is not told.
+        for (Map.Entry<String, Contract.Kind> e : Map.of("letter", Contract.Kind.LETTER, "found", Contract.Kind.SEARCH).entrySet()) {
+            List<String> told = tales.all().get(e.getValue()).stream().map(Tale::id).toList();
+            List<Dialogue.Way> ways = dialogues.get(e.getKey()).greetings();
+            require(ways.size() == told.size() && ways.stream().flatMap(w -> w.when().stream()).allMatch(c -> told.contains(c.subject().substring(c.subject().indexOf(':') + 1))),
+                    "dialogue '" + e.getKey() + "' does not go with its tales");
+        }
         List<String> problems = Audit.of(this).problems();
         require(problems.isEmpty(), String.join("\n", problems));
     }
@@ -284,6 +296,21 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
         Map<String, Integer> worth = new LinkedHashMap<>();
         o.getAsJsonObject("worth").entrySet().forEach(e -> worth.put(e.getKey(), e.getValue().getAsInt()));
         return new Loot(stashes, kinds, worth);
+    }
+
+    private static Tales tales(JsonObject o) {
+        Map<Contract.Kind, List<Tale>> all = new EnumMap<>(Contract.Kind.class);
+        o.getAsJsonObject("tales").entrySet().forEach(e -> {
+            Contract.Kind kind = named(Contract.Kind.class, e.getKey());
+            List<Tale> of = new ArrayList<>();
+            for (JsonElement t : e.getValue().getAsJsonArray()) {
+                JsonObject x = t.getAsJsonObject();
+                of.add(new Tale(text(x, "id"), kind, text(x, "title"), text(x, "text"), strings(x, "goods"), x.has("band") ? x.get("band").getAsInt() : 0,
+                        x.has("thing") ? text(x, "thing") : "", x.has("name") ? text(x, "name") : "", x.has("units") ? x.get("units").getAsInt() : 1));
+            }
+            all.put(kind, of);
+        });
+        return new Tales(all, strings(o, "epithets"));
     }
 
     private static Quest quest(String id, JsonObject o) {

@@ -9,8 +9,32 @@ public final class Contract {
         /** Bring goods to another settlement. */
         DELIVER,
         /** See somebody safely to another settlement. */
-        ESCORT
+        ESCORT,
+        /** Find an outlaw with a price on their head, and bring them in or not. */
+        BOUNTY,
+        /** Kill the wolves that trouble a settlement. */
+        HUNT,
+        /** Find something that was lost in the wilds. */
+        SEARCH,
+        /** Put a letter into somebody's hand, the sooner the better. */
+        LETTER,
+        /** Gather what grows in the wilds. */
+        FORAGE,
+        /** Free somebody from outlaws and bring them home. */
+        RESCUE,
+        /** Guard a settlement for a night. */
+        WATCH;
+
+        /** @return name in files */
+        public String key() {
+            return name().toLowerCase(java.util.Locale.ROOT);
+        }
     }
+
+    /** Days that count as quick for a letter: the day it was taken and the next. */
+    private static final int QUICK = 1;
+    /** Days there are to deliver a letter at all. */
+    static final int LETTER_DAYS = 4;
 
     private final String id;
     private final Kind kind;
@@ -24,6 +48,10 @@ public final class Contract {
     private final long due;
     /** Missing in saves from before lords had errands. */
     private final Integer patron;
+    /** Missing for lords' errands, and in saves from before notices told a story. */
+    private String tale;
+    /** Missing where nobody gets in the way. */
+    private Integer band;
     private int left;
     private boolean ready;
 
@@ -33,8 +61,8 @@ public final class Contract {
      * @param from settlement that offers it
      * @param to settlement to reach, or for {@link Kind#CLEAR} the position of the hideout among the points of interest
      * @param good good to deliver; empty otherwise
-     * @param units units to deliver, or outlaws to beat
-     * @param who whom to escort; empty otherwise
+     * @param units units to deliver, outlaws or wolves to beat, or things to find
+     * @param who whom to escort, to free or to catch; empty otherwise
      * @param pay pence
      * @param renown renown
      * @param due last day
@@ -49,8 +77,8 @@ public final class Contract {
      * @param from settlement it is about
      * @param to settlement to reach, or for {@link Kind#CLEAR} the position of the hideout among the points of interest
      * @param good good to deliver; empty otherwise
-     * @param units units to deliver, or outlaws to beat
-     * @param who whom to escort; empty otherwise
+     * @param units units to deliver, outlaws or wolves to beat, or things to find
+     * @param who whom to escort, to free or to catch; empty otherwise
      * @param pay pence
      * @param renown renown
      * @param due last day
@@ -71,6 +99,27 @@ public final class Contract {
         this.left = kind == Kind.DELIVER ? 0 : units;
     }
 
+    /**
+     * @param about name of the tale on the notice
+     * @param outlaws how many outlaws get in the way
+     * @return this contract
+     */
+    Contract about(String about, int outlaws) {
+        tale = about;
+        band = outlaws;
+        return this;
+    }
+
+    /** @return name of the {@link Tale} on the notice; empty if there is none */
+    public String tale() {
+        return tale == null ? "" : tale;
+    }
+
+    /** @return outlaws who get in the way, besides those the work itself is about */
+    public int band() {
+        return band == null ? 0 : band;
+    }
+
     /** @return unique name */
     public String id() {
         return id;
@@ -86,7 +135,7 @@ public final class Contract {
         return from;
     }
 
-    /** @return settlement to reach, or the hideout */
+    /** @return settlement to reach, or the hideout; for work around home, home itself */
     public int to() {
         return to;
     }
@@ -96,12 +145,12 @@ public final class Contract {
         return good;
     }
 
-    /** @return units to deliver, or outlaws to beat */
+    /** @return units to deliver, outlaws or wolves to beat, or things to find */
     public int units() {
         return units;
     }
 
-    /** @return whom to escort; empty for other work */
+    /** @return whom to escort, to free or to catch; empty for other work */
     public String who() {
         return who;
     }
@@ -121,7 +170,26 @@ public final class Contract {
         return due;
     }
 
-    /** @return outlaws still to beat */
+    /**
+     * @param day today
+     * @return whether a letter that arrives today was quick
+     */
+    public boolean isQuick(long day) {
+        return kind == Kind.LETTER && day <= due - LETTER_DAYS + QUICK;
+    }
+
+    /**
+     * @param day today
+     * @return pence for somebody who is done today: half as much again for a quick letter
+     */
+    public long pay(long day) {
+        return isQuick(day) ? pay * 3 / 2 : pay;
+    }
+
+    /**
+     * @return outlaws or wolves still to beat, or things still to find; 0 for {@link Kind#RESCUE} once they are free, and for
+     * {@link Kind#ESCORT} once those who were lying in wait have come
+     */
     public int left() {
         return left;
     }
@@ -132,17 +200,29 @@ public final class Contract {
     }
 
     /**
-     * An outlaw of the band fell.
+     * An outlaw of the band fell, or a wolf of the pack, or one of the things was found.
      *
      * @return whether that finished the job
      */
     public boolean fallen() {
-        if (kind != Kind.CLEAR || ready) {
+        if (ready || kind == Kind.DELIVER || kind == Kind.ESCORT || kind == Kind.LETTER || kind == Kind.RESCUE) {
             return false;
         }
         left = Math.max(0, left - 1);
         ready = left == 0;
         return ready;
+    }
+
+    /** The first half is over and the rest of the way remains: a prisoner is free, or an ambush has been sprung. */
+    public void halfway() {
+        if (kind == Kind.RESCUE || kind == Kind.ESCORT) {
+            left = 0;
+        }
+    }
+
+    /** @return whether somebody walks with the player because of it just now */
+    public boolean hasGuest() {
+        return !ready && (kind == Kind.ESCORT || kind == Kind.RESCUE && left == 0);
     }
 
     /** The camp turned out to be empty, or somebody else did the work: the job is done all the same. */
@@ -158,6 +238,6 @@ public final class Contract {
 
     /** @return settlement where the work is paid, if it came from a board */
     public int payer() {
-        return kind == Kind.CLEAR ? from : to;
+        return kind == Kind.DELIVER || kind == Kind.ESCORT || kind == Kind.LETTER ? to : from;
     }
 }

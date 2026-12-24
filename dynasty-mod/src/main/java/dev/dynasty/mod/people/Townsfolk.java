@@ -38,6 +38,8 @@ import net.minecraft.world.phys.Vec3;
 public final class Townsfolk {
     private static final int CHECK = 20;
     private static final List<String> PAYING = List.of("reeve", "innkeeper", "captain");
+    /** Who gets letters. */
+    private static final List<String> READING = List.of("smith", "priest", "merchant", "commoner");
     private static final List<String> NEEDED = List.of("reeve", "innkeeper", "magister", "smith");
     private static final int COME = 118;
     private static final int GO = 150;
@@ -239,6 +241,33 @@ public final class Townsfolk {
      */
     public static Optional<Spot> merchant(Campaign c, SitePlan plan) {
         return c.folk(plan).stream().filter(r -> r.role().equals("merchant")).findFirst().map(r -> r.at(c.day(), c.minute()).spot());
+    }
+
+    /**
+     * Somebody a letter can be for.
+     *
+     * @param name what they are called
+     * @param role what they are
+     * @param slot which of the people who live there
+     * @param at where they are to be found just now
+     */
+    public record Addressee(String name, String role, int slot, Spot at) {
+    }
+
+    /**
+     * @param c campaign
+     * @param where a settlement
+     * @param dice any number; the same one always means the same person
+     * @return somebody there who is easy to find and does not hand out pay
+     */
+    public static Addressee addressee(Campaign c, SettlementId where, int dice) {
+        SitePlan plan = c.plan(where);
+        List<Resident> all = c.folk(plan).stream().filter(r -> READING.contains(r.role())).toList();
+        if (all.isEmpty()) {
+            all = c.folk(plan).stream().filter(r -> PAYING.contains(r.role())).toList();
+        }
+        Resident r = all.get(Math.floorMod(dice, all.size()));
+        return new Addressee(name(c, plan, r).text(), r.role(), r.slot(), r.at(c.day(), c.minute()).spot());
     }
 
     /** A lord who is on the road is not at home. */

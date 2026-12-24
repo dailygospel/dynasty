@@ -204,16 +204,94 @@ class SagaTest {
                 if (s.ruined()) {
                     continue;
                 }
-                List<Contract> offers = Board.offers(sim, s.id(), goods, Set.of());
-                assertEquals(offers.stream().map(Contract::id).toList(), Board.offers(sim, s.id(), goods, Set.of()).stream().map(Contract::id).toList());
+                List<Contract> offers = Board.offers(sim, s.id(), goods, Set.of(), RULES.tales(), Rank.WANDERER);
+                assertEquals(offers.stream().map(Contract::id).toList(), Board.offers(sim, s.id(), goods, Set.of(), RULES.tales(), Rank.WANDERER).stream().map(Contract::id).toList());
+                assertTrue(offers.size() >= 3, "only " + offers.size() + " notices in " + s.name());
+                assertEquals(offers.size(), offers.stream().map(Contract::kind).distinct().count(), "the same work twice");
                 for (Contract c : offers) {
                     kinds.add(c.kind());
+                    assertTrue(RULES.tales().of(c).isPresent(), c.id() + " tells nothing");
                     assertTrue(c.pay() >= 1000 && c.pay() < 20_000, c.kind() + " pays " + c.pay());
                     assertTrue(c.due() > sim.state().day());
                 }
             }
         }
         assertEquals(EnumSet.allOf(Contract.Kind.class), kinds);
+    }
+
+    /** Whoever comes back to a board finds other work on it, and hears no tale again until all others have been told. */
+    @Test
+    void boardsDoNotRepeatThemselves() {
+        List<Good> goods = RULES.goods().keySet().stream().map(g -> CONTENT.good(DynastyId.of(g)).orElseThrow()).toList();
+        Simulation sim = world(4);
+        Map<String, String> last = new java.util.HashMap<>();
+        Map<Integer, Set<Contract.Kind>> before = new java.util.HashMap<>();
+        int same = 0;
+        int all = 0;
+        for (int round = 0; round < 12; round++) {
+            for (var s : sim.state().settlements().values()) {
+                if (s.ruined()) {
+                    continue;
+                }
+                List<Contract> offers = Board.offers(sim, s.id(), goods, Set.of(), RULES.tales(), Rank.WANDERER);
+                Set<Contract.Kind> now = offers.stream().map(Contract::kind).collect(Collectors.toSet());
+                Set<Contract.Kind> then = before.getOrDefault(s.id().value(), Set.of());
+                same += (int) now.stream().filter(then::contains).count();
+                all += now.size();
+                before.put(s.id().value(), now);
+                for (Contract c : offers) {
+                    String told = last.put(s.id().value() + "/" + c.kind(), c.tale());
+                    // Which tale of a delivery fits depends on what is wanted just now.
+                    assertTrue(c.kind() == Contract.Kind.DELIVER || !c.tale().equals(told), c.id() + " tells of " + told + " again");
+                }
+            }
+            sim.advance((long) Board.LASTS * CampaignDate.HOURS_PER_DAY);
+        }
+        assertTrue(same < all / 6, same + " of " + all + " notices ask for what the last ones did");
+    }
+
+    /** People ask more of somebody with a name, and pay for it. */
+    @Test
+    void harderWorkComesWithRenown() {
+        List<Good> goods = RULES.goods().keySet().stream().map(g -> CONTENT.good(DynastyId.of(g)).orElseThrow()).toList();
+        Simulation sim = world(1);
+        int harder = 0;
+        for (var s : sim.state().settlements().values()) {
+            List<Contract> low = Board.offers(sim, s.id(), goods, Set.of(), RULES.tales(), Rank.WANDERER);
+            List<Contract> high = Board.offers(sim, s.id(), goods, Set.of(), RULES.tales(), Rank.VASSAL);
+            assertEquals(low.stream().map(Contract::id).toList(), high.stream().map(Contract::id).toList());
+            for (int i = 0; i < low.size(); i++) {
+                assertTrue(high.get(i).pay() >= low.get(i).pay());
+                if (high.get(i).band() + high.get(i).units() > low.get(i).band() + low.get(i).units()) {
+                    harder++;
+                    assertTrue(high.get(i).pay() > low.get(i).pay());
+                }
+            }
+        }
+        assertTrue(harder > 5, "only " + harder + " jobs grow with renown");
+    }
+
+    @Test
+    void aPrisonerIsFreedBeforeTheyAreHome() {
+        Contract c = new Contract("rescue/1/2", Contract.Kind.RESCUE, 1, 1, "", 1, "Cecily", 2000, 5, 9);
+        assertFalse(c.hasGuest());
+        assertFalse(c.fallen(), "a dead guard frees nobody");
+        c.halfway();
+        assertTrue(c.hasGuest());
+        assertFalse(c.isReady());
+        c.done();
+        assertFalse(c.hasGuest());
+        assertEquals(1, c.payer());
+    }
+
+    @Test
+    void aQuickLetterPaysHalfAsMuchAgain() {
+        Contract c = new Contract("letter/1/2", Contract.Kind.LETTER, 1, 7, "", 1, "", 1000, 2, 14);
+        assertEquals(1500, c.pay(10));
+        assertEquals(1500, c.pay(11));
+        assertEquals(1000, c.pay(12));
+        assertEquals(7, c.payer());
+        assertFalse(c.fallen(), "a letter has to be handed over");
     }
 
     @Test
@@ -231,9 +309,9 @@ class SagaTest {
                 }
             }
             for (var s : sim.state().settlements().values()) {
-                Set<Integer> named = Board.offers(sim, s.id(), goods, Set.of()).stream().filter(w -> w.kind() == Contract.Kind.CLEAR).map(Contract::to).collect(Collectors.toSet());
+                Set<Integer> named = Board.offers(sim, s.id(), goods, Set.of(), RULES.tales(), Rank.WANDERER).stream().filter(w -> w.kind() == Contract.Kind.CLEAR).map(Contract::to).collect(Collectors.toSet());
                 hunts += named.size();
-                assertTrue(Board.offers(sim, s.id(), goods, named).stream().noneMatch(w -> w.kind() == Contract.Kind.CLEAR && named.contains(w.to())));
+                assertTrue(Board.offers(sim, s.id(), goods, named, RULES.tales(), Rank.WANDERER).stream().noneMatch(w -> w.kind() == Contract.Kind.CLEAR && named.contains(w.to())));
             }
         }
         assertTrue(hunts > 20, "only " + hunts + " hunts to compare");

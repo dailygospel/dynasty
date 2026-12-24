@@ -1,0 +1,14 @@
+{
+  "greetings": [["tale:love", "love"], ["tale:debt", "debt"], ["tale:birth", "birth"], ["", "will"]],
+  "nodes": {
+    "love": {"say": "For me? From {from}? Lavender... Turn around, please. I'm not going to read this with somebody watching.", "gesture": "talk", "answers": [{"say": "[Hand over the letter]", "do": ["fulfil"], "to": "loved"}, {"say": "Something else first.", "do": ["aside"], "to": "end"}]},
+    "loved": {"say": "Oh. Oh, that is... I shall need a pen. And a horse. Here, for your trouble, and you never saw me smile.", "answers": [{"say": "Saw what?", "to": "end"}]},
+    "debt": {"say": "A letter from {from}. I know that seal. It always comes just before the shouting. Listen: say you never found me, and I'll make it worth your while.", "gesture": "talk", "answers": [{"say": "[Hand over the letter]", "do": ["fulfil"], "to": "owed"}, {"say": "Ten crowns, and you were never here. (You lose the job)", "do": ["coin 1000", "forfeit", "mood greed"], "to": "bribed"}, {"say": "Something else first.", "do": ["aside"], "to": "end"}]},
+    "owed": {"say": "Nine crowns, and they've underlined it. Twice. Well, you at least did your work. Here's what they promised you, before I count what I have left.", "answers": [{"say": "Good luck with the shouting.", "to": "end"}]},
+    "bribed": {"say": "Ten it is. It still costs me more than paying would have, but there's a principle in it somewhere.", "answers": [{"say": "I'm sure there is.", "to": "end"}]},
+    "birth": {"say": "From {from}? That's my sister's hand. She never writes. Is somebody dead? Tell me quickly. No, don't. Give it here.", "gesture": "talk", "answers": [{"say": "[Hand over the letter]", "do": ["fulfil"], "to": "born"}, {"say": "Something else first.", "do": ["aside"], "to": "end"}]},
+    "born": {"say": "Somebody's been born! A niece, with my nose, the poor thing. Here, take this, and drink to her. Drink twice, she'll need it with that nose.", "answers": [{"say": "To your niece.", "to": "end"}]},
+    "will": {"say": "A black seal. So the old woman's gone. She threw a ladle at me once. Go on, let me see what I've done to deserve it.", "gesture": "talk", "answers": [{"say": "[Hand over the letter]", "do": ["fulfil"], "to": "heir"}, {"say": "Something else first.", "do": ["aside"], "to": "end"}]},
+    "heir": {"say": "The ladle. She's left me the ladle. And the mill. The mill as well! Oh, there'll be long faces in {from} tonight. This is yours, you've earned it.", "answers": [{"say": "Mind the ladle.", "to": "end"}]}
+  }
+}
