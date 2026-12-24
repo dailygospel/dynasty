@@ -12,6 +12,8 @@ import dev.dynasty.strategy.economy.EconomySystem;
 import dev.dynasty.strategy.economy.GoodVector;
 import dev.dynasty.strategy.economy.Market;
 import dev.dynasty.strategy.economy.Prices;
+import dev.dynasty.strategy.holding.HoldingRules;
+import dev.dynasty.strategy.holding.Stewardship;
 import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.realm.ChronicleEntry;
 import dev.dynasty.strategy.realm.Clan;
@@ -29,7 +31,7 @@ import dev.dynasty.strategy.worldgen.ContinentMap;
 import dev.dynasty.strategy.worldgen.Genesis;
 
 /**
- * Default {@link StrategicWorld}. Each tick runs in the order documented in SYSTEMS.md §1: clock, economy, noble
+ * Default {@link StrategicWorld}. Each tick runs in the order documented in SYSTEMS.md §1: clock, holdings, economy, noble
  * lives, outlaws and quarrels (daily, at midnight), parties and hosts on the road, battles, then events. All state is in the clock and {@link WorldState}; daily randomness is derived
  * from the seed and the date. So saving and loading at any tick cannot change what happens next.
  */
@@ -44,6 +46,7 @@ public final class Simulation implements StrategicWorld {
     private final Houses houses;
     private final Wayfaring wayfaring;
     private final Warfare warfare;
+    private final Stewardship stewardship;
     private final GameContent content;
     private final RandomStreams streams;
     private final EventBus events;
@@ -63,7 +66,8 @@ public final class Simulation implements StrategicWorld {
         this.state = state;
         this.clock = new MutableGameClock(tick);
         this.streams = new RandomStreams(map.settings().seed());
-        this.economy = new EconomySystem(content, map, streams);
+        this.stewardship = new Stewardship(content, map, streams, HoldingRules.loadBundled(content));
+        this.economy = new EconomySystem(content, map, streams, stewardship);
         this.houses = new Houses(content, state);
         this.wayfaring = new Wayfaring(map, streams);
         this.warfare = new Warfare(content, map, streams);
@@ -110,6 +114,11 @@ public final class Simulation implements StrategicWorld {
         return wayfaring.victim(hideout);
     }
 
+    /** @return how holdings fare that somebody plays */
+    public Stewardship stewardship() {
+        return stewardship;
+    }
+
     /** @return the content this world is made of */
     public GameContent content() {
         return content;
@@ -129,11 +138,13 @@ public final class Simulation implements StrategicWorld {
             long tick = clock.advance();
             if (tick % CampaignDate.HOURS_PER_DAY == 0) {
                 state.setDay(tick / CampaignDate.HOURS_PER_DAY);
+                stewardship.day(state);
                 economy.day(state);
                 houses.birthdays(streams.stream("houses/day", state.day()));
                 wayfaring.day(state, tick);
                 warfare.day(state, tick);
             }
+            stewardship.hour(state, tick);
             wayfaring.hour(state, tick);
             warfare.hour(state, tick);
             publish();
@@ -207,6 +218,19 @@ public final class Simulation implements StrategicWorld {
                 state.put(clan.withTreasury(clan.treasury() - c.pence()));
                 balance(-c.pence());
                 yield new CommandResult.Accepted();
+            }
+            case StrategicCommand.FillChest c -> {
+                Clan clan = state.clans().get(c.clan());
+                if (clan == null || !clan.player() || c.pence() <= 0) {
+                    yield new CommandResult.Rejected("No such chest");
+                }
+                state.put(clan.withTreasury(clan.treasury() + c.pence()));
+                balance(c.pence());
+                yield new CommandResult.Accepted();
+            }
+            case HoldingCommand c -> {
+                String no = stewardship.apply(state, c, clock.tick());
+                yield no.isEmpty() ? new CommandResult.Accepted() : new CommandResult.Rejected(no);
             }
             case StrategicCommand.StrikeOutlaws c -> {
                 OutlawBand b = state.outlaws().get(c.hideout());

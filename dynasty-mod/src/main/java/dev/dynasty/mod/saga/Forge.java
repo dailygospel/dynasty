@@ -9,6 +9,7 @@ import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.Make;
 import dev.dynasty.mod.combat.ShieldItem;
 import dev.dynasty.mod.combat.WeaponItem;
+import dev.dynasty.mod.holding.Ledger;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.Topics;
 import dev.dynasty.rpg.work.Smithing;
@@ -30,6 +31,8 @@ import net.minecraft.world.item.component.ItemLore;
 /** Where gear is made better, and where pieces with a history come from. */
 public final class Forge {
     private static final String SLOT = "slot:";
+    /** Share of the usual price in a smithy of one's own. */
+    private static final double OWN = 0.6;
     /** What is worn and held comes first: helmet, suit, shield; then everything in the bags. */
     private static final int[] ORDER = IntStream.concat(IntStream.of(39, 38, Inventory.SLOT_OFFHAND), IntStream.range(0, Inventory.INVENTORY_SIZE)).toArray();
 
@@ -73,19 +76,21 @@ public final class Forge {
         return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
     }
 
-    private static Optional<Smithing.Work> work(ItemStack stack) {
-        return Campaign.rules().smithing().work(id(stack), Make.of(stack));
+    /** What the next grade of a piece takes. Whoever has a smithy of their own pays for the work alone, and nothing is lost on the way to the anvil. */
+    private static Optional<Smithing.Work> work(Hero hero, SettlementId town, ItemStack stack) {
+        Optional<Smithing.Work> w = Campaign.rules().smithing().work(id(stack), Make.of(stack));
+        return Ledger.hasSmithy(hero, town) ? w.map(x -> new Smithing.Work(x.to(), x.material(), Math.max(1, x.count() - 1), x.rank(), Math.round(x.price() * OWN))) : w;
     }
 
     /** @return one row for each piece they carry that a smith can work on */
-    static List<Topics.Row> rows(Hero hero) {
+    static List<Topics.Row> rows(Hero hero, SettlementId town) {
         List<Topics.Row> rows = new ArrayList<>();
         for (int slot : ORDER) {
             ItemStack stack = hero.player().getInventory().getItem(slot);
             if (stack.isEmpty() || !Campaign.rules().smithing().pieces().containsKey(id(stack))) {
                 continue;
             }
-            Smithing.Work w = work(stack).orElse(null);
+            Smithing.Work w = work(hero, town, stack).orElse(null);
             if (w == null) {
                 rows.add(new Topics.Row(SLOT + slot, name(stack), Line.of("dynasty.forge.best"), 1, 0, 0, 100, false));
                 continue;
@@ -132,7 +137,7 @@ public final class Forge {
             return false;
         }
         ItemStack stack = bags.getItem(slot);
-        Smithing.Work w = stack.isEmpty() ? null : work(stack).orElse(null);
+        Smithing.Work w = stack.isEmpty() ? null : work(hero, town, stack).orElse(null);
         if (w == null) {
             return false;
         }

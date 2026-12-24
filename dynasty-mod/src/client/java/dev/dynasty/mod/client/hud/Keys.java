@@ -27,6 +27,7 @@ public final class Keys {
     private static KeyMapping whistle;
     private static KeyMapping guide;
     private static KeyMapping belongings;
+    private static KeyMapping holding;
 
     private Keys() {
     }
@@ -40,6 +41,7 @@ public final class Keys {
         whistle = key("whistle", InputConstants.KEY_H);
         guide = key("guide", InputConstants.KEY_B);
         belongings = key("belongings", InputConstants.KEY_I);
+        holding = key("holding", InputConstants.KEY_K);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> clear());
         ClientTickEvents.END_CLIENT_TICK.register(Keys::tick);
     }
@@ -77,6 +79,11 @@ public final class Keys {
                 Known.wish(Wish.Kind.WHISTLE, "", 0);
             }
         }
+        while (holding.consumeClick()) {
+            if (made) {
+                Known.wish(Wish.Kind.RULE, "open", 0);
+            }
+        }
         Orders.tick(client, order);
         while (order.consumeClick()) {
             Company company = Known.saga().company();
@@ -95,6 +102,18 @@ public final class Keys {
                 CreationScreen.open(client);
             }
         }
+    }
+
+    /** @return whether the key that casts was struck; whoever asks has a use for it, and no spell comes of it */
+    public static boolean turned() {
+        boolean struck = cast.consumeClick();
+        cast.setDown(false);
+        return struck;
+    }
+
+    /** @return name of the key that opens the books of one's land */
+    public static Component holding() {
+        return holding.getTranslatedKeyMessage();
     }
 
     /** @return name of the key that casts */

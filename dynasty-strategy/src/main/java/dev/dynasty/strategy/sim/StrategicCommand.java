@@ -12,7 +12,10 @@ import dev.dynasty.strategy.war.Toll;
  * A request to change the strategic world. Commands are the only way code outside the simulation can change it. Later
  * milestones add sieges and diplomacy.
  */
-public sealed interface StrategicCommand {
+public sealed interface StrategicCommand permits StrategicCommand.SetTaxPolicy, StrategicCommand.TransferHolding, StrategicCommand.Buy, StrategicCommand.Sell,
+        StrategicCommand.Spend, StrategicCommand.Reward, StrategicCommand.PaySword, StrategicCommand.SwearFealty, StrategicCommand.ChangeFealty,
+        StrategicCommand.GrantFief, StrategicCommand.DrawIncome, StrategicCommand.FillChest, StrategicCommand.StrikeOutlaws, StrategicCommand.StrikeParty,
+        StrategicCommand.Provoke, StrategicCommand.HoldBattle, StrategicCommand.ConcludeBattle, HoldingCommand {
     /**
      * Sets a holding's taxes.
      *
@@ -117,6 +120,15 @@ public sealed interface StrategicCommand {
      * @param pence how much
      */
     record DrawIncome(ClanId clan, long pence) implements StrategicCommand {
+    }
+
+    /**
+     * Somebody who plays puts coin of their own into the chest of their house.
+     *
+     * @param clan house
+     * @param pence how much
+     */
+    record FillChest(ClanId clan, long pence) implements StrategicCommand {
     }
 
     /**

@@ -1,6 +1,7 @@
 package dev.dynasty.strategy.realm;
 
 import dev.dynasty.strategy.economy.MoneySupply;
+import dev.dynasty.strategy.holding.Estate;
 import dev.dynasty.strategy.id.ClanId;
 import dev.dynasty.strategy.id.KingdomId;
 import dev.dynasty.strategy.id.LordId;
@@ -39,6 +40,7 @@ public final class WorldState implements StateView {
     private final TreeMap<KingdomPair, War> wars = new TreeMap<>();
     private final TreeMap<Integer, Host> hosts = new TreeMap<>();
     private final TreeMap<Integer, Battle> battles = new TreeMap<>();
+    private final TreeMap<SettlementId, Estate> estates = new TreeMap<>();
     private final List<Aftermath> aftermaths = new ArrayList<>();
     private int raised;
     private final List<ChronicleEntry> chronicle = new ArrayList<>();
@@ -65,6 +67,7 @@ public final class WorldState implements StateView {
         c.wars.putAll(wars);
         c.hosts.putAll(hosts);
         c.battles.putAll(battles);
+        c.estates.putAll(estates);
         c.aftermaths.addAll(aftermaths);
         c.raised = raised;
         c.chronicle.addAll(chronicle);
@@ -135,6 +138,11 @@ public final class WorldState implements StateView {
     @Override
     public SortedMap<Integer, Battle> battles() {
         return Collections.unmodifiableSortedMap(battles);
+    }
+
+    @Override
+    public SortedMap<SettlementId, Estate> estates() {
+        return Collections.unmodifiableSortedMap(estates);
     }
 
     @Override
@@ -222,6 +230,16 @@ public final class WorldState implements StateView {
     /** @param id battle that is over, or will not be fought */
     public void endBattle(int id) {
         battles.remove(id);
+    }
+
+    /** @param e estate to add or replace */
+    public void put(Estate e) {
+        estates.put(e.settlement(), e);
+    }
+
+    /** @param id settlement where nothing is left */
+    public void abandon(SettlementId id) {
+        estates.remove(id);
     }
 
     /** @param a battle to be talked about for a while */

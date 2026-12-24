@@ -291,6 +291,201 @@ public final class Topics {
     }
 
     /**
+     * The books of a holding.
+     *
+     * @param open whether they are being opened, rather than brought up to date
+     * @param id settlement
+     * @param name what it is called
+     * @param kind village, town or castle
+     * @param places everything the player holds
+     * @param here whether the player is there
+     * @param prosperity 0 to 100
+     * @param loyalty 0 to 100
+     * @param security 0 to 100
+     * @param people civilians
+     * @param room people there is room for
+     * @param soldiers garrison
+     * @param wanted soldiers it is meant to have
+     * @param food days its stores last
+     * @param chest pence its lord's house has
+     * @param purse pence the player carries
+     * @param upkeep pence a day for buildings and policies
+     * @param effects everything the player's doing changes, by name
+     * @param tax light, standard or heavy
+     * @param garrison watch, half or full
+     * @param policies what can be ordered
+     * @param governor who looks after it; null if nobody
+     * @param candidates who could
+     * @param houses what was built since the player came
+     * @param sites how many buildings can go up at a time
+     * @param projects what can be built
+     * @param stores what builders can use
+     * @param matter what waits for a decision; null if nothing
+     * @param told what happened lately, the latest first
+     */
+    public record Holding(boolean open, int id, String name, String kind, List<Place> places, boolean here, int prosperity, int loyalty, int security, int people, int room,
+                          int soldiers, int wanted, int food, long chest, long purse, long upkeep, Map<String, Double> effects, String tax, String garrison, List<Order> policies,
+                          Official governor, List<Official> candidates, List<House> houses, int sites, List<Project> projects, List<Store> stores, Matter matter, List<Told> told) {
+    }
+
+    /**
+     * One of the player's holdings.
+     *
+     * @param id settlement
+     * @param name what it is called
+     * @param kind village, town or castle
+     */
+    public record Place(int id, String name, String kind) {
+    }
+
+    /**
+     * A policy.
+     *
+     * @param id name
+     * @param on whether it is in force
+     * @param price pence a day
+     * @param effects what it changes, by name
+     */
+    public record Order(String id, boolean on, long price, Map<String, Double> effects) {
+    }
+
+    /**
+     * Somebody who governs, or could.
+     *
+     * @param id who, to send back
+     * @param name what they are called
+     * @param about what they are to the player
+     * @param skills skill by name
+     * @param effects what they change, by name
+     */
+    public record Official(String id, String name, Line about, Map<String, Integer> skills, Map<String, Double> effects) {
+    }
+
+    /**
+     * A building the player had put up, or put up themselves.
+     *
+     * @param id number within the holding
+     * @param function what it is
+     * @param state raising, standing or broken
+     * @param byHand whether the player built it
+     * @param percent how far it is
+     * @param hours hours until it is done
+     * @param x where it stands
+     * @param z where it stands
+     * @param lacks what is missing, by kind of fitting
+     */
+    public record House(int id, String function, String state, boolean byHand, int percent, int hours, int x, int z, Map<String, Integer> lacks) {
+    }
+
+    /**
+     * Something that can be built.
+     *
+     * @param id kind of building
+     * @param have how many there are
+     * @param most how many there can be
+     * @param upkeep pence a day once it stands
+     * @param effects what it changes, by name
+     * @param needs what makes a building one, by kind of fitting
+     * @param plans blueprints builders know for it
+     */
+    public record Project(String id, int have, int most, long upkeep, Map<String, Double> effects, Map<String, Integer> needs, List<Plan> plans) {
+    }
+
+    /**
+     * A blueprint and its price.
+     *
+     * @param id name
+     * @param goods cartloads it takes, by good
+     * @param stored how many of them are in store
+     * @param lacking how many nobody has for sale
+     * @param materials pence for the rest
+     * @param crews who could build it
+     */
+    public record Plan(String id, Map<String, Integer> goods, Map<String, Integer> stored, Map<String, Integer> lacking, long materials, List<Crew> crews) {
+    }
+
+    /**
+     * Builders for hire.
+     *
+     * @param hands how many
+     * @param wages pence for all of them
+     * @param hours hours of the campaign they take
+     */
+    public record Crew(int hands, long wages, int hours) {
+    }
+
+    /**
+     * A good in the stores.
+     *
+     * @param good name
+     * @param units cartloads there are
+     * @param can cartloads the player could add from what they carry
+     */
+    public record Store(String good, int units, int can) {
+    }
+
+    /**
+     * Something that has come up.
+     *
+     * @param id what
+     * @param days days left to decide
+     * @param options what could be done
+     */
+    public record Matter(String id, int days, List<Option> options) {
+    }
+
+    /**
+     * A decision.
+     *
+     * @param id which
+     * @param coin pence it costs
+     * @param goods cartloads it costs, by good
+     * @param skill skill that helps; empty if none does
+     * @param odds chance in per cent that it goes well; -1 if there is nothing to go wrong
+     * @param refusal why it cannot be chosen: coin or goods; empty if it can
+     */
+    public record Option(String id, long coin, Map<String, Integer> goods, String skill, int odds, String refusal) {
+    }
+
+    /**
+     * Something that happened in a holding.
+     *
+     * @param day when
+     * @param kind built, broken, mended, asked, settled, unrest or unpaid
+     * @param text what
+     */
+    public record Told(long day, String kind, Line text) {
+    }
+
+    /**
+     * What a blueprint looks like, for whoever is choosing a plot.
+     *
+     * @param plan blueprint
+     * @param turns clockwise quarter turns
+     * @param x blocks from west to east
+     * @param y blocks from the lowest layer to the highest
+     * @param z blocks from north to south
+     * @param sink layers below the floor
+     * @param cells blocks one can see: x, y and z in eight bits each, x lowest
+     * @param colours their colours
+     */
+    public record Draft(String plan, int turns, int x, int y, int z, int sink, List<Integer> cells, List<Integer> colours) {
+    }
+
+    /**
+     * Whether a building could go somewhere.
+     *
+     * @param plan blueprint
+     * @param x lowest x that was asked about
+     * @param z lowest z that was asked about
+     * @param turns clockwise quarter turns
+     * @param y lowest layer it would have there
+     * @param no why not, in one word; empty if it could
+     */
+    public record Verdict(String plan, int x, int z, int turns, int y, String no) {
+    }
+
+    /**
      * Something for the eyes and ears of the player alone.
      *
      * @param name what: rest, dark, dawn, creation, defeat, jail, served, freed

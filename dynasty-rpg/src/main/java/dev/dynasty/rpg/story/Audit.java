@@ -56,7 +56,7 @@ public final class Audit {
 
     private static Map<String, Set<String>> topics() {
         Map<String, Set<String>> m = new HashMap<>();
-        for (String open : List.of("flag", "quest", "done", "failed", "item", "companion", "approval")) {
+        for (String open : List.of("flag", "quest", "done", "failed", "item", "companion", "approval", "governs")) {
             m.put(open, null);
         }
         m.put("at", Set.of("home", "town", "neighbour", "fief", "inn"));
@@ -66,7 +66,7 @@ public final class Audit {
         m.put("job", Set.of("guarded", "dark"));
         m.put("trait", Arrays.stream(Trait.values()).map(t -> t.name().toLowerCase(Locale.ROOT)).collect(Collectors.toSet()));
         m.put("lord", Set.of("road", "errand", "met", "gifted"));
-        m.put("crown", Set.of("same", "land"));
+        m.put("crown", Set.of("same", "land", "castle", "town"));
         m.put("crime", Set.of("payable", "blood", "bed"));
         m.put("host", Set.of("ours", "foe", "gathering", "marching", "waiting", "facing", "homeward", "joined", "leads", "beaten", "spoken"));
         return m;
@@ -296,7 +296,7 @@ public final class Audit {
             known = TOPICS.containsKey(topic) && switch (topic) {
                 case "flag" -> flags.contains(of);
                 case "quest", "done", "failed" -> quests.contains(of);
-                case "companion", "approval" -> companions.contains(of);
+                case "companion", "approval", "governs" -> companions.contains(of);
                 case "item", "tale" -> !of.isEmpty();
                 default -> TOPICS.get(topic).contains(of);
             };

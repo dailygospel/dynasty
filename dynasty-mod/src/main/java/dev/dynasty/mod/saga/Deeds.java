@@ -5,6 +5,7 @@ import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Purpose;
 import dev.dynasty.mod.magic.Magic;
 import dev.dynasty.mod.magic.SpellFx;
+import dev.dynasty.mod.holding.Ledger;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.Topics;
 import dev.dynasty.mod.people.LeaveGoal;
@@ -70,6 +71,9 @@ final class Deeds {
             case "tithe" -> Court.tithe(hero);
             case "tax" -> Court.tax(hero, d.args().get(0));
             case "fief" -> Court.fief(hero);
+            case "seat" -> Court.seat(hero, d.args().get(0));
+            case "holding" -> later(talk, () -> Ledger.open(hero, null));
+            case "recall" -> later(talk, () -> Ledger.recall(hero, d.args().get(0)));
             case "discharge" -> Court.discharge(hero);
             case "relation", "gift", "errand", "enlist", "swear" -> {
                 if (talk != null && talk.lord() != null) {

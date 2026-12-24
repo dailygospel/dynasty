@@ -43,12 +43,13 @@ final class BankGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!self.isInWater() || self.position().subtract(mark).horizontalDistance() > HEADWAY) {
+        if (self.onGround() && !self.isInWater() || self.position().subtract(mark).horizontalDistance() > HEADWAY) {
             mark = self.position();
             since = self.tickCount;
             return false;
         }
-        if (self.tickCount - since < STUCK || --look > 0) {
+        // Whoever treads water bobs out of it now and then, and is no less stuck for that.
+        if (!self.isInWater() || self.tickCount - since < STUCK || --look > 0) {
             return false;
         }
         look = reducedTickDelay(LOOK);
@@ -95,7 +96,7 @@ final class BankGoal extends Goal {
         double d = to.horizontalDistance();
         self.getMoveControl().setWantedPosition(bank.getX() + 0.5, bank.getY(), bank.getZ() + 0.5, SWIM);
         if (d < 1.6 && d > 0.05 && to.y > -0.1) {
-            // Hands on the edge, and up. Once up they have to come down on their feet, or nobody would notice that they stand.
+            // Hands on the edge, and up. Once up, their own weight must set them down, or they would never stand on the bank.
             self.setDeltaMovement(to.x / d * PUSH, to.y > 0 ? PULL : Math.min(0, self.getDeltaMovement().y), to.z / d * PUSH);
         }
     }

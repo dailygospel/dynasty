@@ -2,6 +2,8 @@ package dev.dynasty.mod.client.saga;
 
 import com.google.gson.JsonParseException;
 import dev.dynasty.mod.DynastyMod;
+import dev.dynasty.mod.client.holding.HoldingScreen;
+import dev.dynasty.mod.client.holding.Siting;
 import dev.dynasty.mod.client.hud.BattleHud;
 import dev.dynasty.mod.client.hud.Curtain;
 import dev.dynasty.mod.client.hud.Notices;
@@ -64,6 +66,7 @@ public final class Known {
         BattleHud.clear();
         Wheel.clear();
         Curtain.clear();
+        Siting.clear();
     }
 
     private static void hear(Minecraft client, News n) {
@@ -79,6 +82,9 @@ public final class Known {
                 case "say" -> TalkScreen.show(client, read(n, Topics.Say.class));
                 case "hush" -> TalkScreen.end(client);
                 case "counter" -> CounterScreen.show(client, read(n, Topics.Counter.class));
+                case "holding" -> HoldingScreen.show(client, read(n, Topics.Holding.class));
+                case "draft" -> Siting.hear(read(n, Topics.Draft.class));
+                case "verdict" -> Siting.hear(read(n, Topics.Verdict.class));
                 case "reach" -> reach = read(n, Topics.Reach.class);
                 case "scene" -> scene(client, read(n, Topics.Scene.class).name());
                 default -> DynastyMod.LOG.warn("Unknown news: {}", n.topic());
