@@ -17,6 +17,7 @@ import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.client.campaign.Atlas;
 import dev.dynasty.mod.client.campaign.NewCampaignScreen;
 import dev.dynasty.mod.client.combat.OwnFight;
+import dev.dynasty.mod.client.holding.HoldingScreen;
 import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.client.saga.Lore;
 import dev.dynasty.mod.client.saga.Tales;
@@ -45,6 +46,7 @@ import dev.dynasty.mod.entity.DynastyEntities;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Keepsake;
 import dev.dynasty.mod.entity.Purpose;
+import dev.dynasty.mod.holding.Grounds;
 import dev.dynasty.mod.magic.Magic;
 import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.net.Wish;
@@ -61,9 +63,13 @@ import dev.dynasty.mod.war.Hosts;
 import dev.dynasty.rpg.company.Company;
 import dev.dynasty.rpg.company.Mount;
 import dev.dynasty.rpg.work.Contract;
+import dev.dynasty.strategy.holding.Box;
+import dev.dynasty.strategy.holding.Building;
+import dev.dynasty.strategy.holding.Estate;
 import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.war.Battle;
 import dev.dynasty.strategy.war.Host;
+import dev.dynasty.strategy.worldgen.SettlementType;
 import dev.dynasty.terrain.Spot;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -167,6 +173,7 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("oath", this::oath);
         chapter("muster", this::muster);
         chapter("war", this::war);
+        chapter("rule", this::rule);
         chapter("meal", this::meal);
         chapter("theft", this::theft);
         chapter("lodging", this::lodging);
@@ -1756,6 +1763,285 @@ public final class WandererTour implements FabricClientGameTest {
         }
         require("two hosts face each other", h -> host(h) != null && host(h).stage() == Host.Stage.FACING);
         field();
+    }
+
+    /** Asks for a castle, puts up one smithy with builders and one house by hand, and leaves the rest to a governor. */
+    private void rule() {
+        List.of("coin 900000", "renown 400", "influence 400", "relation 60").forEach(this::deed);
+        go(campaignMark("captain"), 3);
+        lord();
+        say("favour to ask of the crown");
+        context.waitTicks(40);
+        shoot("m7-ask");
+        say("A castle.");
+        context.waitTicks(60);
+        shoot("m7-seated");
+        over();
+        SettlementId seat = new SettlementId(standing(h -> h.campaign().sim().state().holdings(house(h)).stream()
+                .filter(s -> s.type() == SettlementType.CASTLE).findFirst().orElseThrow().id().value()));
+        Guide.onServer(context, (server, player) -> {
+            var site = CampaignManager.campaign().plan(seat).info().site();
+            BlockPos g = Footing.ground(player.level(), site.x(), site.z());
+            turn(player, Vec3.atBottomCenterOf(g), Vec3.atBottomCenterOf(g).add(0, 1.6, -5));
+        });
+        context.waitTicks(100);
+        talk(n -> "dynasty.role.steward".equals(n.purpose().title()));
+        context.waitTicks(50);
+        shoot("m7-steward");
+        say("start with the books");
+        say("Show me.");
+        books();
+        shoot("m7-overview");
+        for (String page : List.of("build", "houses", "orders", "governor", "stores")) {
+            leaf(page);
+            shoot("m7-" + page);
+        }
+        leaf("orders");
+        pick(Component.translatable("dynasty.policy.festivals").getString());
+        pick(Component.translatable("dynasty.tax.light").getString());
+        context.waitTicks(20);
+        shoot("m7-orders-given");
+        close();
+        Box smithy = raise(seat);
+        forge(smithy);
+        // Hands work better in daylight.
+        for (int i = 0; i < 24 && standing(h -> (int) (h.player().level().getOverworldClockTime() % 24000)) > 6000; i++) {
+            hour();
+        }
+        entered(seat);
+        broken(seat, smithy);
+        governed(seat);
+        asked(seat);
+    }
+
+    private static dev.dynasty.strategy.id.ClanId house(Hero h) {
+        return new dev.dynasty.strategy.id.ClanId(h.saga().standing().clan());
+    }
+
+    private static List<Building> built(Hero h, SettlementId at) {
+        Estate e = h.campaign().sim().state().estates().get(at);
+        return e == null ? List.of() : e.buildings();
+    }
+
+    /** Waits for the books of a holding. */
+    private void books() {
+        context.waitFor(m -> m.gui.screen() instanceof HoldingScreen, 100);
+        context.waitTicks(10);
+    }
+
+    private void leaf(String page) {
+        pick(Component.translatable("dynasty.holding.page." + page).getString());
+        context.waitTicks(4);
+    }
+
+    /** Somewhere with a clear view of a place on the ground. */
+    private void overlook(Vec3 at, double away) {
+        AtomicReference<Boolean> done = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            for (int up = 2; up < 14; up += 3) {
+                for (int i = 0; i < 24; i++) {
+                    double a = i * Math.PI / 12;
+                    Vec3 eye = at.add(Math.sin(a) * away, up + 1.62, Math.cos(a) * away);
+                    var box = player.getDimensions(player.getPose()).makeBoundingBox(eye.subtract(0, 1.62, 0));
+                    if (player.level().noCollision(player, box.inflate(0.5)) && player.level().clip(new ClipContext(eye, at.add(0, 0.2, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS) {
+                        player.getAbilities().flying = player.getAbilities().mayfly = true;
+                        player.onUpdateAbilities();
+                        turn(player, eye.subtract(0, 1.62, 0), at);
+                        done.set(true);
+                        return;
+                    }
+                }
+            }
+            done.set(false);
+        });
+        context.waitFor(m -> done.get() != null, 100);
+        if (!done.get()) {
+            throw new AssertionError("Nothing overlooks " + at);
+        }
+        context.waitTicks(40);
+    }
+
+    private void afoot() {
+        Guide.onServer(context, (server, player) -> {
+            player.getAbilities().flying = player.getAbilities().mayfly = false;
+            player.onUpdateAbilities();
+        });
+        context.waitTicks(20);
+    }
+
+    private static Vec3 middle(Box b, int y) {
+        return new Vec3((b.x0() + b.x1() + 1) / 2.0, y, (b.z0() + b.z1() + 1) / 2.0);
+    }
+
+    private void ledger() {
+        context.getInput().pressKey(InputConstants.KEY_K);
+        books();
+    }
+
+    /** Has builders put up a smithy, and looks in while they work. */
+    private Box raise(SettlementId seat) {
+        AtomicReference<Box> plot = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> plot.set(Grounds.room(CampaignManager.campaign(), seat, "smithy", "village/smithy", 0).orElse(null)));
+        context.waitFor(m -> plot.get() != null, 400);
+        Box b = plot.get();
+        AtomicReference<Integer> floor = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> floor.set(Footing.ground(player.level(), (int) middle(b, 0).x, (int) middle(b, 0).z).getY()));
+        context.waitFor(m -> floor.get() != null, 100);
+        // The blueprint has its front towards whoever looks north.
+        Guide.onServer(context, (server, player) -> turn(player, player.position(), player.position().add(0, 1.6, -5)));
+        context.waitTicks(10);
+        ledger();
+        leaf("build");
+        pick(Component.translatable("dynasty.building.smithy").getString());
+        context.waitTicks(6);
+        shoot("m7-build-smithy");
+        Guide.press(context, "dynasty.holding.choose");
+        context.waitTicks(4);
+        Vec3 aim = new Vec3(b.x0() + (b.x1() - b.x0() + 1) / 2 + 0.5, floor.get(), b.z0() + (b.z1() - b.z0() + 1) / 2 + 0.5);
+        overlook(aim, 17);
+        context.waitTicks(60);
+        shoot("m7-ghost");
+        Vec3 off = aim.add(9, 0, 5);
+        Guide.onServer(context, (server, player) -> turn(player, player.position(), off));
+        context.waitTicks(60);
+        shoot("m7-ghost-other");
+        Guide.onServer(context, (server, player) -> turn(player, player.position(), aim));
+        context.waitTicks(60);
+        context.getInput().pressKey(o -> o.keyUse);
+        context.waitTicks(30);
+        shoot("m7-begun");
+        require("builders have been sent", h -> built(h, seat).size() == 1);
+        for (int i = 0; i < 70 && standing(h -> built(h, seat).getFirst().stands() ? 1 : 0) == 0; i++) {
+            hour();
+            if (i % 9 == 8) {
+                context.waitTicks(100);
+                shoot("m7-crew-" + i / 9);
+            }
+        }
+        context.waitTicks(200);
+        shoot("m7-finished");
+        require("the smithy stands", h -> built(h, seat).getFirst().stands());
+        afoot();
+        return b;
+    }
+
+    /** The anvil of one's own smithy. */
+    private void forge(Box b) {
+        AtomicReference<BlockPos> anvil = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            BlockPos a = BlockPos.betweenClosedStream(b.x0(), b.y0(), b.z0(), b.x1(), b.y1(), b.z1()).filter(p -> player.level().getBlockState(p).is(net.minecraft.tags.BlockTags.ANVIL)).map(BlockPos::immutable).findFirst().orElseThrow();
+            Vec3 to = Vec3.atCenterOf(a);
+            for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                Vec3 from = Vec3.atBottomCenterOf(a.relative(side, 2));
+                if (player.level().noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(from).deflate(0.05))) {
+                    turn(player, from, to);
+                    break;
+                }
+            }
+            anvil.set(a);
+        });
+        context.waitFor(m -> anvil.get() != null, 100);
+        context.waitTicks(40);
+        shoot("m7-smithy-inside");
+        use();
+        context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
+        context.waitTicks(10);
+        shoot("m7-forge-own");
+        close();
+    }
+
+    /** Puts up a shed with a trough by hand, and enters it as a well. */
+    private void entered(SettlementId seat) {
+        AtomicReference<Box> at = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            Box p = Grounds.room(CampaignManager.campaign(), seat, "stable", "castle/stable", 0).orElseThrow();
+            int y = Footing.ground(player.level(), p.x0() + 3, p.z0() + 3).getY() - 1;
+            Box b = new Box(p.x0(), y, p.z0(), p.x0() + 6, y + 4, p.z0() + 5);
+            Grounds.hut(player.level(), b);
+            // Water under a roof, open to one side.
+            for (int x = b.x0() + 1; x < b.x1(); x++) {
+                for (int h = y + 1; h < y + 4; h++) {
+                    player.level().setBlockAndUpdate(new BlockPos(x, h, b.z1()), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                }
+                player.level().setBlockAndUpdate(new BlockPos(x, y + 1, b.z0() + 2), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState());
+            }
+            at.set(b);
+        });
+        context.waitFor(m -> at.get() != null, 200);
+        Box b = at.get();
+        ledger();
+        leaf("build");
+        pick(Component.translatable("dynasty.building.well").getString());
+        Guide.press(context, "dynasty.holding.enter");
+        context.waitTicks(4);
+        overlook(new Vec3(b.x0() - 0.2, b.y0() + 1.2, b.z1() + 1.2), 9);
+        shoot("m7-mark-first");
+        int before = standing(h -> built(h, seat).size());
+        for (Vec3 corner : List.of(new Vec3(b.x0() + 0.5, b.y1() + 1, b.z0() + 0.5), new Vec3(b.x1() + 0.5, b.y1() + 1, b.z1() + 0.5))) {
+            Vec3 high = middle(b, b.y1() + 7);
+            Guide.onServer(context, (server, player) -> {
+                player.getAbilities().flying = player.getAbilities().mayfly = true;
+                player.onUpdateAbilities();
+                turn(player, high, corner);
+            });
+            context.waitTicks(20);
+            shoot("m7-mark-" + (corner.x > high.x ? "second" : "corner"));
+            context.getInput().pressKey(o -> o.keyUse);
+            context.waitTicks(10);
+        }
+        context.waitTicks(20);
+        shoot("m7-entered");
+        require("the well has been entered", h -> built(h, seat).size() == before + 1);
+        ledger();
+        leaf("houses");
+        shoot("m7-houses-two");
+        close();
+        afoot();
+    }
+
+    private void broken(SettlementId seat, Box smithy) {
+        Guide.onServer(context, (server, player) -> {
+            BlockPos a = BlockPos.betweenClosedStream(smithy.x0(), smithy.y0(), smithy.z0(), smithy.x1(), smithy.y1(), smithy.z1())
+                    .filter(p -> player.level().getBlockState(p).is(net.minecraft.tags.BlockTags.ANVIL)).map(BlockPos::immutable).findFirst().orElseThrow();
+            player.level().destroyBlock(a, false);
+        });
+        context.waitTicks(300);
+        shoot("m7-broken");
+        require("without its anvil the smithy no longer counts", h -> built(h, seat).getFirst().state() == Building.State.BROKEN);
+        ledger();
+        leaf("houses");
+        pick(Component.translatable("dynasty.building.smithy").getString());
+        shoot("m7-houses-broken");
+        close();
+    }
+
+    private void governed(SettlementId seat) {
+        ledger();
+        leaf("governor");
+        pick("Isolde");
+        context.waitTicks(4);
+        Guide.press(context, "dynasty.holding.appoint");
+        context.waitTicks(30);
+        shoot("m7-appointed");
+        close();
+        require("somebody governs", h -> h.campaign().sim().state().estates().get(seat).governor().isPresent());
+    }
+
+    /** Waits until the place wants something. */
+    private void asked(SettlementId seat) {
+        for (int i = 0; i < 40 && standing(h -> h.campaign().sim().state().estates().get(seat).matter().isPresent() ? 1 : 0) == 0; i++) {
+            night();
+        }
+        context.waitTicks(40);
+        shoot("m7-matter-told");
+        ledger();
+        shoot("m7-matter");
+        context.runOnClient(m -> Guide.widgets(m.gui.screen(), Area.class).stream().filter(a -> a.active && a.getWidth() > 200).findFirst().orElseThrow().onPress(null));
+        context.waitTicks(30);
+        leaf("state");
+        shoot("m7-matter-settled");
+        close();
+        shoot("m7-end");
     }
 
     /** Takes command of the line and fights until one side runs. */
@@ -3357,6 +3643,6 @@ public final class WandererTour implements FabricClientGameTest {
         if (FAST && !name.matches(System.getProperty("tour.pictures", ""))) {
             return;
         }
-        context.takeScreenshot(TestScreenshotOptions.of(name.matches("m[56]-.*|gear-.*") ? name : "m4-" + name).withSize(Guide.WIDTH, Guide.HEIGHT).disableCounterPrefix());
+        context.takeScreenshot(TestScreenshotOptions.of(name.matches("m[567]-.*|gear-.*") ? name : "m4-" + name).withSize(Guide.WIDTH, Guide.HEIGHT).disableCounterPrefix());
     }
 }

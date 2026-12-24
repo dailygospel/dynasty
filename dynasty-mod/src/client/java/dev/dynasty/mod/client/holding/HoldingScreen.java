@@ -403,7 +403,7 @@ public final class HoldingScreen extends Screen {
             }
             Skin.emblem(g, "boon_" + e.getKey(), at, y - 2, 12);
             Skin.ink(g, text, at + 14, y, e.getValue() > 0 ? Skin.MOSS : Skin.WAX);
-            at += room + 5;
+            at += room + 4;
         }
         return effects.isEmpty() ? y : y + 12;
     }
@@ -520,7 +520,7 @@ public final class HoldingScreen extends Screen {
         if (o.price() > 0) {
             Skin.right(g, Lettering.SMALL.key("dynasty.holding.daily", Coins.of(o.price())), a.getX() + a.getWidth() - 7, a.getY() + 4, Skin.FADED, false);
         }
-        effects(g, o.effects(), x, a.getY() + 17, a.getWidth() - 30);
+        effects(g, o.effects(), x, a.getY() + 17, a.getWidth() - 23);
     }
 
     private void drawOrders(GuiGraphicsExtractor g) {

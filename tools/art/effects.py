@@ -281,7 +281,7 @@ def plan():
     n = 32
     x, y = np.meshgrid(np.arange(n), np.arange(n))
     rim = np.minimum(np.minimum(x, y), n - 1 - np.maximum(x, y))
-    im = grey(np.choose(np.minimum(rim, 2), [1.0, 0.59, 0.37]))
+    im = grey(np.choose(np.minimum(rim, 2), [1.0, 0.62, 0.5]))
     im.save(OUT / "textures/fx/plan.png")
     (OUT / "textures/fx/plan.png.mcmeta").write_text(json.dumps({"texture": {"blur": False, "clamp": True}}) + "\n")
     return im

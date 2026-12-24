@@ -570,7 +570,7 @@ public final class Ledger {
                 (int) Math.round(s.prosperity()), (int) Math.round(s.loyalty()), (int) Math.round(s.security()), s.population(),
                 (int) (c.sim().map().site(at).capacity() + sum.get(dev.dynasty.strategy.holding.Boon.ROOM)), s.garrison(), Stewardship.garrison(world, s, sum),
                 (int) (food / Math.max(1, s.population() + s.garrison())), hero.clan().treasury(), hero.sheet().purse(), rule.upkeep(world, at),
-                effects(sum), s.tax().name().toLowerCase(Locale.ROOT), (e == null ? Garrison.HALF : e.garrison()).name().toLowerCase(Locale.ROOT), policies,
+                effects(sum), s.tax().name().toLowerCase(Locale.ROOT), (e == null ? Garrison.FULL : e.garrison()).name().toLowerCase(Locale.ROOT), policies,
                 e == null ? null : e.governor().map(g -> official(hero, g)).orElse(null), can,
                 e == null ? List.of() : e.buildings().stream().map(b -> building(c, at, b)).toList(), Stewardship.SITES,
                 rules(hero).buildings().values().stream().filter(t -> t.most(s.type()) > 0).map(t -> project(c, s, e, t)).toList(),

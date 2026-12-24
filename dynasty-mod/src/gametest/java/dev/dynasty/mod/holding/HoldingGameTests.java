@@ -84,7 +84,7 @@ public final class HoldingGameTests {
         for (SettlementType s : SettlementType.values()) {
             SitePlan plan = c.land().plans().stream().filter(p -> p.info().site().type() == s && !p.info().ruined()).skip(1).findFirst().orElseThrow();
             for (BuildingType t : c.sim().stewardship().rules().buildings().values()) {
-                if (t.most(s) > 0 && t.plans(s).keySet().stream().noneMatch(p -> plot(c, level, plan, t, p).isPresent())) {
+                if (t.most(s) > 0 && t.plans(s).keySet().stream().noneMatch(p -> Grounds.plot(c, level, plan, t, p, 0).isPresent())) {
                     wrong.add("no room for a " + t.id() + " in " + plan.info().name() + ", a " + s);
                 }
             }
@@ -103,7 +103,7 @@ public final class HoldingGameTests {
         SettlementId second = take(helper, c, SettlementType.VILLAGE);
 
         // By builders: they take the hours they said they would, and lay every block.
-        Plots.Verdict v = plot(c, level, c.plan(first), smithy, "village/smithy").orElseThrow(() -> new IllegalStateException("no room in " + first));
+        Plots.Verdict v = Grounds.plot(c, level, c.plan(first), smithy, "village/smithy", 0).orElseThrow(() -> new IllegalStateException("no room in " + first));
         helper.assertTrue(craft(c, first) == 0, "nothing stands there yet");
         helper.assertTrue(c.sim().apply(new HoldingCommand.Raise(first, "smithy", "village/smithy", v.box(), 0, 4)).accepted(), "builders do not come");
         int id = only(c, first).id();
@@ -121,9 +121,9 @@ public final class HoldingGameTests {
         checks(helper, c, level, first, id);
 
         // By hand: four walls, a roof, and what a smith needs.
-        Plots.Verdict w = plot(c, level, c.plan(second), smithy, "village/smithy").orElseThrow(() -> new IllegalStateException("no room in " + second));
+        Plots.Verdict w = Grounds.plot(c, level, c.plan(second), smithy, "village/smithy", 0).orElseThrow(() -> new IllegalStateException("no room in " + second));
         Box b = new Box(w.box().x0(), w.box().y0() + 1, w.box().z0(), w.box().x0() + 7, w.box().y0() + 5, w.box().z0() + 7);
-        hut(level, b);
+        Grounds.hut(level, b);
         BlockPos a = new BlockPos(b.x0(), b.y0(), b.z0());
         BlockPos z = new BlockPos(b.x1(), b.y0(), b.z1());
         Plots.Verdict marked = Plots.mark(c, level, c.plan(second), "smithy", a, z);
@@ -194,45 +194,5 @@ public final class HoldingGameTests {
             }
         }
         throw new IllegalStateException("nobody has a " + type + " to spare");
-    }
-
-    /** The first plot that will do, from the middle outwards. */
-    private static Optional<Plots.Verdict> plot(Campaign c, ServerLevel level, SitePlan plan, BuildingType t, String name) {
-        Draft d = Draft.of(c.server(), name, 0, plan.look());
-        int cx = plan.info().site().x();
-        int cz = plan.info().site().z();
-        int reach = plan.reach() + 16;
-        for (int r = 0; r <= reach; r += 3) {
-            for (int dx = -r; dx <= r; dx += 3) {
-                for (int dz = -r; dz <= r; dz += Math.abs(dx) == r ? 3 : Math.max(3, 2 * r)) {
-                    int x = cx + dx;
-                    int z = cz + dz;
-                    if (Plots.owned(c, plan, t.id(), d, x, z)) {
-                        for (int i = x - 16; i <= x + 40; i += 8) {
-                            for (int j = z - 16; j <= z + 40; j += 8) {
-                                level.getChunk(i >> 4, j >> 4);
-                            }
-                        }
-                        Plots.Verdict v = Plots.look(c, level, plan, t.id(), d, x, z);
-                        if (v.no().isEmpty()) {
-                            return Optional.of(v);
-                        }
-                    }
-                }
-            }
-        }
-        return Optional.empty();
-    }
-
-    private static void hut(ServerLevel level, Box b) {
-        for (int x = b.x0(); x <= b.x1(); x++) {
-            for (int z = b.z0(); z <= b.z1(); z++) {
-                for (int y = b.y0(); y <= b.y1(); y++) {
-                    boolean wall = x == b.x0() || x == b.x1() || z == b.z0() || z == b.z1();
-                    boolean shell = wall || y == b.y0() || y == b.y1();
-                    level.setBlock(new BlockPos(x, y, z), shell ? Blocks.COBBLESTONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-                }
-            }
-        }
     }
 }

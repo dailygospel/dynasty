@@ -149,6 +149,7 @@ Status: see [verification/M6.5.md](verification/M6.5.md).
 
 Deliverables: settlement management screen, policies, governors, blueprints (NPC builders), manual building registration, functional buildings affecting strategic stats, holding events, a smithy of one's own that betters gear for less.
 Acceptance: a building built manually and one built by NPCs both register and change settlement stats; breaking required blocks unregisters it.
+Status: see [verification/M7.md](verification/M7.md). Blueprints that players save themselves (GAME_DESIGN.md §9.2) were not built.
 
 ## M8 — Diplomacy, Wars, Sieges
 

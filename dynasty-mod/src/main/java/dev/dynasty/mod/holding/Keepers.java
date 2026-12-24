@@ -12,9 +12,11 @@ import dev.dynasty.strategy.holding.Building;
 import dev.dynasty.strategy.holding.Estate;
 import dev.dynasty.strategy.holding.Governor;
 import dev.dynasty.strategy.id.SettlementId;
+import dev.dynasty.strategy.realm.Clan;
 import dev.dynasty.strategy.realm.Settlement;
 import dev.dynasty.strategy.worldgen.SettlementType;
 import dev.dynasty.terrain.Anchor;
+import dev.dynasty.terrain.Blueprint;
 import dev.dynasty.terrain.SitePlan;
 import dev.dynasty.terrain.Spot;
 import dev.dynasty.terrain.people.Stop;
@@ -87,24 +89,23 @@ final class Keepers {
     /** Everybody who should be somewhere is, as soon as a player comes near; whoever should not be goes unseen. */
     static void tick(Campaign c) {
         Set<String> wanted = new HashSet<>();
-        for (Estate e : c.sim().state().estates().values()) {
-            Settlement s = c.settlement(e.settlement());
-            if (!c.sim().state().clans().get(s.owner()).player()) {
-                continue;
-            }
-            for (Building b : e.buildings()) {
+        List<Settlement> held = c.sim().state().clans().values().stream().filter(Clan::player).flatMap(o -> c.sim().state().holdings(o.id()).stream()).toList();
+        for (Settlement s : held) {
+            // Somebody keeps the books from the first hour, before there is anything in them.
+            Optional<Estate> e = Optional.ofNullable(c.sim().state().estates().get(s.id()));
+            for (Building b : e.map(Estate::buildings).orElse(List.of())) {
                 Trade t = TRADES.get(b.function());
-                if (t != null && b.stands() && Builders.isDone(c, e.settlement(), b) && open(c, b.function())) {
-                    keeper(c, new Builders.Key(e.settlement(), b.id()), b, t, s, wanted);
+                if (t != null && b.stands() && Builders.isDone(c, s.id(), b) && open(c, b.function())) {
+                    keeper(c, new Builders.Key(s.id(), b.id()), b, t, s, wanted);
                 }
             }
-            SitePlan plan = c.plan(e.settlement());
+            SitePlan plan = c.plan(s.id());
             if (s.type() != SettlementType.VILLAGE) {
                 String name = "steward/" + s.id().value();
                 wanted.add(name);
                 enter(c, name, () -> steward(plan), "reeve", called(c, s, s.id().value() * 31 + 5, false), s.id().value() * 5 + 2, new Office("steward", "dynasty.role.steward"), "arms_crossed");
             }
-            e.governor().filter(g -> Campaign.rules().companions().containsKey(g.who())).ifPresent(g -> {
+            e.flatMap(Estate::governor).filter(g -> Campaign.rules().companions().containsKey(g.who())).ifPresent(g -> {
                 CompanionProfile p = Campaign.rules().companions().get(g.who());
                 String name = "governor/" + g.who();
                 wanted.add(name);
@@ -211,7 +212,7 @@ final class Keepers {
                 if (p.blueprint().function().equals(function)) {
                     for (String kind : List.of("floor", "hearth")) {
                         for (Anchor a : p.blueprint().anchors()) {
-                            if (a.kind().equals(kind) && a.reachable() && a.y() < GROUND_FLOOR) {
+                            if (a.kind().equals(kind) && a.reachable() && a.y() < GROUND_FLOOR && inside(p.blueprint(), a)) {
                                 return p.spot(a);
                             }
                         }
@@ -221,6 +222,11 @@ final class Keepers {
         }
         BlockPos g = Footing.guess(plan.info().site().x() + 2, plan.info().site().z() + 2);
         return new Spot(g.getX(), g.getY(), g.getZ(), 0);
+    }
+
+    /** Not on the steps, nor in the grass beside the wall. */
+    private static boolean inside(Blueprint b, Anchor a) {
+        return Math.min(Math.min(a.x(), a.z()), Math.min(b.width() - 1 - a.x(), b.depth() - 1 - a.z())) > 1;
     }
 
     private static Spot beside(Campaign c, Spot s) {

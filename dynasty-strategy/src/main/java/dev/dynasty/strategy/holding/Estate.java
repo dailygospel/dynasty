@@ -40,7 +40,7 @@ public record Estate(SettlementId settlement, List<Building> buildings, GoodVect
      * @return an estate where nothing has been done yet
      */
     static Estate fresh(SettlementId settlement, int goods, long day) {
-        return new Estate(settlement, List.of(), GoodVector.zero(goods), List.of(), Garrison.HALF, Optional.empty(), Optional.empty(), day + 1, List.of(), 0, 0);
+        return new Estate(settlement, List.of(), GoodVector.zero(goods), List.of(), Garrison.FULL, Optional.empty(), Optional.empty(), day + 1, List.of(), 0, 0);
     }
 
     /**

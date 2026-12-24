@@ -286,7 +286,7 @@ public final class Siting {
         shown = shown == null || shown.distanceTo(to) > 24 ? to : shown.lerp(to, 0.25);
         int tone = v == null ? UNSURE : v.no().isEmpty() ? GOOD : BAD;
         double pulse = 0.5 + 0.5 * Math.sin(System.nanoTime() / 4e8);
-        int alpha = (int) (92 + 26 * pulse) << 24;
+        int alpha = (int) (128 + 34 * pulse) << 24;
         for (Direction side : Direction.values()) {
             for (int i : m.faces.get(side)) {
                 int c = m.draft.cells().get(i);

@@ -52,7 +52,7 @@ Test-only dependencies (JUnit, jqwik, ArchUnit, JMH) are not shipped.
 - `combat/light_attack_hits_once` — NPC dummy at reach; swing; exactly one `EntityHit`.
 - `combat/perfect_block_staggers` — scripted timing.
 - `magic/firebolt_ignites` — projectile hits target, fire damage applied, mana consumed.
-- `construction/smithy_validation` — place template; validator passes; break anvil; validator fails.
+- `HoldingGameTests.bothKindsOfSmithyCountAsLongAsTheyHaveAnAnvil`: builders put up a smithy, another is built by hand and entered; both count, neither does without its anvil, both do again with a new one.
 - `quest/clear_camp_completes` — spawn camp, kill occupants via commands, assert stage advance.
 - `worldgen/road_continuity` — sample road chunks between two settlements; assert continuous walkable path.
 
