@@ -42,7 +42,7 @@ class StewardshipTest {
             Simulation sim = Worlds.create(CampaignSettings.standard(seed));
             for (Kingdom k : sim.state().standingKingdoms()) {
                 Optional<Settlement> s = type == SettlementType.VILLAGE ? Fiefs.village(sim.state(), sim.map(), k.id(), k.capital(), k.capital())
-                        : Fiefs.seat(sim.state(), sim.map(), k.id(), type, k.capital());
+                        : Fiefs.seat(sim.state(), sim.map(), k.id(), type, k.capital(), java.util.Set.of());
                 if (s.isPresent()) {
                     assertTrue(sim.apply(new StrategicCommand.SwearFealty("Aldric", false, "Harrow", DynastyId.parse("dynasty:ostrane"), k.id())).accepted());
                     Clan c = sim.state().clans().get(sim.state().clans().lastKey());
@@ -244,6 +244,17 @@ class StewardshipTest {
                 }
             }
             k.when().forEach(d -> d.met(x -> w.value(s.sim.state(), s.place(), x)));
+        }
+    }
+
+    @Test
+    void aCastleFeedsItsLordAndItsGarrison() {
+        for (long seed : new long[] {7, 42}) {
+            Seat x = Seat.take(seed, SettlementType.CASTLE, 30_000);
+            int soldiers = x.sim.state().settlements().get(x.at).garrison();
+            x.sim.advance(24 * 30);
+            assertTrue(x.sim.state().clans().get(x.house.id()).treasury() > 60_000, "the crown pays for a castle that is held for it");
+            assertTrue(x.sim.state().settlements().get(x.at).garrison() > soldiers, "and its walls are manned");
         }
     }
 }

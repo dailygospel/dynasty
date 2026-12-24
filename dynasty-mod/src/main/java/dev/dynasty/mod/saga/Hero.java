@@ -6,6 +6,7 @@ import dev.dynasty.combat.WeaponClass;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.entity.Guise;
+import dev.dynasty.mod.holding.Ledger;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.Topics;
 import dev.dynasty.mod.people.Retinue;
@@ -24,7 +25,10 @@ import dev.dynasty.rpg.standing.Rank;
 import dev.dynasty.rpg.story.Facts;
 import dev.dynasty.rpg.story.QuestLog;
 import dev.dynasty.rpg.work.Contract;
+import dev.dynasty.strategy.id.LordId;
 import dev.dynasty.strategy.id.SettlementId;
+import dev.dynasty.strategy.realm.Clan;
+import dev.dynasty.strategy.realm.Settlement;
 import dev.dynasty.strategy.worldgen.PointOfInterest;
 import dev.dynasty.terrain.Homeland;
 import dev.dynasty.terrain.SitePlan;
@@ -399,6 +403,7 @@ public final class Hero implements Facts {
             case "served" -> saga.standing().served(campaign.day());
             case "hired" -> saga.standing().isHired() ? 1 : 0;
             case "sworn" -> saga.standing().isSworn() ? 1 : 0;
+            case "governs" -> Ledger.governs(campaign, of).isPresent() ? 1 : 0;
             case "fiefs" -> Court.fiefs(this).size();
             case "chest" -> Court.own(this) == null ? 0 : Court.own(this).treasury();
             case "crime" -> Law.value(this, of);
@@ -488,6 +493,44 @@ public final class Hero implements Facts {
             sync();
             presence.refresh();
         }
+    }
+
+    // ---- land
+
+    /** @return the player's own house; null before they swore fealty */
+    public Clan clan() {
+        return Court.own(this);
+    }
+
+    /** @return settlements their house holds */
+    public List<Settlement> land() {
+        return Court.fiefs(this);
+    }
+
+    /**
+     * @param at a settlement
+     * @return whether it is theirs
+     */
+    public boolean holds(SettlementId at) {
+        return Court.isMine(this, at);
+    }
+
+    /**
+     * @param who a lord
+     * @return what they think of the player, -100 to 100
+     */
+    public int opinion(LordId who) {
+        return Court.opinion(this, who);
+    }
+
+    /** Fetches what their land has brought in, except for what it needs itself. */
+    public void tithe() {
+        Court.tithe(this);
+    }
+
+    /** Opens the smith's counter where they stand. */
+    public void forge() {
+        Counters.forge(this);
     }
 
     /** @return the settlement the player is in; null in the wilds */

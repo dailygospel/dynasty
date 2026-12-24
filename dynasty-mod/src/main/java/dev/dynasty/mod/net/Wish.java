@@ -58,7 +58,9 @@ public record Wish(Kind kind, String what, int count) implements CustomPacketPay
         /** Give up work. */
         ABANDON,
         /** The counter was closed. */
-        DONE
+        DONE,
+        /** Give an order concerning land the player holds, in words: see {@link dev.dynasty.mod.holding.Ledger#order}. */
+        RULE
     }
 
     private static final int LONGEST = 1024;

@@ -5,6 +5,7 @@ import dev.dynasty.core.id.DynastyId;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.combat.DynastyItems;
 import dev.dynasty.mod.combat.DynastySounds;
+import dev.dynasty.mod.holding.Ledger;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.Topics;
 import dev.dynasty.mod.mount.Warhorse;
@@ -140,7 +141,7 @@ final class Counters {
                     }
                 }
             }
-            case "forge" -> rows.addAll(Forge.rows(hero));
+            case "forge" -> rows.addAll(Forge.rows(hero, d.town));
             case "hire" -> {
                 for (Troop t : Campaign.rules().troops(s.culture().toString())) {
                     String no = refusal(hero, s, t);
@@ -156,7 +157,7 @@ final class Counters {
             }
         }
         Topics.tell(hero.player(), new Topics.Counter(d.kind.equals("shop") ? "shop/" + d.shop : d.kind, Line.of("dynasty.counter." + d.kind
-                + (d.shop.isEmpty() ? "" : "." + d.shop), s.name()), rows));
+                + (d.kind.equals("forge") && Ledger.hasSmithy(hero, d.town) ? ".own" : d.shop.isEmpty() ? "" : "." + d.shop), s.name()), rows));
     }
 
     /** The best armour is not for everybody who can pay for it. */

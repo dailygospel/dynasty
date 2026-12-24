@@ -41,6 +41,11 @@ public final class EconomySystem {
     static final long COIN_PER_HEAD = 2500;
     /** Pence a day that each head on their land leaves a lord who plays, at the usual tax. The estate runs on the rest. */
     private static final double DUES = 1.5;
+    /** Pence a day a crown pays a lord who plays for keeping one of its castles, besides the soldiers in it. */
+    private static final double WARD = 2400;
+    /** Days of wages a lord who plays has in the chest before more soldiers are hired; everybody else is more careful. */
+    private static final int BOLD = 4;
+    private static final int CAREFUL = 20;
     /** Daily pay of a soldier in pence. */
     static final long WAGE = 150;
 
@@ -450,7 +455,15 @@ public final class EconomySystem {
             clans[t.clan] += tax - tax / 4;
         }
         for (Town t : towns) {
-            if (t.was.type() == SettlementType.CASTLE) {
+            boolean played = state.clans().get(t.was.owner()).player();
+            boolean ward = played && t.was.type() == SettlementType.CASTLE;
+            if (ward) {
+                int crown = state.clans().get(t.was.owner()).kingdom().value();
+                long fee = Math.min((long) WARD, crowns[crown] / 60);
+                crowns[crown] -= fee;
+                clans[t.clan] += fee;
+            }
+            if (t.was.type() == SettlementType.CASTLE && !played) {
                 // A castle household lives off its lord.
                 long lack = Math.max(0, (t.people + t.soldiers) * COIN_PER_HEAD / 2 - t.purse);
                 long upkeep = Math.min(clans[t.clan] / 30, lack / 10);
@@ -458,9 +471,9 @@ public final class EconomySystem {
                 t.purse += upkeep;
             }
             long due = t.soldiers * WAGE;
-            // The crown carries up to half the cost of defending the realm.
+            // The crown carries up to half the cost of defending the realm, and all of it where a castle is held for it.
             int crown = state.clans().get(t.was.owner()).kingdom().value();
-            long aid = Math.min(due / 2, crowns[crown] / 60);
+            long aid = Math.min(ward ? due : due / 2, crowns[crown] / 60);
             crowns[crown] -= aid;
             t.purse += aid;
             due -= aid;
@@ -469,14 +482,14 @@ public final class EconomySystem {
             t.purse += paid;
             t.paid = due == 0 ? 1 : (double) paid / due;
             // A lord who plays pays for what stands there, and for the feasts.
-            long upkeep = Math.min(state.clans().get(t.was.owner()).player() ? stewardship.upkeep(state, t.was.id()) : 0, clans[t.clan]);
+            long upkeep = Math.min(played ? stewardship.upkeep(state, t.was.id()) : 0, clans[t.clan]);
             clans[t.clan] -= upkeep;
             t.purse += upkeep;
             // Keep three weeks of wages in hand before hiring; let men go when coin or bread runs short.
             if ((t.paid < 1 || t.hunger > 0.25 || t.soldiers > t.garrison && state.estates().containsKey(t.was.id())) && t.soldiers > 0) {
                 t.soldiers--;
                 t.people++;
-            } else if (t.soldiers < t.garrison && clans[t.clan] > 20 * WAGE * (t.soldiers + 10)
+            } else if (t.soldiers < t.garrison && clans[t.clan] > (played ? BOLD : CAREFUL) * WAGE * (t.soldiers + 10)
                     && t.people > 60 && t.hunger < 0.1) {
                 t.soldiers++;
                 t.people--;
@@ -496,8 +509,8 @@ public final class EconomySystem {
         for (Clan c : state.clans().values()) {
             if (c.player()) {
                 long gain = Math.max(0, clans[c.id().value()] - before[c.id().value()]);
-                double dues = towns.stream().filter(t -> t.clan == c.id().value()).mapToDouble(t -> t.people * DUES * t.was.tax().rate() / 100 * Math.max(0, 1 + t.boons.get(Boon.DUES))).sum();
-                clanBudget[c.id().value()] = gain - Math.min(gain / 2, (long) dues);
+                double dues = towns.stream().filter(t -> t.clan == c.id().value()).mapToDouble(t -> ((t.was.type() == SettlementType.CASTLE ? WARD : 0) + t.people * DUES) * t.was.tax().rate() / 100 * Math.max(0, 1 + t.boons.get(Boon.DUES))).sum();
+                clanBudget[c.id().value()] = gain - Math.min(ward(towns, c) ? gain : gain / 2, (long) dues);
             }
         }
         long[] crownBudget = budgets(crowns);
@@ -516,6 +529,11 @@ public final class EconomySystem {
                 court(byId[map.site(state.kingdoms().get(c.kingdom()).capital()).marketTown().value()], clanBudget[i]);
             }
         }
+    }
+
+    /** Whether somebody holds a castle, whose people are too few to leave anything over. */
+    private static boolean ward(List<Town> towns, Clan c) {
+        return towns.stream().anyMatch(t -> t.clan == c.id().value() && t.was.type() == SettlementType.CASTLE);
     }
 
     private static long[] budgets(long[] treasuries) {

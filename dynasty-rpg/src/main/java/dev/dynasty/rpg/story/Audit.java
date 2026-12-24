@@ -52,7 +52,7 @@ public final class Audit {
 
     private static Map<String, Set<String>> topics() {
         Map<String, Set<String>> m = new HashMap<>();
-        for (String open : List.of("flag", "quest", "done", "failed", "item", "companion", "approval")) {
+        for (String open : List.of("flag", "quest", "done", "failed", "item", "companion", "approval", "governs")) {
             m.put(open, null);
         }
         m.put("at", Set.of("home", "town", "neighbour", "fief"));
@@ -251,7 +251,7 @@ public final class Audit {
             known = TOPICS.containsKey(topic) && switch (topic) {
                 case "flag" -> flags.contains(of);
                 case "quest", "done", "failed" -> quests.contains(of);
-                case "companion", "approval" -> companions.contains(of);
+                case "companion", "approval", "governs" -> companions.contains(of);
                 case "item" -> !of.isEmpty();
                 default -> TOPICS.get(topic).contains(of);
             };

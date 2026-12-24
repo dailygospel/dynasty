@@ -208,7 +208,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
                 case "start", "finish", "fail" -> known(quests, d.args().get(0));
                 case "stage" -> require(known(quests, d.args().get(0)).index(d.args().get(1)) >= 0, "unknown stage in " + d);
                 case "teach" -> known(spells, d.args().get(0));
-                case "join", "leave" -> known(companions, d.args().get(0));
+                case "join", "leave", "recall" -> known(companions, d.args().get(0));
                 case "shop" -> known(shops, d.args().get(0));
                 case "award" -> known(smithing.storied(), d.args().get(0));
                 case "approve" -> {
@@ -216,6 +216,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
                     d.number(1);
                 }
                 case "mood" -> named(CompanionProfile.Leaning.class, d.args().get(0));
+                case "seat" -> require(d.args().get(0).equals("castle") || d.args().get(0).equals("town"), "no such seat: " + d);
                 case "tax" -> named(TaxPolicy.class, d.args().get(0));
                 case "practise" -> named(Skill.class, d.args().get(0));
                 case "coin", "renown", "honour", "influence", "relation", "gift" -> d.number(0);
