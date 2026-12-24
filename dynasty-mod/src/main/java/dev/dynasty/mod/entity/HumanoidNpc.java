@@ -16,6 +16,7 @@ import dev.dynasty.mod.people.Retinue.Comrade;
 import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.saga.Talks;
 import dev.dynasty.mod.war.Service;
+import dev.dynasty.mod.work.Worksites;
 import dev.dynasty.terrain.people.Stop.Rest;
 import java.util.Comparator;
 import java.util.List;
@@ -172,7 +173,7 @@ public final class HumanoidNpc extends PathfinderMob {
             targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, HumanoidNpc.class, 20, true, false, (t, l) -> isEnemy(t)));
         } else if (role.weapon().type() != WeaponClass.UNARMED) {
             targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, HumanoidNpc.class, 20, true, false, (t, l) -> isEnemy(t)));
-            targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Mob.class, 20, true, false, (t, l) -> t instanceof Enemy));
+            targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Mob.class, 20, true, false, (t, l) -> t instanceof Enemy || Worksites.isBeast(t)));
         }
     }
 
@@ -398,7 +399,7 @@ public final class HumanoidNpc extends PathfinderMob {
         if (other instanceof HumanoidNpc npc) {
             return npc.service == null && npc.role.side() != role.side() && !purpose.truce(this, other) && !npc.purpose.truce(npc, this);
         }
-        return other instanceof Player ? purpose.hostile(this, other) || role.side() != Side.CROWN && !purpose.truce(this, other) : other instanceof Enemy || other == getLastHurtByMob();
+        return other instanceof Player ? purpose.hostile(this, other) || role.side() != Side.CROWN && !purpose.truce(this, other) : other instanceof Enemy || Worksites.isBeast(other) || other == getLastHurtByMob();
     }
 
     /**

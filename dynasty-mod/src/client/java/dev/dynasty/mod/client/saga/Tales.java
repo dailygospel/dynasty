@@ -107,6 +107,6 @@ public final class Tales {
 
     private static Tale work(Topics.Work w) {
         return new Tale(w.id(), "work", w.title().show(), w.text().show(),
-                w.ready() ? List.of(new Goal(Component.translatable("dynasty.journal.fetch_pay"), false)) : List.of(new Goal(w.text().show(), false)), QuestLog.State.ACTIVE, true);
+                List.of(new Goal(w.step().show(), false)), QuestLog.State.ACTIVE, true);
     }
 }

@@ -23,6 +23,8 @@ import net.minecraft.world.clock.WorldClocks;
 /** Does what stories and conversations say should happen. */
 final class Deeds {
     private static final int DAY = 24000;
+    /** Tick of the day at which people are in bed, see {@link Campaign#isNight}. */
+    private static final long NIGHTFALL = 14600;
 
     private Deeds() {
     }
@@ -125,6 +127,21 @@ final class Deeds {
                     talk.gone().run();
                 }
             });
+            case "fulfil", "forfeit", "free" -> {
+                if (talk != null && talk.about() != null) {
+                    switch (d.verb()) {
+                        case "fulfil" -> Counters.fulfil(hero, talk.about());
+                        case "forfeit" -> Counters.abandon(hero, talk.about().id());
+                        default -> later(talk, () -> Counters.free(hero, talk.about()));
+                    }
+                }
+            }
+            case "dusk" -> later(talk, () -> dusk(hero));
+            case "aside" -> later(talk, () -> {
+                if (talk != null && talk.who() != null) {
+                    Talks.aside(hero.player(), talk.who());
+                }
+            });
             case "fine", "jail", "resist", "pardon", "serve", "breakout", "pawn" -> Law.perform(hero, d.verb());
             case "cue" -> {
                 if (d.args().get(0).equals("oath")) {
@@ -194,6 +211,18 @@ final class Deeds {
         sleep(hero, 1);
         Topics.tell(hero.player(), new Topics.Scene("rest"));
         hero.presence().autosave(true);
+    }
+
+    /** Dozes in a corner until the honest go to bed. */
+    private static void dusk(Hero hero) {
+        Campaign c = hero.campaign();
+        if (c.isNight()) {
+            return;
+        }
+        long now = c.level().getOverworldClockTime();
+        var clock = c.level().registryAccess().get(WorldClocks.OVERWORLD).orElseThrow();
+        c.server().clockManager().setTotalTicks(clock, now + Math.floorMod(NIGHTFALL - now, (long) DAY));
+        Topics.tell(hero.player(), new Topics.Scene("dusk"));
     }
 
     /**

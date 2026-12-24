@@ -1,0 +1,8 @@
+{
+  "greetings": [["job:dark", "dark"], ["", "day"]],
+  "nodes": {
+    "day": {"say": "You're the one who'll stand guard tonight? Good. They come after dark, from the fields, and there's more than one of them. Be here when the light goes, and stay near the houses.", "gesture": "talk", "answers": [{"say": "I'll rest here. Wake me when it's dark.", "do": ["dusk"], "to": "end"}, {"say": "What do I have to do?", "to": "how"}, {"say": "I'll be back by nightfall.", "to": "end"}, {"say": "Something else first.", "do": ["aside"], "to": "end"}]},
+    "how": {"say": "Stay in {from}, that's all. You'll hear the horn when they come. Drive off every last one, then come to me for your pay. If you're not here, they'll help themselves and come back tomorrow.", "answers": [{"say": "I'll rest here. Wake me when it's dark.", "do": ["dusk"], "to": "end"}, {"say": "I'll be back by nightfall.", "to": "end"}]},
+    "dark": {"say": "Shh. It's tonight, I can feel it. Stay near the houses and keep your blade loose. I'll be behind this door, helping you with all my heart.", "answers": [{"say": "Keep it shut.", "to": "end"}, {"say": "Something else first.", "do": ["aside"], "to": "end"}]}
+  }
+}

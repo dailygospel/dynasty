@@ -1,0 +1,9 @@
+{
+  "greetings": [["", "beaten"]],
+  "nodes": {
+    "beaten": {"say": "Enough! Enough. I know when a game is over. You can walk me back to {from} and let them have their rope. Or there's silver in my boot, and you never found me.", "answers": [{"say": "You're coming with me.", "do": ["fulfil", "vanish"], "to": "caught"}, {"say": "Show me that silver. (You lose the job)", "do": ["coin 2400", "forfeit", "mood greed", "vanish"], "to": "bought"}, {"say": "Run, and never come back. (You lose the job)", "do": ["forfeit", "mood mercy", "vanish"], "to": "spared"}]},
+    "caught": {"say": "Fair enough. I'll go ahead, hands where you can see them. I'm tired of sleeping on roots anyway.", "answers": [{"say": "I'll be right behind you.", "to": "end"}]},
+    "bought": {"say": "A pleasure to be robbed by somebody with manners. Tell them {who} fell into a river.", "answers": [{"say": "Which river?", "to": "end"}]},
+    "spared": {"say": "You mean that? You do. Then {who} is dead, and somebody with my face will learn to mend shoes.", "answers": [{"say": "See that it stays that way.", "to": "end"}]}
+  }
+}

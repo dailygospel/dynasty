@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /** Tents, fires and a standard for a host that stays somewhere. All of it goes with the host, down to the ashes. */
-final class Encampment {
+public final class Encampment {
     /** Blocks from the middle to the fires, and from the fires to the tents behind them. */
     private static final double RING = 11;
     private static final double TENTS = 6.4;
@@ -67,6 +67,38 @@ final class Encampment {
         }
     }
 
+    /** A single fire with a tent beside it. */
+    private Encampment(ServerLevel level, Vec3 fire, String arms) {
+        this.level = level;
+        door = fire;
+        trample(fire, 3.6);
+        light(BlockPos.containing(fire), arms, 0);
+        // Wherever the ground is level enough; one of these places nearly always is.
+        for (int i = 0, tents = 0; i < 8 && tents < 2; i++) {
+            double a = i * Math.PI * 3 / 4 + 0.4;
+            int before = things.size();
+            put(Baggage.Kind.TENT, arms, fire.x + Math.cos(a) * TENTS, fire.z + Math.sin(a) * TENTS, (float) Math.toDegrees(Math.atan2(Math.cos(a), -Math.sin(a))), 1.6);
+            tents += things.size() - before;
+        }
+    }
+
+    /**
+     * Puts up what a handful of people carry with them.
+     *
+     * @param level level
+     * @param fire where they light a fire
+     * @param arms whose colours their tents wear
+     * @return their camp
+     */
+    public static Encampment bivouac(ServerLevel level, Vec3 fire, String arms) {
+        return new Encampment(level, fire, arms);
+    }
+
+    /** @return where the fire of a small camp burns, or the marshal stands in a large one */
+    public Vec3 middle() {
+        return door;
+    }
+
     /** @return where the marshal stands */
     Vec3 door() {
         return door;
@@ -78,7 +110,7 @@ final class Encampment {
     }
 
     /** Everything goes. */
-    void strike() {
+    public void strike() {
         things.forEach(Entity::discard);
         fires.forEach(f -> douse(level, f));
         LIT.removeAll(fires);

@@ -1,0 +1,287 @@
+{
+  "epithets": [
+    "Crowfoot",
+    "Halfhand",
+    "Redcap",
+    "the Magpie",
+    "No-Ears",
+    "Quickpurse",
+    "the Goose",
+    "Blackthorn",
+    "Nine-Lives",
+    "the Tinker",
+    "Cutbell",
+    "Mudlark",
+    "the Heron",
+    "Sourmilk",
+    "Longshanks",
+    "Wormwood"
+  ],
+  "tales": {
+    "clear": [
+      {
+        "id": "toll",
+        "title": "Break the toll at {place}",
+        "text": "The outlaws of {place} stop every cart and call it a toll. Last week they took the cart as well."
+      },
+      {
+        "id": "barns",
+        "title": "Burnt barns below {place}",
+        "text": "Two barns have burnt this month, and the people who did it are drinking to it in {place}."
+      },
+      {
+        "id": "shelves",
+        "title": "Open the road past {place}",
+        "text": "No trader dares to pass {place} any more. You can count what is left on our shelves on one hand."
+      },
+      {
+        "id": "price",
+        "title": "An answer for {place}",
+        "text": "The outlaws of {place} sent us a price and a dead crow. We would rather pay you."
+      }
+    ],
+    "deliver": [
+      {
+        "id": "wedding",
+        "title": "{good} for a wedding in {to}",
+        "text": "Three days of feasting, sixty guests, and somebody forgot the {good}.",
+        "goods": [
+          "ale",
+          "wine",
+          "cheese",
+          "spices"
+        ]
+      },
+      {
+        "id": "mice",
+        "title": "{good} for the stores of {to}",
+        "text": "The mice got into the stores of {to}. They need {good} before the week is out.",
+        "goods": [
+          "grain",
+          "cheese",
+          "salt"
+        ]
+      },
+      {
+        "id": "workshops",
+        "title": "{good} for the workshops of {to}",
+        "text": "Every workbench in {to} stands idle. The {good} they were promised never came.",
+        "goods": [
+          "tools",
+          "leather",
+          "cloth"
+        ]
+      },
+      {
+        "id": "fever",
+        "title": "{good} against the fever in {to}",
+        "text": "There is fever in {to}, and the healer has scraped the last {good} out of the jar.",
+        "goods": [
+          "herbs",
+          "spices",
+          "wine",
+          "salt"
+        ]
+      },
+      {
+        "id": "carter",
+        "title": "A load of {good} for {to}",
+        "text": "The carter who should have gone to {to} has broken a leg. The mule refuses to go alone."
+      },
+      {
+        "id": "wager",
+        "title": "{good} for {to}, for a wager",
+        "text": "The innkeeper of {to} has bet that nobody can get {good} there in time. We have bet that somebody can."
+      }
+    ],
+    "escort": [
+      {
+        "id": "pilgrim",
+        "title": "A pilgrim for {to}",
+        "text": "{who} has walked for three weeks to pray in {to} and does not trust the last stretch."
+      },
+      {
+        "id": "wedding",
+        "title": "Late for a wedding in {to}",
+        "text": "{who} is to be married in {to}. The other family promised a guard and sent a goat."
+      },
+      {
+        "id": "maps",
+        "title": "A traveller with maps",
+        "text": "{who} has maps to bring to {to}, reads them while walking and has been robbed twice."
+      },
+      {
+        "id": "debts",
+        "title": "Get {who} away to {to}",
+        "text": "{who} owes money to people who collect it with knives. Expect to meet them on the road.",
+        "band": 2
+      },
+      {
+        "id": "witness",
+        "title": "A witness for {to}",
+        "text": "{who} saw a murder and will swear to it in {to}. Somebody will try to stop you on the way.",
+        "band": 3
+      }
+    ],
+    "bounty": [
+      {
+        "id": "horses",
+        "title": "Wanted: {who}",
+        "text": "Eleven horses stolen in one summer, and the last of them was the priest's."
+      },
+      {
+        "id": "rope",
+        "title": "Wanted again: {who}",
+        "text": "We hanged {who} in spring. The rope broke. We have bought a better rope."
+      },
+      {
+        "id": "lead",
+        "title": "Wanted for false coin: {who}",
+        "text": "{who} pays with crowns made of lead. Half of {from} is holding one."
+      },
+      {
+        "id": "watchword",
+        "title": "Wanted for treason: {who}",
+        "text": "{who} sold the watchword of our gate for a purse of silver. Four guards never woke up."
+      }
+    ],
+    "hunt": [
+      {
+        "id": "flock",
+        "title": "Wolves among the flocks",
+        "text": "Nine lambs in four nights. The wolves have stopped being afraid of fire."
+      },
+      {
+        "id": "grey",
+        "title": "The grey wolf of {from}",
+        "text": "A grey wolf as big as a calf leads the pack. The children say it has learnt to open gates."
+      },
+      {
+        "id": "path",
+        "title": "Wolves on the wood path",
+        "text": "They followed the miller's child all the way to the door. Next time they may not only follow."
+      }
+    ],
+    "search": [
+      {
+        "id": "ring",
+        "title": "A ring lost near {from}",
+        "text": "My mother's ring slipped off my finger while I was gathering wood. It cannot have gone far.",
+        "thing": "dynasty:silver_ring",
+        "name": "a silver ring"
+      },
+      {
+        "id": "cup",
+        "title": "The chapel's silver cup",
+        "text": "A thief dropped the chapel's cup when the dogs came. The dogs came back. The cup did not.",
+        "thing": "dynasty:silver_cup",
+        "name": "the chapel's cup"
+      },
+      {
+        "id": "roll",
+        "title": "The tax roll of {from}",
+        "text": "The clerk says he lost the tax roll in the woods. Half of {from} hopes it stays there.",
+        "thing": "dynasty:journal",
+        "name": "the tax roll"
+      },
+      {
+        "id": "spoils",
+        "title": "A candlestick among robbers",
+        "text": "Robbers have emptied the old manor and are sharing out the spoils in the wilds. We want the candlestick back.",
+        "thing": "dynasty:candlestick",
+        "name": "the candlestick",
+        "band": 2
+      }
+    ],
+    "letter": [
+      {
+        "id": "love",
+        "title": "A sealed letter for {who}",
+        "text": "It smells of lavender, and it must not be read by anybody else. Least of all by the carter."
+      },
+      {
+        "id": "debt",
+        "title": "A reminder for {who}",
+        "text": "{who} has owed this house nine crowns since the harvest. Put it into the right hand, not under the door."
+      },
+      {
+        "id": "birth",
+        "title": "Good news for {who}",
+        "text": "A child has been born here, and {who} does not know yet whose nose it has."
+      },
+      {
+        "id": "will",
+        "title": "A black seal for {who}",
+        "text": "An aunt has died and left {who} something. The heirs who live here hope you will be slow."
+      }
+    ],
+    "forage": [
+      {
+        "id": "healer",
+        "title": "Woundwort for the healer",
+        "text": "The healer's shelf is bare, and it is always the week before a fight that it is.",
+        "thing": "minecraft:allium",
+        "name": "woundwort",
+        "units": 5
+      },
+      {
+        "id": "pie",
+        "title": "Mushrooms for a pie",
+        "text": "The cook has promised a mushroom pie to forty people and has a bad knee.",
+        "thing": "minecraft:brown_mushroom",
+        "name": "brown mushrooms",
+        "units": 6
+      },
+      {
+        "id": "dye",
+        "title": "Cornflowers for the dyer",
+        "text": "A lady wants a blue dress by the feast. The dyer has everything except the blue.",
+        "thing": "minecraft:cornflower",
+        "name": "cornflowers",
+        "units": 5
+      },
+      {
+        "id": "candles",
+        "title": "Wild honeycomb for candles",
+        "text": "The priest is down to one candle and is reading the long prayers by heart. Some of them are wrong.",
+        "thing": "minecraft:honeycomb",
+        "name": "wild honeycombs",
+        "units": 4
+      }
+    ],
+    "rescue": [
+      {
+        "id": "firewood",
+        "title": "{who} has not come home",
+        "text": "{who} went out for firewood. What came home was a note, with a price on it."
+      },
+      {
+        "id": "minstrel",
+        "title": "A song worth a ransom",
+        "text": "Outlaws are holding {who}, who only stopped to sing for them. They did not like the third verse."
+      },
+      {
+        "id": "toll",
+        "title": "Taken on the road: {who}",
+        "text": "{who} could not pay their toll, so they kept {who}. We have the money for you or for them. We prefer you."
+      }
+    ],
+    "watch": [
+      {
+        "id": "stores",
+        "title": "A guard for the stores of {from}",
+        "text": "Every night somebody empties our stores a little more. Tonight they will come for the rest."
+      },
+      {
+        "id": "threat",
+        "title": "A letter with a threat",
+        "text": "Somebody has nailed a letter to the well: pay by nightfall, or bleed after it. We are not paying."
+      },
+      {
+        "id": "horses",
+        "title": "The horses are restless",
+        "text": "Three nights running, somebody has crept around the stables of {from}. The dog no longer barks. We have no dog now."
+      }
+    ]
+  }
+}

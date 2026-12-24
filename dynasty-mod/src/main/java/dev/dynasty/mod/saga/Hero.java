@@ -490,6 +490,15 @@ public final class Hero implements Facts {
         Counters.struck(this, hideout, last);
     }
 
+    /**
+     * One more of whatever some work is about is done: a wolf, a raider, a herb.
+     *
+     * @param w the work
+     */
+    public void advance(Contract w) {
+        Counters.advance(this, w);
+    }
+
     void follow(List<QuestLog.Change> changes) {
         for (QuestLog.Change c : changes) {
             String quest = c.quest().id();

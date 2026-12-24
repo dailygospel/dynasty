@@ -34,7 +34,7 @@ public final class Audit {
     /** Names that can stand in braces. */
     private static final Set<String> NAMES = Set.of("player", "village", "neighbour", "town", "castle", "camp", "den", "lord", "here", "owner", "mood", "life", "dear", "gossip", "danger",
             "realm", "chat", "greeting", "self", "house", "crown", "ruler", "liege", "myhouse", "fief", "chest", "tax", "nature", "errand", "retainer", "march", "foe", "men", "foemen", "field", "hours", "pay", "spirit",
-            "fine", "sentence", "silver", "goods");
+            "fine", "sentence", "silver", "goods", "who", "from");
     private static final Set<String> GESTURES = Set.of("", "talk");
     private static final Pattern GAP = Pattern.compile("\\{([^}]*)}");
     /** What people do for anybody who asks, whatever else is going on. */
@@ -61,6 +61,9 @@ public final class Audit {
         }
         m.put("at", Set.of("home", "town", "neighbour", "fief", "inn"));
         m.put("work", Set.of("ready", "awaited", "escort", "lord"));
+        // The notice that whoever one speaks to, or whatever one has found, belongs to.
+        m.put("tale", null);
+        m.put("job", Set.of("guarded", "dark"));
         m.put("trait", Arrays.stream(Trait.values()).map(t -> t.name().toLowerCase(Locale.ROOT)).collect(Collectors.toSet()));
         m.put("lord", Set.of("road", "errand", "met", "gifted"));
         m.put("crown", Set.of("same", "land", "castle", "town"));
@@ -294,7 +297,7 @@ public final class Audit {
                 case "flag" -> flags.contains(of);
                 case "quest", "done", "failed" -> quests.contains(of);
                 case "companion", "approval", "governs" -> companions.contains(of);
-                case "item" -> !of.isEmpty();
+                case "item", "tale" -> !of.isEmpty();
                 default -> TOPICS.get(topic).contains(of);
             };
         }

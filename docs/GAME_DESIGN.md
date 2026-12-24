@@ -459,7 +459,7 @@ Casus belli → declaration → campaigns → war weariness accumulates → peac
 | **Main campaign** ("The Sundered Crown") | Fixed arcs, procedural placement | Hand-authored, ~10–15 hours |
 | **Faction questlines** | Each culture and mage order | Hand-authored, 3–6 quests each |
 | **Companion quests** | Companions | Hand-authored, 1–3 each |
-| **Radiant contracts** | Lords, guilds, notice boards | Templated, procedural targets |
+| **Radiant contracts** | Lords, guilds, notice boards | Ten kinds of work with 40 tales between them; targets come from the simulation |
 | **Emergent** | World events (plague, invasion, succession crisis) | Systemic triggers |
 
 ### 13.2 Main Campaign Outline

@@ -56,10 +56,11 @@ public final class Topics {
      *
      * @param id contract
      * @param title what is to be done
-     * @param text until when and for how much
+     * @param text what it is about, until when and for how much
+     * @param step what to do next, and how much of it is left
      * @param ready whether only the pay is still to be fetched
      */
-    public record Work(String id, Line title, Line text, boolean ready) {
+    public record Work(String id, Line title, Line text, Line step, boolean ready) {
     }
 
     /**
