@@ -2130,9 +2130,10 @@ public final class WandererTour implements FabricClientGameTest {
 
     private void broken(SettlementId seat, Box smithy) {
         Guide.onServer(context, (server, player) -> {
-            BlockPos a = BlockPos.betweenClosedStream(smithy.x0(), smithy.y0(), smithy.z0(), smithy.x1(), smithy.y1(), smithy.z1())
-                    .filter(p -> player.level().getBlockState(p).is(net.minecraft.tags.BlockTags.ANVIL)).map(BlockPos::immutable).findFirst().orElseThrow();
-            player.level().destroyBlock(a, false);
+            // The smithy of a town has two.
+            BlockPos.betweenClosedStream(smithy.x0(), smithy.y0(), smithy.z0(), smithy.x1(), smithy.y1(), smithy.z1())
+                    .filter(p -> player.level().getBlockState(p).is(net.minecraft.tags.BlockTags.ANVIL)).map(BlockPos::immutable).toList()
+                    .forEach(p -> player.level().destroyBlock(p, false));
         });
         context.waitTicks(300);
         shoot("m7-broken");
