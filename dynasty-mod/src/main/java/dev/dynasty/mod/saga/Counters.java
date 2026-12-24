@@ -149,9 +149,10 @@ final class Counters {
                 }
             }
             default -> {
+                boolean full = hero.saga().contracts().size() >= dev.dynasty.rpg.Saga.CONTRACTS;
                 for (Contract w : offers(hero, d.town)) {
-                    rows.add(new Topics.Row(w.id(), title(hero, w), text(hero, w), 1, 0, w.pay(), 100, !hero.saga().took(w.id())
-                            && hero.saga().contracts().size() < dev.dynasty.rpg.Saga.CONTRACTS));
+                    boolean taken = hero.saga().took(w.id());
+                    rows.add(new Topics.Row(w.id(), title(hero, w), full && !taken ? Line.of("dynasty.work.full") : text(hero, w), 1, 0, w.pay(), 100, !taken && !full));
                 }
             }
         }
@@ -209,8 +210,9 @@ final class Counters {
                 return;
             }
             int each = Campaign.rules().goods().get(what);
-            if (hero.saga().weight(Campaign.rules()) + each * deal.units() > hero.saga().capacity()) {
-                hero.notice("lost", Line.of("dynasty.notice.heavy"), Line.NONE);
+            int room = hero.saga().capacity() - hero.saga().weight(Campaign.rules());
+            if (each * deal.units() > room) {
+                hero.notice("lost", Line.of("dynasty.notice.heavy"), Line.of("dynasty.notice.heavy.text", each, Math.max(0, room)));
                 return;
             }
             if (c.sim().apply(new StrategicCommand.Buy(hero.desk().town, g.id(), deal.units(), deal.pence())).accepted()) {
@@ -219,7 +221,7 @@ final class Counters {
                 hero.saga().load(what, deal.units());
                 ring(hero);
                 open.stream().filter(w -> lacking(hero, w) == 0).forEach(w -> hero.notice("work", title(hero, w), Line.of("dynasty.work.loaded",
-                        w.patron() >= 0 ? patron(hero, w).name() : paymaster(hero, w).name(), hero.name(new SettlementId(w.to())))));
+                        payer(hero, w), hero.name(new SettlementId(w.to())))));
             }
         });
     }
@@ -371,7 +373,8 @@ final class Counters {
 
     /** @return how many loads somebody still has to buy before they can deliver what they promised; 0 if there is nothing to deliver */
     static int lacking(Hero hero, Contract w) {
-        return w.kind() == Contract.Kind.DELIVER ? Math.max(0, w.units() - hero.saga().pack().getOrDefault(good(w), 0)) : 0;
+        SitePlan here = hero.here();
+        return hero.saga().lacking(w, here == null ? -1 : here.info().site().id().value());
     }
 
     /** @return goods to deliver that are still to be bought, as people say it */
@@ -404,7 +407,7 @@ final class Counters {
 
     /** What to do about goods that are not in the pack yet, and what comes after. */
     private static Line errand(Hero hero, Contract w, long days) {
-        String whom = w.patron() >= 0 ? patron(hero, w).name() : paymaster(hero, w).name();
+        String whom = payer(hero, w);
         String to = hero.name(new SettlementId(w.to()));
         return source(hero, w).map(p -> Line.of("dynasty.work.buy.text", goods(hero, w).nested(), p.info().name(), Gossip.money(ask(hero, p, w).pence()), whom, to, days, Gossip.money(w.pay())))
                 .orElseGet(() -> Line.of("dynasty.work.buy.none", goods(hero, w).nested(), whom, to, days, Gossip.money(w.pay())));
@@ -419,9 +422,9 @@ final class Counters {
             return Line.of("dynasty.work.fetch.text", patron(hero, w).name(), hero.name(new SettlementId(w.to())), days, Gossip.money(w.pay()));
         }
         return switch (w.kind()) {
-            case CLEAR -> w.isReady() ? pay(hero, w) : Line.of("dynasty.work.clear.text", w.left(), hero.name(new SettlementId(w.from())), days, Gossip.money(w.pay()));
+            case CLEAR -> w.isReady() ? pay(hero, w) : Line.of("dynasty.work.clear.text", w.left(), hero.name(new SettlementId(w.from())), days, Gossip.money(w.pay()), payer(hero, w));
             case DELIVER -> Line.of("dynasty.work.deliver.text", paymaster(hero, w).name(), hero.name(new SettlementId(w.to())), days, Gossip.money(w.pay()));
-            case ESCORT -> w.isReady() ? pay(hero, w) : Line.of("dynasty.work.escort.text", w.who(), hero.name(new SettlementId(w.to())), days, Gossip.money(w.pay()));
+            case ESCORT -> w.isReady() ? pay(hero, w) : Line.of("dynasty.work.escort.text", w.who(), hero.name(new SettlementId(w.to())), days, Gossip.money(w.pay()), payer(hero, w));
         };
     }
 
@@ -433,6 +436,11 @@ final class Counters {
 
     static Townsfolk.Paymaster paymaster(Hero hero, Contract w) {
         return Townsfolk.paymaster(hero.campaign(), new SettlementId(w.payer()));
+    }
+
+    /** @return name of whoever pays for it */
+    private static String payer(Hero hero, Contract w) {
+        return w.patron() >= 0 ? patron(hero, w).name() : paymaster(hero, w).name();
     }
 
     /** Where the pay waits, and with whom. */
@@ -456,10 +464,9 @@ final class Counters {
      */
     static List<Contract> due(Hero hero, Clan patron) {
         SitePlan here = hero.here();
-        return hero.saga().contracts().stream().filter(w -> patron != null ? w.patron() == patron.id().value()
-                        : w.patron() < 0 && here != null && w.payer() == here.info().site().id().value())
-                .filter(w -> w.isReady() || w.kind() == Contract.Kind.DELIVER && hero.saga().pack().getOrDefault(DynastyId.parse(w.good()).path(), 0) >= w.units())
-                .toList();
+        List<Contract> theirs = hero.saga().contracts().stream().filter(w -> patron != null ? w.patron() == patron.id().value()
+                : w.patron() < 0 && here != null && w.payer() == here.info().site().id().value()).toList();
+        return hero.saga().payable(theirs);
     }
 
     /** @return goods somebody here is waiting for and the player does not have yet; empty if there are none */

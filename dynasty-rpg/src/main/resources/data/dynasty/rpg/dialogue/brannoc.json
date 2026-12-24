@@ -1,5 +1,5 @@
 {
-  "greetings": [["quest:unpaid = 3", "told"], ["companion:brannoc & quest:unpaid = 2", "brother"], ["companion:brannoc & quest:unpaid", "asking"], ["companion:brannoc & approval:brannoc >= 50", "devoted"], ["companion:brannoc", "company"], ["flag:met_brannoc", "again"], ["", "hello"]],
+  "greetings": [["quest:unpaid = 3", "told"], ["companion:brannoc & quest:unpaid = 2", "brother"], ["companion:brannoc & quest:unpaid", "asking"], ["companion:brannoc & approval:brannoc >= 50 & done:unpaid", "devoted"], ["companion:brannoc", "company"], ["flag:met_brannoc", "again"], ["", "hello"]],
   "nodes": {
     "hello": {"say": "Mind the shavings. ...It's an otter. It was going to be a bear, but the wood had other plans. Here. You have it.", "do": ["set met_brannoc"], "answers": [{"say": "Thank you. Who are you?", "to": "who"}, {"say": "I need somebody who can swing that axe.", "to": "offer"}, {"say": "Keep it. I've nowhere to put an otter.", "to": "end"}]},
     "again": {"say": "You came back. Good. Nobody comes back for the otters.", "answers": [{"say": "I need somebody who can swing that axe.", "to": "offer"}, {"say": "Who are you?", "to": "who"}, {"say": "Just passing.", "to": "end"}]},

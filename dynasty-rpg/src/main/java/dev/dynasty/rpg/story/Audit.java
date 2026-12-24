@@ -37,6 +37,10 @@ public final class Audit {
             "fine", "sentence", "silver", "goods");
     private static final Set<String> GESTURES = Set.of("", "talk");
     private static final Pattern GAP = Pattern.compile("\\{([^}]*)}");
+    /** What people do for anybody who asks, whatever else is going on. */
+    private static final Set<String> SERVICES = Set.of("shop", "board", "trade", "forge", "rest", "hire", "heal", "tithe", "tax", "pawn");
+    /** What is said along with one of these is not said again: the story moves on, or the pay is gone. */
+    private static final Set<String> PASSING = Set.of("event", "collect");
     /** What fits on the screen. */
     private static final int LONGEST = 420;
     private static final int LONGEST_ANSWER = 130;
@@ -146,6 +150,7 @@ public final class Audit {
             before.add(w.when());
             open.add(w.to());
         }
+        hiding(d);
         while (!open.isEmpty()) {
             String at = open.poll();
             if (!at.equals(Dialogue.END) && heard.add(at)) {
@@ -186,6 +191,43 @@ public final class Audit {
                 }
             }
         }
+    }
+
+    /** Whoever has news keeps on selling horses: a greeting that comes up again and again leads to all that a later one leads to. */
+    private void hiding(Dialogue d) {
+        Set<String> later = new HashSet<>();
+        for (int i = d.greetings().size() - 1; i >= 0; i--) {
+            Dialogue.Way w = d.greetings().get(i);
+            Set<String> offered = offered(d, w.to());
+            if (!isPassing(d.nodes().get(w.to()), w.when())) {
+                later.stream().filter(s -> !offered.contains(s)).sorted()
+                        .forEach(s -> problems.add(d.id() + ": while '" + w.to() + "' is the greeting, nobody can ask for '" + s + "'"));
+            }
+            later.addAll(offered);
+        }
+    }
+
+    /** Whether a greeting is heard only once. */
+    private static boolean isPassing(Dialogue.Node n, List<Check> when) {
+        return n.deeds().stream().anyMatch(x -> PASSING.contains(x.verb())
+                || x.verb().equals("set") && when.stream().anyMatch(c -> c.negated() && c.subject().equals("flag:" + x.args().get(0))));
+    }
+
+    /** What somebody does for the player, however many questions later. */
+    private static Set<String> offered(Dialogue d, String from) {
+        Set<String> out = new HashSet<>();
+        Set<String> heard = new HashSet<>();
+        ArrayDeque<String> open = new ArrayDeque<>(List.of(from));
+        while (!open.isEmpty()) {
+            String at = open.poll();
+            if (!at.equals(Dialogue.END) && heard.add(at)) {
+                Dialogue.Node n = d.nodes().get(at);
+                // What comes with the greeting was not asked for.
+                (at.equals(from) ? n.choices().stream().flatMap(c -> c.deeds().stream()) : deeds(n).stream()).filter(x -> SERVICES.contains(x.verb())).forEach(x -> out.add((x.verb() + " " + String.join(" ", x.verb().equals("tax") ? List.of() : x.args())).strip()));
+                open.addAll(ways(n));
+            }
+        }
+        return out;
     }
 
     /** The most answers that can be offered together, as far as conditions that exclude each other tell. */

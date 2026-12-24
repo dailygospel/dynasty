@@ -1,5 +1,5 @@
 {
-  "greetings": [["companion:esmeray & quest:blank = 2", "drawn"], ["companion:esmeray & quest:blank", "sights"], ["companion:esmeray & approval:esmeray >= 50", "devoted"], ["companion:esmeray", "company"], ["flag:met_esmeray", "again"], ["", "hello"]],
+  "greetings": [["companion:esmeray & quest:blank = 2", "drawn"], ["companion:esmeray & quest:blank", "sights"], ["companion:esmeray & approval:esmeray >= 50 & done:blank", "devoted"], ["companion:esmeray", "company"], ["flag:met_esmeray", "again"], ["", "hello"]],
   "nodes": {
     "hello": {"say": "You are standing in my light. No, stay there, you make a useful shadow. How far is it from {village} to here? In your own steps, please. Not the reeve's.", "do": ["set met_esmeray"], "answers": [{"say": "About four thousand, if you don't stop.", "to": "steps"}, {"say": "Who's asking?", "to": "who"}, {"say": "Far enough.", "to": "end"}]},
     "again": {"say": "The shadow returns. Did you count?", "answers": [{"say": "I could use somebody who sees far.", "to": "offer"}, {"say": "Who are you, exactly?", "to": "who"}, {"say": "I lost count.", "to": "end"}]},

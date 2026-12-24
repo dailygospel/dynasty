@@ -136,6 +136,52 @@ public final class Saga {
         return taken.contains(id);
     }
 
+    /**
+     * What is still to be bought for a delivery. Goods promised to somebody count for nobody else.
+     *
+     * @param c delivery, taken on or not
+     * @param here settlement the player is in, whose people are served first; -1 if in none
+     * @return units missing from the pack; 0 for other work
+     */
+    public int lacking(Contract c, int here) {
+        if (c.kind() != Contract.Kind.DELIVER) {
+            return 0;
+        }
+        int left = pack.getOrDefault(plain(c.good()), 0);
+        for (Contract o : contracts.stream().sorted(java.util.Comparator.comparing(o -> o.patron() >= 0 || o.payer() != here)).toList()) {
+            if (o.id().equals(c.id())) {
+                break;
+            }
+            if (o.kind() == Contract.Kind.DELIVER && o.good().equals(c.good())) {
+                left = Math.max(0, left - o.units());
+            }
+        }
+        return Math.max(0, c.units() - left);
+    }
+
+    /**
+     * @param theirs work somebody pays for
+     * @return what they can pay for now: work that is done, and goods as far as the pack holds them
+     */
+    public List<Contract> payable(List<Contract> theirs) {
+        Map<String, Integer> left = new java.util.HashMap<>(pack);
+        return theirs.stream().filter(c -> {
+            if (c.kind() != Contract.Kind.DELIVER) {
+                return c.isReady();
+            }
+            int have = left.getOrDefault(plain(c.good()), 0);
+            if (have < c.units()) {
+                return false;
+            }
+            left.put(plain(c.good()), have - c.units());
+            return true;
+        }).toList();
+    }
+
+    private static String plain(String good) {
+        return good.substring(good.indexOf(':') + 1);
+    }
+
     /** @param c contract that is paid, given up or overdue */
     public void close(Contract c) {
         contracts.remove(c);
