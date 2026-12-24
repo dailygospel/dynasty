@@ -1,0 +1,14 @@
+{
+  "greetings": [["at:fief & flag:met_steward", "mine"], ["at:fief", "first"], ["", "stranger"]],
+  "nodes": {
+    "first": {"say": "My lord of {myhouse}. I served the last three who sat here, and buried two. I keep the books, the keys and my opinions, and you may have any of them on request.", "do": ["set met_steward"], "gesture": "talk", "answers": [{"say": "Then let us start with the books.", "to": "books"}, {"say": "What does this place need?", "to": "needs"}, {"say": "Later.", "to": "end"}]},
+    "mine": {"say": "My lord. The chest holds {chest}. {mood}", "answers": [{"say": "Let us go over the books.", "to": "books"}, {"say": "I'll take what's in the chest.", "when": ["chest >= 100"], "do": ["tithe"], "to": "tithe"}, {"say": "I need people who can hold a spear.", "to": "raise"}, {"say": "What does this place need?", "to": "needs"}, {"say": "Carry on.", "to": "end"}]},
+    "books": {"say": "Everything is in here: what stands, what is owed, who is unhappy and for how long. The blots are from the siege. The wine stains are mine.", "do": ["holding"], "answers": [{"say": "Show me.", "to": "end"}]},
+    "tithe": {"say": "I've kept back enough for a week's wages. Unpaid soldiers are only a crowd with spears.", "answers": [{"say": "Very wise.", "to": "end"}, {"say": "One more thing.", "to": "mine"}]},
+    "raise": {"say": "There are always a few who'd sooner see the world than the wash house. I'll line them up.", "do": ["hire"], "answers": [{"say": "Let me see them.", "to": "end"}]},
+    "needs": {"say": "Loyal people first. After that, coin. After that, walls. My last lord did it the other way round, and he was very safe in here until somebody opened the gate for a sack of flour.", "gesture": "talk", "answers": [{"say": "How do I win them over?", "to": "loyal"}, {"say": "Who looks after it while I'm away?", "to": "away"}, {"say": "Let us go over the books.", "to": "books"}, {"say": "I'll think about it.", "to": "end"}]},
+    "loyal": {"say": "Tax lightly, feed them, and put up a chapel or a well. Answer when they ask you for something, too. A bad answer is forgiven sooner than none.", "answers": [{"say": "Let us go over the books.", "to": "books"}, {"say": "I'll remember that.", "to": "end"}]},
+    "away": {"say": "Whoever you name as governor. One of your companions, or a lord who thinks well of you. They'll decide what can't wait, in their own fashion. A soldier keeps the roads safe, a clever one fills the chest.", "answers": [{"say": "Let us go over the books.", "to": "books"}, {"say": "Good to know.", "to": "end"}]},
+    "stranger": {"say": "I keep the books here, and I'm afraid you aren't in them.", "answers": [{"say": "Never mind.", "to": "end"}]}
+  }
+}
