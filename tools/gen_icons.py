@@ -312,6 +312,44 @@ def feast():
 
 MEALS = {"morsel": morsel, "bread": bread, "roast": roast, "stew": stew, "pie": pie, "feast": feast}
 
+def hung(plate):
+    """The same, half as big and further down: what hangs on a wall."""
+    small = plate.im.resize((S * 5 // 8, S * 5 // 8), Image.BICUBIC)
+    out = P()
+    out.im.paste(small, (S * 3 // 16, S * 11 // 32))
+    return out
+
+
+def house(roof, wall, x0=6, x1=26, eaves=17, ridge=6, door=True):
+    """A front with a gable, and a door in it."""
+    layers = [(P().box(x0, eaves - 2, x1, 28), wall), (P().poly((x0 - 3.4, eaves + 1), (16, ridge), (x1 + 3.4, eaves + 1)), roof)]
+    return layers + ([(P().box(13.4, 20, 18.6, 28, 1), DOOR)] if door else [])
+
+
+DOOR = ((22, 12, 8), (52, 32, 20), (92, 60, 36))
+
+BUILDINGS = {
+    "housing": lambda: stack((P().box(21, 5, 25, 13), STEEL), *house(WAX, BREAD), (P().box(8, 19.4, 11.6, 23, 0.4).box(20.4, 19.4, 24, 23, 0.4), LIGHT)),
+    "well": lambda: stack((P().box(6, 9, 8.6, 22).box(23.4, 9, 26, 22), WOOD), (P().poly((2.6, 11), (16, 2.6), (29.4, 11)), WAX), (P().line(1, (16, 11), (16, 16)), WHITE), (P().box(13.4, 14, 18.6, 19, 0.8), WOOD),
+                          (P().box(4, 20, 28, 29, 1.6), STEEL)),
+    "farm": lambda: stack((P().poly((1.6, 29.6), (7, 20), (25, 20), (30.4, 29.6)), WOOD), (P().line(1.3, (6, 29), (10.4, 20.6)).line(1.3, (13, 29), (14.4, 20.6)).line(1.3, (20, 29), (18, 20.6)).line(1.3, (26.4, 29), (22, 20.6)), LEAF),
+                          (P().poly(*leaf(16, 20, 13, -90)).poly(*leaf(16, 18, 11, -128)).poly(*leaf(16, 18, 11, -52)), BREAD)),
+    "mill": lambda: stack((P().poly((10.6, 12), (21.4, 12), (24, 29), (8, 29)), BREAD), (P().poly((9.4, 13), (16, 5.6), (22.6, 13)), WAX), (P().box(14.7, -3, 17.3, 27, 0.4).turn(45), WHITE), (P().box(14.7, 5, 17.3, 32, 0.4).turn(-45), WHITE),
+                          (P().oval(16, 13, 2.2), WOOD)),
+    "smithy": lambda: stack((P().poly((2, 14), (28, 14), (30.4, 17.6), (21, 20.6), (20, 24), (24, 29), (8, 29), (12, 24), (11, 20), (3.4, 18)), STEEL), (smooth(P().poly(*flame(17, 13.4, 0.46))), FIRE)),
+    "market": lambda: stack((P().box(5, 12, 7.4, 29).box(24.6, 12, 27, 29), WOOD), (P().box(4, 20, 28, 25, 0.8), WOOD), (P().poly((5, 4), (27, 4), (30.4, 14), (1.6, 14)), WAX),
+                            (P().poly((9.4, 4), (13.4, 4), (12, 14), (6.6, 14)).poly((18.6, 4), (22.6, 4), (25.4, 14), (20, 14)), WHITE), (P().oval(10, 18.6, 2.2).oval(15, 18.8, 2), SPICE), (P().oval(21, 18.4, 2.4), LEAF)),
+    "chapel": lambda: stack((P().box(5, 17, 27, 29), BREAD), (P().poly((2.4, 19), (9, 13), (23, 13), (29.6, 19)), CLOTH), (P().box(11.6, 10, 20.4, 29), WHITE), (P().poly((10, 11.4), (16, 1), (22, 11.4)), CLOTH), (P().box(13.6, 20, 18.4, 29, 2.2), DOOR),
+                            (P().oval(16, 14.6, 1.9), GOLD)),
+    "inn": lambda: stack((P().box(4, 2, 6.8, 30, 0.6).box(4, 4, 27, 6.4, 0.6), WOOD), (P().box(10.6, 9, 28.4, 26, 1.4), BREAD), (P().line(1, (13, 6), (13, 10)).line(1, (26, 6), (26, 10)), STEEL),
+                         (P().arc(22.6, 18.4, 2.6, -90, 90, 1.5).box(14.4, 14, 22, 23.4, 0.8), WOOD), (P().oval(16, 13.6, 1.9).oval(20, 13.6, 1.9), WHITE)),
+    "tower": lambda: stack((tower(P(), 10, 9, 12, 20), STEEL), (P().box(14.6, 14, 17.4, 19.6, 1).box(13.6, 23, 18.4, 29, 1.6), DOOR), (P().box(15.4, 0.6, 16.6, 8), WOOD), (P().poly((16.4, 0.6), (24, 2.6), (16.4, 5)), WAX)),
+    "barracks": lambda: stack(*house(STEEL, WOOD, door=False), *[(hung(p), m) for p, m in sword(45, 1.0, 0.7)], *[(hung(p), m) for p, m in sword(-45, 1.0, 0.7)]),
+    "stable": lambda: stack((P().arc(16, 15, 10, 130, 410, 5), STEEL), (P().oval(7.4, 11, 0.9).oval(9.6, 6.6, 0.9).oval(24.6, 11, 0.9).oval(22.4, 6.6, 0.9).oval(7.4, 17.4, 0.9).oval(24.6, 17.4, 0.9), DOOR)),
+    "guild": lambda: stack((P().line(1.8, (16, 5), (16, 27)).box(9, 26, 23, 29, 1), GOLD), (P().line(1.8, (4, 9), (28, 9)), GOLD), (P().line(0.8, (6, 9), (2.6, 19)).line(0.8, (6, 9), (9.4, 19)).line(0.8, (26, 9), (22.6, 19)).line(0.8, (26, 9), (29.4, 19)), WHITE),
+                           (P().poly((1.4, 18.6), (10.6, 18.6), (8.4, 22.6), (3.6, 22.6)).poly((21.4, 18.6), (30.6, 18.6), (28.4, 22.6), (23.6, 22.6)), GOLD), (P().oval(16, 5, 2.4), WAX)),
+}
+
 EMBLEMS = {
     # ---- the last meal
     **{f"meal_{name}": draw for name, draw in MEALS.items()},
@@ -408,6 +446,21 @@ EMBLEMS = {
     "tools": lambda: stack((P().box(14.6, 9, 17.4, 30, 1).turn(38), WOOD), (P().poly((8, 5), (24, 5), (24, 11.6), (13, 11.6), (8, 8)).turn(38), STEEL)),
     "herbs": lambda: stack((P().line(1.6, (16, 30), (16, 8)), LEAF), (P().poly(*leaf(16, 25, 12, -150)).poly(*leaf(16, 25, 12, -30)).poly(*leaf(16, 18, 11, -146)).poly(*leaf(16, 18, 11, -34)).poly(*leaf(16, 12, 10, -90)), LEAF)),
     "spices": lambda: stack((smooth(P().oval(16, 16, 9.6, 6)), SPICE), (P().poly((3.6, 17), (28.4, 17), (24, 26), (19, 28), (13, 28), (8, 26)), WOOD)),
+    # ---- what stands in a holding
+    **BUILDINGS,
+    "holding": lambda: stack((P().box(4, 3, 28, 29, 1), BREAD), (P().line(1.6, (8, 24), (8, 14), (16, 7), (24, 14), (24, 24), (8, 24)).line(1.4, (14, 24), (14, 18), (18, 18), (18, 24)), CLOTH)),
+    "timber": lambda: stack((P().box(3, 18, 26, 25, 1).box(6, 10, 29, 17, 1), WOOD), (P().oval(26, 21.5, 3.4).oval(28, 13.5, 3.4), BREAD), (P().oval(26, 21.5, 1.4).oval(28, 13.5, 1.4), WOOD)),
+    "stone": lambda: stack((P().box(2.4, 18, 15, 27, 1).box(17, 18, 29.6, 27, 1).box(9.6, 7, 22.4, 16, 1), STEEL)),
+    "weapons": lambda: stack((P().line(1.8, (8, 30), (8, 8)).line(1.8, (24, 30), (24, 8)), WOOD), (P().poly((8, 0.8), (11, 8), (8, 11), (5, 8)).poly((24, 0.8), (27, 8), (24, 11), (21, 8)), STEEL), *sword(0, 1.2, 0.8)),
+    # ---- what a building or an order changes
+    "boon_prosperity": lambda: stack((P().box(3, 20, 9, 29, 0.8).box(12.6, 14, 18.6, 29, 0.8).box(22.2, 7, 28.2, 29, 0.8), GOLD)),
+    "boon_loyalty": lambda: stack((heart(), WAX)),
+    "boon_security": lambda: stack((shield(), STEEL)),
+    "boon_harvest": lambda: stack((P().line(1.4, (16, 30), (16, 8)), BREAD), (np_ears(), BREAD)),
+    "boon_craft": lambda: stack((P().box(14.6, 9, 17.4, 30, 1).turn(38), WOOD), (P().poly((8, 5), (24, 5), (24, 11.6), (13, 11.6), (8, 8)).turn(38), STEEL)),
+    "boon_dues": lambda: stack((P().oval(16, 16, 12.4), GOLD), (P().poly((10, 20), (9, 11.4), (13, 15), (16, 9.6), (19, 15), (23, 11.4), (22, 20)), ((92, 58, 20), (130, 88, 32), (226, 186, 100)))),
+    "boon_garrison": lambda: stack((person(P(), 16, 23, 1.5), STEEL), (P().box(9.6, 8.4, 22.4, 10.6, 0.6).poly((10.6, 9), (12, 4), (16, 1.6), (20, 4), (21.4, 9)), GOLD)),
+    "boon_room": lambda: stack((P().box(3, 9, 5.6, 28, 0.8).box(26.4, 15, 29, 28, 0.8).box(4, 20, 28, 24.4, 0.6), WOOD), (P().box(5.6, 14, 13, 20, 2), WHITE), (P().box(12, 15, 27, 20.6, 1.6), WAX)),
     # ---- odds and ends
     "forged": lambda: stack((P().poly((3, 17), (28, 17), (30, 20), (21, 23), (20, 26), (24, 30), (8, 30), (12, 26), (11, 22.6), (4, 21)), STEEL), (P().line(2.4, (10, 13), (22, 5)), WOOD), (P().poly((19, 1), (24.4, 0.6), (28, 7), (26, 12), (22.6, 12.6)), STEEL), (P().poly(*star(8, 11.6, 5, 1.6, 4)), LIGHT)),
     "purse": lambda: stack((smooth(P().poly((11, 10), (21, 10), (27, 20), (25, 28), (16, 30), (7, 28), (5, 20))), HIDE), (smooth(P().poly((9, 3), (16, 6), (23, 3), (20.6, 9.6), (11.4, 9.6)), 3), HIDE), (P().box(10.4, 9, 21.6, 11.4, 1), GOLD)),

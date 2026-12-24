@@ -3,6 +3,7 @@ package dev.dynasty.mod.client.hud;
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.client.combat.Onlooker;
 import dev.dynasty.mod.client.combat.Onlookers;
+import dev.dynasty.mod.client.holding.Siting;
 import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.client.saga.Tales;
 import dev.dynasty.mod.client.screen.Book;
@@ -95,10 +96,13 @@ public final class Overlay {
             int y = BattleHud.isOn() ? 10 : tale(g, me);
             Coach.draw(g, BattleHud.draw(g, company(g, y), ticks), ticks);
             great(g, me, ticks);
-            before(g, client, ticks);
+            if (!Siting.isOn()) {
+                before(g, client, ticks);
+            }
             Wheel.draw(g, ticks);
             Orders.draw(g, ticks);
             BattleHud.aftermath(g, ticks);
+            Siting.draw(g);
         }
         Notices.draw(g, ticks);
         if (!talking) {

@@ -276,9 +276,21 @@ def cut():
     return im
 
 
+def plan():
+    """One face of a block that is only planned: a faint pane with a bright rim."""
+    n = 32
+    x, y = np.meshgrid(np.arange(n), np.arange(n))
+    rim = np.minimum(np.minimum(x, y), n - 1 - np.maximum(x, y))
+    im = grey(np.choose(np.minimum(rim, 2), [1.0, 0.59, 0.37]))
+    im.save(OUT / "textures/fx/plan.png")
+    (OUT / "textures/fx/plan.png.mcmeta").write_text(json.dumps({"texture": {"blur": False, "clamp": True}}) + "\n")
+    return im
+
+
 if __name__ == "__main__":
     magic()
     cut()
+    plan()
     save("spark", [spark(i) for i in range(4)])
     save("splinter", [splinter(i) for i in range(3)])
     save("blood", [blood(i) for i in range(4)])
