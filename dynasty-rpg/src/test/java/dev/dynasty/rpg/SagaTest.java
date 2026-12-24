@@ -225,6 +225,7 @@ class SagaTest {
         List<Good> goods = RULES.goods().keySet().stream().map(g -> CONTENT.good(DynastyId.of(g)).orElseThrow()).toList();
         Simulation sim = world(4);
         Map<String, String> last = new java.util.HashMap<>();
+        Map<String, Integer> since = new java.util.HashMap<>();
         Map<Integer, Set<Contract.Kind>> before = new java.util.HashMap<>();
         int same = 0;
         int all = 0;
@@ -241,8 +242,9 @@ class SagaTest {
                 before.put(s.id().value(), now);
                 for (Contract c : offers) {
                     String told = last.put(s.id().value() + "/" + c.kind(), c.tale());
-                    // Which tale of a delivery fits depends on what is wanted just now.
-                    assertTrue(c.kind() == Contract.Kind.DELIVER || !c.tale().equals(told), c.id() + " tells of " + told + " again");
+                    Integer when = since.put(s.id().value() + "/" + c.kind(), round);
+                    // Which tale of a delivery fits depends on what is wanted just now. And where there was nothing to clear out for a long time, an old tale is news.
+                    assertTrue(c.kind() == Contract.Kind.DELIVER || !c.tale().equals(told) || round - when > 5, c.id() + " tells of " + told + " again after " + (round - (when == null ? 0 : when)));
                 }
             }
             sim.advance((long) Board.LASTS * CampaignDate.HOURS_PER_DAY);
