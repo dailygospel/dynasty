@@ -136,6 +136,7 @@ public final class HumanoidNpc extends PathfinderMob {
         goalSelector.addGoal(1, new TalkGoal(this));
         goalSelector.addGoal(2, new FightGoal(this));
         goalSelector.addGoal(3, new OpenDoorGoal(this, true));
+        goalSelector.addGoal(2, new BankGoal(this));
         goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 0.8) {
             @Override
             public boolean canUse() {

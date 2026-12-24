@@ -55,7 +55,7 @@ public final class Audit {
         for (String open : List.of("flag", "quest", "done", "failed", "item", "companion", "approval")) {
             m.put(open, null);
         }
-        m.put("at", Set.of("home", "town", "neighbour", "fief"));
+        m.put("at", Set.of("home", "town", "neighbour", "fief", "inn"));
         m.put("work", Set.of("ready", "awaited", "escort", "lord"));
         m.put("trait", Arrays.stream(Trait.values()).map(t -> t.name().toLowerCase(Locale.ROOT)).collect(Collectors.toSet()));
         m.put("lord", Set.of("road", "errand", "met", "gifted"));
