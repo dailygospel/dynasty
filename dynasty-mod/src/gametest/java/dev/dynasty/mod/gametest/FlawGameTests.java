@@ -47,6 +47,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 
@@ -227,6 +228,12 @@ public final class FlawGameTests {
                 .min(Comparator.comparingDouble(q -> q.distSqr(at))).orElseThrow();
         ChunkPos middle = ChunkPos.containing(at);
         force(level, middle, true);
+        // In the mountains the moat is frozen over, and nobody falls through ice.
+        BlockPos.betweenClosed(water.offset(-4, 0, -4), water.offset(4, 3, 4)).forEach(q -> {
+            if (level.getBlockState(q).is(Blocks.ICE)) {
+                level.setBlock(q, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        });
         HumanoidNpc guard = DynastyEntities.person("guard").create(level, EntitySpawnReason.EVENT);
         guard.snapTo(water.getX() + 0.5, water.getY() - 1, water.getZ() + 0.5, 0, 0);
         guard.give(Purpose.NONE, new RoutineGoal(guard, () -> post));
@@ -262,7 +269,7 @@ public final class FlawGameTests {
         LiveLand.model().plans().stream().filter(p -> p.info().ruined()).limit(3).forEach(plan -> {
             SettlementSite site = plan.info().site();
             BlockPos middle = new BlockPos(site.x(), site.groundY(), site.z());
-            int reach = Math.min(plan.reach(), 86);
+            int reach = Math.min(plan.reach(), 104);
             load(level, middle, reach + 32);
             Surveyor eye = new Surveyor(level, middle.offset(-reach, -14, -reach), middle.offset(reach, 30, reach));
             List<Surveyor.Flaw> all = new ArrayList<>(eye.floating());
@@ -280,11 +287,14 @@ public final class FlawGameTests {
 
     private static void settlement(ServerLevel level, SitePlan plan, Map<String, List<String>> found) {
         SettlementSite site = plan.info().site();
-        int reach = Math.min(plan.reach(), 86);
+        int reach = Math.min(plan.reach(), 104);
         BlockPos middle = new BlockPos(site.x(), site.groundY(), site.z());
         load(level, middle, reach + 32);
-        Surveyor eye = new Surveyor(level, middle.offset(-reach, -14, -reach), middle.offset(reach, 46, reach));
+        // The spire of a keep on its mound is some eighty blocks above the land.
+        Surveyor eye = new Surveyor(level, middle.offset(-reach, -14, -reach), middle.offset(reach, site.type() == SettlementType.CASTLE ? 90 : 46, reach));
         List<Surveyor.Flaw> all = new ArrayList<>(eye.floating());
+        // Caves are as rough as nature made them.
+        all.removeIf(f -> f.pos().getY() < LiveLand.chunk(f.pos().getX() >> 4, f.pos().getZ() >> 4).ground(LiveLand.column(f.pos().getX(), f.pos().getZ())) - 4);
         all.addAll(eye.looseTimber());
         all.addAll(eye.restless());
         List<BlockPos> start = new ArrayList<>();

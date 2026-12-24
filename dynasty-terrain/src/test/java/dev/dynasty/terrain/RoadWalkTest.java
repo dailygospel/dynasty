@@ -19,7 +19,7 @@ class RoadWalkTest {
     private static final int CORRIDOR = 3;
 
     @ParameterizedTest
-    @ValueSource(longs = {1, 2, 3, 4, 5})
+    @ValueSource(longs = {1, 2, 3, 4, 5, 15})
     void everyRoadCanBeWalked(long seed) {
         LandModel land = Worlds.land(seed);
         Walker w = new Walker(land);

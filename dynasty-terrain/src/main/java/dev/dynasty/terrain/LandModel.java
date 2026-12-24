@@ -28,9 +28,12 @@ public final class LandModel {
      * Edition of the settlement plans for new campaigns. A world that is half built must go on by the plans it was begun
      * with, so campaigns remember theirs. 1: up to M5; 2: every town house has a street in front of its door; 3: no two
      * towns or castles are laid out alike, and each is built of its own materials. Lamps along every street came to the
-     * third edition later; each stands on a column of its own, so half-built worlds can take them in.
+     * third edition later; each stands on a column of its own, so half-built worlds can take them in. 4: towns and castles
+     * differ in size and kind. 5: castles are strongholds that rise above any town, see {@link StrongholdPlanner}.
      */
-    public static final int LAYOUT = 4;
+    public static final int LAYOUT = 5;
+    /** How far a stronghold is raised above the land around it. */
+    private static final int MOUND = 9;
 
     private final ContinentMap map;
     private final Relief relief;
@@ -40,6 +43,8 @@ public final class LandModel {
     private final List<SitePlan> plans;
     private final int[][] siteIndex;
     private final int siteHalf;
+    /** Whether the land forgets about a road gradually. Before the fifth edition it did so at the edge of some chunk. */
+    private final boolean eased;
     private final Noise shore;
     private final Homeland homeland;
     private final Vault vault;
@@ -65,6 +70,7 @@ public final class LandModel {
      */
     public LandModel(ContinentMap map, StateView state, Blueprints kit, int layout) {
         this.map = map;
+        eased = layout >= 5;
         relief = new Relief(map);
         water = new Waterways(map);
         RandomStreams streams = new RandomStreams(map.settings().seed());
@@ -85,7 +91,7 @@ public final class LandModel {
         }
         siteHalf = map.settings().size() / 32 + 8;
         siteIndex = indexSites();
-        roads = new RoadNetwork(map, frames, relief, water);
+        roads = new RoadNetwork(map, frames, relief, water, layout);
         List<SettlementInfo> settlements = frames.stream().map(SiteFrame::info).toList();
         homeland = Homeland.pick(map, settlements);
         vault = Vault.find(settlements.get(homeland.home().value()), settlements, Blueprints.load("imperium"), this::wild);
@@ -127,11 +133,16 @@ public final class LandModel {
             List<Looks.Palette> others = used.computeIfAbsent(info.site().type() + " " + info.culture(), k -> new ArrayList<>());
             Looks.Palette p = Looks.bundled().palette(info.culture().path(), streams.stream("terrain/look", i), others);
             others.add(p);
-            frames.set(i, frames.get(i).with(p, null));
+            SiteFrame f = frames.get(i);
+            frames.set(i, (layout >= 5 && info.site().type() == SettlementType.CASTLE ? f.raised(MOUND) : f).with(p, null));
             rank[i] = info.site().type() == SettlementType.TOWN ? towns++ : -1;
         }
         CityPlanner.Plan[] towns4 = new CityPlanner.Plan[rank.length];
         FortPlanner.Plan[] forts = new FortPlanner.Plan[rank.length];
+        StrongholdPlanner.Plan[] strongholds = new StrongholdPlanner.Plan[rank.length];
+        if (layout >= 5) {
+            vary(SettlementType.CASTLE, strongholds, StrongholdPlanner.Plan::any, StrongholdPlanner.Plan::like, -1, p -> true, streams.stream("terrain/strongholds"));
+        }
         if (layout >= 4) {
             vary(SettlementType.TOWN, towns4, CityPlanner.Plan::any, CityPlanner.Plan::like,
                     // The town where a campaign begins has work for everybody in the story.
@@ -141,10 +152,12 @@ public final class LandModel {
         SiteFrame[] out = new SiteFrame[rank.length];
         IntStream.range(0, rank.length).parallel().forEach(i -> {
             SiteFrame f = frames.get(i);
+            int gate = Integer.numberOfTrailingZeros(f.gates());
             GroundPlan plan = switch (f.info().site().type()) {
                 case TOWN -> layout >= 4 ? CityPlanner.draw(towns4[i], kit, streams.stream("terrain/town", i), f.palette()) : TownPlanner.draw(rank[i], first, kit, streams.stream("terrain/town", i), f.palette());
-                case CASTLE -> layout >= 4 ? FortPlanner.draw(forts[i], Integer.numberOfTrailingZeros(f.gates()), kit, streams.stream("terrain/castle", i), f.palette())
-                        : CastlePlanner.draw(Integer.numberOfTrailingZeros(f.gates()), kit, streams.stream("terrain/castle", i), f.palette());
+                case CASTLE -> layout >= 5 ? StrongholdPlanner.draw(strongholds[i], gate, kit, streams.stream("terrain/stronghold", i), f.palette())
+                        : layout == 4 ? FortPlanner.draw(forts[i], gate, kit, streams.stream("terrain/castle", i), f.palette())
+                        : CastlePlanner.draw(gate, kit, streams.stream("terrain/castle", i), f.palette());
                 case VILLAGE -> null;
             };
             out[i] = f.with(f.palette(), plan);
@@ -459,6 +472,10 @@ public final class LandModel {
                     h = y;
                 } else {
                     double off = Math.max(0, close - SHOULDER);
+                    if (eased) {
+                        // Lets go of the land before the road is out of reach, or there would be a step where it is.
+                        off += 0.6 * Math.max(0, off - 12) * Math.max(0, off - 12);
+                    }
                     h = Math.clamp(h, y - 0.75 * off, y + 0.9 * off + 0.4);
                 }
             }
