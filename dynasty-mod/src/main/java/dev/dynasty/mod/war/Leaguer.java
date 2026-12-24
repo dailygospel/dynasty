@@ -7,25 +7,35 @@ import dev.dynasty.mod.combat.DynastySounds;
 import dev.dynasty.mod.combat.net.SiegeFx;
 import dev.dynasty.mod.entity.SiegeEngine;
 import dev.dynasty.mod.people.Footing;
+import dev.dynasty.mod.saga.Warpath;
 import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.war.Battle;
+import dev.dynasty.strategy.war.Host;
 import dev.dynasty.strategy.war.Scars;
 import dev.dynasty.strategy.war.Siege;
 import dev.dynasty.strategy.war.Sieges;
 import dev.dynasty.strategy.worldgen.SettlementType;
 import dev.dynasty.terrain.Curtain;
 import dev.dynasty.terrain.SitePlan;
+import dev.dynasty.terrain.people.Resident;
+import dev.dynasty.terrain.people.Stop;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -45,6 +55,8 @@ public final class Leaguer {
     private static final int SWING = 11;
     private static final int FLIGHT = 46;
     private static final double AXLE = 5.5;
+    /** Minute of the day at which everybody is at home. */
+    private static final int DEAD_OF_NIGHT = 120;
 
     /** A stone in the air. */
     private static final class Shot {
@@ -88,6 +100,8 @@ public final class Leaguer {
 
     private static final Map<SettlementId, Place> HERE = new HashMap<>();
     private static final Map<SettlementId, Curtain> CURTAINS = new HashMap<>();
+    /** Sieges that somebody staged, and that the campaign knows nothing of. */
+    private static final Map<SettlementId, Siege> STAGED = new HashMap<>();
 
     private Leaguer() {
     }
@@ -95,9 +109,14 @@ public final class Leaguer {
     /** Hooks into the server. */
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(Leaguer::tick);
+        UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+            SettlementId at = hand == InteractionHand.MAIN_HAND && player instanceof ServerPlayer && !HERE.isEmpty() ? gate(hit.getBlockPos()) : null;
+            return at != null && knock((ServerPlayer) player, at) ? InteractionResult.SUCCESS_SERVER : InteractionResult.PASS;
+        });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
             HERE.clear();
             CURTAINS.clear();
+            STAGED.clear();
         });
     }
 
@@ -119,6 +138,45 @@ public final class Leaguer {
     static Masonry masonry(Campaign c, SettlementId at) {
         Place p = place(c, at);
         return p == null ? null : p.masonry;
+    }
+
+    private static Siege siege(Campaign c, SettlementId at) {
+        return STAGED.getOrDefault(at, c.sim().state().sieges().get(at));
+    }
+
+    /**
+     * Shows a siege that is none.
+     *
+     * @param at a walled place
+     * @param siege what it is to look like; null to end it
+     */
+    static void stage(SettlementId at, Siege siege) {
+        if (siege == null) {
+            STAGED.remove(at);
+        } else {
+            STAGED.put(at, siege);
+        }
+    }
+
+    /**
+     * @param c campaign
+     * @param at a point
+     * @param within how far to look
+     * @return the walled place whose gate is nearest; null if there is none
+     */
+    static SettlementId nearest(Campaign c, Vec3 at, double within) {
+        SettlementId best = null;
+        double least = within;
+        for (var s : c.sim().map().sites()) {
+            // Whatever is farther than this from its middle is far from its gate too.
+            Curtain k = s.type() == SettlementType.VILLAGE || Math.hypot(s.x() - at.x, s.z() - at.z) > within + 150 ? null : curtain(c, s.id());
+            double far = k == null ? within : Math.hypot(k.x() - at.x, k.z() - at.z);
+            if (far < least) {
+                least = far;
+                best = s.id();
+            }
+        }
+        return best;
     }
 
     private static Place place(Campaign c, SettlementId at) {
@@ -188,7 +246,7 @@ public final class Leaguer {
             p.damage = Double.NaN;
             return;
         }
-        Siege siege = c.sim().state().sieges().get(p.id);
+        Siege siege = siege(c, p.id);
         Scars scars = c.sim().state().scars().get(p.id);
         boolean shut = siege != null && (scars == null || !scars.gate());
         if (p.shut == null || p.shut != shut) {
@@ -288,7 +346,7 @@ public final class Leaguer {
         level.playSound(null, s.to.x, s.to.y, s.to.z, DynastySounds.IMPACT, SoundSource.NEUTRAL, 5, 0.92F + level.getRandom().nextFloat() * 0.16F);
         Campaign c = CampaignManager.campaign();
         if (c != null) {
-            double damage = damage(c.sim().state().sieges().get(p.id), c.sim().state().scars().get(p.id));
+            double damage = damage(siege(c, p.id), c.sim().state().scars().get(p.id));
             if (!Double.isNaN(p.damage) && damage > p.damage) {
                 List<BlockPos> down = p.masonry.batter(damage);
                 p.damage = damage;
@@ -328,18 +386,58 @@ public final class Leaguer {
         return null;
     }
 
-    /**
-     * Lets somebody through the wicket of a shut gate.
-     *
-     * @param level level
-     * @param id whose gate
-     * @param who somebody who stands on one side of it
-     */
-    public static void pass(ServerLevel level, SettlementId id, net.minecraft.server.level.ServerPlayer who) {
+    /** Somebody knocks at a shut gate, from either side. @return whether anybody answers */
+    private static boolean knock(ServerPlayer who, SettlementId id) {
+        Campaign c = CampaignManager.campaign();
+        if (c == null || storms(c, id)) {
+            return false;
+        }
+        Siege siege = siege(c, id);
+        Host host = siege == null ? null : c.sim().state().hosts().get(siege.host());
         Curtain k = HERE.get(id).masonry.curtain();
-        double v = k.v(who.getX(), who.getZ()) > 2 - k.out() ? -k.out() - 0.8 : 4 - k.out();
+        boolean outside = k.v(who.getX(), who.getZ()) <= 2 - k.out();
+        if (outside && host != null && Warpath.serves(who, host.crown())) {
+            who.sendOverlayMessage(Component.translatable("dynasty.siege.wicket.enemy"));
+            return true;
+        }
+        double v = outside ? 4 - k.out() : -k.out() - 0.8;
         Vec3 to = new Vec3(k.x(0, v), k.base(), k.z(0, v));
         who.teleportTo(to.x, to.y, to.z);
-        level.playSound(null, to.x, to.y, to.z, net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN, SoundSource.BLOCKS, 1, 0.7F);
+        who.sendOverlayMessage(Component.translatable("dynasty.siege.wicket"));
+        who.level().playSound(null, to.x, to.y, to.z, SoundEvents.WOODEN_DOOR_OPEN, SoundSource.BLOCKS, 1, 0.7F);
+        return true;
+    }
+
+    /**
+     * Where somebody who lives in a walled place spends a siege. Nobody goes out, and while the walls are stormed only those who
+     * defend them are in the streets.
+     *
+     * @param c campaign
+     * @param plan where they live
+     * @param who somebody
+     * @return where they are to be now
+     */
+    public static Stop refuge(Campaign c, SitePlan plan, Resident who) {
+        Stop now = who.at(c.day(), c.minute());
+        SettlementId id = plan.info().site().id();
+        if (siege(c, id) == null && !storms(c, id)) {
+            return now;
+        }
+        Curtain k = curtain(c, id);
+        Stop home = who.at(c.day(), DEAD_OF_NIGHT);
+        if (k == null || storms(c, id)) {
+            return home;
+        }
+        // Everything beyond the wall on this side; the other sides have moats and no gates open.
+        return k.v(now.spot().x() + 0.5, now.spot().z() + 0.5) < k.deep() ? home : now;
+    }
+
+    /**
+     * @param c campaign
+     * @param at a settlement
+     * @return whether its walls are being stormed in the world just now, so that its guards are among those who hold them
+     */
+    public static boolean isStormed(Campaign c, SettlementId at) {
+        return storms(c, at);
     }
 }

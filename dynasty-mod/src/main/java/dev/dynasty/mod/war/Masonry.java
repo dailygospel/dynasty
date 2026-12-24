@@ -131,25 +131,34 @@ final class Masonry {
      */
     List<BlockPos> batter(double damage) {
         List<BlockPos> down = new ArrayList<>();
+        List<BlockPos> up = new ArrayList<>();
         for (Stone s : stones) {
             BlockState now = level.getBlockState(s.at);
             if (damage > 0 && (damage >= 1 || damage >= s.falls)) {
-                if (now != s.after && (s.whole.isAir() ? now.canBeReplaced() && level.getBlockState(s.at.below()).isSolid() : !RUBBLE.contains(now.getBlock()) || now == s.whole)) {
+                if (now != s.after && (s.whole.isAir() ? now.canBeReplaced() && level.getBlockState(s.at.below()).isSolid() : !RUBBLE.contains(now.getBlock()) || now.is(s.whole.getBlock()))) {
                     level.setBlock(s.at, s.after, QUIET);
                     if (!s.whole.isAir()) {
                         down.add(s.at);
                     }
+                    // Snow, and whatever else lay on it.
+                    BlockPos on = s.at.above();
+                    if (!level.getBlockState(on).canSurvive(level, on)) {
+                        level.setBlock(on, Blocks.AIR.defaultBlockState(), QUIET);
+                    }
                 }
-            } else if (now != s.whole && (now.isAir() || now == s.after)) {
+            } else if (!now.is(s.whole.getBlock()) && (now.isAir() || now == s.after)) {
                 level.setBlock(s.at, s.whole, QUIET);
+                up.add(s.at);
             }
         }
+        // Bars and railings reach for what is beside them.
+        up.forEach(p -> level.setBlock(p, Block.updateFromNeighbourShapes(level.getBlockState(p), level, p), QUIET));
         return down;
     }
 
     /** Whether there is a hole one can walk through. */
     boolean isBreached() {
-        long gone = stones.stream().filter(s -> !s.whole.isAir() && level.getBlockState(s.at) != s.whole).count();
+        long gone = stones.stream().filter(s -> !s.whole.isAir() && !level.getBlockState(s.at).is(s.whole.getBlock())).count();
         long all = stones.stream().filter(s -> !s.whole.isAir()).count();
         return all > 0 && gone >= all * 0.95;
     }

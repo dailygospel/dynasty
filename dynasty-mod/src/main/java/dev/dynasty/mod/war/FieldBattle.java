@@ -775,7 +775,10 @@ public final class FieldBattle implements Field.World {
 
     /** Something happened at the wall that both sides care about. */
     void news(String what) {
-        notice(0, what, 0);
+        players.forEach((p, part) -> {
+            String key = "dynasty.battle." + what + (part.soldier.side() == 0 ? "" : "_foe");
+            Topics.tell(p, new Topics.Notice(part.soldier.side() == 0 ? "battle" : "battle_foe", Line.of(key), Line.of(key + ".text")));
+        });
     }
 
     /** @return the walls that are being stormed; null in the open */

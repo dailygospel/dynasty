@@ -33,7 +33,7 @@ public final class Audit {
     private static final Map<String, Set<String>> TOPICS = topics();
     /** Names that can stand in braces. */
     private static final Set<String> NAMES = Set.of("player", "village", "neighbour", "town", "castle", "camp", "den", "lord", "here", "owner", "mood", "life", "dear", "gossip", "danger",
-            "realm", "chat", "greeting", "self", "house", "crown", "ruler", "liege", "myhouse", "fief", "chest", "tax", "nature", "errand", "retainer", "march", "foe", "men", "foemen", "field", "hours", "pay", "spirit",
+            "realm", "chat", "greeting", "self", "house", "crown", "ruler", "liege", "myhouse", "fief", "chest", "tax", "nature", "errand", "retainer", "march", "siege", "foe", "men", "foemen", "field", "hours", "pay", "spirit",
             "fine", "sentence", "silver", "goods");
     private static final Set<String> GESTURES = Set.of("", "talk");
     private static final Pattern GAP = Pattern.compile("\\{([^}]*)}");
@@ -65,7 +65,7 @@ public final class Audit {
         m.put("lord", Set.of("road", "errand", "met", "gifted"));
         m.put("crown", Set.of("same", "land", "castle", "town"));
         m.put("crime", Set.of("payable", "blood", "bed"));
-        m.put("host", Set.of("ours", "foe", "gathering", "marching", "waiting", "facing", "homeward", "joined", "leads", "beaten", "spoken"));
+        m.put("host", Set.of("ours", "foe", "gathering", "marching", "waiting", "facing", "homeward", "joined", "leads", "beaten", "spoken", "besieging", "storms", "holds"));
         return m;
     }
 

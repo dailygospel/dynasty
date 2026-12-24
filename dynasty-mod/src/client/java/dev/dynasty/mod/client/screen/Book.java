@@ -44,7 +44,7 @@ import net.minecraft.util.FormattedCharSequence;
 public final class Book extends Screen {
     /** Pages. */
     public enum Page {
-        CHARACTER("presence"), SPELLS("spell"), COMPANY("company"), BELONGINGS("stash"), JOURNAL("quest"), REALM("realm"), MAP("place"), GUIDE("hint");
+        CHARACTER("presence"), SPELLS("spell"), COMPANY("company"), BELONGINGS("stash"), JOURNAL("quest"), REALM("realm"), CROWNS("crown"), MAP("place"), GUIDE("hint");
 
         private final String icon;
 
@@ -62,9 +62,11 @@ public final class Book extends Screen {
     private Page page;
     private String story = "";
     private final Holdings holdings = new Holdings();
+    private final Crowns crowns = new Crowns();
     private int slot;
     private Object seen;
     private Object seenCourt;
+    private Object seenCrowns;
     private int left;
     private int top;
     private int wide;
@@ -112,6 +114,10 @@ public final class Book extends Screen {
             case BELONGINGS -> holdings.place(left, top, wide, tall, this::turn).forEach(this::addRenderableWidget);
             case JOURNAL -> journal();
             case REALM -> seenCourt = Known.court();
+            case CROWNS -> {
+                seenCrowns = Known.crowns();
+                crowns.place(left, top, wide, tall, this::rebuildWidgets).forEach(this::addRenderableWidget);
+            }
             case MAP -> Atlas.open(minecraft);
             case GUIDE -> guide();
         }
@@ -144,7 +150,7 @@ public final class Book extends Screen {
     @Override
     public void tick() {
         // The server's answer to a wish.
-        if (seen != Known.saga() || page == Page.REALM && seenCourt != Known.court()) {
+        if (seen != Known.saga() || page == Page.REALM && seenCourt != Known.court() || page == Page.CROWNS && seenCrowns != Known.crowns()) {
             rebuildWidgets();
         }
     }
@@ -672,6 +678,7 @@ public final class Book extends Screen {
                 case BELONGINGS -> holdings.draw(g);
                 case JOURNAL -> drawJournal(g);
                 case REALM -> drawRealm(g);
+                case CROWNS -> crowns.draw(g);
                 case MAP -> Atlas.draw(g, left + 8, top + 8, wide - 16, tall - 16);
                 case GUIDE -> drawGuide(g);
             }

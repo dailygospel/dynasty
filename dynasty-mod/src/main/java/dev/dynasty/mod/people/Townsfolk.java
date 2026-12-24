@@ -7,6 +7,7 @@ import dev.dynasty.mod.entity.DynastyEntities;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Purpose;
 import dev.dynasty.mod.net.Line;
+import dev.dynasty.mod.war.Leaguer;
 import dev.dynasty.mod.saga.Law;
 import dev.dynasty.strategy.id.LordId;
 import dev.dynasty.strategy.id.SettlementId;
@@ -145,7 +146,8 @@ public final class Townsfolk {
                 return true;
             }
             SitePlan plan = c.plan(e.getKey().home);
-            boolean deposed = npc.purpose() instanceof Neighbour n && n.who.role().equals("lord") && npc.partner() == null && absent(c, plan, n.who) && Footing.unseen(level, npc.position());
+            boolean called = npc.purpose() instanceof Neighbour n && n.isGuard() && npc.partner() == null && absent(c, plan, n.who);
+            boolean deposed = called || npc.purpose() instanceof Neighbour n && n.who.role().equals("lord") && npc.partner() == null && absent(c, plan, n.who) && Footing.unseen(level, npc.position());
             if (deposed || !Footing.near(level, middle(plan), plan.reach() + GO)) {
                 npc.discard();
                 return true;
@@ -172,7 +174,7 @@ public final class Townsfolk {
 
     private static boolean arrive(Campaign c, SitePlan plan, Resident r, Seat seat) {
         ServerLevel level = c.level();
-        Stop at = r.at(c.day(), c.minute());
+        Stop at = Leaguer.refuge(c, plan, r);
         BlockPos p = new BlockPos(at.spot().x(), at.spot().y(), at.spot().z());
         if (!level.isPositionEntityTicking(p) || absent(c, plan, r)) {
             return false;
@@ -195,7 +197,7 @@ public final class Townsfolk {
         npc.setName(name.text());
         npc.setOpen(true);
         npc.pose(at.clip(), at.rest());
-        npc.give(new Neighbour(plan, r, dialogue, name), new RoutineGoal(npc, () -> r.at(c.day(), c.minute())));
+        npc.give(new Neighbour(plan, r, dialogue, name), new RoutineGoal(npc, () -> Leaguer.refuge(c, plan, r)));
         if (r.role().equals("guard")) {
             npc.duty(new ArrestGoal(npc));
         }
@@ -244,6 +246,10 @@ public final class Townsfolk {
 
     /** A lord who is on the road is not at home. */
     private static boolean absent(Campaign c, SitePlan plan, Resident r) {
+        if (r.role().equals("guard") && Leaguer.isStormed(c, plan.info().site().id())) {
+            // They stand on the walls, among the soldiers.
+            return true;
+        }
         if (!r.role().equals("lord")) {
             return false;
         }

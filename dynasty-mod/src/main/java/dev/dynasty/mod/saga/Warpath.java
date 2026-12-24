@@ -14,17 +14,22 @@ import dev.dynasty.rpg.company.Follower;
 import dev.dynasty.rpg.chronicle.Chronicle;
 import dev.dynasty.rpg.standing.Rank;
 import dev.dynasty.rpg.standing.Standing;
+import dev.dynasty.strategy.diplomacy.Treaty;
 import dev.dynasty.strategy.id.KingdomId;
 import dev.dynasty.strategy.id.LordId;
+import dev.dynasty.strategy.id.SettlementId;
+import dev.dynasty.strategy.realm.Settlement;
 import dev.dynasty.strategy.realm.StateView;
 import dev.dynasty.strategy.sim.StrategicCommand;
 import dev.dynasty.strategy.war.Aftermath;
 import dev.dynasty.strategy.war.Battle;
 import dev.dynasty.strategy.war.Host;
+import dev.dynasty.strategy.war.Siege;
 import dev.dynasty.strategy.war.War;
 import dev.dynasty.strategy.war.Warfare;
 import dev.dynasty.strategy.worldgen.SettlementSite;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -66,6 +71,8 @@ public final class Warpath {
     private final Hero hero;
     private final Set<String> heard = new HashSet<>();
     private final Set<Integer> fought = new HashSet<>();
+    /** Whose land everything was when the player last heard. */
+    private final Map<SettlementId, KingdomId> owners = new HashMap<>();
     private boolean listening;
 
     Warpath(Hero hero) {
@@ -77,13 +84,23 @@ public final class Warpath {
     }
 
     /** The crown whose wars concern a player: the one they serve, or the one over the village they come from. */
-    private static KingdomId crown(Hero hero) {
+    static KingdomId crown(Hero hero) {
         int k = hero.saga().standing().crown();
         return k >= 0 ? new KingdomId(k) : world(hero).kingdomOf(hero.campaign().settlement(hero.campaign().homeland().home()));
     }
 
     private static boolean serves(Hero hero, KingdomId k) {
         return hero.saga().standing().crown() == k.value();
+    }
+
+    /**
+     * @param p a player
+     * @param k a crown
+     * @return whether they serve it
+     */
+    public static boolean serves(ServerPlayer p, KingdomId k) {
+        Hero hero = Heroes.of(p);
+        return hero != null && serves(hero, k);
     }
 
     private static String name(Hero hero, KingdomId k) {
@@ -121,6 +138,8 @@ public final class Warpath {
                 FieldBattle f = staged(hero, lord);
                 yield f == null || f.spoken(side(hero, h));
             }
+            case "storms" -> battle(hero, h) instanceof Battle on && on.assault() && on.attacks(h.id());
+            case "holds" -> h.garrison();
             case "leads" -> b != null && b.leads(hero.player());
             default -> h.stage().name().toLowerCase(Locale.ROOT).equals(subject);
         };
@@ -143,7 +162,9 @@ public final class Warpath {
         m.put("spirit", Line.of("dynasty.host.spirit." + (f == null ? 2 : spirit(f.field().force(side(hero, h)).spirit()))).nested());
         m.put("hours", hours(b == null ? 0 : Theatre.hours(hero.campaign(), b)).nested());
         m.put("pay", Gossip.money(pay(foe == null ? 0 : foe.called().size())));
-        String when = h.stage() == Host.Stage.FACING ? "facing" : hero.campaign().isNight() || h.stage() == Host.Stage.GATHERING || h.stage() == Host.Stage.WAITING ? "camp" : "road";
+        Siege siege = s.sieges().values().stream().filter(g -> g.host() == h.id()).findFirst().orElse(null);
+        m.put("siege", siege == null ? "" : Line.of("dynasty.host.siege." + Council.stage(siege), Math.max(1, Math.round(siege.food()))).nested());
+        String when = b != null && b.assault() ? h.garrison() ? "walls" : "storm" : h.stage() == Host.Stage.BESIEGING ? "siege" : h.stage() == Host.Stage.FACING ? "facing" : hero.campaign().isNight() || h.stage() == Host.Stage.GATHERING || h.stage() == Host.Stage.WAITING ? "camp" : "road";
         m.put("march", Line.of("dynasty.host." + when + "." + (1 + (who == null ? 0 : who.getId() % SAYINGS)), m.get("foe"), m.get("field")).nested());
     }
 
@@ -293,9 +314,16 @@ public final class Warpath {
             }
         }
         for (Host h : s.hosts().values()) {
-            if (h.crown().equals(mine) && h.stage() == Host.Stage.GATHERING) {
+            if (h.crown().equals(mine) && !h.garrison() && h.stage() == Host.Stage.GATHERING) {
                 tell(now, "host/" + h.id(), "battle", Line.of("dynasty.war.banners", name(hero, h.crown())),
                         Line.of("dynasty.war.banners.text", s.lords().get(h.marshal()).name(), hero.name(h.at())));
+            }
+        }
+        sieges(now, s, mine);
+        for (Treaty t : s.treaties()) {
+            if (t.binds(mine)) {
+                tell(now, "treaty/" + t.kind() + t.pair() + t.since(), "crown", Line.of("dynasty.war.sealed." + t.kind().key(), name(hero, mine), name(hero, t.other(mine))),
+                        Line.of("dynasty.war.sealed.text", Math.max(1, t.until() - t.since())));
             }
         }
         FieldBattle in = Battles.of(hero.player());
@@ -304,7 +332,9 @@ public final class Warpath {
             Host d = s.hosts().get(b.defender());
             boolean ours = a.crown().equals(mine) || d.crown().equals(mine);
             double far = Math.hypot(b.x() - hero.player().getX(), b.z() - hero.player().getZ());
-            if (ours || far < NEWS) {
+            if ((ours || far < NEWS) && b.assault()) {
+                tell(now, "battle/" + b.id(), "battle", Line.of("dynasty.war.storm", name(hero, a.crown()), hero.name(b.near())), Line.of("dynasty.war.storm.text", hours(Theatre.hours(c, b)).nested()));
+            } else if (ours || far < NEWS) {
                 tell(now, "battle/" + b.id(), "battle", Line.of("dynasty.war.facing", name(hero, a.crown()), name(hero, d.crown())),
                         Line.of("dynasty.war.facing.text", hero.name(b.near()), hours(Theatre.hours(c, b)).nested()));
             }
@@ -328,6 +358,33 @@ public final class Warpath {
         heard.clear();
         heard.addAll(now);
         listening = true;
+    }
+
+    /** Walls that are shut in, broken or taken, wherever the player's crown has a part in it or they are near enough to hear of it. */
+    private void sieges(Set<String> now, StateView s, KingdomId mine) {
+        for (Siege g : s.sieges().values()) {
+            KingdomId by = s.hosts().get(g.host()).crown();
+            KingdomId of = s.kingdomOf(s.settlements().get(g.at()));
+            if (by.equals(mine) || of.equals(mine) || near(g.at())) {
+                String icon = of.equals(mine) ? "battle_foe" : "battle";
+                tell(now, "siege/" + g.at() + "/" + g.begun(), icon, Line.of("dynasty.war.siege", hero.name(g.at())), Line.of("dynasty.war.siege.text", name(hero, by), name(hero, of)));
+                if (g.breached()) {
+                    tell(now, "breach/" + g.at() + "/" + g.begun(), icon, Line.of("dynasty.war.breach", hero.name(g.at())), Line.of("dynasty.war.breach.text"));
+                }
+            }
+        }
+        for (Settlement x : s.settlements().values()) {
+            KingdomId k = x.ruined() ? null : s.kingdomOf(x);
+            KingdomId before = k == null ? owners.remove(x.id()) : owners.put(x.id(), k);
+            if (before != null && k != null && !before.equals(k) && (before.equals(mine) || k.equals(mine) || near(x.id()))) {
+                hero.notice(k.equals(mine) ? "triumph" : before.equals(mine) ? "battle_foe" : "crown", Line.of("dynasty.war.taken", x.name()), Line.of("dynasty.war.taken.text", name(hero, k), name(hero, before)));
+            }
+        }
+    }
+
+    private boolean near(SettlementId at) {
+        SettlementSite s = hero.campaign().sim().map().site(at);
+        return Math.hypot(s.x() - hero.player().getX(), s.z() - hero.player().getZ()) < NEWS;
     }
 
     private void tell(Set<String> now, String what, String icon, Line title, Line text) {
@@ -360,8 +417,14 @@ public final class Warpath {
                 out.add(new Topics.Mark("battle", Line.of("dynasty.war.mark.battle", name(hero, a), name(hero, d)), b.x(), at.getY(), b.z()));
             }
         }
+        for (Siege g : s.sieges().values()) {
+            SettlementSite x = hero.campaign().sim().map().site(g.at());
+            if (near(g.at())) {
+                out.add(new Topics.Mark("battle", Line.of("dynasty.war.mark.siege", hero.name(g.at())), x.x(), at.getY(), x.z()));
+            }
+        }
         for (Host h : s.hosts().values()) {
-            double[] w = h.stage() == Host.Stage.FACING || h.troops().size() == 0 ? null : Hosts.where(hero.campaign(), h);
+            double[] w = h.garrison() || h.stage() == Host.Stage.BESIEGING || h.stage() == Host.Stage.FACING || h.troops().size() == 0 ? null : Hosts.where(hero.campaign(), h);
             if (w != null && Math.hypot(w[0] - at.getX(), w[1] - at.getZ()) < SIGHT) {
                 out.add(new Topics.Mark("host", Line.of("dynasty.war.mark.host", name(hero, h.crown())), (int) w[0], at.getY(), (int) w[1]));
             }
@@ -373,6 +436,10 @@ public final class Warpath {
         KingdomId mine = crown(hero);
         List<Topics.Army> out = new ArrayList<>();
         for (Host h : s.hosts().values()) {
+            if (h.garrison()) {
+                // Whoever holds the walls is at home.
+                continue;
+            }
             Battle b = battle(hero, h);
             int x;
             int z;

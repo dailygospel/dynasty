@@ -27,13 +27,13 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
 /** A real player on the test server with nobody at the keyboard. Stands still, or fights with the habits of a player. */
-final class Swordsman {
+public final class Swordsman {
     /** How somebody plays. */
     enum Habit { SKILLED, HAMMERING }
 
     private static final double WALK = 0.2;
 
-    final ServerPlayer player;
+    public final ServerPlayer player;
     private final SplittableRandom random;
     private Vec3 slide = Vec3.ZERO;
     private int slideFor;
@@ -44,7 +44,7 @@ final class Swordsman {
     private int hold;
     private int clock;
 
-    Swordsman(ServerLevel level, Vec3 at, String weapon, String shield, long seed) {
+    public Swordsman(ServerLevel level, Vec3 at, String weapon, String shield, long seed) {
         random = new SplittableRandom(seed);
         GameProfile profile = new GameProfile(UUID.randomUUID(), "swordsman");
         player = new ServerPlayer(level.getServer(), level, profile, ClientInformation.createDefault());

@@ -167,6 +167,67 @@ public final class Topics {
     }
 
     /**
+     * How the crowns get on, as far as everybody knows.
+     *
+     * @param mine the crown that concerns the player
+     * @param sworn whether they have its ear
+     * @param influence what they have to spend there
+     * @param crowns all that stand, the player's own first
+     */
+    public record Crowns(int mine, boolean sworn, int influence, List<Crown> crowns) {
+    }
+
+    /**
+     * A crown.
+     *
+     * @param id number of the kingdom
+     * @param name what it is called
+     * @param arms whose colours it wears
+     * @param ruler who rules it
+     * @param trait what they are like, as a text key; empty if nobody could say
+     * @param land its share of all land, in per cent
+     * @param might spears it could field, roughly
+     * @param tired how weary of war its people are, 0 to 100
+     * @param feeling how it gets on with the player's own crown, -100 to 100
+     * @param bonds wars, treaties and sieges it has a part in
+     * @param offers what the player's own crown could propose to it
+     */
+    public record Crown(int id, String name, String arms, String ruler, String trait, int land, int might, int tired, int feeling, List<Bond> bonds, List<Offer> offers) {
+    }
+
+    /**
+     * Something between two crowns.
+     *
+     * @param kind war, truce, siege, alliance, pact, trade or tribute
+     * @param other the other crown
+     * @param text what
+     * @param more how it goes, or how long it lasts
+     */
+    public record Bond(String kind, int other, Line text, Line more) {
+    }
+
+    /**
+     * Something one crown could propose to another.
+     *
+     * @param kind war, peace, alliance, pact or trade
+     * @param cost influence it takes
+     * @param no who would not have it: ours, theirs, or truce if it is too early; empty if it would be done
+     * @param because what speaks for and against it, on either side
+     */
+    public record Offer(String kind, int cost, String no, List<Because> because) {
+    }
+
+    /**
+     * A reason.
+     *
+     * @param ours whether it is the player's own crown that thinks so
+     * @param text text key, for two names: whoever thinks so, and the other
+     * @param weight how much it counts, 1 to 5; negative if it speaks against it
+     */
+    public record Because(boolean ours, String text, int weight) {
+    }
+
+    /**
      * A lord the player has met.
      *
      * @param name who

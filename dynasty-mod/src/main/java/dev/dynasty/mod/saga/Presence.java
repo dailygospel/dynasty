@@ -44,6 +44,7 @@ final class Presence {
     private Topics.World told;
     private Topics.Realm realm;
     private Topics.Court court;
+    private Topics.Crowns crowns;
     private int sinceSave;
     private boolean soon;
 
@@ -60,6 +61,7 @@ final class Presence {
         told = null;
         realm = null;
         court = null;
+        crowns = null;
         soon = true;
     }
 
@@ -252,6 +254,11 @@ final class Presence {
         if (place != null && !place.equals(court)) {
             court = place;
             Topics.tell(hero.player(), place);
+        }
+        Topics.Crowns all = hero.isMade() ? Council.page(hero) : null;
+        if (all != null && !all.equals(crowns)) {
+            crowns = all;
+            Topics.tell(hero.player(), all);
         }
     }
 

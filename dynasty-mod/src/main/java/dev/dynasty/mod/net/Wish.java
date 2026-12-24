@@ -60,7 +60,9 @@ public record Wish(Kind kind, String what, int count) implements CustomPacketPay
         /** The counter was closed. */
         DONE,
         /** Give an order concerning land the player holds, in words: see {@link dev.dynasty.mod.holding.Ledger#order}. */
-        RULE
+        RULE,
+        /** Urge the crown one serves to propose something to another: war, peace, alliance, pact or trade, and the number of that crown. */
+        COUNSEL
     }
 
     private static final int LONGEST = 1024;
