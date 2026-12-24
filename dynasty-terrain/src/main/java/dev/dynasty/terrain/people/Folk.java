@@ -12,6 +12,7 @@ import dev.dynasty.terrain.people.Resident.Rhythm;
 import dev.dynasty.terrain.people.Stop.Rest;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -26,7 +27,9 @@ public final class Folk {
     private final SitePlan plan;
     private final IntBinaryOperator ground;
     private final SplittableRandom rng;
+    private final Culture culture;
     private final Commoners names;
+    private final Set<String> drawn = new HashSet<>();
     private final List<Bed> beds = new ArrayList<>();
     private final List<Resident> out = new ArrayList<>();
     private final List<Stop> evenings = new ArrayList<>();
@@ -40,6 +43,7 @@ public final class Folk {
 
     private Folk(SitePlan plan, Culture culture, IntBinaryOperator ground, RandomStreams streams) {
         this.plan = plan;
+        this.culture = culture;
         names = new Commoners(culture, streams);
         this.ground = ground;
         rng = streams.stream("people/settlement", plan.info().site().id().value());
@@ -226,8 +230,20 @@ public final class Folk {
         out.add(new Resident(out.size(), role, name(role, woman), woman, rng.nextInt(1 << 16), rhythm, b == null ? work.get(0) : b.stop, home, work, leisure));
     }
 
+    /**
+     * Names used to be drawn here. The draws are still made, because everything drawn after them, from faces to workplaces,
+     * would come out differently in campaigns that are under way.
+     */
+    private void drawn(boolean woman) {
+        List<String> pool = woman ? culture.names().female() : culture.names().male();
+        for (int i = 0; i < 30 && !drawn.add(pool.get(rng.nextInt(pool.size()))); i++) {
+            // Drawn again until it was a new one.
+        }
+    }
+
     /** Whoever hands out work comes first, so that a player who goes from one to the next never meets the same name twice. */
     private String name(String role, boolean woman) {
+        drawn(woman);
         return names.of(plan.info().site().id(), woman, PAYING.contains(role) ? 0 : woman ? ++women : ++men);
     }
 
