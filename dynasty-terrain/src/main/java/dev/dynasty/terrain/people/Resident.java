@@ -7,7 +7,7 @@ import java.util.List;
  *
  * @param slot number within the settlement, stable for the whole campaign
  * @param role what they do, which also decides what they wear and say
- * @param name given name
+ * @param name given name and last name
  * @param woman whether to dress them from the women's looks
  * @param look which face and clothes
  * @param rhythm which kind of day they keep

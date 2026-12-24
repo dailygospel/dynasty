@@ -29,20 +29,26 @@ public record Culture(DynastyId id, String name, int colour, Map<Terrain, Double
     /**
      * Name lists. Clan and place names are a prefix joined to a suffix.
      *
-     * @param male given names
-     * @param female given names
+     * @param male given names of the noble houses
+     * @param female given names of the noble houses
+     * @param folkMale given names of everybody else
+     * @param folkFemale given names of everybody else
+     * @param bynames last names of everybody else
      * @param clanPrefixes clan name starts
      * @param clanSuffixes clan name ends
      * @param placePrefixes place name starts
      * @param placeSuffixes place name ends
      * @param regionPatterns region name patterns using {@code {place}}
      */
-    public record Names(List<String> male, List<String> female, List<String> clanPrefixes, List<String> clanSuffixes,
-                        List<String> placePrefixes, List<String> placeSuffixes, List<String> regionPatterns) {
+    public record Names(List<String> male, List<String> female, List<String> folkMale, List<String> folkFemale, List<String> bynames,
+                        List<String> clanPrefixes, List<String> clanSuffixes, List<String> placePrefixes, List<String> placeSuffixes, List<String> regionPatterns) {
         /** Defensive copies. */
         public Names {
             male = List.copyOf(male);
             female = List.copyOf(female);
+            folkMale = List.copyOf(folkMale);
+            folkFemale = List.copyOf(folkFemale);
+            bynames = List.copyOf(bynames);
             clanPrefixes = List.copyOf(clanPrefixes);
             clanSuffixes = List.copyOf(clanSuffixes);
             placePrefixes = List.copyOf(placePrefixes);

@@ -256,7 +256,7 @@ public final class Retinue {
             if (c.kind() == Contract.Kind.ESCORT && !c.isReady()) {
                 wanted.add(c.id());
                 if (!guests.containsKey(c.id())) {
-                    HumanoidNpc npc = join(level, "commoner", c.who().hashCode() >>> 3, c.who(), new Guest(c), 4, () -> false);
+                    HumanoidNpc npc = join(level, "commoner", look(c), c.who(), new Guest(c), 4, () -> false);
                     if (npc != null) {
                         guests.put(c.id(), npc);
                     }
@@ -303,6 +303,13 @@ public final class Retinue {
 
     private static String role(Follower f) {
         return f.isCompanion() ? Campaign.rules().companions().get(f.kind()).role() : Campaign.rules().troops().get(f.kind()).role();
+    }
+
+    /** Somebody with a woman's name gets a woman's looks, which are the odd ones. */
+    private int look(Contract c) {
+        String given = c.who().split(" ")[0];
+        boolean woman = hero.campaign().sim().content().cultures().stream().anyMatch(x -> x.names().folkFemale().contains(given) || x.names().female().contains(given));
+        return c.who().hashCode() >>> 3 << 1 | (woman ? 1 : 0);
     }
 
     private HumanoidNpc join(ServerLevel level, String role, int look, String name, Comrade purpose, int place, BooleanSupplier holds) {

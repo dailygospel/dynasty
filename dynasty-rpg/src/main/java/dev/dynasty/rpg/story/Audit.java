@@ -32,7 +32,7 @@ public final class Audit {
     /** Topics that are asked about something, and what they can be asked about; null if that depends on the rest of the content. */
     private static final Map<String, Set<String>> TOPICS = topics();
     /** Names that can stand in braces. */
-    private static final Set<String> NAMES = Set.of("player", "village", "neighbour", "town", "castle", "camp", "den", "lord", "here", "owner", "mood", "dear", "gossip", "danger",
+    private static final Set<String> NAMES = Set.of("player", "village", "neighbour", "town", "castle", "camp", "den", "lord", "here", "owner", "mood", "life", "dear", "gossip", "danger",
             "realm", "chat", "greeting", "self", "house", "crown", "ruler", "liege", "myhouse", "fief", "chest", "tax", "nature", "errand", "retainer", "march", "foe", "men", "foemen", "field", "hours", "pay", "spirit",
             "fine", "sentence", "silver", "goods");
     private static final Set<String> GESTURES = Set.of("", "talk");
