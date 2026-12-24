@@ -75,6 +75,16 @@ class CrimeTest {
         assertEquals(0, r.fine(3, 12 + Rap.MEMORY));
     }
 
+    /** Even with a little luck, sleeping where one should not costs more than a bed at the inn. */
+    @Test
+    void anHonestBedIsTheCheaperOne() {
+        var ask = SheetTest.RULES.dialogues().get("innkeeper").nodes().get("hello").choices().stream()
+                .filter(c -> c.deeds().stream().anyMatch(d -> d.verb().equals("room"))).findFirst().orElseThrow();
+        long price = -ask.deeds().stream().filter(d -> d.verb().equals("coin")).findFirst().orElseThrow().number(0);
+        assertTrue(price > 0 && Rap.TRESPASS * 2 / 3 > price, "a bed costs " + price);
+        assertEquals(1, Rap.nights(Rap.TRESPASS));
+    }
+
     @Test
     void worseDeedsMeanLongerNights() {
         assertEquals(1, Rap.nights(Rap.FEE));
