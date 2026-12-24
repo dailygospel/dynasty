@@ -380,4 +380,22 @@ class SagaTest {
             }
         }
     }
+
+    /** Six loads of ale are not ten, however many people wait for them. */
+    @Test
+    void goodsArePromisedOnlyOnce() {
+        Saga s = new Saga();
+        Contract six = new Contract("a", Contract.Kind.DELIVER, 1, 7, "dynasty:ale", 6, "", 2000, 5, 9);
+        Contract four = new Contract("b", Contract.Kind.DELIVER, 1, 8, "dynasty:ale", 4, "", 1500, 5, 9);
+        s.accept(six);
+        s.accept(four);
+        s.load("ale", 6);
+        assertEquals(0, s.lacking(six, -1));
+        assertEquals(4, s.lacking(four, -1));
+        assertEquals(0, s.lacking(four, 8), "whoever stands in front of the player is served first");
+        assertEquals(4, s.lacking(six, 8));
+        assertEquals(java.util.List.of(six), s.payable(java.util.List.of(six, four)), "both are paid only once there is enough for both");
+        s.load("ale", 4);
+        assertEquals(java.util.List.of(six, four), s.payable(java.util.List.of(six, four)));
+    }
 }

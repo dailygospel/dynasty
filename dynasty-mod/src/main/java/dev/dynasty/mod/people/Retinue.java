@@ -53,7 +53,15 @@ public final class Retinue {
     /** What a friend's trust adds to a companion's health. */
     private static final double BOND = 1.15;
 
+    /** Blocks from the leader at which somebody starts a fight, at which they give one up, and how many more it may be when told to charge. */
+    private static final double TAKE_UP = 18;
+    private static final double BREAK_OFF = 28;
+    private static final double CHARGING = 8;
+    /** Blocks somebody who travels takes in their stride. */
+    private static final double STEP = 1.05;
+
     private final Hero hero;
+    private final Trail trail = new Trail();
     private final Map<Integer, HumanoidNpc> here = new HashMap<>();
     private final Map<String, HumanoidNpc> guests = new HashMap<>();
     private final Map<Integer, Integer> down = new HashMap<>();
@@ -91,6 +99,14 @@ public final class Retinue {
         public boolean truce(HumanoidNpc who, LivingEntity other) {
             // They keep whatever truce their leader keeps.
             return other instanceof HumanoidNpc npc && npc.purpose().truce(npc, hero.player());
+        }
+
+        /** A quarrel that their leader has left behind is over: nobody gets off their horse for it, or stays to finish it. */
+        @Override
+        public boolean pursues(HumanoidNpc who, LivingEntity enemy) {
+            Company.Order order = hero.saga().company().order();
+            double more = order == Company.Order.CHARGE ? CHARGING : 0;
+            return order == Company.Order.HOLD || (who.getTarget() == enemy ? who.distanceTo(hero.player()) < BREAK_OFF + more : enemy.distanceTo(hero.player()) < TAKE_UP + more);
         }
     }
 
@@ -168,6 +184,7 @@ public final class Retinue {
     /** Brings back whoever is missing, sends home whoever left. */
     public void tick() {
         ServerPlayer p = hero.player();
+        trail.tick(p);
         if (p.tickCount % CHECK == 0 && p.isAlive() && !p.isSpectator() && p.level() == hero.campaign().level()) {
             gather();
             saddle();
@@ -247,7 +264,7 @@ public final class Retinue {
             } else if (npc.level() != level) {
                 Warhorse.dismiss(npc);
             } else if (npc.position().distanceTo(p.position()) > 60 && !down.containsKey(f.id()) && company.order() != Company.Order.HOLD) {
-                FollowGoal.appear(level, npc, p);
+                FollowGoal.appear(level, npc, p, trail, true);
             }
             place++;
         }
@@ -311,11 +328,16 @@ public final class Retinue {
         HumanoidNpc npc = DynastyEntities.person(role).create(level, EntitySpawnReason.EVENT);
         npc.setLook(look);
         npc.setName(name);
-        if (!FollowGoal.appear(level, npc, p)) {
+        if (!FollowGoal.appear(level, npc, p, trail, true)) {
             npc.discard();
             return null;
         }
-        npc.give(purpose, new FollowGoal(npc, p, place, holds));
+        var step = npc.getAttribute(Attributes.STEP_HEIGHT);
+        if (step != null) {
+            // Whoever keeps up with somebody does not hop over every bump in the road.
+            step.setBaseValue(STEP);
+        }
+        npc.give(purpose, new FollowGoal(npc, p, trail, place, holds));
         if (!role.equals("commoner")) {
             npc.targets(2, new NearestAttackableTargetGoal<>(npc, net.minecraft.world.entity.Mob.class, 8, true, false,
                     (t, l) -> menaces(npc, t)));
