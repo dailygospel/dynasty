@@ -3,6 +3,7 @@ package dev.dynasty.mod.client.render;
 import com.mojang.serialization.MapCodec;
 import dev.dynasty.mod.client.combat.Onlooker;
 import dev.dynasty.mod.client.combat.Onlookers;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.item.properties.numeric.RangeSelectItemModelProperty;
 import net.minecraft.world.entity.ItemOwner;
@@ -19,7 +20,7 @@ public record BowDraw() implements RangeSelectItemModelProperty {
     public float get(ItemStack stack, @Nullable ClientLevel level, @Nullable ItemOwner owner, int seed) {
         LivingEntity who = owner == null ? null : owner.asLivingEntity();
         Onlooker o = who == null || who.getMainHandItem() != stack ? null : Onlookers.of(who);
-        return o == null ? 0 : o.drawn();
+        return o == null ? 0 : o.drawn(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
     }
 
     @Override

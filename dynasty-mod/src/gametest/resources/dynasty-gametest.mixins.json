@@ -5,6 +5,9 @@
   "mixins": [
     "GameTestServerMixin"
   ],
+  "client": [
+    "GuiGraphicsExtractorMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

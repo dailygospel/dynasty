@@ -91,8 +91,10 @@ public final class HumanoidNpc extends PathfinderMob {
     private int hoarse;
     private Goal task;
     private Service service;
+    private boolean threading;
     private Goal duty;
     private Player partner;
+    private LivingEntity quarry;
 
     HumanoidNpc(EntityType<HumanoidNpc> type, Level level, Role role) {
         super(type, level);
@@ -226,6 +228,11 @@ public final class HumanoidNpc extends PathfinderMob {
         getNavigation().stop();
         goalSelector.addGoal(1, orders);
         targetSelector.disableControlFlag(Goal.Flag.TARGET);
+    }
+
+    /** @param on whether they make their way through doors and past corners just now, where nobody may shove them off their path */
+    public void setThreading(boolean on) {
+        threading = on;
     }
 
     /** The battle is over for them. */
@@ -406,8 +413,24 @@ public final class HumanoidNpc extends PathfinderMob {
     }
 
     @Override
+    public void setTarget(LivingEntity target) {
+        super.setTarget(target);
+        quarry = target;
+    }
+
+    /**
+     * Whom they are after, without asking whether they still should be: {@link #getTarget} asks {@link #canAttack}, which asks
+     * {@link Purpose#pursues}, so whoever answers there must not ask back.
+     *
+     * @return the last one they were set on; null if they were called off
+     */
+    public LivingEntity quarry() {
+        return quarry;
+    }
+
+    @Override
     public boolean canAttack(LivingEntity target) {
-        return super.canAttack(target) && isEnemy(target);
+        return super.canAttack(target) && isEnemy(target) && (service != null || purpose.pursues(this, target));
     }
 
     @Override
@@ -415,7 +438,7 @@ public final class HumanoidNpc extends PathfinderMob {
         super.customServerAiStep(level);
         Combat.of(this).tick();
         purpose.tick(this);
-        if (service == null && getTarget() != null && !isEnemy(getTarget())) {
+        if (service == null && getTarget() != null && !(isEnemy(getTarget()) && purpose.pursues(this, getTarget()))) {
             setTarget(null);
         }
     }
@@ -631,7 +654,7 @@ public final class HumanoidNpc extends PathfinderMob {
 
     @Override
     public boolean isPushable() {
-        return service == null && rest() == Rest.STAND && role.size() < 1.2 && super.isPushable();
+        return service == null && !threading && rest() == Rest.STAND && role.size() < 1.2 && super.isPushable();
     }
 
     @Override

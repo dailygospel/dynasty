@@ -20,6 +20,10 @@
     {
      "say": "Can you see to my wounds?",
      "to": "heal"
+    },
+    {
+     "say": "Something else.",
+     "to": "hello"
     }
    ]
   },

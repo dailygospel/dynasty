@@ -191,7 +191,10 @@ public final class FightHud {
             int x = Math.round((p.x / p.w * 0.5F + 0.5F) * g.guiWidth());
             int y = Math.round((0.5F - p.y / p.w * 0.5F) * g.guiHeight());
             int half = Math.round(Mth.lerp((float) Math.clamp(npc.distanceTo(me) / FAR, 0, 1), 24, 11));
-            enemy(g, x, Math.max(6, y), half, bar, o.poise() / 100F);
+            y = Math.max(6, y);
+            if (!Overlay.isTaken(g, x - half - 1, y - 1, x + half + 1, y + 5)) {
+                enemy(g, x, y, half, bar, o.poise() / 100F);
+            }
         }
     }
 

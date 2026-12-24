@@ -49,6 +49,11 @@ public final class Wheel {
         return held > TAP;
     }
 
+    /** @return how much of the wheel is to be seen, 0 to 1 */
+    static float shown() {
+        return Notices.smooth(open);
+    }
+
     /** The mouse moves over the wheel instead of turning the head. */
     public static void steer(double dx, double dy) {
         double length = Math.hypot(x + dx, y + dy);
