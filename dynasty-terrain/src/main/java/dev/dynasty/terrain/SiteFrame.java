@@ -43,7 +43,9 @@ record SiteFrame(SettlementInfo info, int plateau, int ring, int gate, int gates
 
     /** The same place with a plan and materials of its own. */
     SiteFrame with(Looks.Palette built, GroundPlan plan) {
-        return new SiteFrame(info, plateau, ring, gate, gates, built, plan);
+        // A plan that knows its own size gets as much level ground as it needs.
+        return plan == null || plan.ring == 0 ? new SiteFrame(info, plateau, ring, gate, gates, built, plan)
+                : new SiteFrame(info, plan.ring + 6, plan.ring, gate, gates, built, plan);
     }
 
     /** Its gates and the streets behind them; empty without walls. */
