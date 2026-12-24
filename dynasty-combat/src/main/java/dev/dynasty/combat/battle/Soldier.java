@@ -63,6 +63,24 @@ public final class Soldier {
     int wheel;
     int pressed;
     Soldier ridden;
+    // At a wall.
+    /** Whether they stand on top of it. */
+    boolean deck;
+    /** Whether their post is up there. */
+    boolean wall;
+    /** Blocks east and south of the place that is theirs alone; null if they stand in line with their group. */
+    double[] post;
+    /** What they push or carry, and which place at it is theirs. */
+    Works.Engine duty;
+    int seat;
+    /** The way in they have chosen. */
+    Works.Passage via;
+    /** What they climb, how far they are, 0 at the foot, and whether they go up. */
+    Works.Passage on;
+    double climbed;
+    boolean rising;
+    double[] hoist;
+    boolean landed;
 
     /**
      * @param id any number that nobody else on the field has
@@ -261,6 +279,43 @@ public final class Soldier {
     /** @return share of health left */
     public double health() {
         return health;
+    }
+
+    /** @return whether they stand on top of a wall */
+    public boolean aloft() {
+        return deck;
+    }
+
+    /** @return whether they are on a ladder at the moment */
+    public boolean climbs() {
+        return on != null;
+    }
+
+    /** @return what they push or carry; null if they have their hands free */
+    public Works.Engine duty() {
+        return duty;
+    }
+
+    /**
+     * Where a ladder holds them. The body has to be put there, however it would rather fall.
+     *
+     * @return blocks east, height and blocks south; null if they stand on their own feet
+     */
+    public double[] hoist() {
+        double[] at = hoist;
+        if (landed) {
+            landed = false;
+            hoist = null;
+        }
+        return at;
+    }
+
+    double placeX() {
+        return post != null ? post[0] : group.placeX(this);
+    }
+
+    double placeZ() {
+        return post != null ? post[1] : group.placeZ(this);
     }
 
     /** @return blocks per tick their horse makes along its own heading */

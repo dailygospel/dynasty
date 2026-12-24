@@ -36,10 +36,10 @@ public final class Sieges {
     /** Blocks from the edge of a place to the middle of the besiegers' camp. */
     public static final int CAMP = 62;
     /** What a soldier behind battlements is worth, compared with one in the field; as measured in assaults fought soldier by soldier. */
-    static final double CASTLE = 1.8;
-    static final double TOWN = 1.55;
+    static final double CASTLE = 1.25;
+    static final double TOWN = 1.18;
     /** What is left of that advantage where the wall has come down. */
-    static final double BREACHED = 0.55;
+    static final double BREACHED = 0.7;
 
     private static final double WORKS = 1 / 32.0;
     private static final double BATTER = 1 / 40.0;

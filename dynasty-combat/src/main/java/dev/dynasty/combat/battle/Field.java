@@ -101,6 +101,7 @@ public final class Field {
     private int time;
     private int over = -1;
     private boolean begun;
+    private Works works;
 
     /**
      * @param world whoever moves the bodies
@@ -123,6 +124,20 @@ public final class Field {
         double fz = dz / n;
         forces[0] = new Force(0, x - fx * DEPTH, z - fz * DEPTH, fx, fz, skill[0], boldness[0], reserves[0], random);
         forces[1] = new Force(1, x + fx * DEPTH, z + fz * DEPTH, -fx, -fz, skill[1], boldness[1], reserves[1], random);
+    }
+
+    /**
+     * Puts a wall between the two, with its gate in the middle of the field. The first side storms it.
+     *
+     * @param w wall, and what is brought up against it
+     */
+    public void besiege(Works w) {
+        works = w;
+    }
+
+    /** @return the wall between the two; null in the open */
+    public Works works() {
+        return works;
     }
 
     /**
@@ -176,6 +191,10 @@ public final class Field {
      */
     public void deploy(int side) {
         Force f = forces[side];
+        if (works != null && side == 1) {
+            works.man(f);
+            return;
+        }
         double fx = f.faceX();
         double fz = f.faceZ();
         double x = middleX - fx * START;
@@ -208,8 +227,13 @@ public final class Field {
      * @param of size of the wave
      * @return blocks east and south
      */
-    public static double[] arrival(Force f, int n, int of) {
+    public double[] arrival(Force f, int n, int of) {
         double[] p = Formation.LINE.places(of, 1.15)[n];
+        if (works != null && f.side() == 1) {
+            // They come out of the houses, not from the other end of the town.
+            double in = works.wall().gateDeep() + 16 + p[1];
+            return new double[] {works.x(p[0], in), works.z(p[0], in)};
+        }
         return new double[] {f.edgeX() - f.faceZ() * p[0] - f.faceX() * p[1], f.edgeZ() + f.faceX() * p[0] - f.faceZ() * p[1]};
     }
 
@@ -286,6 +310,17 @@ public final class Field {
         if (!begun) {
             return;
         }
+        if (works != null) {
+            for (Force f : forces) {
+                for (Soldier s : f.soldiers) {
+                    if (s.up()) {
+                        works.settle(s);
+                    }
+                }
+            }
+            works.tick(this, random);
+            works.count(forces[0]);
+        }
         if (time % 5 == 0) {
             turns();
         }
@@ -306,7 +341,9 @@ public final class Field {
             }
             if ((time + 7 * f.side()) % 20 == 0) {
                 if (over < 0) {
-                    f.captain().think(this, them);
+                    if (works == null) {
+                        f.captain().think(this, them);
+                    }
                     reinforce(f);
                     judge(f, them);
                 }
@@ -357,7 +394,7 @@ public final class Field {
                 continue;
             }
             double d = s.distance(o);
-            if (d > far) {
+            if (d > far || works != null && !works.reaches(s, o, bow)) {
                 continue;
             }
             double score = d + (o.broken ? 9 : 0);
@@ -426,7 +463,7 @@ public final class Field {
             drift += 0.5;
         }
         // Nobody fights forever, and those who have lost more tire sooner.
-        drift -= Math.max(0, time - WEARY) / (double) WEARY * (0.4 + 1.6 * lost);
+        drift -= Math.max(0, time - (works == null ? WEARY : 2 * WEARY)) / (double) WEARY * (0.4 + 1.6 * lost);
         drift = drift < 0 ? drift / f.spirit() : drift * f.spirit();
         if (over >= 0 && f.routed) {
             drift = -99;
@@ -488,7 +525,7 @@ public final class Field {
         int here = f.standing();
         int there = them.standing();
         f.alone = f.steady() == 0 ? f.alone + 1 : 0;
-        if (hold(f, them) < 1 || f.alone > 12 || time > LAST && here <= there) {
+        if (hold(f, them) < 1 || f.alone > 12 || time > (works == null ? LAST : LAST / 2) && here <= there) {
             f.routed = true;
             over = time;
             for (Soldier s : f.soldiers) {
@@ -547,6 +584,12 @@ public final class Field {
      */
     public Motion direct(Soldier s) {
         s.cover--;
+        if (works != null && begun) {
+            Motion m = works.direct(this, s);
+            if (m != null) {
+                return m;
+            }
+        }
         Group g = s.group;
         Order order = begun ? g.order() : g.order() == Order.FOLLOW ? Order.FOLLOW : Order.HOLD;
         if (s.broken || order == Order.RETREAT) {
@@ -579,19 +622,20 @@ public final class Field {
 
     /** Whether an enemy is near enough to leave one's place for. */
     private boolean within(Soldier s, Soldier foe, double d) {
-        double leash = s.group.formation().leash();
+        // On a wall one goes to where they come over it.
+        double leash = s.deck ? 14 : works != null ? 5 : s.group.formation().leash();
         if (d < 2.4) {
             return true;
         }
-        return Math.hypot(foe.x - s.group.placeX(s), foe.z - s.group.placeZ(s)) < leash + 1.6 && s.distance(s.group.placeX(s), s.group.placeZ(s)) < leash + 1;
+        return Math.hypot(foe.x - s.placeX(), foe.z - s.placeZ()) < leash + 1.6 && s.distance(s.placeX(), s.placeZ()) < leash + 1;
     }
 
     /** To one's place in the formation, eyes to the front. */
     private Motion keep(Soldier s, Soldier foe) {
         s.brain.rest();
         Group g = s.group;
-        double px = g.placeX(s);
-        double pz = g.placeZ(s);
+        double px = s.placeX();
+        double pz = s.placeZ();
         double dx = px - s.x;
         double dz = pz - s.z;
         double d = Math.hypot(dx, dz);
@@ -614,7 +658,7 @@ public final class Field {
         Soldier near = null;
         double best = Double.MAX_VALUE;
         for (Soldier o : forces[1 - s.side()].soldiers) {
-            if (o.up()) {
+            if (o.up() && (works == null || s.deck == o.deck && o.on == null && (!s.deck || works.reaches(s, o, false)))) {
                 double d = s.distance(o) + (o.broken ? 40 : 0);
                 if (d < best) {
                     best = d;
@@ -624,6 +668,10 @@ public final class Field {
         }
         if (near == null || over >= 0 && best > SIGHT) {
             return press(s, 0, 0, s.yaw, 0.8);
+        }
+        if (works != null && !s.deck) {
+            double[] w = works.way(s, near.x, near.z);
+            return walk(s, w[0], w[1], 1.15);
         }
         double dx = near.x - s.x;
         double dz = near.z - s.z;
@@ -638,6 +686,10 @@ public final class Field {
         double to = yaw(dx, dz);
         if (d > ENGAGE) {
             s.brain.rest();
+            if (works != null && !s.deck) {
+                double[] w = works.way(s, foe.x, foe.z);
+                return walk(s, w[0], w[1], 1.2);
+            }
             // The last stretch at a run.
             double v = s.pace() * (d < 24 ? 1.35 : 1.15);
             return press(s, dx * v, dz * v, to, 1.15);
@@ -694,7 +746,7 @@ public final class Field {
 
     private Motion shoot(Soldier s, Soldier foe, double d, Order order) {
         Group g = s.group;
-        double off = s.distance(g.placeX(s), g.placeZ(s));
+        double off = s.distance(s.placeX(), s.placeZ());
         boolean walking = order != Order.CHARGE && off > (s.fighter().act() == Act.DRAW ? 4 : 1.6);
         if (!g.fire() || walking || d > VOLLEY) {
             return order == Order.CHARGE ? hunt(s) : keep(s, foe);
@@ -703,7 +755,7 @@ public final class Field {
         double dz = (foe.z - s.z) / Math.max(d, 0.01);
         s.clear = d > 13 || (time + s.seed) % 5 != 0 ? s.clear : lane(s, foe);
         Steps w = s.brain.think(new Senses(d, foe.fighter(), 180, s.clear, true));
-        double[] aim = aim(d, foe.vx, foe.vz, foe.x - s.x, foe.z - s.z, 0);
+        double[] aim = aim(d, foe.vx, foe.vz, foe.x - s.x, foe.z - s.z, works == null ? 0 : foe.y - s.y);
         if (s.fighter().act() == Act.DODGE) {
             return dash(s, dx, dz, aim[0]);
         }
@@ -766,6 +818,31 @@ public final class Field {
         return press(s, dx / d * v, dz / d * v, yaw(dx, dz), 0.7);
     }
 
+    /** Straight to a place, around everybody. */
+    Motion walk(Soldier s, double tx, double tz, double haste) {
+        double dx = tx - s.x;
+        double dz = tz - s.z;
+        double d = Math.max(0.01, Math.hypot(dx, dz));
+        double v = Math.min(d, s.pace() * haste);
+        return press(s, dx / d * v, dz / d * v, yaw(dx, dz), 0.75);
+    }
+
+    /** Where they are, looking somewhere. */
+    Motion stay(Soldier s, double yaw) {
+        return press(s, 0, 0, yaw, 0.7);
+    }
+
+    /** In line, for a turn at the ladders. */
+    Motion wait(Soldier s) {
+        double back = works.v(s.x, s.z);
+        if (back > -9) {
+            return walk(s, works.x(works.u(s.x, s.z), -12), works.z(works.u(s.x, s.z), -12), 1);
+        }
+        s.fighter().guard(s.fighter().loadout().shield().isPresent(), false);
+        s.brain.rest();
+        return back < -14 ? walk(s, works.x(works.u(s.x, s.z), -12), works.z(works.u(s.x, s.z), -12), 1.1) : stay(s, yaw(works.faceX(), works.faceZ()));
+    }
+
     private Motion press(Soldier s, double mx, double mz, double yaw, double room) {
         return press(s, mx, mz, yaw, 0, room);
     }
@@ -776,7 +853,7 @@ public final class Field {
         double pz = 0;
         for (Force f : forces) {
             for (Soldier o : f.soldiers) {
-                if (o == s || !o.up()) {
+                if (o == s || !o.up() || o.deck != s.deck || o.on != null) {
                     continue;
                 }
                 double dx = s.x - o.x;
@@ -811,7 +888,7 @@ public final class Field {
             double dx = s.x - o.x;
             double dz = s.z - o.z;
             double d2 = dx * dx + dz * dz;
-            if (o == s || d2 >= SHOULDERS * SHOULDERS || d2 < 1e-8 || !o.up()) {
+            if (o == s || d2 >= SHOULDERS * SHOULDERS || d2 < 1e-8 || !o.up() || o.deck != s.deck || o.on != null) {
                 continue;
             }
             double into = (x * dx + z * dz) / d2;

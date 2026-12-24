@@ -52,6 +52,11 @@ public final class Embassies {
             }
         }
         state.easeRelations(FORGETTING);
+        for (KingdomId k : List.copyOf(state.weariness().keySet())) {
+            if (state.kingdoms().get(k).fallen()) {
+                state.tire(k, 0);
+            }
+        }
         for (Kingdom k : state.standingKingdoms()) {
             double tired = state.weariness().getOrDefault(k.id(), 0.0);
             state.tire(k.id(), state.warsOf(k.id()).isEmpty() ? tired * REST : tired + CAMPAIGN);

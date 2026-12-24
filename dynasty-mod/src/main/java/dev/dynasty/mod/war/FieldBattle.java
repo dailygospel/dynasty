@@ -703,7 +703,7 @@ public final class FieldBattle implements Field.World {
     public void wave(Force force, int count) {
         List<TroopKind> come = Muster.call(waiting.get(force.side()), count);
         for (int i = 0; i < come.size(); i++) {
-            double[] at = Field.arrival(force, i, come.size());
+            double[] at = field.arrival(force, i, come.size());
             place(enlist(force.side(), come.get(i)), at[0], at[1]);
         }
         horn(DynastySounds.HORN_RESERVE, force.side());

@@ -36,6 +36,9 @@ class SoakTest {
         range(r, "smallest_town", 1500, 4000);
         range(r, "town.garrison", 25, 80);
         range(r, "largest_realm_share", 0.1, 0.55);
+        // A realm may have its great days, but none swallows the continent.
+        range(r, "peak_realm_share", 0.15, 0.55);
+        range(r, "live.holding_taken", 20, 900);
         range(r, "kingdoms", 5, 7);
         range(r, "nobles", 60, 500);
     }
