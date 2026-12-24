@@ -37,8 +37,11 @@ public final class Overlay {
     private static final int TAPE = 200;
     private static final float DEGREES = 130;
     private static final int LEFT = 8;
+    private static final int GREAT_WIDTH = 240;
     private static final int DANGER = 0xFFE8907A;
 
+    /** Where the story, the company and the groups of a battle ended in the last frame. */
+    private static int columnFoot;
     private static float mana = 1;
     private static HumanoidNpc boss;
     private static float bossShown;
@@ -99,7 +102,8 @@ public final class Overlay {
             pose.translate(-edge * Notices.aside(g, edge), 0);
             int y = company(g, BattleHud.isOn() ? 10 : tale(g, me));
             pose.popMatrix();
-            Coach.draw(g, BattleHud.draw(g, y, ticks), ticks);
+            columnFoot = BattleHud.draw(g, y, ticks);
+            Coach.draw(g, columnFoot, ticks);
             great(g, me, ticks);
             before(g, client, ticks);
             Wheel.draw(g, ticks);
@@ -110,6 +114,22 @@ public final class Overlay {
         if (!talking) {
             Hints.draw(g, ticks);
         }
+    }
+
+    /**
+     * What floats above people's heads must not run through words.
+     *
+     * @return whether something is written there, or a wheel is open
+     */
+    public static boolean isTaken(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
+        if (Wheel.shown() > 0 || Orders.shown() > 0) {
+            return true;
+        }
+        int off = Math.max(0, Math.max(x0 - g.guiWidth() / 2, g.guiWidth() / 2 - x1));
+        boolean above = BattleHud.isOn() ? y0 < BattleHud.UNDER && x1 > BattleHud.beside(g) && x0 < g.guiWidth() - BattleHud.beside(g) : y0 < 32 && off < TAPE / 2 + 9;
+        boolean beside = x0 < LEFT + 13 + taleWide(g) && y0 < columnFoot;
+        boolean great = isGreatShown() && off < GREAT_WIDTH / 2 + 2 && y1 > g.guiHeight() - 94 && y0 < g.guiHeight() - 67;
+        return above || beside || great || Notices.isTaken(y0, x1, y1);
     }
 
     // ---- compass
@@ -289,6 +309,11 @@ public final class Overlay {
 
     // ---- great enemies
 
+    /** @return whether the health of a great enemy is on the screen */
+    static boolean isGreatShown() {
+        return bossShown > 0;
+    }
+
     private static void great(GuiGraphicsExtractor g, LocalPlayer me, float ticks) {
         HumanoidNpc now = null;
         for (Onlooker o : Onlookers.all()) {
@@ -308,8 +333,12 @@ public final class Overlay {
         float share = boss.getHealth() / boss.getMaxHealth();
         bossHealth = Mth.lerp(Math.min(1, 0.5F * ticks), bossHealth, share);
         bossGhost = Math.max(bossHealth, bossGhost - 0.008F * ticks);
-        float k = Notices.smooth(bossShown);
-        int w = 240;
+        // The wheel of spells reaches down to it.
+        float k = Notices.smooth(bossShown) * (1 - Wheel.shown());
+        if (k <= 0) {
+            return;
+        }
+        int w = GREAT_WIDTH;
         int x = (g.guiWidth() - w) / 2;
         int y = g.guiHeight() - 78;
         Component name = boss.hasCustomName() ? boss.getCustomName() : boss.getType().getDescription();
@@ -355,7 +384,7 @@ public final class Overlay {
         if (prompt <= 0) {
             return;
         }
-        float k = Notices.smooth(prompt) * (1 - bossShown) * (1 - Orders.shown());
+        float k = Notices.smooth(prompt) * (1 - bossShown) * (1 - Orders.shown()) * (1 - Wheel.shown());
         int x = g.guiWidth() / 2;
         int y = g.guiHeight() / 2 + 18;
         Component name = Lettering.BOLD.of(promptName);
@@ -365,7 +394,7 @@ public final class Overlay {
             Skin.centred(g, Lettering.SMALL.of(promptTitle), x, y, Notices.tint(promptInk, k), true);
             y += 11;
         }
-        if (promptOpen && k > 0.6F && !Orders.isOpen()) {
+        if (promptOpen && k > 0.6F && !Orders.isOpen() && !Wheel.isOpen()) {
             Component verb = Lettering.SMALL.key("dynasty.hud." + promptIcon);
             Component key = client.options.keyUse.getTranslatedKeyMessage();
             int w = Math.max(13, Skin.width(Lettering.SMALL.of(key)) + 8) + 4 + Skin.width(verb);

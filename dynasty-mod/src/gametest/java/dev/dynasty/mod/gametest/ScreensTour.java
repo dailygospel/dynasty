@@ -8,6 +8,9 @@ import dev.dynasty.mod.client.campaign.NewCampaignScreen;
 import dev.dynasty.mod.client.hud.BattleHud;
 import dev.dynasty.mod.client.hud.Hints;
 import dev.dynasty.mod.client.hud.Notices;
+import dev.dynasty.mod.client.hud.Orders;
+import dev.dynasty.mod.client.hud.Overlay;
+import dev.dynasty.mod.client.hud.Wheel;
 import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.client.saga.Lore;
 import dev.dynasty.mod.client.saga.Tales;
@@ -21,6 +24,8 @@ import dev.dynasty.mod.client.screen.PauseMenu;
 import dev.dynasty.mod.client.screen.TalkScreen;
 import dev.dynasty.mod.client.ui.Area;
 import dev.dynasty.mod.client.ui.TextField;
+import dev.dynasty.mod.entity.DynastyEntities;
+import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.News;
 import dev.dynasty.mod.net.Topics;
@@ -50,15 +55,18 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
 
 /**
  * Opens every screen of the game on screens of several sizes, filled with the longest names and highest numbers there can
  * be, and lets {@link Ledger} look for words that touch something they should not. {@code -Dtour.fast=true} takes pictures
- * only of what is wrong, and {@code -Dtour.widths=854} looks at windows of that width alone.
+ * only of what is wrong, {@code -Dtour.widths=854} looks at windows of that width alone, and {@code -Dtour.display=true}
+ * only at what is on the screen while one walks about and fights.
  */
 public final class ScreensTour implements FabricClientGameTest {
     private static final boolean FAST = Boolean.getBoolean("tour.fast");
@@ -166,12 +174,21 @@ public final class ScreensTour implements FabricClientGameTest {
 
     private void look(String name, int ticks) {
         context.waitTicks(ticks);
-        Set<String> found = context.computeOnClient(m -> Ledger.troubles(m.getWindow().getGuiScaledWidth(), m.getWindow().getGuiScaledHeight()));
+        Set<String> found = troubles();
+        if (found.stream().anyMatch(t -> t.endsWith(" leaves the screen"))) {
+            // Some things slide in and out. What is meant to stay has arrived by now.
+            context.waitTicks(15);
+            found = troubles();
+        }
         String at = size[0] / 2 + "x" + size[1] / 2 + "-" + name;
         found.forEach(t -> troubles.add(at + ": " + t));
         if (!FAST || !found.isEmpty()) {
             context.takeScreenshot(TestScreenshotOptions.of("screens-" + at).disableCounterPrefix());
         }
+    }
+
+    private Set<String> troubles() {
+        return context.computeOnClient(m -> Ledger.troubles(m.getWindow().getGuiScaledWidth(), m.getWindow().getGuiScaledHeight()));
     }
 
     private void show(String name, Supplier<Screen> screen) {
@@ -240,6 +257,10 @@ public final class ScreensTour implements FabricClientGameTest {
     }
 
     private void every() {
+        if (Boolean.getBoolean("tour.display")) {
+            display();
+            return;
+        }
         // Notices of what was just given have gone by the time the display is looked at.
         counters();
         book();
@@ -385,6 +406,7 @@ public final class ScreensTour implements FabricClientGameTest {
         for (Topics.Battle b : List.of(new Topics.Battle("forming", 0, hosts, bands, true, -1), new Topics.Battle("fighting", 0, hosts, bands, false, -1))) {
             hear(b);
             look("display-battle-" + b.stage(), 40);
+            hold("key.dynasty.order", () -> around("orders-" + b.stage(), 10, Orders::steer));
         }
         hear(Topics.Battle.NONE);
         context.waitTicks(30);
@@ -392,5 +414,60 @@ public final class ScreensTour implements FabricClientGameTest {
         context.waitTicks(110);
         look("display-aftermath");
         context.runOnClient(m -> BattleHud.clear());
+        spells("spells");
+        for (String role : Overlay.GREAT) {
+            Guide.onServer(context, (server, player) -> {
+                HumanoidNpc n = DynastyEntities.person(role).create(player.level(), EntitySpawnReason.EVENT);
+                n.snapTo(player.getX(), player.getY(), player.getZ() + 6, 180, 0);
+                n.setNoAi(true);
+                n.setAggressive(true);
+                player.level().addFreshEntity(n);
+                great = n;
+            });
+            look("great-" + role, 40);
+            if (role.equals("prelate")) {
+                context.runOnClient(m -> {
+                    for (int i = 0; i < 4; i++) {
+                        Notices.add(new Topics.Notice("coin", Line.of("dynasty.notice.coin.gain", "123 cr 99 p"),
+                                Line.plain("The reeve of " + TOWN + " is glad to have the cloth, and has told others.")));
+                    }
+                });
+                look("great-news", 20);
+                spells("great-spells");
+                context.runOnClient(m -> Notices.clear());
+            }
+            Guide.onServer(context, (server, player) -> great.discard());
+            context.waitTicks(30);
+        }
+    }
+
+    private HumanoidNpc great;
+
+    private void spells(String name) {
+        hold("key.dynasty.cast", () -> around(name, 4, Wheel::steer));
+    }
+
+    /** Holds a key for as long as something takes. */
+    private void hold(String key, Runnable during) {
+        context.getInput().holdKey(o -> KeyMapping.get(key));
+        context.waitTicks(16);
+        during.run();
+        context.getInput().releaseKey(o -> KeyMapping.get(key));
+        context.waitTicks(10);
+    }
+
+    private interface Hand {
+        void steer(double dx, double dy);
+    }
+
+    /** Points at everything on a wheel, one after the other. */
+    private void around(String name, int places, Hand hand) {
+        look(name);
+        for (int i = 0; i < places; i++) {
+            double a = Math.PI * 2 * i / places;
+            // So far that it does not matter where the pointer was.
+            context.runOnClient(m -> hand.steer(Math.sin(a) * 1e6, -Math.cos(a) * 1e6));
+            look(name + "-" + i);
+        }
     }
 }

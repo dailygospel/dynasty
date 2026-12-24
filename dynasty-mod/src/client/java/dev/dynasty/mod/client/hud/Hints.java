@@ -130,6 +130,10 @@ public final class Hints {
             learn(now.id);
             Lore.latest(now.more);
         }
+        if (Wheel.shown() > 0) {
+            // It lies where the words are, and is soon closed.
+            return;
+        }
         age += ticks;
         if (BattleHud.isOn() || BattleHud.read() > 0) {
             // The state of a battle stands in the same place, and matters more.

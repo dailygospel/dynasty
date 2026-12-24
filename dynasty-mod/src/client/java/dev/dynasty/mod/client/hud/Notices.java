@@ -29,9 +29,15 @@ public final class Notices {
     private static final int BANNER_HEIGHT = 49;
     /** What the bars and the hotbar take at the lower edge. */
     private static final int FOOT = 44;
+    /** The same while a great enemy's name and health stand above them. */
+    private static final int GREAT_FOOT = 96;
 
     /** How much of a banner is to be seen, 0 to 1. */
     private static float unrolled;
+    /** Where the news at the right edge began and ended in the last frame, and how far it reached in. */
+    private static int sideTop;
+    private static int sideFoot;
+    private static int sideLeft;
     /** Where the banner begins at its left. */
     private static int bannerLeft;
 
@@ -91,7 +97,15 @@ public final class Notices {
         return Math.max(bannerLeft < edge ? unrolled : 0, BattleHud.pageLeft(g) < edge ? BattleHud.read() : 0);
     }
 
+    /** @return whether news is written there, at the right edge of the screen */
+    static boolean isTaken(int y0, int x1, int y1) {
+        return x1 > sideLeft && y1 > sideTop && y0 < sideFoot;
+    }
+
     static void draw(GuiGraphicsExtractor g, float ticks) {
+        sideTop = 0;
+        sideFoot = 0;
+        sideLeft = g.guiWidth();
         boolean talking = Minecraft.getInstance().gui.screen() instanceof TalkScreen;
         if (!talking && BattleHud.read() > 0) {
             unrolled = 0;
@@ -101,7 +115,7 @@ public final class Notices {
         while (SIDE.size() < MOST && !WAITING.isEmpty()) {
             SIDE.add(WAITING.poll());
         }
-        if (Orders.isOpen()) {
+        if (Orders.isOpen() || Wheel.isOpen()) {
             // The wheel needs the room, and whoever turns it reads nothing.
             return;
         }
@@ -113,7 +127,7 @@ public final class Notices {
             boolean more = !s.text.getString().isEmpty();
             var lines = more ? Skin.lines(s.text, Lettering.SMALL, WIDEST) : List.<FormattedCharSequence>of();
             int h = 17 + (more ? 9 : 0) + 10 * Math.max(0, lines.size() - 1);
-            if (y + h > g.guiHeight() - FOOT && s != SIDE.getFirst()) {
+            if (y + h > g.guiHeight() - (Overlay.isGreatShown() ? GREAT_FOOT : FOOT) && s != SIDE.getFirst()) {
                 // The rest waits until there is room above what lies in the player's hands.
                 break;
             }
@@ -127,6 +141,9 @@ public final class Notices {
                 int w = Math.max(Skin.width(title), lines.stream().mapToInt(font::width).max().orElse(0)) + 30;
                 int x = g.guiWidth() - Math.round((w + 6) * in);
                 int fade = ARGB.color((int) (255 * k), 0xFFFFFF);
+                sideTop = sideFoot == 0 ? y : sideTop;
+                sideFoot = y + h;
+                sideLeft = Math.min(sideLeft, x - 5);
                 Skin.sprite(g, "hud/plate", x - 5, y, w + 16, h, fade);
                 Skin.emblem(g, s.what.icon(), x, y + (h - 16) / 2, 16, fade);
                 Skin.text(g, title, x + 20, y + 3, tint(BAD.contains(s.what.icon()) ? 0xFFE8907A : Skin.PARCHMENT, k));

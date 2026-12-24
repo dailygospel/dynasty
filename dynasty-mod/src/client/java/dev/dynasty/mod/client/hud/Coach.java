@@ -156,6 +156,10 @@ final class Coach {
 
     private static void card(GuiGraphicsExtractor g, int top, float k) {
         int width = Math.clamp((int) (g.guiWidth() * 0.34), LEAST_WIDTH, MOST_WIDTH);
+        if (!Known.battle().bands().isEmpty()) {
+            // What it says about the wheel has to be readable beside the open wheel.
+            width = Math.min(width, g.guiWidth() / 2 - Orders.reach(g) - 10);
+        }
         Component key = Component.literal("[").append(Keys.order()).append("]").withColor(Skin.WAX);
         List<FormattedCharSequence> lines = Skin.lines(Component.translatable("dynasty.coach." + now.id + ".text", key), Lettering.BODY, width - 2 * EDGE);
         List<FormattedCharSequence> heading = Skin.lines(Component.translatable("dynasty.coach." + now.id), Lettering.BOLD, width - 2 * EDGE - 21);
