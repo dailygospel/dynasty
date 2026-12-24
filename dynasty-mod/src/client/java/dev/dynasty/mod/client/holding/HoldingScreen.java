@@ -49,6 +49,7 @@ public final class HoldingScreen extends Screen {
     private static final int TAB = 21;
     private static final int LIST = 132;
     private static final int LINE = 17;
+    private static final int LOW = 13;
     /** Pence that go into the chest at a press. */
     private static final List<Integer> SUMS = List.of(1000, 10000);
 
@@ -183,11 +184,11 @@ public final class HoldingScreen extends Screen {
     }
 
     /** One of a list on the left of the page. */
-    private void entry(int row, Component name, String icon, boolean chosen, Component note, int ink, Runnable action) {
+    private Area entry(int row, Component name, String icon, boolean chosen, Component note, int ink, Runnable action) {
         if (row < from || row >= from + fits()) {
-            return;
+            return null;
         }
-        addRenderableWidget(new Area(x(), y() + (row - from) * LINE, LIST, LINE - 1, name, (g, a, lit) -> {
+        return addRenderableWidget(new Area(x(), y() + (row - from) * LINE, LIST, LINE - 1, name, (g, a, lit) -> {
             Skin.well(g, a.getX(), a.getY(), a.getWidth(), a.getHeight(), chosen, lit);
             Skin.emblem(g, icon, a.getX() + 2, a.getY() + 2, 12);
             int room = a.getWidth() - 24 - Skin.width(note);
@@ -272,7 +273,7 @@ public final class HoldingScreen extends Screen {
         Component chance = !o.refusal().isEmpty() ? Component.translatable("dynasty.holding.no." + o.refusal())
                 : o.odds() < 0 ? Component.translatable("dynasty.holding.certain") : Component.translatable("dynasty.holding.odds", o.odds());
         Skin.ink(g, Lettering.SMALL.of(chance), x, y + 1, !o.refusal().isEmpty() || o.odds() >= 0 && o.odds() < 40 ? Skin.WAX : o.odds() < 0 ? Skin.FADED : Skin.MOSS);
-        if (!o.skill().isEmpty()) {
+        if (!o.skill().isEmpty() && o.odds() >= 0) {
             Skin.right(g, Lettering.SMALL.key("dynasty.holding.helps", Component.translatable("dynasty.holding.skill." + o.skill())), a.getX() + a.getWidth() - 8, y + 1, Skin.FADED, false);
         }
     }
@@ -299,10 +300,13 @@ public final class HoldingScreen extends Screen {
         int row = 0;
         for (Topics.Project o : now.projects()) {
             boolean full = o.have() >= o.most();
-            entry(row++, building(o.id()), o.id(), o == p, Lettering.SMALL.plain(o.have() + "/" + o.most()), full ? 0xFF9A8768 : Skin.INK, () -> {
+            Area line = entry(row++, building(o.id()), o.id(), o == p, Lettering.SMALL.plain(o.have() + "/" + o.most()), full ? 0xFF9A8768 : Skin.INK, () -> {
                 project = o.id();
                 rebuildWidgets();
             });
+            if (line != null && isTight()) {
+                line.setTooltip(Tooltip.create(Component.translatable("dynasty.building." + o.id() + ".text")));
+            }
         }
         int x = detail();
         int w = detailWide();
@@ -321,7 +325,7 @@ public final class HoldingScreen extends Screen {
             int third = (w - 8) / 3;
             for (int i = 0; i < b.crews().size(); i++) {
                 int hands = b.crews().get(i).hands();
-                chip(x + i * (third + 4), foot() - 20, third, Component.translatable("dynasty.holding.crew", hands), hands == crew, () -> crew = hands);
+                chip(x + i * (third + 4), foot() - 20, third, isTight() ? Component.translatable("dynasty.holding.hands", hands) : Component.translatable("dynasty.holding.crew", hands), hands == crew, () -> crew = hands);
             }
             boolean busy = now.houses().stream().filter(h -> h.state().equals("raising")).count() >= now.sites();
             OakButton go = button(x, foot(), half, Component.translatable("dynasty.holding.choose"),
@@ -349,28 +353,31 @@ public final class HoldingScreen extends Screen {
         int x = detail();
         int w = detailWide();
         int y = heading(g, p.id(), building(p.id()), x);
-        y = Skin.paragraph(g, Component.translatable("dynasty.building." + p.id() + ".text"), Lettering.SMALL, x, y, w, Skin.FADED, false) + 3;
-        y = effects(g, p.effects(), x, y, w) + 3;
+        if (!isTight()) {
+            y = Skin.paragraph(g, Component.translatable("dynasty.building." + p.id() + ".text"), Lettering.SMALL, x, y, w, Skin.FADED, false) + 3;
+        }
+        y = effects(g, p.effects(), x, y, w, isTight() ? 1 : 2) + 2;
         MutableComponent needs = Component.empty();
         p.needs().forEach((kind, n) -> needs.append(needs.getSiblings().isEmpty() ? "" : ", ").append(fitting(kind, n)));
-        y = Skin.paragraph(g, Component.translatable("dynasty.holding.needs", needs), Lettering.SMALL, x, y, w, Skin.INK, false) + 3;
+        y = Skin.paragraph(g, Component.translatable("dynasty.holding.needs", needs), Lettering.SMALL, x, y, w, Skin.INK, false) + 4;
         if (p.plans().isEmpty()) {
             return;
         }
         Topics.Plan b = blueprint(p);
         Topics.Crew c = b.crews().stream().filter(k -> k.hands() == crew).findFirst().orElseThrow();
-        MutableComponent goods = Component.empty();
-        b.goods().forEach((good, n) -> goods.append(goods.getSiblings().isEmpty() ? "" : ", ").append(Component.translatable("dynasty.holding.goods", n, Component.translatable("dynasty.good." + good))));
-        y = Skin.paragraph(g, Component.translatable("dynasty.holding.takes", goods), Lettering.SMALL, x, y, w, Skin.INK, false);
+        y = goods(g, b, x, y, w) + 1;
         if (!b.lacking().isEmpty()) {
-            MutableComponent lacks = Component.empty();
-            b.lacking().forEach((good, n) -> lacks.append(lacks.getSiblings().isEmpty() ? "" : ", ").append(Component.translatable("dynasty.holding.goods", n, Component.translatable("dynasty.good." + good))));
-            Skin.paragraph(g, Component.translatable("dynasty.holding.unsold", lacks), Lettering.SMALL, x, y, w, Skin.WAX, false);
+            Skin.paragraph(g, Component.translatable("dynasty.holding.unsold"), Lettering.SMALL, x, y, w, Skin.WAX, false);
         } else {
             long all = b.materials() + c.wages();
-            Skin.paragraph(g, Component.translatable("dynasty.holding.price", Coins.of(all), time(c.hours()), Coins.of(p.upkeep())), Lettering.SMALL, x, y, w,
-                    now.chest() + now.purse() >= all ? Skin.INK : Skin.WAX, false);
+            Skin.ink(g, Skin.fit(Component.translatable("dynasty.holding.price", Coins.of(all), time(c.hours())), w, Lettering.SMALL), x, y, now.chest() + now.purse() >= all ? Skin.INK : Skin.WAX);
+            Skin.ink(g, Skin.fit(Component.translatable("dynasty.holding.after", Coins.of(p.upkeep())), w, Lettering.SMALL), x, y + Lettering.SMALL.line(), Skin.FADED);
         }
+    }
+
+    /** Whether there is only room for what one has to know. */
+    private boolean isTight() {
+        return tall < 250;
     }
 
     private static Component time(int hours) {
@@ -387,32 +394,60 @@ public final class HoldingScreen extends Screen {
 
     private int heading(GuiGraphicsExtractor g, String icon, Component name, int x) {
         Skin.emblem(g, icon, x, y() - 1, 16);
-        Skin.ink(g, Lettering.CAPTION.of(name), x + 21, y() + 3, Skin.WAX);
+        Skin.ink(g, Skin.fit(name, right() - x - 21, Lettering.CAPTION, Lettering.BOLD), x + 21, y() + 3, Skin.WAX);
         return y() + 19;
     }
 
-    /** What something changes, good in green and bad in red, as many to a line as fit. */
-    private int effects(GuiGraphicsExtractor g, Map<String, Double> effects, int x, int y, int w) {
+    /** What something changes, good in green and bad in red, as many to a line as fit. Without words if there would be too many lines. */
+    private static int effects(GuiGraphicsExtractor g, Map<String, Double> effects, int x, int y, int w, int most) {
+        int end = effects(null, effects, x, y, w, true);
+        return effects(g, effects, x, y, w, end - y <= most * LOW);
+    }
+
+    /** @param g canvas; null only to measure */
+    private static int effects(GuiGraphicsExtractor g, Map<String, Double> effects, int x, int y, int w, boolean words) {
         int at = x;
         for (Map.Entry<String, Double> e : effects.entrySet()) {
-            Component text = Lettering.SMALL.of(effect(e.getKey(), e.getValue()));
+            Component text = Lettering.SMALL.of(words ? effect(e.getKey(), e.getValue()) : Component.literal(number(e.getKey(), e.getValue())));
             int room = Skin.width(text) + 17;
             if (at > x && at + room > x + w) {
                 at = x;
-                y += 13;
+                y += LOW;
             }
-            Skin.emblem(g, "boon_" + e.getKey(), at, y - 2, 12);
-            Skin.ink(g, text, at + 14, y, e.getValue() > 0 ? Skin.MOSS : Skin.WAX);
+            if (g != null) {
+                Skin.emblem(g, "boon_" + e.getKey(), at, y - 2, 12);
+                Skin.ink(g, text, at + 14, y, e.getValue() > 0 ? Skin.MOSS : Skin.WAX);
+            }
             at += room + 4;
         }
-        return effects.isEmpty() ? y : y + 12;
+        return effects.isEmpty() ? y : y + LOW;
+    }
+
+    private static String number(String key, double value) {
+        boolean share = key.equals("harvest") || key.equals("craft") || key.equals("dues");
+        double shown = share ? value * 100 : value;
+        return (shown > 0 ? "+" : "") + (Math.abs(shown - Math.rint(shown)) < 0.05 ? Long.toString(Math.round(shown)) : String.format(Locale.ROOT, "%.1f", shown)) + (share ? "%" : "");
     }
 
     private static Component effect(String key, double value) {
-        boolean share = key.equals("harvest") || key.equals("craft") || key.equals("dues");
-        double shown = share ? value * 100 : value;
-        String number = (shown > 0 ? "+" : "") + (Math.abs(shown - Math.rint(shown)) < 0.05 ? Long.toString(Math.round(shown)) : String.format(Locale.ROOT, "%.1f", shown)) + (share ? "%" : "");
-        return Component.translatable("dynasty.boon", number, Component.translatable("dynasty.boon." + key));
+        return Component.translatable("dynasty.boon", number(key, value), Component.translatable("dynasty.boon." + key));
+    }
+
+    /** Goods, each with its picture; those nobody sells in red. */
+    private static int goods(GuiGraphicsExtractor g, Topics.Plan b, int x, int y, int w) {
+        int at = x;
+        for (Map.Entry<String, Integer> e : b.goods().entrySet()) {
+            Component text = Lettering.BOLD.plain(Integer.toString(e.getValue()));
+            int room = Skin.width(text) + 15;
+            if (at > x && at + room > x + w) {
+                at = x;
+                y += LOW;
+            }
+            Skin.emblem(g, e.getKey(), at, y - 2, 12);
+            Skin.ink(g, text, at + 14, y, b.lacking().containsKey(e.getKey()) ? Skin.WAX : Skin.INK);
+            at += room + 6;
+        }
+        return y + LOW;
     }
 
     // ---- what stands
@@ -466,7 +501,7 @@ public final class HoldingScreen extends Screen {
                 h.lacks().forEach((kind, n) -> lacks.append(lacks.getSiblings().isEmpty() ? "" : ", ").append(fitting(kind, n)));
                 y = Skin.paragraph(g, h.lacks().isEmpty() ? Component.translatable("dynasty.holding.house.broken") : Component.translatable("dynasty.holding.house.lacks", lacks), Lettering.BODY, x, y, w, Skin.WAX, false);
             }
-            default -> y = effects(g, now.projects().stream().filter(p -> p.id().equals(h.function())).findFirst().map(Topics.Project::effects).orElse(Map.of()), x, y, w);
+            default -> y = effects(g, now.projects().stream().filter(p -> p.id().equals(h.function())).findFirst().map(Topics.Project::effects).orElse(Map.of()), x, y, w, 2);
         }
         var me = minecraft.player;
         int far = (int) Math.hypot(h.x() + 0.5 - me.getX(), h.z() + 0.5 - me.getZ());
@@ -520,7 +555,11 @@ public final class HoldingScreen extends Screen {
         if (o.price() > 0) {
             Skin.right(g, Lettering.SMALL.key("dynasty.holding.daily", Coins.of(o.price())), a.getX() + a.getWidth() - 7, a.getY() + 4, Skin.FADED, false);
         }
-        effects(g, o.effects(), x, a.getY() + 17, a.getWidth() - 23);
+        if (a.getHeight() < 28) {
+            effects(g, o.effects(), x + 78, a.getY() + 5, 150, false);
+        } else {
+            effects(g, o.effects(), x, a.getY() + 17, a.getWidth() - 23, 1);
+        }
     }
 
     private void drawOrders(GuiGraphicsExtractor g) {
@@ -560,8 +599,12 @@ public final class HoldingScreen extends Screen {
         }
         if (o != null) {
             boolean rules = now.governor() != null && o.id().equals(now.governor().id());
-            button(detail(), foot(), detailWide(), Component.translatable(rules ? "dynasty.holding.dismiss" : "dynasty.holding.appoint"), reaches(), () -> rule("govern", rules ? "none" : o.id()));
+            button(detail(), foot(), detailWide(), Component.translatable(rules ? "dynasty.holding.dismiss" : "dynasty.holding.appoint"), reaches(), () -> rule("govern", rules ? "none" : o.id())).setTooltip(Tooltip.create(terms(o)));
         }
+    }
+
+    private static Component terms(Topics.Official o) {
+        return Component.translatable(o.id().startsWith("lord:") ? "dynasty.holding.governor.lord" : "dynasty.holding.governor.companion");
     }
 
     private void drawGovernor(GuiGraphicsExtractor g) {
@@ -582,8 +625,10 @@ public final class HoldingScreen extends Screen {
             Skin.right(g, Lettering.BOLD.plain(Integer.toString(points)), x + w, y, Skin.INK, false);
             y += 12;
         }
-        y = effects(g, o.effects(), x, y + 5, w) + 4;
-        Skin.paragraph(g, Component.translatable(o.id().startsWith("lord:") ? "dynasty.holding.governor.lord" : "dynasty.holding.governor.companion"), Lettering.SMALL, x, y, w, Skin.FADED, false);
+        y = effects(g, o.effects(), x, y + 5, w, isTight() ? 2 : 4) + 3;
+        if (!isTight()) {
+            Skin.paragraph(g, terms(o), Lettering.SMALL, x, y, w, Skin.FADED, false);
+        }
     }
 
     // ---- stores
@@ -635,7 +680,7 @@ public final class HoldingScreen extends Screen {
         y = fact(g, "upkeep", Component.translatable("dynasty.holding.daily", Coins.of(now.upkeep())), x(), y, half, false);
         if (!now.effects().isEmpty()) {
             Skin.ink(g, Lettering.BOLD.key("dynasty.holding.yours"), x(), y + 4, Skin.WAX);
-            effects(g, now.effects(), x(), y + 17, half);
+            effects(g, now.effects(), x(), y + 17, half, (top + tall - 12 - y - 15) / LOW);
         }
         g.fill(x2 - 8, y(), x2 - 7, top + tall - 12, 0x60A8752A);
         Skin.ink(g, Lettering.BOLD.key("dynasty.holding.news"), x2, y(), Skin.WAX);

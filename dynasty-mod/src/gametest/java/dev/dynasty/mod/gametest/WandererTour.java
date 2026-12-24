@@ -1805,15 +1805,31 @@ public final class WandererTour implements FabricClientGameTest {
         shoot("m7-orders-given");
         close();
         Box smithy = raise(seat);
-        forge(smithy);
+        List<String> wrong = new ArrayList<>();
+        part(wrong, () -> forge(smithy));
         // Hands work better in daylight.
         for (int i = 0; i < 24 && standing(h -> (int) (h.player().level().getOverworldClockTime() % 24000)) > 6000; i++) {
             hour();
         }
-        entered(seat);
-        broken(seat, smithy);
-        governed(seat);
-        asked(seat);
+        part(wrong, () -> entered(seat));
+        part(wrong, () -> broken(seat, smithy));
+        part(wrong, () -> governed(seat));
+        part(wrong, () -> asked(seat));
+        if (!wrong.isEmpty()) {
+            throw new AssertionError(String.join("; ", wrong));
+        }
+    }
+
+    /** One of several things that can go wrong without spoiling the others. */
+    private void part(List<String> wrong, Runnable play) {
+        try {
+            play.run();
+        } catch (AssertionError e) {
+            wrong.add(e.getMessage());
+            shoot("m7-trouble-" + wrong.size());
+            context.runOnClient(m -> m.gui.setScreen(null));
+            context.waitTicks(10);
+        }
     }
 
     private static dev.dynasty.strategy.id.ClanId house(Hero h) {
@@ -1922,6 +1938,11 @@ public final class WandererTour implements FabricClientGameTest {
         }
         context.waitTicks(200);
         shoot("m7-finished");
+        for (int i = 0; i < 24 && standing(h -> (int) (h.player().level().getOverworldClockTime() % 24000)) > 6000; i++) {
+            hour();
+        }
+        context.waitTicks(60);
+        shoot("m7-finished-day");
         require("the smithy stands", h -> built(h, seat).getFirst().stands());
         afoot();
         return b;
@@ -1976,8 +1997,6 @@ public final class WandererTour implements FabricClientGameTest {
         pick(Component.translatable("dynasty.building.well").getString());
         Guide.press(context, "dynasty.holding.enter");
         context.waitTicks(4);
-        overlook(new Vec3(b.x0() - 0.2, b.y0() + 1.2, b.z1() + 1.2), 9);
-        shoot("m7-mark-first");
         int before = standing(h -> built(h, seat).size());
         for (Vec3 corner : List.of(new Vec3(b.x0() + 0.5, b.y1() + 1, b.z0() + 0.5), new Vec3(b.x1() + 0.5, b.y1() + 1, b.z1() + 0.5))) {
             Vec3 high = middle(b, b.y1() + 7);
@@ -2400,7 +2419,7 @@ public final class WandererTour implements FabricClientGameTest {
                     && Guide.widgets(m.gui.screen(), Area.class).stream().anyMatch(a -> a.getMessage().getString().contains(words)))) {
                 return true;
             }
-            context.getInput().pressKey(' ');
+            context.getInput().pressKey(InputConstants.KEY_SPACE);
             context.waitTicks(4);
         }
         return false;
@@ -3654,11 +3673,11 @@ public final class WandererTour implements FabricClientGameTest {
                 return -1;
             });
             if (at >= 0) {
-                context.getInput().pressKey('1' + at);
+                context.getInput().pressKey(InputConstants.KEY_1 + at);
                 context.waitTicks(6);
                 return;
             }
-            context.getInput().pressKey(' ');
+            context.getInput().pressKey(InputConstants.KEY_SPACE);
             context.waitTicks(4);
         }
         String heard = context.computeOnClient(m -> m.gui.screen() == null ? "nothing" : Guide.widgets(m.gui.screen(), Area.class).stream().map(a -> a.getMessage().getString()).toList().toString());

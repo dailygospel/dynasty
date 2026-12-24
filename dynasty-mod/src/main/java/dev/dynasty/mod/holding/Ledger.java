@@ -475,14 +475,17 @@ public final class Ledger {
             return;
         }
         // What the chest cannot pay comes out of the lord's own purse, if there is enough in both.
-        long lack = c.sim().stewardship().quote(c.sim().state(), at, type, w[3], crew).total() - hero.clan().treasury();
+        long total = c.sim().stewardship().quote(c.sim().state(), at, type, w[3], crew).total();
+        long lack = total - hero.clan().treasury();
         HoldingCommand.Raise order = new HoldingCommand.Raise(at, type.id(), w[3], v.box(), turns, crew);
         if (lack > 0 && lack > hero.sheet().purse()) {
             refuse(hero, "coin");
             return;
         }
-        if (lack > 0) {
-            fill(hero, lack);
+        // As long as the purse allows it, the chest keeps what wages and upkeep will need.
+        long share = Math.min(Math.min(total, hero.sheet().purse()), lack + reserve(hero));
+        if (share > 0) {
+            fill(hero, share);
         }
         if (done(hero, c.sim().apply(order))) {
             hero.notice("place", Line.of("dynasty.holding.begun", "@dynasty.building." + type.id()), Line.of("dynasty.holding.begun.text"));

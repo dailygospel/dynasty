@@ -170,13 +170,21 @@ final class Plots {
         if (Math.abs(a.getY() - b.getY()) > MOST || !level.hasChunksAt(flat.x0(), flat.z0(), flat.x1(), flat.z1())) {
             return new Verdict("far", flat);
         }
+        // Whoever marks the corners of the roof means the house below it.
+        int low = flat.y0();
+        for (int x = flat.x0(); x <= flat.x1(); x++) {
+            for (int z = flat.z0(); z <= flat.z1(); z++) {
+                low = Math.min(low, Footing.guess(x, z).getY() - 1);
+            }
+        }
+        low = Math.max(low, flat.y0() - HIGHEST);
         int top = flat.y0();
-        for (int y = flat.y0(); y <= flat.y0() + HIGHEST && y - top <= GAP; y++) {
+        for (int y = flat.y0(); y <= low + HIGHEST && y - top <= GAP; y++) {
             if (stands(level, flat, y)) {
                 top = y;
             }
         }
-        Box box = new Box(flat.x0(), flat.y0(), flat.z0(), flat.x1(), top, flat.z1());
+        Box box = new Box(flat.x0(), low, flat.z0(), flat.x1(), top, flat.z1());
         return new Verdict(claim(c, here, function, box), box);
     }
 

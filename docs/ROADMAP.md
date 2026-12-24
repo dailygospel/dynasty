@@ -151,6 +151,18 @@ Deliverables: settlement management screen, policies, governors, blueprints (NPC
 Acceptance: a building built manually and one built by NPCs both register and change settlement stats; breaking required blocks unregisters it.
 Status: see [verification/M7.md](verification/M7.md). Blueprints that players save themselves (GAME_DESIGN.md §9.2) were not built.
 
+## M7.5 — Worn Trails
+
+**Goal**: the land shows who passes through it. DYNASTY's own feature, not an added mod: grass, dirt and sand wear down where people really go. Not started; it follows M7 and the fixes under way.
+
+Deliverables: ground that wears down in steps under players, riders, traders, patrols and marching armies; trails that grow back once nobody uses them; blocks that match the roads there are and look right with Velumbra.
+Dependencies: M2 (roads), M6 (armies on the march), M7 (buildings and land of one's own).
+Acceptance
+- A busy route between two places without a road shows a trail after some time, including where nobody was near to watch; one that is abandoned grows back.
+- Grounds of towns, castles and villages, fields, and whatever a player built are never worn away.
+- Wear is saved with the campaign, and older saves load unchanged.
+- No measurable cost to the server tick with a host of 150 on the march.
+
 ## M8 — Diplomacy, Wars, Sieges
 
 Deliverables: full diplomacy screen, war lifecycle, AI kingdoms making war/peace with explanations, physical sieges with breach segments, siege engines.
