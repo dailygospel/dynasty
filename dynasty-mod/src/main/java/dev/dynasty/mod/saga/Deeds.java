@@ -109,7 +109,11 @@ final class Deeds {
             case "forge" -> later(talk, () -> Counters.forge(hero));
             case "hire" -> later(talk, () -> Counters.hire(hero));
             case "board" -> later(talk, () -> Counters.board(hero));
-            case "rest" -> later(talk, () -> rest(hero));
+            case "room" -> Beds.rent(hero);
+            case "rest" -> later(talk, () -> {
+                Beds.leave(hero);
+                rest(hero);
+            });
             case "fight" -> later(talk, () -> {
                 if (talk != null && talk.who() != null) {
                     talk.who().purpose().provoked(talk.who(), hero.player());

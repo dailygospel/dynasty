@@ -246,7 +246,7 @@ FREEZE = [M + "freeze_top_layer"]
 
 # --- Biomes ----------------------------------------------------------------------------------------------------------
 
-FARM = [("sheep", 12, 4), ("chicken", 8, 4), ("cow", 8, 4), ("pig", 6, 3), ("horse", 4, 4), ("rabbit", 4, 3)]
+FARM = [("sheep", 12, 4), ("chicken", 8, 4), ("cow", 8, 4), ("pig", 6, 3), ("dynasty:wild_rouncey", 4, 4), ("rabbit", 4, 3)]
 WOOD = [("sheep", 4, 3), ("pig", 10, 4), ("wolf", 5, 4), ("fox", 6, 2), ("rabbit", 8, 3)]
 HIGH = [("sheep", 14, 4), ("goat", 8, 3), ("rabbit", 6, 3), ("wolf", 3, 3)]
 
@@ -262,7 +262,7 @@ def biome(name, temperature, downfall, sky, animals, local, plants, water="#3a6f
         effects["dry_foliage_color"] = dry
     if modifier:
         effects["grass_color_modifier"] = modifier
-    spawns = {"creature": [{"type": M + t, "weight": w, "count": n} for t, w, n in animals],
+    spawns = {"creature": [{"type": t if ":" in t else M + t, "weight": w, "count": n} for t, w, n in animals],
               "ambient": [{"type": M + "bat", "weight": 10, "count": 4}]}
     for category, entries in water_animals:
         spawns[category] = [{"type": M + t, "weight": w, "count": n} for t, w, n in entries]
@@ -303,14 +303,14 @@ def main():
           ["highland_trees", "bushes", "berries", "wildflowers", "heath"], grass="#8a9f5e", foliage="#6f8c4c")
     biome("mountain", 0.2, 0.7, "#8fb2e8", HIGH, ["boulders_highland"],
           ["mountain_trees", "ferns", "large_ferns", "grass_sparse"], grass="#7c9a62", foliage="#5f8450")
-    biome("steppe", 0.9, 0.3, "#8ab8ee", [("horse", 10, 5), ("sheep", 8, 4), ("cow", 6, 4), ("rabbit", 5, 3)], ["boulders_steppe"],
+    biome("steppe", 0.9, 0.3, "#8ab8ee", [("dynasty:wild_courser", 6, 5), ("dynasty:wild_rouncey", 4, 5), ("sheep", 8, 4), ("cow", 6, 4), ("rabbit", 5, 3)], ["boulders_steppe"],
           ["steppe_trees", "bushes", "meadow_flowers", "tall_grass", "steppe_grass", "reeds"], grass="#b9b05a", foliage="#a1a04c")
     biome("marsh", 0.7, 0.95, "#8ba6bd", [("frog", 10, 3), ("sheep", 3, 2), ("pig", 5, 3)], [],
           ["marsh_trees", "bushes", "ferns", "marsh_flowers", "tall_grass", "grass", "mushrooms", "marsh_reeds", "fireflies", "lilies", "seagrass"],
           water="#4f6b52", fog="#b4c2bd", grass="#6e7f45", foliage="#66753b", dry="#7b5334", water_animals=FISH)
     biome("tundra", 0.05, 0.5, "#98b7e6", [("sheep", 6, 3), ("fox", 6, 2), ("rabbit", 8, 3), ("wolf", 5, 4), ("polar_bear", 1, 1)], ["boulders_highland"],
           ["tundra_trees", "berries", "grass_sparse"], water="#3d57a6", grass="#8d9f78")
-    biome("arid", 1.7, 0.05, "#8fbdf0", [("rabbit", 8, 2), ("camel", 2, 1), ("donkey", 3, 2)], ["boulders_arid"],
+    biome("arid", 1.7, 0.05, "#8fbdf0", [("rabbit", 8, 2), ("camel", 2, 1), ("dynasty:wild_rouncey", 3, 3)], ["boulders_arid"],
           ["dry_grass", "dead_bushes", "cactus", "reeds"], fog="#e6d3ae", grass="#b7ab63", foliage="#a59b4c")
     biome("enchanted_woods", 0.7, 0.9, "#8c9ef0", [("rabbit", 10, 3), ("fox", 8, 2), ("sheep", 3, 2)], ["boulders"],
           ["enchanted_trees", "ferns", "large_ferns", "forest_flowers", "wildflowers", "glade", "leaf_litter", "mushrooms", "ley_fireflies", "lilies"],

@@ -6,10 +6,12 @@ import dev.dynasty.combat.Fighter;
 import dev.dynasty.combat.Gear;
 import dev.dynasty.combat.Grade;
 import dev.dynasty.core.id.DynastyId;
+import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.band.Bands;
 import dev.dynasty.mod.band.Raid;
 import dev.dynasty.mod.block.DynastyBlocks;
 import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.mod.mount.Horses;
 import dev.dynasty.rpg.Saga;
 import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.client.campaign.Atlas;
@@ -86,14 +88,18 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -163,7 +169,9 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("war", this::war);
         chapter("meal", this::meal);
         chapter("theft", this::theft);
+        chapter("lodging", this::lodging);
         chapter("plunder", this::plunder);
+        chapter("herd", this::herd);
         if (System.getProperty("dynasty.chapters", "").contains("reel")) {
             reel();
         }
@@ -483,6 +491,107 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(10);
     }
 
+    /** Wild horses roam the steppe and nobody else's do. One is fed until it trusts, ridden until it gives in, and the old one waits in a stable. */
+    private void herd() {
+        AtomicReference<Vec3> steppe = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            var found = server.overworld().findClosestBiome3d(b -> b.is(DynastyMod.id("steppe")), player.blockPosition(), 6400, 64, 64);
+            BlockPos at = found.getFirst().offset(48, 0, 48);
+            server.overworld().getChunk(at);
+            steppe.set(Vec3.atBottomCenterOf(Footing.ground(server.overworld(), at.getX(), at.getZ())));
+        });
+        context.waitFor(m -> steppe.get() != null, 2400);
+        go(steppe.get(), 0);
+        context.waitTicks(200);
+        AtomicReference<Vec3> herd = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            AABB far = player.getBoundingBox().inflate(160);
+            if (!player.level().getEntitiesOfClass(AbstractHorse.class, far).isEmpty()) {
+                throw new AssertionError("A horse that is not ours is at large");
+            }
+            List<Warhorse> wild = player.level().getEntitiesOfClass(Warhorse.class, far, Warhorse::isWild);
+            System.out.printf("[tour] %d wild horses within 160 blocks%n", wild.size());
+            Warhorse near = wild.stream().min(Comparator.comparingDouble(player::distanceToSqr)).orElseThrow(() -> new AssertionError("No wild horses on the steppe"));
+            herd.set(near.position());
+            player.setGameMode(GameType.SPECTATOR);
+        });
+        context.waitFor(m -> herd.get() != null, 100);
+        Guide.onServer(context, (server, player) -> {
+            BlockPos g = Footing.ground(server.overworld(), (int) herd.get().x, (int) herd.get().z + 9);
+            turn(player, Vec3.atBottomCenterOf(g).add(0, 4, 4), herd.get().add(0, 1, 0));
+        });
+        context.waitTicks(60);
+        shoot("herd");
+        Guide.onServer(context, (server, player) -> {
+            // Without the tall grass, and without others that want an apple.
+            BlockPos g = Footing.ground(server.overworld(), player.getBlockX(), player.getBlockZ());
+            BlockPos.betweenClosed(g.offset(-7, -2, -7), g.offset(7, 4, 7)).forEach(b -> {
+                if (server.overworld().getBlockState(b).canBeReplaced()) {
+                    server.overworld().removeBlock(b, false);
+                }
+            });
+            player.teleportTo(g.getX() + 0.5, g.getY(), g.getZ() + 0.5);
+            player.level().getEntitiesOfClass(Warhorse.class, player.getBoundingBox().inflate(14), Warhorse::isWild).forEach(Warhorse::discard);
+            player.setGameMode(GameType.SURVIVAL);
+            Heroes.of(player).saga().horse(new Mount("destrier", 2, "Bramble"));
+            player.getInventory().setItem(8, new ItemStack(Items.APPLE, 6));
+            Warhorse h = Horses.wild(player.level(), "courser");
+            Vec3 at = player.position().add(0, 0, -3);
+            h.snapTo(at.x, at.y, at.z, 90, 0);
+            h.finalizeSpawn(player.level(), player.level().getCurrentDifficultyAt(h.blockPosition()), EntitySpawnReason.EVENT, null);
+            h.addTag("tour");
+            player.level().addFreshEntity(h);
+        });
+        context.waitTicks(20);
+        context.getInput().pressKey(o -> o.keyHotbarSlots[8]);
+        context.waitTicks(10);
+        for (int i = 0; i < 6; i++) {
+            face();
+            context.getInput().pressKey(o -> o.keyUse);
+            context.waitTicks(24);
+            if (i == 2) {
+                shoot("herd-feeding");
+            }
+        }
+        if (standing(h -> h.player().getItemInHand(InteractionHand.MAIN_HAND).getCount()) > 0) {
+            throw new AssertionError("It did not eat what it was given");
+        }
+        // It trusts them entirely by now, so it gives in at the first try.
+        face();
+        context.getInput().pressKey(o -> o.keyUse);
+        context.waitFor(m -> m.player.getVehicle() instanceof Warhorse h && h.isWild(), 40);
+        context.waitTicks(30);
+        shoot("herd-bucking");
+        context.waitFor(m -> m.player.getVehicle() instanceof Warhorse h && !h.isWild(), 200);
+        require("the horse is theirs, and the old one is in the stables", h -> h.saga().horse().filter(m -> m.kind().equals("courser")).isPresent()
+                && h.saga().stabled().stream().anyMatch(m -> m.name().equals("Bramble")));
+        context.waitTicks(20);
+        shoot("herd-tamed");
+        Guide.onServer(context, (server, player) -> player.stopRiding());
+        go(campaignMark("corvane"), 4);
+        context.waitTicks(40);
+        talk(n -> n.role().id().equals("innkeeper"));
+        say("looking for a horse");
+        say("Show me");
+        context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
+        pick("Bramble");
+        shoot("herd-stable");
+        Guide.press(context, "dynasty.counter.do.ride");
+        context.waitTicks(20);
+        require("they changed horses", h -> h.saga().horse().filter(m -> m.name().equals("Bramble")).isPresent() && h.saga().stabled().size() == 1);
+        close();
+    }
+
+    /** Looks at the horse that is to be tamed. */
+    private void face() {
+        Guide.onServer(context, (server, player) -> {
+            Warhorse h = player.level().getEntitiesOfClass(Warhorse.class, player.getBoundingBox().inflate(16), x -> x.entityTags().contains("tour")).getFirst();
+            Vec3 off = h.position().subtract(player.position()).multiply(1, 0, 1).normalize().scale(2);
+            turn(player, h.position().subtract(off), h.position().add(0, 1.1, 0));
+        });
+        context.waitTicks(4);
+    }
+
     /** With every story told, there is still something to do next. */
     private void next() {
         context.waitTicks(200);
@@ -800,7 +909,7 @@ public final class WandererTour implements FabricClientGameTest {
             // As if it had been filled before anybody kept track.
             ((net.minecraft.world.Container) server.overworld().getBlockEntity(chest)).setItem(5, new ItemStack(Items.COAL, 30));
             Hero h = Heroes.of(player);
-            h.saga().horse(new dev.dynasty.rpg.company.Mount("rouncey", 1, 0));
+            h.saga().horse(new Mount("rouncey", 1, "Bramble"));
             h.saga().load("wine", 4);
             h.saga().load("cloth", 7);
         });
@@ -1571,9 +1680,21 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
         context.waitTicks(10);
         shoot("m6-stable");
-        pick(Component.translatable("entity.dynasty.courser").getString());
+        int stalls = context.computeOnClient(m -> ((CounterScreen) m.gui.screen()).rows().size());
+        if (stalls < 3 || stalls > 5) {
+            throw new AssertionError(stalls + " horses for sale");
+        }
+        // The dearest: they are sorted.
+        String wanted = context.computeOnClient(m -> ((CounterScreen) m.gui.screen()).rows().getLast().title().show().getString());
+        pick(wanted);
+        shoot("m6-stable-dearest");
         Guide.press(context, "dynasty.counter.do.buy");
         context.waitTicks(20);
+        require("the horse one chose is theirs", h -> h.saga().horse().filter(m -> m.name().equals(wanted)).isPresent());
+        if (context.computeOnClient(m -> ((CounterScreen) m.gui.screen()).rows().size()) != stalls - 1) {
+            throw new AssertionError("The horse is still for sale");
+        }
+        shoot("m6-stable-after");
         close();
         for (int i = 0; i < 14 && ours() < 0; i++) {
             night();
@@ -2174,6 +2295,102 @@ public final class WandererTour implements FabricClientGameTest {
         use();
         context.waitTicks(10);
         require("the box gives everything back", h -> arms(h) == swords);
+    }
+
+    /** A bed at the inn is for whoever pays; anybody else's is a crime, seen or not. */
+    private void lodging() {
+        go(campaignMark("corvane"), 4);
+        deed("coin 5000");
+        context.waitTicks(200);
+        Guide.onServer(context, (server, player) -> Guide.command(server, "time add " + Math.floorMod(12500 - player.level().getOverworldClockTime(), 24000L)));
+        context.waitTicks(20);
+        // Not paid, and nobody there to say so: a night's sleep, and trouble in the morning.
+        bedside("inn", false);
+        shoot("lodging-unpaid");
+        long day = standing(h -> (int) h.campaign().day());
+        use();
+        context.waitTicks(130);
+        shoot("lodging-found");
+        require("an unpaid bed is found out", h -> h.campaign().day() > day && fined(h) == dev.dynasty.rpg.crime.Rap.TRESPASS);
+        arrested();
+        context.waitTicks(60);
+        shoot("lodging-arrest");
+        say("We are even");
+        say("You won't");
+        over();
+        require("the fine is settled", h -> fined(h) == 0);
+        // Somebody looks on, in broad daylight: no sleep at all.
+        Guide.onServer(context, (server, player) -> Guide.command(server, "time add " + Math.floorMod(5000 - player.level().getOverworldClockTime(), 24000L)));
+        context.waitTicks(60);
+        long before = standing(h -> (int) h.campaign().day());
+        bedside("housing", true);
+        use();
+        shoot("lodging-seen");
+        require("whoever is seen is fined and stays awake", h -> fined(h) == dev.dynasty.rpg.crime.Rap.TRESPASS && h.campaign().day() == before && !h.saga().rap().isLocked());
+        deed("pardon");
+        // Paid, and slept in later.
+        go(campaignMark("corvane"), 4);
+        talk(n -> n.role().id().equals("innkeeper"));
+        int purse = standing(h -> (int) h.sheet().purse());
+        say("A bed for the night");
+        context.waitTicks(40);
+        shoot("lodging-innkeeper");
+        say("go up later");
+        over();
+        require("the room is paid", h -> h.value("room") > 0 && h.sheet().purse() == purse - 300);
+        Guide.onServer(context, (server, player) -> player.setHealth(4));
+        bedside("inn", false);
+        shoot("lodging-paid");
+        long eve = standing(h -> (int) (h.campaign().level().getOverworldClockTime() / 24000));
+        use();
+        context.waitTicks(130);
+        shoot("lodging-morning");
+        require("a paid bed is slept in, once", h -> h.campaign().level().getOverworldClockTime() / 24000 == eve + 1 && fined(h) == 0 && h.value("room") == 0
+                && h.player().getHealth() == h.player().getMaxHealth());
+    }
+
+    private static int fined(Hero h) {
+        return (int) h.saga().rap().fine(h.campaign().homeland().town().value(), h.campaign().day());
+    }
+
+    /** Stands by a bed in some building of the town, with or without somebody looking on. */
+    private void bedside(String function, boolean seen) {
+        AtomicReference<String> found = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            var level = player.level();
+            var plan = campaign().plan(campaign().homeland().town());
+            for (var piece : plan.pieces().stream().filter(p -> p.blueprint().function().equals(function)).toList()) {
+                for (BlockPos p : BlockPos.betweenClosedStream(piece.x(), piece.y() - 2, piece.z(), piece.maxX(), piece.y() + 14, piece.maxZ()).map(BlockPos::immutable)
+                        .filter(q -> level.getBlockState(q).getBlock() instanceof net.minecraft.world.level.block.BedBlock).toList()) {
+                    for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                        BlockPos by = p.relative(d);
+                        if (!level.isEmptyBlock(by) || !level.isEmptyBlock(by.above()) || !level.getBlockState(by.below()).isFaceSturdy(level, by.below(), net.minecraft.core.Direction.UP)) {
+                            continue;
+                        }
+                        turn(player, Vec3.atBottomCenterOf(by), Vec3.atCenterOf(p).subtract(0, 0.2, 0));
+                        List<HumanoidNpc> near = level.getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(50), n -> n.isAlive() && n.purpose() instanceof Townsfolk.Neighbour b && !b.isGuard());
+                        if (seen) {
+                            near.stream().min(Comparator.comparingDouble(player::distanceToSqr)).ifPresent(n -> {
+                                n.pose("", dev.dynasty.terrain.people.Stop.Rest.STAND);
+                                Vec3 aside = player.position().subtract(player.getLookAngle().multiply(1, 0, 1).normalize().scale(0.6));
+                                n.snapTo(aside.x, aside.y, aside.z, player.getYRot(), 0);
+                                n.setYHeadRot(player.getYRot());
+                            });
+                        } else {
+                            // Whoever is upstairs goes for a walk.
+                            near.stream().filter(n -> n.distanceTo(player) < 17).forEach(n -> n.snapTo(plan.info().site().x(), player.getY() + 30, plan.info().site().z()));
+                        }
+                        found.set(p.toShortString());
+                        return;
+                    }
+                }
+            }
+            found.set("");
+        });
+        context.waitTicks(seen ? 5 : 10);
+        if (found.get() == null || found.get().isEmpty()) {
+            throw new AssertionError("No bed to stand by: " + function);
+        }
     }
 
     /** Outlaws have no judge to call for. */

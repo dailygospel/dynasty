@@ -395,7 +395,7 @@ public final class Hero implements Facts {
             case "level" -> isMade() ? sheet().level() : 0;
             case "item" -> count("dynasty:" + of, 0);
             case "night" -> campaign.isNight() ? 1 : 0;
-            case "at" -> here != null && of.equals("fief") ? Court.isMine(this, here.info().site().id()) ? 1 : 0 : here != null && here.info().site().id().equals(place(of)) ? 1 : 0;
+            case "at" -> here != null && isAt(here, of) ? 1 : 0;
             case "work" -> of.equals("ready") ? Counters.due(this, null).size() : of.equals("awaited") ? Counters.awaited(this).isPresent() ? 1 : 0 : saga.contracts().stream().filter(c -> c.kind() == Contract.Kind.ESCORT).count();
             case "honour" -> saga.standing().honour();
             case "influence" -> saga.standing().influence();
@@ -408,11 +408,20 @@ public final class Hero implements Facts {
             case "chest" -> Court.own(this) == null ? 0 : Court.own(this).treasury();
             case "crime" -> Law.value(this, of);
             case "silver" -> Law.silver(this);
+            case "room" -> Beds.paid(this, here) ? 1 : 0;
             case "horse" -> saga.horse().filter(m -> !m.isHumble()).isPresent() ? 1 : 0;
             case "men" -> saga.company().soldiers();
             case "approval" -> saga.approval(of);
             case "companion" -> saga.company().people().stream().anyMatch(f -> f.kind().equals(of)) ? 1 : 0;
             default -> talent(topic);
+        };
+    }
+
+    private boolean isAt(SitePlan here, String of) {
+        return switch (of) {
+            case "fief" -> Court.isMine(this, here.info().site().id());
+            case "inn" -> here.pieces().stream().anyMatch(p -> p.blueprint().function().equals("inn"));
+            default -> here.info().site().id().equals(place(of));
         };
     }
 

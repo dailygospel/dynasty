@@ -239,7 +239,8 @@ public final class Topics {
     /**
      * What the player could put a hand on just now.
      *
-     * @param kind steal, band for an outlaw's things, search for things nobody would miss, door or box of a cell; empty for nothing
+     * @param kind steal, band for an outlaw's things, search for things nobody would miss, bed for one the player may sleep in,
+     *     inn for one that is not paid, lodging for anybody else's, door or box of a cell; empty for nothing
      * @param whose name of the place it belongs to; empty if none
      * @param seen whether somebody is watching who would mind
      */

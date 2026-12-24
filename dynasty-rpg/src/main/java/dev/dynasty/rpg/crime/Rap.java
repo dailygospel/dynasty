@@ -9,6 +9,8 @@ public final class Rap {
     public static final long FEE = 100;
     /** Pence for raising a hand against the watch. */
     public static final long RESISTING = 500;
+    /** Pence for being found in somebody else's bed. Well above what an inn asks, or nobody would pay for one. */
+    public static final long TRESPASS = 600;
     /** Pence for a dead guard. */
     public static final long BLOOD = 2000;
     /** Pence for walking out of a cell uninvited. */

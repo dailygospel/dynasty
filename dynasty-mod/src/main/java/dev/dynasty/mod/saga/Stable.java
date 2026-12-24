@@ -1,11 +1,13 @@
 package dev.dynasty.mod.saga;
 
+import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.combat.DynastySounds;
 import dev.dynasty.mod.mount.Horses;
 import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.people.Footing;
 import dev.dynasty.rpg.company.Mount;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -99,6 +101,7 @@ public final class Stable {
         away();
         horse = Horses.create(level, m.kind());
         horse.setCoat(m.coat());
+        horse.setBreed(m.breed());
         horse.setOwner(hero.player());
         horse.snapTo(at.x, at.y, at.z, yaw, 0);
         level.addFreshEntity(horse);
@@ -108,7 +111,8 @@ public final class Stable {
     void first() {
         ServerPlayer p = hero.player();
         ServerLevel level = hero.campaign().level();
-        keep(Mount.FIRST, p.getRandom().nextInt(Warhorse.COATS));
+        List<String> names = Campaign.rules().horses();
+        keep(new Mount(Mount.FIRST, p.getRandom().nextInt(Warhorse.COATS), names.get(p.getRandom().nextInt(names.size()))));
         if (p.level() != level) {
             return;
         }
@@ -200,13 +204,39 @@ public final class Stable {
     /**
      * Makes a horse the player's.
      *
-     * @param kind kind of horse
-     * @param coat number of its coat
+     * @param bought horse
      */
-    void keep(String kind, int coat) {
+    void keep(Mount bought) {
         away();
-        hero.saga().horse(new Mount(kind, coat, 0));
-        hero.notice("company", Line.of("dynasty.horse.yours", "@entity.dynasty." + kind), Line.of("dynasty.horse.yours.text"));
+        hero.saga().horse(bought);
+        hero.notice("company", Line.of("dynasty.horse.yours", bought.name()), Line.of("dynasty.horse.yours.text"));
+    }
+
+    /**
+     * A wild horse has given in. Whatever horse its new owner had waits in the stables of any town from now on.
+     *
+     * @param wild the horse; its rider sits on the same one, broken in, afterwards
+     */
+    public void tame(Warhorse wild) {
+        ServerPlayer p = hero.player();
+        List<String> names = Campaign.rules().horses();
+        Mount now = new Mount(wild.steed().id(), wild.coat(), 0, names.get(p.getRandom().nextInt(names.size())), wild.breed());
+        Mount old = hero.saga().horse().filter(m -> !m.isHumble()).orElse(null);
+        hero.saga().ride(now);
+        Vec3 at = wild.position();
+        float yaw = wild.getYRot();
+        p.stopRiding();
+        wild.discard();
+        put((ServerLevel) wild.level(), now, at, yaw);
+        p.startRiding(horse, true, false);
+        hero.notice("company", Line.of("dynasty.horse.yours", now.name()), old == null ? Line.of("dynasty.horse.yours.text") : Line.of("dynasty.horse.stabled", old.name().isEmpty() ? "@entity.dynasty." + old.kind() : old.name()));
+        hero.sync();
+    }
+
+    /** @param which place among the horses in the stables of the one that is wanted */
+    void fetch(int which) {
+        away();
+        hero.saga().ride(hero.saga().stabled().remove(which));
     }
 
     /** The horse goes, wherever it is. */

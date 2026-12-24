@@ -35,7 +35,7 @@ public final class CounterScreen extends Screen {
     private static final int HEAD = 46;
     private static final int SIDE = 142;
     /** How high the picture of a horse is. */
-    private static final int STALL = 88;
+    private static final int STALL = 62;
 
     private Topics.Counter counter;
     private String chosen = "";
@@ -79,8 +79,17 @@ public final class CounterScreen extends Screen {
         Known.wish(kind, what, count);
     }
 
+    /** @return what lies on the counter */
+    public List<Topics.Row> rows() {
+        return counter.rows();
+    }
+
     private boolean isMarket() {
         return counter.kind().equals("market");
+    }
+
+    private boolean isStable() {
+        return counter.kind().equals("shop/stable");
     }
 
     private boolean isForge() {
@@ -108,7 +117,7 @@ public final class CounterScreen extends Screen {
         left = (width - wide) / 2;
         top = (height - tall) / 2;
         List<Topics.Row> rows = counter.rows();
-        row = Math.clamp((tall - HEAD - 14) / Math.max(1, rows.size()), 15, 26);
+        row = Math.clamp((tall - HEAD - 14) / Math.max(1, rows.size()), isStable() ? 24 : 15, 26);
         from = Math.clamp(from, 0, Math.max(0, rows.size() - fit()));
         if (rows.stream().noneMatch(r -> r.id().equals(chosen))) {
             chosen = rows.isEmpty() ? "" : rows.getFirst().id();
@@ -164,7 +173,7 @@ public final class CounterScreen extends Screen {
             case "board" -> Wish.Kind.ACCEPT;
             default -> Wish.Kind.SHOP;
         };
-        OakButton b = addRenderableWidget(new OakButton(x, y, w, Component.translatable("dynasty.counter.do." + verb()), () -> ask(kind, r.id(), 1)));
+        OakButton b = addRenderableWidget(new OakButton(x, y, w, Component.translatable("dynasty.counter.do." + (r.id().startsWith("horse:") && r.buy() == 0 ? "ride" : verb())), () -> ask(kind, r.id(), 1)));
         b.active = r.open() && sheet.purse() >= r.buy();
     }
 
@@ -193,6 +202,12 @@ public final class CounterScreen extends Screen {
                 Skin.right(g, Lettering.BOLD.plain(Integer.toString(mine)), x + w - 5, mid, Skin.MOSS, false);
             }
             trend(g, x + w - 129, mid + 1, r.trend());
+        } else if (r.id().startsWith("horse:")) {
+            Horseflesh h = Horseflesh.of(r.id());
+            Component p = r.buy() == 0 ? Lettering.SMALL.key("dynasty.counter.yours") : price(r.buy());
+            Skin.ink(g, Lettering.BOLD.of(r.title().show()), x + 21, y + 3, ink);
+            Skin.ink(g, Lettering.SMALL.of(h.looks()), x + 21, y + 14, Skin.FADED);
+            Skin.right(g, p, x + w - 6, mid, ink, false);
         } else {
             long cost = counter.kind().equals("board") ? r.sell() : r.buy();
             Component p = cost == 0 ? Component.empty() : price(cost);
@@ -273,6 +288,10 @@ public final class CounterScreen extends Screen {
             head(g, "offer", w - 22);
             head(g, "own", w - 3);
         }
+        if (isStable()) {
+            Known.saga().horse().filter(m -> !m.isHumble()).ifPresent(m -> Skin.ink(g, Lettering.SMALL.key("dynasty.counter.part",
+                    m.name().isEmpty() ? Component.translatable("entity.dynasty." + m.kind()) : m.name()), left + 12, top + 34, Skin.FADED));
+        }
         if (counter.rows().size() > fit()) {
             int high = fit() * row - 1;
             int bar = Math.max(12, high * fit() / counter.rows().size());
@@ -298,9 +317,11 @@ public final class CounterScreen extends Screen {
         g.fill(x - 7, top + 36, x - 6, top + tall - 10, 0x60A8752A);
         int y = top + 71;
         if (r.id().startsWith("horse:")) {
-            String[] horse = r.id().split(":");
-            Portrait.horse(g, horse[1], Integer.parseInt(horse[2]), x, top + 34, x + w, top + 34 + STALL);
-            y = top + 37 + STALL;
+            Horseflesh h = Horseflesh.of(r.id());
+            Portrait.horse(g, h.kind(), h.coat(), x, top + 34, x + w, top + 34 + STALL);
+            Skin.centred(g, Lettering.BOLD.of(r.title().show()), x + w / 2, top + 36 + STALL, Skin.INK, false);
+            h.draw(g, x, top + 48 + STALL, w, Known.saga().horse().orElse(null));
+            return;
         } else {
             picture(g, r, x + w / 2 - 16, top + 36, 32);
         }

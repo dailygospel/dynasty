@@ -62,10 +62,11 @@ import java.util.Set;
  * @param goods trade goods a traveller can deal in, by path, with their weight in the pack
  * @param meals meals by id, the plainest first
  * @param loot what people keep in barrels and chests
+ * @param horses names for horses
  */
 public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> perks, Map<String, Spell> spells, Map<String, Troop> troops,
                          Map<String, CompanionProfile> companions, Map<String, Quest> quests, Map<String, Dialogue> dialogues,
-                         Map<String, List<Ware>> shops, Smithing smithing, Map<String, Lead> leads, Map<String, Integer> goods, Map<String, Meal> meals, Loot loot) {
+                         Map<String, List<Ware>> shops, Smithing smithing, Map<String, Lead> leads, Map<String, Integer> goods, Map<String, Meal> meals, Loot loot, List<String> horses) {
     private static final String ROOT = "/data/dynasty/rpg/";
     private static final List<String> TALKS = List.of("arrest", "brannoc", "cael", "captain", "cell", "corvane", "esmeray", "evander", "grain", "guard", "hob", "innkeeper", "isolde", "journal", "lord", "marshal", "maud", "merchant",
             "odo", "prelate", "priest", "reeve", "roll", "rook", "seal", "shard", "smith", "soldier", "steward", "tome", "trooper", "vane",
@@ -146,7 +147,8 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
                 throw new IllegalArgumentException("dialogue '" + id + "': " + x.getMessage(), x);
             }
         }
-        RpgContent all = new RpgContent(backgrounds, perks, spells, troops, companions, quests, dialogues, shops, smithing(file("smithing.json")), leads, goods, meals, loot(file("loot.json")));
+        RpgContent all = new RpgContent(backgrounds, perks, spells, troops, companions, quests, dialogues, shops, smithing(file("smithing.json")), leads, goods, meals, loot(file("loot.json")),
+                List.copyOf(strings(file("horses.json"), "names")));
         all.check();
         return all;
     }

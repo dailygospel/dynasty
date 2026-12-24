@@ -365,7 +365,7 @@ public final class Overlay {
         }
     }
 
-    /** A barrel, a chest, or something in a cell: whose it is, and whether now is a good moment. */
+    /** A barrel, a chest, a bed, or something in a cell: whose it is, and whether now is a good moment. */
     private static void stores(Minecraft client, BlockHitResult hit) {
         Topics.Reach r = Known.reach();
         promptFresh = true;
@@ -380,6 +380,20 @@ public final class Overlay {
                 promptInk = r.seen() ? DANGER : Skin.DIM;
                 promptVerb = DANGER;
                 promptIcon = "steal";
+            }
+            case "bed" -> {
+                promptName = Component.translatable("dynasty.hud.bed.bed");
+                promptTitle = Component.empty();
+                promptIcon = "sleep";
+            }
+            case "inn", "lodging" -> {
+                promptName = Component.translatable("dynasty.hud.bed." + r.kind());
+                // Guests are told the price even while somebody is looking; the red says the rest.
+                promptTitle = r.kind().equals("inn") ? Component.translatable("dynasty.hud.bed.price")
+                        : r.seen() ? Component.translatable("dynasty.hud.watched") : Component.translatable("dynasty.hud.whose", r.whose());
+                promptInk = r.seen() ? DANGER : Skin.DIM;
+                promptVerb = DANGER;
+                promptIcon = "trespass";
             }
             case "search" -> {
                 promptName = client.level.getBlockState(hit.getBlockPos()).getBlock().getName();

@@ -1,5 +1,6 @@
 package dev.dynasty.mod.mount;
 
+import dev.dynasty.combat.mounted.Breed;
 import dev.dynasty.combat.mounted.Gallop;
 import dev.dynasty.combat.mounted.Impact;
 import dev.dynasty.combat.mounted.Steed;
@@ -9,6 +10,7 @@ import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.people.Footing;
 import dev.dynasty.mod.saga.Hero;
 import dev.dynasty.mod.saga.Heroes;
+import java.util.SplittableRandom;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -18,23 +20,33 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.PlayerRideableJumping;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.TemptGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -46,6 +58,7 @@ public final class Warhorse extends PathfinderMob implements PlayerRideableJumpi
     public static final int COATS = 8;
     private static final EntityDataAccessor<Integer> COAT = SynchedEntityData.defineId(Warhorse.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> COLOURS = SynchedEntityData.defineId(Warhorse.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Integer> BREED = SynchedEntityData.defineId(Warhorse.class, EntityDataSerializers.INT);
     private static final double LEAP = 0.52;
     /** Blocks per tick at which it climbs out of a river, or up a bank for want of a better way. */
     private static final double CLAMBER = 0.42;
@@ -54,7 +67,11 @@ public final class Warhorse extends PathfinderMob implements PlayerRideableJumpi
     /** Ticks without a rider after which a horse that belongs to nobody looks for a way out. */
     private static final int LOOSE = 60;
 
-    private final Steed steed;
+    private final Steed kind;
+    /** What a horse that belongs to nobody thinks of people; null for one that is broken in. */
+    private final Wildness wildness = Horses.isWild(getType()) ? new Wildness(this) : null;
+    /** This very horse. Its rider's own game moves it, and has to know too. */
+    private Steed steed;
     /** Blocks per tick along its own heading. */
     private double gait;
     private double turned;
@@ -74,6 +91,7 @@ public final class Warhorse extends PathfinderMob implements PlayerRideableJumpi
      */
     public Warhorse(EntityType<Warhorse> type, Level level, Steed steed) {
         super(type, level);
+        kind = steed;
         this.steed = steed;
         if (!level.isClientSide()) {
             entityData.set(COAT, random.nextInt(COATS));
@@ -91,20 +109,38 @@ public final class Warhorse extends PathfinderMob implements PlayerRideableJumpi
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.9)
                 .add(Attributes.STEP_HEIGHT, 1.2)
                 .add(Attributes.SAFE_FALL_DISTANCE, 6)
-                .add(Attributes.FOLLOW_RANGE, 24);
+                .add(Attributes.FOLLOW_RANGE, 24)
+                .add(Attributes.TEMPT_RANGE, 12);
     }
 
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        if (Horses.isWild(getType())) {
+            goalSelector.addGoal(1, new PanicGoal(this, 2));
+            goalSelector.addGoal(2, new TemptGoal(this, 0.9, s -> Wildness.likes(s) > 0, false));
+            goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Player.class, 11, 1.3, 2, p -> wildness.shuns(p)));
+            goalSelector.addGoal(4, new HerdGoal(this));
+            goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7));
+        }
         goalSelector.addGoal(6, new RandomLookAroundGoal(this));
     }
 
     // ---- who it is
 
-    /** @return what kind of horse it is */
+    /** @return what it can do; its id is that of its kind */
     public Steed steed() {
         return steed;
+    }
+
+    /** @return whether it belongs to nobody and roams the land */
+    public boolean isWild() {
+        return wildness != null;
+    }
+
+    /** @return what it thinks of people; null for a horse that is broken in */
+    public Wildness wildness() {
+        return wildness;
     }
 
     /** @return number of its coat */
@@ -115,6 +151,26 @@ public final class Warhorse extends PathfinderMob implements PlayerRideableJumpi
     /** @param coat number of its coat */
     public void setCoat(int coat) {
         entityData.set(COAT, coat);
+    }
+
+    /** @return what sets it apart from others of its kind */
+    public Breed breed() {
+        return Breed.unpacked(entityData.get(BREED));
+    }
+
+    /** @param breed what sets it apart from others of its kind */
+    public void setBreed(Breed breed) {
+        entityData.set(BREED, breed.packed());
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(steed.health() / Combat.POINTS);
+        setHealth(getMaxHealth());
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> what) {
+        super.onSyncedDataUpdated(what);
+        if (BREED.equals(what)) {
+            steed = breed().of(kind);
+        }
     }
 
     /** @return culture whose colours it wears; empty for plain leather */
@@ -164,6 +220,11 @@ public final class Warhorse extends PathfinderMob implements PlayerRideableJumpi
         gait = speed;
     }
 
+    /** Lets it jump in this tick, if it stands. */
+    void leap() {
+        leaping = true;
+    }
+
     /** Lets a soldier's horse climb up whatever is before it in this tick, where it finds no other way. */
     public void clamber() {
         clambering = true;
@@ -181,6 +242,9 @@ public final class Warhorse extends PathfinderMob implements PlayerRideableJumpi
 
     @Override
     public LivingEntity getControllingPassenger() {
+        if (isWild()) {
+            return null;
+        }
         return getFirstPassenger() instanceof Player p ? p : super.getControllingPassenger();
     }
 
@@ -251,8 +315,12 @@ public final class Warhorse extends PathfinderMob implements PlayerRideableJumpi
                 double seen = Math.clamp(-dx * Math.sin(a) + dz * Math.cos(a), 0, 1);
                 gait = Math.max(seen, gait * 0.8 - 0.004);
             }
-            Charge.tick(this);
-            loose();
+            if (isWild()) {
+                wildness.tick();
+            } else {
+                Charge.tick(this);
+                loose();
+            }
         }
         hooves(Math.hypot(dx, dz));
     }
@@ -323,6 +391,12 @@ public final class Warhorse extends PathfinderMob implements PlayerRideableJumpi
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND || isVehicle() || !isAlive() || player.isSecondaryUseActive()) {
             return super.mobInteract(player, hand);
+        }
+        if (isWild()) {
+            if (player instanceof ServerPlayer p) {
+                wildness.meet(p, p.getItemInHand(hand));
+            }
+            return InteractionResult.SUCCESS;
         }
         if (!level().isClientSide()) {
             player.setYRot(getYRot());
@@ -418,12 +492,41 @@ public final class Warhorse extends PathfinderMob implements PlayerRideableJumpi
 
     @Override
     public boolean shouldBeSaved() {
-        return false;
+        return isWild() && super.shouldBeSaved();
+    }
+
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason why, SpawnGroupData herd) {
+        if (isWild()) {
+            setBreed(Breed.any(new SplittableRandom(random.nextLong())));
+        }
+        return super.finalizeSpawn(level, difficulty, why, herd);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput out) {
+        super.addAdditionalSaveData(out);
+        out.putInt("coat", coat());
+        out.putInt("breed", breed().packed());
+        if (isWild()) {
+            out.putInt("trust", wildness.trust());
+        }
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput in) {
+        // Before its health is read, which may not be more than it can have.
+        setBreed(Breed.unpacked(in.getIntOr("breed", 0)));
+        super.readAdditionalSaveData(in);
+        setCoat(in.getIntOr("coat", coat()));
+        if (isWild()) {
+            wildness.trust(in.getIntOr("trust", 0));
+        }
     }
 
     @Override
     public boolean removeWhenFarAway(double distance) {
-        return owner == null && !isVehicle();
+        return !isWild() && owner == null && !isVehicle();
     }
 
     @Override
@@ -455,6 +558,7 @@ public final class Warhorse extends PathfinderMob implements PlayerRideableJumpi
     protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
         data.define(COAT, 0);
+        data.define(BREED, 0);
         data.define(COLOURS, "");
     }
 

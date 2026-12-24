@@ -15,8 +15,13 @@
         "spawns_by_category": {
           "creature": [
             {
-              "type": "minecraft:horse",
-              "weight": 10,
+              "type": "dynasty:wild_courser",
+              "weight": 6,
+              "count": 5
+            },
+            {
+              "type": "dynasty:wild_rouncey",
+              "weight": 4,
               "count": 5
             },
             {
