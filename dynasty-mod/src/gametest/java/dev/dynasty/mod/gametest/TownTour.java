@@ -52,7 +52,23 @@ public final class TownTour implements FabricClientGameTest {
         SettlementSite s = plan.info().site();
         String name = "towns-" + s.type().name().toLowerCase(Locale.ROOT) + "-" + s.id().value() + "-" + plan.info().culture().path();
         double far = s.type() == SettlementType.VILLAGE ? 52 : 80;
-        Guide.look(context, s.x() + 0.5 - far, s.groundY() + far * 0.95, s.z() + 0.5 + far, s.x(), s.groundY(), s.z());
+        double ax = -far;
+        double az = far;
+        double up = far * 0.95;
+        SitePlan.Piece gate = plan.pieces().stream().filter(p -> p.blueprint().function().equals("gate")).findFirst().orElse(null);
+        if (s.type() == SettlementType.CASTLE && gate != null) {
+            // Castles are to be seen the way one comes to them, and from lower down.
+            double gx = gate.doorX() - s.x();
+            double gz = gate.doorZ() - s.z();
+            double d = Math.hypot(gx, gz);
+            ax = (gx + 0.6 * gz) / d * 105;
+            az = (gz - 0.6 * gx) / d * 105;
+            up = 52;
+        }
+        // Land in the mountains is slow to appear, so look twice.
+        for (int i = 0; i < 2; i++) {
+            Guide.look(context, s.x() + 0.5 + ax, s.groundY() + up, s.z() + 0.5 + az, s.x(), s.groundY() + (up == 52 ? 16 : 0), s.z());
+        }
         shoot(context, name + "-above");
         // From the edge of the square, at the height of a rider's eyes.
         SitePlan.Piece church = plan.pieces().stream().filter(p -> List.of("church", "hall", "inn", "chapel").contains(p.blueprint().function()))

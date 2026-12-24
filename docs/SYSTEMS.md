@@ -96,6 +96,7 @@ Each stage gets its own named RNG stream so adding a stage doesn't reshuffle ear
 - Every such castle keeps two level plots of 19 by 15 blocks free inside its walls: `SitePlan.lots()`. Nothing grows or is built on them until a lord does. Castles of older editions have none.
 - `LandModel.vary` hands out these kinds so that neighbours have as little in common as possible. The drawing comes before the roads, so that these lead to the gates it has.
 - `FortPlanner` drew the castles of the fourth edition, `TownPlanner` and `CastlePlanner` all of the third, and they still do for campaigns begun with these.
+- Roads keep level with a settlement while they are near it (`RoadNetwork.bounds`), because the land follows the road beside it. Between two settlements that lie close together a road climbs as steeply as it must.
 - `Settling` sweeps the snow off streets, courts and roads.
 - A `Look` says what a building is made of: stone, timber, infill, roof and cloth. `looks.json` (written by `tools/structures/looks.py`) lists what each people builds with. `LookProcessor` swaps the blocks of a template as it is placed, so one drawing serves all six peoples.
 - `placement_modifier_type` `dynasty:wild_land` keeps trees and boulders off roads, fields and plots. Ore veins replace plain stone only, and no masonry uses plain stone, so ore never shows in a wall.
