@@ -91,6 +91,7 @@ public final class HumanoidNpc extends PathfinderMob {
     private int hoarse;
     private Goal task;
     private Service service;
+    private boolean threading;
     private Goal duty;
     private Player partner;
 
@@ -226,6 +227,11 @@ public final class HumanoidNpc extends PathfinderMob {
         getNavigation().stop();
         goalSelector.addGoal(1, orders);
         targetSelector.disableControlFlag(Goal.Flag.TARGET);
+    }
+
+    /** @param on whether they make their way through doors and past corners just now, where nobody may shove them off their path */
+    public void setThreading(boolean on) {
+        threading = on;
     }
 
     /** The battle is over for them. */
@@ -631,7 +637,7 @@ public final class HumanoidNpc extends PathfinderMob {
 
     @Override
     public boolean isPushable() {
-        return service == null && rest() == Rest.STAND && role.size() < 1.2 && super.isPushable();
+        return service == null && !threading && rest() == Rest.STAND && role.size() < 1.2 && super.isPushable();
     }
 
     @Override

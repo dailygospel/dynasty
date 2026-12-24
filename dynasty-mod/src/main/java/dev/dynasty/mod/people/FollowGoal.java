@@ -13,9 +13,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -44,6 +48,9 @@ final class FollowGoal extends Goal {
     private static final double CAME = 1.2;
     private static final int IN_VAIN = 4;
     private static final int HOPELESS = 8;
+    /** Blocks that count as having got away, and ticks without doing so after which somebody is lost. */
+    private static final double AWAY = 4;
+    private static final int LINGER = 200;
     /** Another floor than the leader's, and looks back after which the stairs have taken too long. */
     private static final double FLOOR = 3;
     private static final int UPSTAIRS = 5;
@@ -61,6 +68,11 @@ final class FollowGoal extends Goal {
     private static final double SPUR = 0.02;
     private static final double REIN = 0.03;
     private static final float TURN = 16;
+    /** How thick a door is, and blocks per tick at which one goes through it. */
+    private static final double DOOR_LEAF = 0.1875;
+    private static final double THROUGH = 0.18;
+    /** Blocks from which somebody can open a door. */
+    private static final double REACH = 1.8;
     /** On a path a horse goes at a trot at most. */
     private static final double TROT = 0.24;
     private static final double[][] PLACES = {{-1.6, -2.2}, {1.6, -2.2}, {-2.6, -3.8}, {2.6, -3.8}, {0, -4.2}, {0, -5.6}, {-1.5, -5.4}, {1.5, -5.4},
@@ -80,6 +92,10 @@ final class FollowGoal extends Goal {
     private double beyond;
     /** Number of the footprint past which something stands in the way, such as a door that fell shut; a path has to lead beyond it. */
     private int barred = -1;
+    /** Number of the last footprint they have come to: there is no going back from there, but on a path. */
+    private int passed = -1;
+    /** A door they have opened and not yet closed. */
+    private BlockPos door;
     private Path path;
     private int think;
     private int search;
@@ -91,6 +107,9 @@ final class FollowGoal extends Goal {
     private int clock;
     private int vain;
     private int upstairs;
+    /** Where they were when they last got away from somewhere, and ticks since. */
+    private Vec3 haunt;
+    private int lingers;
 
     FollowGoal(HumanoidNpc self, ServerPlayer leader, Trail trail, int place, BooleanSupplier holds) {
         this.self = self;
@@ -134,6 +153,7 @@ final class FollowGoal extends Goal {
         search = 0;
         path = null;
         barred = -1;
+        passed = -1;
         way = Way.STRAIGHT;
         pace = flat(body().getDeltaMovement());
         gait = horse() == null ? 0 : horse().gait();
@@ -141,11 +161,14 @@ final class FollowGoal extends Goal {
         clock = 0;
         vain = 0;
         upstairs = 0;
+        haunt = null;
+        lingers = 0;
     }
 
     @Override
     public void stop() {
         self.getNavigation().stop();
+        self.setThreading(false);
         path = null;
         content = CONTENT;
     }
@@ -199,13 +222,14 @@ final class FollowGoal extends Goal {
     @Override
     public void tick() {
         Mob body = body();
-        if (isLost(body) && appear((ServerLevel) self.level(), self, leader, trail, vain >= HOPELESS || body.distanceTo(leader) > GONE)) {
+        if (isLost(body) && appear((ServerLevel) self.level(), self, leader, trail, vain >= HOPELESS || lingers > 2 * LINGER || body.distanceTo(leader) > GONE)) {
             start();
             pace = Vec3.ZERO;
             gait = 0;
             return;
         }
         search--;
+        shut();
         if (--think <= 0 || way == Way.TRAIL && flat(print.subtract(body.position())).length() < HERE) {
             think = THINK;
             findWay(body);
@@ -277,7 +301,12 @@ final class FollowGoal extends Goal {
         List<Vec3> steps = trail.steps();
         double left = steps.isEmpty() ? 0 : flat(steps.getLast().subtract(leader.position())).length();
         int last = steps.size();
-        int stay = way == Way.PATH && path != null && !path.isDone() ? barred + 1 : -1;
+        for (int i = steps.size() - 1; i >= 0 && trail.oldest() + i > passed; i--) {
+            if (steps.get(i).distanceTo(from) < HERE) {
+                passed = trail.oldest() + i;
+            }
+        }
+        int stay = Math.max(passed - 1, way == Way.PATH && path != null && !path.isDone() ? barred + 1 : -1);
         for (int i = steps.size() - 1; i >= 0 && trail.oldest() + i > stay; i -= 1 + (steps.size() - i) / 5) {
             Vec3 p = steps.get(i);
             for (int k = i; k < last - 1; k++) {
@@ -306,6 +335,7 @@ final class FollowGoal extends Goal {
             pace = flat(body().getDeltaMovement());
         }
         way = next;
+        self.setThreading(way == Way.PATH && horse() == null);
     }
 
     private void walk(Vec3 want) {
@@ -368,8 +398,21 @@ final class FollowGoal extends Goal {
             }
             return;
         }
+        if (path.getNextNodeIndex() > 0 && horse() == null && flat(path.getNextEntityPos(body).subtract(body.position())).length() < 0.4) {
+            path.advance();
+            if (path.isDone()) {
+                return;
+            }
+        }
         if (horse() == null) {
-            // Their own feet know about doors and ladders.
+            // Their own feet know the way, and their hands know about doors.
+            open();
+            Vec3 through = doorway();
+            if (through != null) {
+                self.getNavigation().stop();
+                walk(through);
+                return;
+            }
             self.getNavigation().moveTo(path, body.distanceTo(leader) > 9 ? 1.4 : 1.1);
             return;
         }
@@ -380,6 +423,67 @@ final class FollowGoal extends Goal {
             Vec3 to = flat(path.getNextEntityPos(body).subtract(body.position()));
             ride(horse(), to.scale(TROT / Math.max(0.01, to.length())));
         }
+    }
+
+    /** Opens the door they are about to walk through, or stand in. */
+    private void open() {
+        for (BlockPos p : List.of(path.getNextNodePos(), self.blockPosition())) {
+            BlockState state = self.level().getBlockState(p);
+            if (state.getBlock() instanceof DoorBlock d && DoorBlock.isWoodenDoor(state) && self.position().distanceTo(Vec3.atBottomCenterOf(p)) < REACH) {
+                if (!d.isOpen(state)) {
+                    d.setOpen(self, self.level(), state, p, true);
+                    door = p.immutable();
+                }
+                return;
+            }
+        }
+    }
+
+    /**
+     * An open door still stands in its own way: whoever does not keep to the free side runs into its edge.
+     *
+     * @return which way to go, in blocks per tick; null if they are not in front of a door or in it
+     */
+    private Vec3 doorway() {
+        int next = path.getNextNodeIndex();
+        for (int i = Math.max(0, next - 1); i <= next; i++) {
+            BlockPos p = path.getNodePos(i);
+            BlockState state = self.level().getBlockState(p);
+            if (!(state.getBlock() instanceof DoorBlock d) || !d.isOpen(state)) {
+                continue;
+            }
+            AABB leaf = state.getCollisionShape(self.level(), p).bounds();
+            boolean alongX = leaf.getXsize() > leaf.getZsize();
+            double shift = (alongX ? leaf.minZ : leaf.minX) < 0.1 ? DOOR_LEAF / 2 : -DOOR_LEAF / 2;
+            Vec3 off = self.position().subtract(Vec3.atBottomCenterOf(p));
+            Vec3 on = i + 1 < path.getNodeCount() ? Vec3.atBottomCenterOf(path.getNodePos(i + 1)).subtract(Vec3.atBottomCenterOf(p)) : off.scale(-1);
+            double sign = (alongX ? on.x : on.z) < 0 ? -1 : 1;
+            double ahead = sign * (alongX ? off.x : off.z);
+            double aside = (alongX ? off.z : off.x) - shift;
+            if (ahead < -1.4 || ahead > 0.85 || Math.abs(aside) > 1.2) {
+                continue;
+            }
+            // First level with the gap, then through it.
+            double go = Math.abs(aside) > 0.08 && ahead < -0.75 ? 0 : THROUGH * sign;
+            double slip = Math.clamp(-aside * 0.4, -0.12, 0.12);
+            return alongX ? new Vec3(go, 0, slip) : new Vec3(slip, 0, go);
+        }
+        return null;
+    }
+
+    /** Closes it behind them, unless somebody comes after. */
+    private void shut() {
+        if (door == null || self.position().distanceTo(Vec3.atBottomCenterOf(door)) < REACH + 0.5) {
+            return;
+        }
+        BlockState state = self.level().getBlockState(door);
+        if (state.getBlock() instanceof DoorBlock d && d.isOpen(state)) {
+            if (!self.level().getEntitiesOfClass(LivingEntity.class, new AABB(door).inflate(1.6)).isEmpty()) {
+                return;
+            }
+            d.setOpen(self, self.level(), state, door, false);
+        }
+        door = null;
     }
 
     /** To the leader if there is a way, or else to where they went on from here, or passed closest. */
@@ -402,6 +506,12 @@ final class FollowGoal extends Goal {
         if (since == null) {
             since = body.position();
         }
+        // Up and down before a wall is no way forward either.
+        if (haunt == null || d < NEAR || body.position().distanceTo(haunt) > AWAY) {
+            haunt = body.position();
+            lingers = 0;
+        }
+        lingers++;
         if (++clock >= LOOK_BACK) {
             boolean floor = Math.abs(body.getY() - leader.getY()) > FLOOR && trail.still() > LOOK_BACK;
             upstairs = floor ? upstairs + 1 : 0;
@@ -413,7 +523,7 @@ final class FollowGoal extends Goal {
             since = body.position();
             clock = 0;
         }
-        return clock % 10 == 0 && (d > LOST || vain >= IN_VAIN || upstairs >= UPSTAIRS);
+        return clock % 10 == 0 && (d > LOST || vain >= IN_VAIN || lingers > LINGER || upstairs >= UPSTAIRS);
     }
 
     /**

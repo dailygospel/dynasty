@@ -326,7 +326,17 @@ public final class FollowGameTests {
     /** Into a house whose door falls shut behind the leader, up the stairs, and down and out again. */
     @GameTest(maxTicks = 40000, environment = "dynasty-gametest:followers")
     public void theyFollowThroughDoorsAndUpStairs(GameTestHelper helper) {
-        Walk w = new Walk(helper, 7, null, new double[][] {{0, 13, 0.2}, {0, 26, 0.2}, {8, 26, 0.2}, {8, 24, 0.2}, {8, 26, 0.2}, {0, 26, 0.2}, {0, 18, 0.2}, {0, 0, 0.2}});
+        house(helper, 7);
+    }
+
+    /** Once more: who comes to the door first is a matter of chance. */
+    @GameTest(maxTicks = 40000, environment = "dynasty-gametest:followers")
+    public void theyFollowThroughDoorsAgain(GameTestHelper helper) {
+        house(helper, 9);
+    }
+
+    private static void house(GameTestHelper helper, int place) {
+        Walk w = new Walk(helper, place, null, new double[][] {{0, 13, 0.2}, {0, 26, 0.2}, {8, 26, 0.2}, {8, 24, 0.2}, {8, 26, 0.2}, {0, 26, 0.2}, {0, 18, 0.2}, {0, 0, 0.2}});
         BlockPos s = BlockPos.containing(w.start);
         for (int x = -3; x <= 11; x++) {
             for (int z = 12; z <= 30; z++) {
