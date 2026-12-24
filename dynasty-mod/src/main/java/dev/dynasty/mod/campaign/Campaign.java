@@ -29,10 +29,11 @@ import net.minecraft.server.level.ServerPlayer;
 
 /** Everything about the campaign that is being played. Server thread only. */
 public final class Campaign {
+    /** Minutes of a day. */
+    public static final int MINUTES = 1440;
     private static final RpgContent RULES = RpgContent.loadBundled();
     /** Under this name the world itself keeps what stories changed in it. */
     private static final String WORLD = "*world";
-    private static final int MINUTES = 1440;
     private static final int DAY = 24000;
 
     private final MinecraftServer server;

@@ -361,6 +361,14 @@ public final class HumanoidNpc extends PathfinderMob {
         return from + Math.clamp(Mth.wrapDegrees(to - from), -most, most);
     }
 
+    /**
+     * @param blocks blocks per tick
+     * @return the pace at which their navigation takes them along that fast
+     */
+    public double pace(double blocks) {
+        return Footwork.pace(blocks, getAttributeValue(Attributes.MOVEMENT_SPEED));
+    }
+
     /** @param times how many times as much they can take as others of their kind */
     public void toughen(double times) {
         var health = getAttribute(Attributes.MAX_HEALTH);

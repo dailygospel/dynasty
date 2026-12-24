@@ -2220,7 +2220,7 @@ public final class WandererTour implements FabricClientGameTest {
                     && Guide.widgets(m.gui.screen(), Area.class).stream().anyMatch(a -> a.getMessage().getString().contains(words)))) {
                 return true;
             }
-            context.getInput().pressKey(' ');
+            context.getInput().pressKey(InputConstants.KEY_SPACE);
             context.waitTicks(4);
         }
         return false;
@@ -3474,11 +3474,11 @@ public final class WandererTour implements FabricClientGameTest {
                 return -1;
             });
             if (at >= 0) {
-                context.getInput().pressKey('1' + at);
+                context.getInput().pressKey(InputConstants.KEY_1 + at);
                 context.waitTicks(6);
                 return;
             }
-            context.getInput().pressKey(' ');
+            context.getInput().pressKey(InputConstants.KEY_SPACE);
             context.waitTicks(4);
         }
         String heard = context.computeOnClient(m -> m.gui.screen() == null ? "nothing" : Guide.widgets(m.gui.screen(), Area.class).stream().map(a -> a.getMessage().getString()).toList().toString());

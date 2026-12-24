@@ -10,6 +10,7 @@ import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.combat.DynastySounds;
 import dev.dynasty.mod.combat.ShieldItem;
 import dev.dynasty.mod.combat.WeaponItem;
+import dev.dynasty.mod.crime.Archers;
 import dev.dynasty.mod.crime.Cell;
 import dev.dynasty.mod.crime.Stores;
 import dev.dynasty.mod.entity.HumanoidNpc;
@@ -50,6 +51,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -59,18 +61,33 @@ public final class Law {
     private static final double SIGHT = 16;
     private static final double CROUCHED = 0.45;
     private static final double DARK = 0.65;
-    /** How far a cry for the guards carries. */
-    private static final double CALL = 56;
-    /** Ticks for which guards go on searching for somebody they have lost sight of. */
-    private static final int SEARCH = 500;
-    private static final int KNOWN = 12;
-    /** Guards who go after one thief. */
-    private static final int PAIR = 2;
+    /** Guards have trained eyes, though whoever crouches gets past them as past anybody. */
+    private static final double WATCH = 1.5;
+    /** Ticks for which guards go on searching for somebody nobody has seen again. */
+    private static final int SEARCH = 2400;
+    /** Ticks after the last sight of somebody for which it is plain where they went. */
+    private static final int WARM = 100;
+    /** Blocks at which a guard knows somebody again who got away earlier. */
+    private static final int KNOWN = 20;
+    /** Guards who go after somebody for something small, and for something worse, which begins at so many pence. */
+    private static final int PAIR = 3;
+    private static final int POSSE = 6;
+    private static final long WORSE = 500;
+    /** Ticks for which nobody gets at somebody until they are told to come down, until that counts as resisting, and until archers come. */
+    private static final int WARNED = 80;
+    private static final int STUBBORN = 240;
+    private static final int ARCHERS = 100;
+    /** Ticks until there are new archers for those who fell. */
+    private static final int RELIEF = 900;
+    /** Blocks around somebody in which guards count as being after them. */
+    private static final int CLOSE = 24;
     /** How often a guard asks before drawing a sword, and ticks between two times. */
     private static final int ASKS = 2;
     private static final int GRACE = 80;
     /** Ticks without a guard in sight until a fight is over. */
-    private static final int QUIET = 600;
+    private static final int QUIET = 1200;
+    /** Blocks beyond the edge of a place at which its guards turn back. */
+    private static final int BOUNDS = 80;
     /** How likely somebody is found in a stranger's bed before they are up. An innkeeper knows who has paid, and always looks. */
     private static final double FOUND = 2 / 3.0;
     /** Ticks until the screen has gone dark. */
@@ -94,6 +111,14 @@ public final class Law {
         private int until;
         private int fighting = -1;
         private int calm;
+        /** Whether they crouched when they last had nothing open. */
+        private boolean low;
+        /** When and where somebody last saw them. */
+        private int seenAt;
+        private Vec3 seen = Vec3.ZERO;
+        /** For how many ticks no guard could get at them, and when archers were last sent for. */
+        private int aloft;
+        private int called = -RELIEF;
         private int asked;
         private int grace;
         private HumanoidNpc guard;
@@ -165,9 +190,10 @@ public final class Law {
         if (!who.isAlive() || who.rest() == Rest.LIE) {
             return false;
         }
-        boolean low = p.isCrouching();
+        // The game lets go of the crouch key while a chest is open; whoever crept up to it still kneels before it.
+        boolean low = p.isCrouching() || p.containerMenu != p.inventoryMenu && of(p).low;
         Campaign c = CampaignManager.campaign();
-        double reach = SIGHT * (low ? CROUCHED : 1) * (c != null && c.isNight() ? DARK : 1);
+        double reach = SIGHT * (low ? CROUCHED : who.purpose() instanceof Neighbour b && b.isGuard() ? WATCH : 1) * (c != null && c.isNight() ? DARK : 1);
         double d = who.distanceTo(p);
         if (d > reach) {
             return false;
@@ -289,6 +315,25 @@ public final class Law {
         Trouble t = of(h.player());
         t.alarm = town;
         t.until = now(h.player()) + SEARCH;
+        t.seenAt = now(h.player());
+        t.seen = h.player().position();
+    }
+
+    /**
+     * @param guard a guard who is after somebody
+     * @param p whom
+     * @return whether it is plain where they are; otherwise one has to look for them
+     */
+    public static boolean knows(HumanoidNpc guard, ServerPlayer p) {
+        return now(p) - of(p).seenAt < WARM || sees(guard, p);
+    }
+
+    /**
+     * @param p somebody guards are after
+     * @return where they were last seen
+     */
+    public static Vec3 last(ServerPlayer p) {
+        return of(p).seen;
     }
 
     // ---- the watch
@@ -304,7 +349,7 @@ public final class Law {
         int town = id(b.home());
         for (ServerPlayer p : level.players()) {
             double d = guard.distanceTo(p);
-            if (d > CALL || !p.isAlive() || p.isSpectator() || p.isCreative() || !(Heroes.of(p) instanceof Hero h) || !h.isMade() || h.saga().rap().isLocked()
+            if (!p.isAlive() || p.isSpectator() || p.isCreative() || !(Heroes.of(p) instanceof Hero h) || !h.isMade() || h.saga().rap().isLocked()
                     || fine(h, town) == 0) {
                 continue;
             }
@@ -314,7 +359,7 @@ public final class Law {
                     || !(t.alarm == town && now(p) < t.until) && !(seen && d < KNOWN)) {
                 continue;
             }
-            if (neighbours(p, town, d, true).stream().filter(g -> g != guard && g.distanceTo(p) < d).count() >= PAIR) {
+            if (neighbours(p, town, d, true).stream().filter(g -> g != guard && g.distanceTo(p) < d).count() >= (fine(h, town) < WORSE ? PAIR : POSSE)) {
                 continue;
             }
             if (seen) {
@@ -336,6 +381,10 @@ public final class Law {
             return;
         }
         Trouble t = of(p);
+        if (t.next != null || t.fighting >= 0 || now(p) < t.grace || h.saga().rap().isLocked() || fine(h, id(b.home())) == 0) {
+            // Another guard was quicker, and the matter is settled or about to be.
+            return;
+        }
         if (t.asked++ >= ASKS) {
             resist(h, id(b.home()));
             return;
@@ -364,15 +413,69 @@ public final class Law {
         t.fighting = town;
         t.bed = -1;
         t.calm = 0;
+        alarm(h, town);
         h.saga().rap().add(town, Rap.RESISTING, h.campaign().day());
         h.notice("wanted", Line.of("dynasty.notice.resist"), Line.of("dynasty.notice.resist.text"));
         rouse(h.player(), town);
     }
 
     private static boolean rouse(ServerPlayer p, int town) {
-        List<HumanoidNpc> guards = neighbours(p, town, 40, true);
-        guards.stream().filter(g -> g.getTarget() == null && (sees(g, p) || g.distanceTo(p) < 24 && g.rest() != Rest.LIE)).forEach(g -> g.setTarget(p));
+        List<HumanoidNpc> guards = neighbours(p, town, 64, true);
+        // Swords ring far, and wake people up.
+        guards.stream().filter(g -> g.getTarget() == null && (sees(g, p) || g.distanceTo(p) < 40)).forEach(g -> g.setTarget(p));
         return guards.stream().anyMatch(g -> g.getTarget() == p);
+    }
+
+    /** Whether somebody has built themselves in: nobody can see them, and everybody knows where they are. */
+    private static boolean immured(ServerPlayer p) {
+        ServerLevel level = p.level();
+        BlockPos feet = p.blockPosition();
+        return !clear(level, feet.above(2)) && net.minecraft.core.Direction.Plane.HORIZONTAL.stream().noneMatch(d -> clear(level, feet.relative(d)) && clear(level, feet.above().relative(d)));
+    }
+
+    private static boolean clear(ServerLevel level, BlockPos at) {
+        return level.getBlockState(at).getCollisionShape(level, at).isEmpty();
+    }
+
+    /** Whether guards stand around somebody without getting at them: on a pillar, on a roof, behind blocks. */
+    private static boolean aloft(ServerPlayer p, List<HumanoidNpc> guards) {
+        return guards.stream().anyMatch(g -> g.rest() != Rest.LIE && Math.hypot(g.getX() - p.getX(), g.getZ() - p.getZ()) < CLOSE) && guards.stream().noneMatch(g -> gets(g, p));
+    }
+
+    /** Whether a guard has somebody before their sword, or is on a way that leads there. Those who only walk their rounds are on other ways. */
+    private static boolean gets(HumanoidNpc g, ServerPlayer p) {
+        return Math.hypot(g.getX() - p.getX(), g.getZ() - p.getZ()) < 4 && Math.abs(g.getY() - p.getY()) < 1.8 && g.hasLineOfSight(p)
+                || g.getNavigation().getPath() instanceof Path way && way.canReach() && way.getTarget().closerThan(p.blockPosition(), 4);
+    }
+
+    /** Somebody is after them, all the while: whoever sees them says so, and whoever is out of reach of swords gets arrows. */
+    private static void hunt(Hero h, Trouble t, int town) {
+        ServerPlayer p = h.player();
+        List<HumanoidNpc> people = neighbours(p, town, SIGHT * WATCH, false);
+        boolean walled = immured(p);
+        if (walled && now(p) - t.seenAt < SEARCH || witness(p, people).isPresent() || Archers.see(p)) {
+            alarm(h, town);
+        }
+        List<HumanoidNpc> guards = people.stream().filter(n -> n.purpose() instanceof Neighbour b && b.isGuard()).toList();
+        if (h.talk() != null || now(p) - t.seenAt >= WARM || !aloft(p, guards)) {
+            t.aloft = Math.max(0, t.aloft - 40);
+            return;
+        }
+        t.aloft += 20;
+        if (t.fighting < 0) {
+            if (t.aloft == WARNED) {
+                h.notice("wanted", Line.of("dynasty.notice.aloft"), Line.of("dynasty.notice.aloft.text"));
+                guards.stream().min(Comparator.comparingDouble(p::distanceToSqr)).ifPresent(g -> g.playSound(DynastySounds.Voice.CRY.of(g), 1.2F, g.getVoicePitch()));
+            } else if (t.aloft >= STUBBORN) {
+                resist(h, town);
+            }
+        } else if (t.aloft >= ARCHERS && !walled && now(p) - t.called > RELIEF) {
+            SitePlan plan = h.campaign().plan(new SettlementId(town));
+            if (Archers.call(p, plan)) {
+                t.called = now(p);
+                h.notice("wanted", Line.of("dynasty.notice.archers"), Line.of("dynasty.notice.archers.text"));
+            }
+        }
     }
 
     /**
@@ -476,6 +579,8 @@ public final class Law {
         Trouble t = of(h.player());
         t.bed = -1;
         t.alarm = -1;
+        t.fighting = -1;
+        t.aloft = 0;
         t.asked = 0;
         if (h.saga().rap().isLocked()) {
             Topics.tell(h.player(), new Topics.Scene("freed"));
@@ -638,6 +743,9 @@ public final class Law {
     static void tick(Hero h) {
         ServerPlayer p = h.player();
         Trouble t = of(p);
+        if (p.containerMenu == p.inventoryMenu) {
+            t.low = p.isCrouching();
+        }
         if (t.next != null && now(p) >= t.at) {
             Runnable then = t.next;
             t.next = null;
@@ -665,11 +773,14 @@ public final class Law {
             // Carried off by something stronger than a lock.
             h.saga().rap().unlock();
         }
+        if (p.isAlive() && (t.fighting >= 0 || t.alarm >= 0 && now(p) < t.until) && !h.saga().rap().isLocked()) {
+            hunt(h, t, t.fighting >= 0 ? t.fighting : t.alarm);
+        }
         if (t.fighting >= 0 && p.isAlive()) {
             SitePlan plan = h.campaign().plan(new SettlementId(t.fighting));
             double far = Math.hypot(p.getX() - plan.info().site().x(), p.getZ() - plan.info().site().z());
-            t.calm = rouse(p, t.fighting) ? 0 : t.calm + 20;
-            if (far > plan.reach() + 50 || t.calm > QUIET) {
+            t.calm = rouse(p, t.fighting) || immured(p) && now(p) - t.seenAt < WARM ? 0 : t.calm + 20;
+            if (far > plan.reach() + BOUNDS || t.calm > QUIET) {
                 t.fighting = -1;
                 t.alarm = -1;
                 t.asked = 0;
