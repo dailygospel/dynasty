@@ -106,6 +106,7 @@ public final class Heroes {
                 h.company().disband();
                 h.stable().away();
             }
+            Law.forget(handler.player);
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> HERE.clear());
     }
@@ -164,6 +165,10 @@ public final class Heroes {
         Meals.forget(h);
         h.harden(true);
         if (!h.isMade()) {
+            return;
+        }
+        if (Law.captured(h)) {
+            h.saga().mana(h.sheet().maxMana());
             return;
         }
         Campaign c = h.campaign();

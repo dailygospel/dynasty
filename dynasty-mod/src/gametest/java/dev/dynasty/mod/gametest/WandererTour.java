@@ -33,6 +33,10 @@ import dev.dynasty.mod.combat.ArmourItem;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.DynastyItems;
 import dev.dynasty.mod.combat.Make;
+import dev.dynasty.mod.combat.ShieldItem;
+import dev.dynasty.mod.combat.WeaponItem;
+import dev.dynasty.mod.crime.Cell;
+import dev.dynasty.mod.crime.Stores;
 import dev.dynasty.mod.entity.DynastyEntities;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Keepsake;
@@ -101,6 +105,7 @@ public final class WandererTour implements FabricClientGameTest {
     private static final int LOAD_TICKS = 6000;
 
     private ClientGameTestContext context;
+    private final Set<BlockPos> robbed = new java.util.HashSet<>();
 
     @Override
     public void runTest(ClientGameTestContext c) {
@@ -152,6 +157,8 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("muster", this::muster);
         chapter("war", this::war);
         chapter("meal", this::meal);
+        chapter("theft", this::theft);
+        chapter("plunder", this::plunder);
         if (System.getProperty("dynasty.chapters", "").contains("reel")) {
             reel();
         }
@@ -1825,6 +1832,216 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(60);
         require("every meal is used up", h -> h.mending() == 1 && Math.round(h.player().getMaxHealth() * 5) == plain && h.player().getHealth() <= h.player().getMaxHealth());
         context.waitFor(m -> Math.round(OwnFight.fighter().most()) == 100, 60);
+    }
+
+    // ---- thieves
+
+    /** Barrels hold something. Whoever is seen taking it meets the watch, a cell and the way out of it; outlaws only draw. */
+    private void theft() {
+        go(campaignMark("maud"), 3);
+        context.waitTicks(200);
+        // Unseen: nobody has anything to say about it.
+        rummage(false, true);
+        shoot("theft-prompt");
+        use();
+        context.waitTicks(10);
+        shoot("theft-barrel");
+        require("the barrel holds something", h -> h.player().containerMenu.getSlot(0).container.getContainerSize() == 27 && !h.player().containerMenu.getSlot(0).container.isEmpty());
+        grab();
+        close();
+        require("nobody saw it", h -> owed(h) == 0);
+        context.getInput().releaseKey(o -> o.keyShift);
+        // Seen.
+        caught();
+        context.waitTicks(4);
+        shoot("theft-seen");
+        require("the place wants its fine", h -> owed(h) > 0);
+        arrested();
+        context.waitTicks(60);
+        shoot("theft-arrest");
+        int swords = standing(WandererTour::arms);
+        say("I'll come quietly");
+        context.waitTicks(26);
+        shoot("theft-curtain");
+        context.waitTicks(130);
+        shoot("theft-cell");
+        require("there is a cell, and no sword in it", h -> h.saga().rap().isLocked() && swords > 0 && arms(h) == 0);
+        resume();
+        context.waitTicks(20);
+        require("a cell outlasts the night", h -> h.saga().rap().isLocked() && arms(h) == 0);
+        door();
+        use();
+        context.waitFor(m -> m.gui.screen() instanceof TalkScreen, 60);
+        context.waitTicks(60);
+        shoot("theft-door");
+        long day = standing(h -> (int) h.campaign().day());
+        say("Sit it out");
+        context.waitTicks(190);
+        shoot("theft-free");
+        require("the sentence is served", h -> !h.saga().rap().isLocked() && arms(h) == swords && h.campaign().day() > day);
+        // Silver settles it on the spot.
+        go(campaignMark("maud"), 3);
+        context.waitTicks(100);
+        caught();
+        int fine = standing(WandererTour::owed);
+        Guide.onServer(context, (server, player) -> Heroes.of(player).coin(fine));
+        arrested();
+        int purse = standing(h -> (int) h.sheet().purse());
+        say("We are even");
+        context.waitTicks(40);
+        shoot("theft-paid");
+        require("a fine is paid", h -> owed(h) == 0 && !h.saga().rap().isLocked() && arms(h) == swords && h.sheet().purse() <= purse - fine);
+        say("You won't");
+        over();
+        // Again, and this time with a sword in hand.
+        go(campaignMark("maud"), 3);
+        context.waitTicks(100);
+        caught();
+        arrested();
+        say("You'll have to take me");
+        context.waitTicks(30);
+        shoot("theft-fight");
+        AtomicReference<Boolean> drawn = new AtomicReference<>(false);
+        Guide.onServer(context, (server, player) -> drawn.set(player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(40), n -> n.getTarget() == player && n.isEnemy(player)).size() > 0));
+        context.waitTicks(4);
+        if (!drawn.get()) {
+            throw new AssertionError("No guard draws a sword");
+        }
+        Guide.onServer(context, (server, player) -> player.hurtServer(player.level(), player.damageSources().generic(), 1000));
+        context.waitTicks(100);
+        Guide.press(context, "dynasty.defeat.rise");
+        context.waitTicks(160);
+        shoot("theft-beaten");
+        require("the beaten wake up behind bars", h -> h.saga().rap().isLocked() && arms(h) == 0 && h.player().isAlive());
+        door();
+        deed("breakout");
+        context.waitTicks(10);
+        shoot("theft-breakout");
+        require("the door is open", h -> !h.saga().rap().isLocked() && arms(h) == 0);
+        Guide.onServer(context, (server, player) -> {
+            Cell cell = Cell.near(campaign(), campaign().homeland().home()).orElseThrow();
+            Vec3 by = Vec3.atBottomCenterOf(cell.box().relative(player.level().getBlockState(cell.box()).getValue(dev.dynasty.mod.block.Strongbox.FACING)));
+            turn(player, by, Vec3.atCenterOf(cell.box()).subtract(0, 0.2, 0));
+        });
+        context.waitTicks(20);
+        shoot("theft-box");
+        use();
+        context.waitTicks(10);
+        require("the box gives everything back", h -> arms(h) == swords);
+    }
+
+    /** Outlaws have no judge to call for. */
+    private void plunder() {
+        go(campaignMark("rook"), 4);
+        context.waitTicks(100);
+        rummage(true, false);
+        shoot("plunder-camp");
+        use();
+        context.waitTicks(10);
+        grab();
+        context.waitTicks(20);
+        shoot("plunder-outlaws");
+        AtomicReference<Boolean> angry = new AtomicReference<>(false);
+        Guide.onServer(context, (server, player) -> angry.set(campaign().marks().contains("rook_war") && player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(40), n -> n.isOutlaw() && n.getTarget() == player).size() > 1));
+        context.waitTicks(4);
+        if (!angry.get()) {
+            throw new AssertionError("The outlaws do not mind");
+        }
+        clear();
+    }
+
+    /** Waits for the watch. */
+    private void arrested() {
+        for (int i = 0; i < 60; i++) {
+            if (context.computeOnClient(m -> m.gui.screen() instanceof TalkScreen)) {
+                return;
+            }
+            context.waitTicks(15);
+        }
+        throw new AssertionError("No guard ever came");
+    }
+
+    private static int owed(Hero h) {
+        return (int) h.saga().rap().fine(h.campaign().homeland().home().value(), h.campaign().day());
+    }
+
+    private static int arms(Hero h) {
+        int n = 0;
+        for (int i = 0; i < h.player().getInventory().getContainerSize(); i++) {
+            ItemStack s = h.player().getInventory().getItem(i);
+            n += s.getItem() instanceof WeaponItem || s.getItem() instanceof ShieldItem ? 1 : 0;
+        }
+        return n;
+    }
+
+    /** Takes everything out of whatever is open, as somebody in a hurry does. */
+    private void grab() {
+        Guide.onServer(context, (server, player) -> {
+            for (int i = 0; i < 27; i++) {
+                player.containerMenu.quickMoveStack(player, i);
+            }
+        });
+        context.waitTicks(8);
+    }
+
+    /** Steals under somebody's nose. */
+    private void caught() {
+        for (int tries = 0; tries < 6 && standing(WandererTour::owed) == 0; tries++) {
+            rummage(false, false);
+            Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(60),
+                    n -> n.purpose() instanceof Townsfolk.Neighbour b && !b.isGuard() && !n.role().id().equals("reeve")).stream().min(Comparator.comparingDouble(player::distanceToSqr)).ifPresent(n -> {
+                        Vec3 aside = player.position().add(player.getLookAngle().multiply(-1, 0, -1).normalize().scale(1.5));
+                        n.pose("", dev.dynasty.terrain.people.Stop.Rest.STAND);
+                        n.snapTo(aside.x, player.getY(), aside.z, player.getYRot(), 0);
+                        n.setYHeadRot(player.getYRot());
+                    }));
+            context.waitTicks(4);
+            use();
+            grab();
+        }
+    }
+
+    /** Faces a barrel that still holds something, with or without anybody looking. */
+    private void rummage(boolean camp, boolean unseen) {
+        if (unseen) {
+            context.getInput().holdKey(o -> o.keyShift);
+        }
+        AtomicReference<String> found = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            BlockPos here = player.blockPosition();
+            int reach = camp ? 14 : 70;
+            for (BlockPos p : BlockPos.betweenClosedStream(here.offset(-reach, -8, -reach), here.offset(reach, 8, reach)).filter(q -> Stores.of(player.level(), q) != null).map(BlockPos::immutable)
+                    .sorted(Comparator.comparingDouble(here::distSqr)).toList()) {
+                if (robbed.contains(p)) {
+                    continue;
+                }
+                for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                    BlockPos by = p.relative(d);
+                    var level = player.level();
+                    if (level.isEmptyBlock(by) && level.isEmptyBlock(by.above()) && level.getBlockState(by.below()).isFaceSturdy(level, by.below(), net.minecraft.core.Direction.UP)) {
+                        Vec3 stand = Vec3.atBottomCenterOf(by);
+                        turn(player, stand, Vec3.atCenterOf(p));
+                        if (unseen && !level.getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(12), n -> n.isAlive()).isEmpty()) {
+                            continue;
+                        }
+                        robbed.add(p);
+                        found.set(p.toShortString());
+                        return;
+                    }
+                }
+            }
+            found.set("");
+        });
+        context.waitTicks(10);
+        if (found.get() == null || found.get().isEmpty()) {
+            throw new AssertionError("There is nothing to steal here");
+        }
+    }
+
+    /** Turns to the door of the cell. */
+    private void door() {
+        Guide.onServer(context, (server, player) -> turn(player, player.position(), Vec3.atCenterOf(Cell.near(campaign(), campaign().homeland().home()).orElseThrow().door()).add(0, 0.5, 0)));
+        context.waitTicks(20);
     }
 
     private static int held(Hero h, String item) {

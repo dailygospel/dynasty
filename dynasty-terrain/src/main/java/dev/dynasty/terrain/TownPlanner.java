@@ -16,13 +16,13 @@ import java.util.SplittableRandom;
  * drawn by lot: main streets lead from the gates to the square, church, guild hall and inn take the best sites around
  * it, lanes divide what is left until every block can be built on, and houses fill the street fronts.
  */
-final class TownPlanner extends GroundPlan {
+class TownPlanner extends GroundPlan {
     static final int REACH = 128;
     /** How far a wall's corner may lie from the centre, so that the road around the town stays clear of it. */
     private static final double FARTHEST = 93.4;
     /** Steps from the wall's middle to the lane behind it, and to the first house. */
-    private static final int LANE = 5;
-    private static final int BLOCKS = 8;
+    static final int LANE = 5;
+    static final int BLOCKS = 8;
     private static final int LEAST_HOUSES = 26;
 
     /** Kinds of towns. */
@@ -55,17 +55,18 @@ final class TownPlanner extends GroundPlan {
     private final int airy;
     /** Houses it would rather have than others, so that each town has a manner of its own. */
     private final List<String> manner;
-    private static final int DEEP = 13;
-    private final byte[] depth = new byte[(2 * REACH + 1) * (2 * REACH + 1)];
-    private int[][] corners;
-    private int houses;
+    int houses;
     /** The market square: lowest x and z, highest x and z. */
-    private int[] square;
+    int[] square;
 
     private TownPlanner(Scheme scheme, Blueprints kit, SplittableRandom rng, Looks.Palette palette) {
+        this(scheme, scheme == Scheme.BASTIDE ? 6 : 6 + rng.nextInt(22), kit, rng, palette);
+    }
+
+    TownPlanner(Scheme scheme, int airy, Blueprints kit, SplittableRandom rng, Looks.Palette palette) {
         super(REACH, kit, rng, palette);
         this.scheme = scheme;
-        airy = scheme == Scheme.BASTIDE ? 6 : 6 + rng.nextInt(22);
+        this.airy = airy;
         List<String> all = new ArrayList<>(COMMON);
         all.addAll(RICH);
         manner = List.of(pick(all), pick(all), pick(all));
@@ -195,7 +196,7 @@ final class TownPlanner extends GroundPlan {
         return null;
     }
 
-    private static int[][] box(int west, int east, int north, int south) {
+    static int[][] box(int west, int east, int north, int south) {
         return new int[][] {{-west, -north}, {east, -north}, {east, south}, {-west, south}};
     }
 
@@ -206,7 +207,7 @@ final class TownPlanner extends GroundPlan {
      * @param n width and depth of the step at each corner, clockwise from north-west
      * @param which corners to cut, bit 0 the north-west
      */
-    private static int[][] notched(int[] r, int[] n, int which) {
+    static int[][] notched(int[] r, int[] n, int which) {
         List<int[]> out = new ArrayList<>();
         int[][] c = box(r[0], r[1], r[2], r[3]);
         for (int i = 0; i < 4; i++) {
@@ -225,45 +226,6 @@ final class TownPlanner extends GroundPlan {
             }
         }
         return out.toArray(int[][]::new);
-    }
-
-    /** Measures how deep inside the wall every column lies, as far as anybody asks. */
-    private void survey() {
-        int w = 2 * REACH + 1;
-        for (int z = -95; z <= 95; z++) {
-            for (int x = -95; x <= 95; x++) {
-                depth[(z + REACH) * w + x + REACH] = (byte) (inside(x, z) ? 1 : 0);
-            }
-        }
-        for (int k = 1; k < DEEP; k++) {
-            for (int i = w + 1; i < depth.length - w - 1; i++) {
-                if (depth[i] == k && depth[i - 1] >= k && depth[i + 1] >= k && depth[i - w] >= k && depth[i + w] >= k && depth[i - w - 1] >= k
-                        && depth[i - w + 1] >= k && depth[i + w - 1] >= k && depth[i + w + 1] >= k) {
-                    depth[i]++;
-                }
-            }
-        }
-    }
-
-    /** Whether a column lies inside the wall and at least {@code by} from the middle of it. */
-    private boolean within(int x, int z, int by) {
-        return depth[(z + REACH) * (2 * REACH + 1) + x + REACH] > by;
-    }
-
-    private boolean inside(int x, int z) {
-        boolean in = false;
-        for (int i = 0; i < corners.length; i++) {
-            int[] a = corners[i];
-            int[] b = corners[(i + 1) % corners.length];
-            if (a[0] == b[0] && x == a[0] && z >= Math.min(a[1], b[1]) && z <= Math.max(a[1], b[1])
-                    || a[1] == b[1] && z == a[1] && x >= Math.min(a[0], b[0]) && x <= Math.max(a[0], b[0])) {
-                return true;
-            }
-            if (a[0] == b[0] && a[0] > x && z >= Math.min(a[1], b[1]) && z < Math.max(a[1], b[1])) {
-                in = !in;
-            }
-        }
-        return in;
     }
 
     // ---- market and gates ----
@@ -357,7 +319,7 @@ final class TownPlanner extends GroundPlan {
 
     // ---- landmarks ----
 
-    private boolean landmarks() {
+    final boolean landmarks() {
         List<String> kinds = new ArrayList<>(List.of(pick(List.of("town/church", "town/church_b", "town/church_c")),
                 pick(List.of("town/guild_hall", "town/guild_hall_m", "town/guild_hall_b", "town/guild_hall_b_m")),
                 pick(List.of("town/inn", "town/inn_m", "town/inn_b", "town/inn_b_m"))));
@@ -371,7 +333,7 @@ final class TownPlanner extends GroundPlan {
     }
 
     /** Finds a landmark a place with its whole front on a street or square. */
-    private boolean site(Blueprint b, Ground street, Look look) {
+    final boolean site(Blueprint b, Ground street, Look look) {
         List<int[]> fit = new ArrayList<>();
         for (int side = 0; side < 4; side++) {
             for (int front = -80; front <= 80; front++) {
@@ -421,7 +383,7 @@ final class TownPlanner extends GroundPlan {
     // ---- lanes ----
 
     /** Cuts lanes until no block is too deep for houses on both sides and a yard between. */
-    private void lanes() {
+    final void lanes() {
         int longest = scheme == Scheme.BASTIDE ? 44 : 38 + rng.nextInt(18);
         List<List<int[]>> todo = new ArrayList<>(blocks());
         for (int cuts = 0; !todo.isEmpty() && cuts < 40;) {
@@ -550,7 +512,7 @@ final class TownPlanner extends GroundPlan {
 
     // ---- houses ----
 
-    private void fill() {
+    final void fill() {
         for (Ground street : new Ground[] {Ground.PLAZA, Ground.HIGHWAY, Ground.ROAD, Ground.TRACK}) {
             List<Integer> sides = new ArrayList<>(List.of(0, 1, 2, 3));
             Collections.shuffle(sides, new Random(rng.nextLong()));
@@ -605,7 +567,7 @@ final class TownPlanner extends GroundPlan {
 
     // ---- what makes a place of it ----
 
-    private void centre() {
+    final void centre() {
         Blueprint b = kit.get(pick(List.of("village/well", "town/fountain", "town/market_cross", "town/statue", "town/old_tree", "town/pavilion")));
         put(b, -(b.width() / 2), -(b.depth() / 2), 0, palette.landmark());
         int stalls = 4 + rng.nextInt(4);
@@ -632,7 +594,7 @@ final class TownPlanner extends GroundPlan {
         return true;
     }
 
-    private void yards() {
+    final void yards() {
         Plot church = plots.stream().filter(p -> p.blueprint().function().equals("church")).findFirst().orElseThrow();
         for (int i = 0; i < 400; i++) {
             if (yard("town/yard_graves", church.x() + rng.nextInt(-9, 24), church.z() + rng.nextInt(-9, 24))) {
@@ -658,7 +620,7 @@ final class TownPlanner extends GroundPlan {
     }
 
     /** Lamps and flower tubs at the edge of the main streets, out of the way of doors. */
-    private void furnish() {
+    final void furnish() {
         int every = 9 + rng.nextInt(6);
         List<int[]> put = new ArrayList<>();
         for (int z = -84; z <= 84; z++) {
@@ -689,7 +651,7 @@ final class TownPlanner extends GroundPlan {
         return at(p[0], p[1]) == Ground.PLAZA;
     }
 
-    private <T> T pick(List<T> from) {
+    final <T> T pick(List<T> from) {
         return from.get(rng.nextInt(from.size()));
     }
 }

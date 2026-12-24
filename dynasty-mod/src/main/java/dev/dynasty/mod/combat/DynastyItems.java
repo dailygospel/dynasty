@@ -39,6 +39,16 @@ public final class DynastyItems {
     public static final Item STEEL = item("steel_billet", Item::new, 16);
     /** Steel of the old Imperium, which nobody can make any more. */
     public static final Item IMPERIAL_STEEL = item("imperial_steel", Item::new, 16);
+    /** A penny. Coins turn into money as soon as somebody pockets them. */
+    public static final Item PENNY = item("penny", Item::new, 99);
+    /** A hundred of them, in silver, with a crown on it. */
+    public static final Item CROWN_COIN = item("crown_coin", Item::new, 99);
+    /** Somebody's ring. Merchants buy silver and ask few questions. */
+    public static final Item SILVER_RING = item("silver_ring", Item::new, 16);
+    /** Somebody's best cup. */
+    public static final Item SILVER_CUP = item("silver_cup", Item::new, 16);
+    /** What stood on somebody's altar. */
+    public static final Item CANDLESTICK = item("candlestick", Item::new, 16);
     /** Whatever was in the larder yesterday, hot. */
     public static final Item STEW = item("stew", p -> new Item(p.food(BITE)), 8);
     /** Venison under a crust. */

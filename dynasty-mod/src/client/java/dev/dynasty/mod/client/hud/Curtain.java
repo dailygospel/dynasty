@@ -34,11 +34,12 @@ public final class Curtain {
         return shut > 0.7F;
     }
 
-    /** @param name what happens: dark, wake, rest, begin or saved */
+    /** @param name what happens: dark, wake, rest, jail, served, freed, begin or saved */
     public static void scene(String name) {
         switch (name) {
             case "dark" -> close("dark", 0.09F, 46);
             case "rest" -> close("rest", 0.05F, 40);
+            case "jail", "served", "freed" -> close(name, 0.05F, 44);
             case "wake" -> {
                 hold = Math.min(hold, 14);
                 pace = 0.028F;
