@@ -38,6 +38,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 /** The traveller's book: who one is, what one can do, who comes along, what is to be done and where. */
 public final class Book extends Screen {
@@ -201,7 +202,7 @@ public final class Book extends Screen {
         Sheet s = sheet();
         int x = left + 14;
         int half = attributesWide();
-        Skin.ink(g, Lettering.TITLE.plain(s.name()), x, top + 11, Skin.WAX);
+        Skin.ink(g, Skin.fit(Component.literal(s.name()), half, Lettering.TITLE, Lettering.BOLD), x, top + 11, Skin.WAX);
         Component who = Component.translatable("dynasty.book.who", s.level(), Component.translatableWithFallback("dynasty.background." + s.background(),
                 Optional.ofNullable(Campaign.rules().backgrounds().get(s.background())).map(b -> b.title()).orElse("")));
         Skin.ink(g, Lettering.SMALL.of(who), x, top + 27, Skin.FADED);
@@ -426,12 +427,12 @@ public final class Book extends Screen {
         Skin.emblem(g, c.crown().isEmpty() ? "you" : "realm", x, top + 9, 26);
         Component who = !c.house().isEmpty() ? Component.translatable("dynasty.realm.sworn", c.house())
                 : Component.translatable(c.crown().isEmpty() ? "dynasty.rank." + c.rank() : "dynasty.realm.hired");
-        Skin.ink(g, Lettering.TITLE.of(who), x + 32, top + 10, Skin.WAX);
+        Skin.ink(g, Skin.fit(who, w - 32, Lettering.TITLE, Lettering.BOLD), x + 32, top + 10, Skin.WAX);
         Component rank = c.house().isEmpty() ? c.crown().isEmpty() ? Component.translatable("dynasty.realm.free") : Component.translatable("dynasty.realm.retainer", c.served() + 1, Coins.of(c.retainer()))
                 : Component.translatable("dynasty.realm.oath", c.served());
-        Skin.ink(g, Lettering.SMALL.of(rank), x + 32, top + 26, Skin.FADED);
+        int under = Skin.paragraph(g, rank, Lettering.SMALL, x + 32, top + 24, w - 32, Skin.FADED, false);
         int y = Skin.paragraph(g, c.crown().isEmpty() ? Component.translatable("dynasty.realm.free.text") : Component.translatable("dynasty.realm.serves", c.crown(), c.ruler()),
-                Lettering.ITALIC, x, top + 42, w, Skin.INK, false) + 5;
+                Lettering.ITALIC, x, Math.max(top + 42, under + 4), w, Skin.INK, false) + 5;
         y = worth(g, "honour", Integer.toString(s.honour()), y, w, Component.translatable("dynasty.realm.honour.tip"));
         y = worth(g, "influence", Integer.toString(s.influence()), y, w, Component.translatable("dynasty.realm.influence.tip"));
         y = worth(g, "renown", Integer.toString(sheet().renown()), y, w, Component.translatable("dynasty.realm.renown.tip", Rank.SELLSWORD.renown(), Rank.VASSAL.renown()));
@@ -596,6 +597,10 @@ public final class Book extends Screen {
 
     private static final int ENTRIES = 122;
 
+    /** The first line that is shown of what the guide says, and what it says it about. */
+    private int guideFrom;
+    private Lore guided;
+
     private void guide() {
         Lore[] all = Lore.values();
         int row = Math.clamp((tall - 40) / all.length, 10, 17);
@@ -620,7 +625,33 @@ public final class Book extends Screen {
         int x = left + ENTRIES + 24;
         g.fill(x - 8, top + 12, x - 7, top + tall - 12, 0x60A8752A);
         Skin.ink(g, Lettering.TITLE.of(Lore.latest().title()), x, top + 14, Skin.WAX);
-        Skin.paragraph(g, Lore.latest().text(), Lettering.BODY, x, top + 30, wide - ENTRIES - 36, Skin.INK, false);
+        List<FormattedCharSequence> lines = told();
+        int fit = guideFit();
+        // Another subject begins at its beginning.
+        guideFrom = guided == Lore.latest() ? Math.clamp(guideFrom, 0, Math.max(0, lines.size() - fit)) : 0;
+        guided = Lore.latest();
+        int y = top + 30;
+        for (var line : lines.subList(guideFrom, Math.min(lines.size(), guideFrom + fit))) {
+            g.text(font, line, x, y, Skin.INK, false);
+            y += Lettering.BODY.line();
+        }
+        if (lines.size() > fit) {
+            int high = fit * Lettering.BODY.line();
+            int bar = Math.max(12, high * fit / lines.size());
+            int at = top + 30 + (high - bar) * guideFrom / (lines.size() - fit);
+            int right = left + wide - 10;
+            g.fill(right, top + 30, right + 2, top + 30 + high, 0x40A8752A);
+            g.fill(right, at, right + 2, at + bar, 0xFFA8752A);
+        }
+    }
+
+    private List<FormattedCharSequence> told() {
+        return Skin.lines(Lore.latest().text(), Lettering.BODY, wide - ENTRIES - 38);
+    }
+
+    /** How many lines there is room for above the button. */
+    private int guideFit() {
+        return (tall - 64) / Lettering.BODY.line();
     }
 
     // ---- the whole
@@ -667,6 +698,14 @@ public final class Book extends Screen {
     public boolean mouseScrolled(double x, double y, double dx, double dy) {
         if (page == Page.BELONGINGS && holdings.scroll(dy)) {
             rebuildWidgets();
+            return true;
+        }
+        if (page == Page.GUIDE) {
+            int next = Math.clamp(guideFrom - (int) Math.signum(dy) * 2, 0, Math.max(0, told().size() - guideFit()));
+            if (next != guideFrom) {
+                guideFrom = next;
+                Chimes.tick();
+            }
             return true;
         }
         return page == Page.MAP && Atlas.zoom(x, y, dy) || super.mouseScrolled(x, y, dx, dy);

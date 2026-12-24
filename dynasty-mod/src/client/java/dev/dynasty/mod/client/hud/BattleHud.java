@@ -24,10 +24,12 @@ public final class BattleHud {
     private static final int BAR = 7;
     /** Where there is room for other news while it is shown. */
     static final int BELOW = TOP + 54;
+    /** Where the plate behind the bar ends. */
+    static final int UNDER = TOP + 51;
     /** Under the bar: how much courage each side has left. */
     private static final int COURAGE = 3;
     private static final int BAD = 0xFFE8604A;
-    private static final int PAGE_WIDTH = 270;
+    private static final int PAGE_WIDTH = 300;
     private static final int PAGE_HEIGHT = 168;
     private static final float WAIT = 70;
     private static final float STAY = 340;
@@ -43,6 +45,9 @@ public final class BattleHud {
     private static float beat;
     private static Topics.Aftermath page;
     private static float age;
+    /** Ticks for which the page has waited for other news to pass, and the longest it does. */
+    private static float patience;
+    private static final float PATIENCE = 400;
 
     private BattleHud() {
     }
@@ -51,6 +56,7 @@ public final class BattleHud {
     public static void show(Topics.Aftermath a) {
         page = a;
         age = 0;
+        patience = 0;
     }
 
     /** Forgets everything. */
@@ -59,6 +65,16 @@ public final class BattleHud {
         in = 0;
         page = null;
         Coach.clear();
+    }
+
+    /** @return how much of the page about a battle's end is to be seen, 0 to 1 */
+    static float read() {
+        return page == null || age < WAIT ? 0 : Math.min(Notices.smooth((age - WAIT) / 12), Notices.smooth((WAIT + STAY - age) / 18));
+    }
+
+    /** @return where the page begins at its left */
+    static int pageLeft(GuiGraphicsExtractor g) {
+        return (g.guiWidth() - PAGE_WIDTH) / 2;
     }
 
     /** @return whether a battle has the player's attention, so that stories can wait */
@@ -89,6 +105,11 @@ public final class BattleHud {
 
     private static String kind(Topics.Band b) {
         return b.name().startsWith("company") ? "company" : b.name();
+    }
+
+    /** @return how far to the right the player's own groups may reach without touching the bar */
+    static int beside(GuiGraphicsExtractor g) {
+        return g.guiWidth() / 2 - HALF - 8;
     }
 
     /**
@@ -257,6 +278,11 @@ public final class BattleHud {
             return;
         }
         float before = age;
+        if (age + ticks >= WAIT && age < WAIT && (Notices.hasAny() || Hints.below() > 0) && patience < PATIENCE) {
+            // One thing after the other; the news would lie on top of the page.
+            patience += ticks;
+            return;
+        }
         age += ticks;
         if (age < WAIT) {
             return;
@@ -264,7 +290,7 @@ public final class BattleHud {
         if (before < WAIT) {
             Chimes.notice(page.won() ? "triumph" : "lost");
         }
-        float k = Math.min(Notices.smooth((age - WAIT) / 12), Notices.smooth((WAIT + STAY - age) / 18));
+        float k = read();
         if (age > WAIT + STAY) {
             page = null;
             return;
