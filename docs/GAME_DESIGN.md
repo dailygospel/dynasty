@@ -373,7 +373,7 @@ Everybody sets out with a sumpter, a packhorse: faster than running and never ou
 ### 9.2 Blueprints
 
 - Shipped blueprints per culture × building type × tier.
-- **Player-saved blueprints**: select a region with a surveyor's tool, save as blueprint, reuse it anywhere.
+- **Player-saved blueprints**: select a region with a surveyor's tool, save as blueprint, reuse it anywhere. Not built yet.
 - Blueprints declare their **function** (housing, smithy, barracks, wall segment, mage tower…), required blocks/tags, and capacity.
 
 ### 9.3 Functional Buildings

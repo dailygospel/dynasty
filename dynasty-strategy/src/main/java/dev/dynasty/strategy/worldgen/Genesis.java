@@ -7,6 +7,8 @@ import dev.dynasty.content.Terrain;
 import dev.dynasty.core.id.DynastyId;
 import dev.dynasty.core.time.CampaignDate;
 import dev.dynasty.strategy.economy.EconomySystem;
+import dev.dynasty.strategy.holding.HoldingRules;
+import dev.dynasty.strategy.holding.Stewardship;
 import dev.dynasty.strategy.id.RegionId;
 import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.realm.Founding;
@@ -60,7 +62,7 @@ public record Genesis(ContinentMap map, WorldState state) {
                 ruined.stream().map(Settlement::name).toList(), r -> names.place(regionCulture[r], nameRng));
 
         ContinentMap map = new ContinentMap(settings, grids(d), regions, d.rivers, d.sites, d.roads, pois);
-        EconomySystem economy = new EconomySystem(content, map, d.streams);
+        EconomySystem economy = new EconomySystem(content, map, d.streams, new Stewardship(content, map, d.streams, HoldingRules.loadBundled(content)));
         economy.seed(state);
         int chronicled = state.chronicle().size();
         WorldState settled = state.copy();

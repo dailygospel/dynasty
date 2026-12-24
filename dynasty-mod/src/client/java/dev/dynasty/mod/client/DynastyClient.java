@@ -3,6 +3,7 @@ package dev.dynasty.mod.client;
 import dev.dynasty.mod.client.campaign.Atlas;
 import dev.dynasty.mod.client.combat.ClientCombat;
 import dev.dynasty.mod.client.fx.Spectacle;
+import dev.dynasty.mod.client.holding.Siting;
 import dev.dynasty.mod.client.hud.Overlay;
 import dev.dynasty.mod.client.render.CombatRendering;
 import dev.dynasty.mod.client.saga.Known;
@@ -22,6 +23,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 public final class DynastyClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        Siting.register();
         ClientCombat.register();
         CombatRendering.register();
         Known.register();

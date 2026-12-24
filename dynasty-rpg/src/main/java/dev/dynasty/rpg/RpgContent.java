@@ -37,6 +37,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -68,7 +69,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
                          Map<String, List<Ware>> shops, Smithing smithing, Map<String, Lead> leads, Map<String, Integer> goods, Map<String, Meal> meals, Loot loot, List<String> horses) {
     private static final String ROOT = "/data/dynasty/rpg/";
     private static final List<String> TALKS = List.of("arrest", "brannoc", "cael", "captain", "cell", "corvane", "esmeray", "evander", "grain", "guard", "hob", "innkeeper", "isolde", "journal", "lord", "marshal", "maud", "merchant",
-            "odo", "prelate", "priest", "reeve", "roll", "rook", "seal", "shard", "smith", "soldier", "tome", "trooper", "vane",
+            "odo", "prelate", "priest", "reeve", "roll", "rook", "seal", "shard", "smith", "soldier", "steward", "tome", "trooper", "vane",
             "villager");
 
     /**
@@ -117,7 +118,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
         each("companions.json", (id, e) -> {
             JsonObject o = e.getAsJsonObject();
             companions.put(id, new CompanionProfile(id, text(o, "name"), text(o, "title"), text(o, "role"), text(o, "text"),
-                    known(quests, text(o, "quest")).id(), leanings(o, "likes"), leanings(o, "dislikes")));
+                    known(quests, text(o, "quest")).id(), leanings(o, "likes"), leanings(o, "dislikes"), talents(o)));
         });
         each("shops.json", (id, e) -> {
             List<Ware> wares = new ArrayList<>();
@@ -209,7 +210,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
                 case "start", "finish", "fail" -> known(quests, d.args().get(0));
                 case "stage" -> require(known(quests, d.args().get(0)).index(d.args().get(1)) >= 0, "unknown stage in " + d);
                 case "teach" -> known(spells, d.args().get(0));
-                case "join", "leave" -> known(companions, d.args().get(0));
+                case "join", "leave", "recall" -> known(companions, d.args().get(0));
                 case "shop" -> known(shops, d.args().get(0));
                 case "award" -> known(smithing.storied(), d.args().get(0));
                 case "approve" -> {
@@ -217,6 +218,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
                     d.number(1);
                 }
                 case "mood" -> named(CompanionProfile.Leaning.class, d.args().get(0));
+                case "seat" -> require(d.args().get(0).equals("castle") || d.args().get(0).equals("town"), "no such seat: " + d);
                 case "tax" -> named(TaxPolicy.class, d.args().get(0));
                 case "practise" -> named(Skill.class, d.args().get(0));
                 case "coin", "renown", "honour", "influence", "relation", "gift" -> d.number(0);
@@ -235,6 +237,12 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
      */
     public List<Troop> troops(String culture) {
         return troops.values().stream().filter(t -> t.culture().equals(culture)).sorted(java.util.Comparator.comparingInt(Troop::tier)).toList();
+    }
+
+    private static Map<String, Integer> talents(JsonObject o) {
+        Map<String, Integer> out = new HashMap<>();
+        o.getAsJsonObject("talents").entrySet().forEach(e -> out.put(e.getKey(), e.getValue().getAsInt()));
+        return out;
     }
 
     private static Set<CompanionProfile.Leaning> leanings(JsonObject o, String key) {

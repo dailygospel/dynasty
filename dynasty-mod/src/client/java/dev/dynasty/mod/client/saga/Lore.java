@@ -45,6 +45,8 @@ public enum Lore {
     BATTLES("battle", () -> List.of(Keys.order())),
     /** Service, oaths, land. */
     CROWNS("crown", List::of),
+    /** Ruling and building. */
+    HOLDING("castle", () -> List.of(Keys.holding())),
     /** Digging, building, crafting. */
     LAND("tools", List::of);
 

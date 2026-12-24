@@ -418,7 +418,17 @@ An oath (`cue oath`) is played while the conversation is still open: the client'
 - **Placement**: client ghost preview → `PlaceBlueprintIntent` → server validates footprint, ownership, materials.
 - **Build job**: ordered block list (foundation → walls → roof → interior), builders claim batches, place N blocks/second per builder, consume stockpile.
 - **Validation**: `BuildingValidator` per function checks required blocks/volume; re-run on block change in the footprint (debounced 2 s).
-- **Manual registration**: surveyor tool selects a volume → validator → `RegisterBuildingCommand`.
+- **Manual registration**: the player marks two corners → validator → `HoldingCommand.Register`.
+
+**As built (M7)**: rules in `strategy/holding` with `holdings.json` and `matters.json`, blocks in `mod/holding`.
+
+- An `Estate` holds what the player has changed about a place: buildings, stores, policies, garrison, governor, the matter that waits for an answer, and what has happened. Every change is a `HoldingCommand`. What it all adds up to is one `Boons`, which the daily economy reads.
+- `Draft` is a template turned and dressed like the houses around it. `Plots` says whether there is room (own land, no house, road or water, ground not too steep), and the client draws the plan as a see-through building that is blue where it may stand and red where not.
+- `Builders` lay the blocks in the pace of the campaign clock, so a building goes on growing while its lord is elsewhere and catches up when somebody comes near. Up to three of the crew are seen at work.
+- Goods come from the stores first; what they lack is bought at the market price. 16 logs or 64 planks make one timber, 32 stones one stone. `HoldingGameTests` checks that no building yields more than it cost.
+- `Survey` counts what a building needs inside its box: beds, an anvil, blocks under a roof, and so on. `Inspector` looks again two seconds after a block changed. A building that lacks something changes nothing until it is whole.
+- A lord gets a castle or a town from their crown (`Fiefs.seat`). For a castle the crown pays a ward fee and the wages of the garrison, because a castle earns too little to feed one.
+- A governor is a companion or a lord who thinks well of the player. They carry out orders from afar and answer matters that waited for three days.
 
 ---
 

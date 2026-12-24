@@ -19,6 +19,7 @@ public final class Standing {
     private int influence;
     private int crown = -1;
     private int clan = -1;
+    private boolean seated;
     private long since;
     private int merit;
     private final Map<Integer, Integer> regard = new TreeMap<>();
@@ -91,6 +92,16 @@ public final class Standing {
     /** @return whether the player serves for pay */
     public boolean isHired() {
         return crown >= 0 && clan < 0;
+    }
+
+    /** @return whether they hold a castle or a town */
+    public boolean isSeated() {
+        return seated;
+    }
+
+    /** @param now whether they hold a castle or a town */
+    public void seat(boolean now) {
+        seated = now;
     }
 
     /** @return whether the player has sworn fealty */

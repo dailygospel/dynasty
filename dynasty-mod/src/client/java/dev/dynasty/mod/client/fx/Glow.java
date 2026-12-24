@@ -86,6 +86,9 @@ public final class Glow {
     /** The same gas gone cold. */
     public static final RenderType VAPOUR = type("dynasty_vapour", Kind.VAPOUR, "flame");
 
+    /** Blueprints: the outline of a block, drawn with light and thinly washed. */
+    public static final RenderType PLAN = type("dynasty_plan", Kind.MIST, "plan");
+
     // A shader pack does not run our own shader, which turns heat into colours: these have their colours painted in.
     private static final RenderType PAINTED_FIRE = type("dynasty_painted_fire", Kind.FIRE, "flame_fire");
     private static final RenderType PAINTED_LEY = type("dynasty_painted_ley", Kind.FIRE, "flame_ley");
@@ -164,6 +167,18 @@ public final class Glow {
         public void add(Film film, float share, Vector3f c, Vector3f right, Vector3f up, int argb) {
             int i = film.at(share);
             add(i % 8 / 8F, i / 8 / 8F, 0.125F, 0.5F / 1024, c, right, up, argb);
+        }
+
+        /**
+         * Adds a whole picture, for sheets that hold only one.
+         *
+         * @param c its middle
+         * @param right half its width
+         * @param up half its height
+         * @param argb colour and strength
+         */
+        public void whole(Vector3f c, Vector3f right, Vector3f up, int argb) {
+            add(0, 0, 1, 0, c, right, up, argb);
         }
 
         private void add(float u, float v, float side, float inset, Vector3f c, Vector3f right, Vector3f up, int argb) {

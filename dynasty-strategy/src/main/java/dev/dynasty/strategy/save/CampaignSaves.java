@@ -12,6 +12,7 @@ import dev.dynasty.persistence.MigrationRegistry;
 import dev.dynasty.persistence.PersistenceException;
 import dev.dynasty.persistence.SectionCodec;
 import dev.dynasty.strategy.economy.MoneySupply;
+import dev.dynasty.strategy.holding.Estate;
 import dev.dynasty.strategy.realm.ChronicleEntry;
 import dev.dynasty.strategy.realm.Clan;
 import dev.dynasty.strategy.realm.Kingdom;
@@ -48,6 +49,7 @@ public final class CampaignSaves {
     private final SectionCodec<Chronicle> chronicle;
     private final SectionCodec<Travel> travel;
     private final SectionCodec<Wars> war;
+    private final SectionCodec<Holdings> holdings;
     private final List<SectionCodec<?>> extras;
 
     record Clock(long tick) {
@@ -75,6 +77,9 @@ public final class CampaignSaves {
     }
 
     record Wars(List<War> wars, List<Host> hosts, List<Battle> battles, List<Aftermath> aftermaths, int raised) {
+    }
+
+    record Holdings(List<Estate> estates) {
     }
 
     /**
@@ -132,9 +137,10 @@ public final class CampaignSaves {
         chronicle = new RecordCodec<>("chronicle", 1, Chronicle.class, gson);
         travel = new RecordCodec<>("travel", 1, Travel.class, gson, () -> new Travel(List.of(), List.of()));
         war = new RecordCodec<>("war", 1, Wars.class, gson, () -> new Wars(List.of(), List.of(), List.of(), List.of(), 0));
+        holdings = new RecordCodec<>("holdings", 1, Holdings.class, gson, () -> new Holdings(List.of()));
         this.extras = List.copyOf(extras);
         persistence = new CampaignPersistence(store, new MigrationRegistry(), gameVersion);
-        List.of(clock, continent, realms, lords, settlements, economy, diplomacy, chronicle, travel, war).forEach(persistence::register);
+        List.of(clock, continent, realms, lords, settlements, economy, diplomacy, chronicle, travel, war, holdings).forEach(persistence::register);
         extras.forEach(persistence::register);
     }
 
@@ -170,6 +176,7 @@ public final class CampaignSaves {
         out.put(travel.sectionId(), new Travel(List.copyOf(s.parties().values()), List.copyOf(s.outlaws().values())));
         out.put(war.sectionId(), new Wars(List.copyOf(s.wars().values()), List.copyOf(s.hosts().values()), List.copyOf(s.battles().values()),
                 List.copyOf(s.aftermaths()), s.raised()));
+        out.put(holdings.sectionId(), new Holdings(List.copyOf(s.estates().values())));
         out.putAll(more);
         return new Snapshot(out);
     }
@@ -223,6 +230,7 @@ public final class CampaignSaves {
         c.get(war).battles().forEach(s::put);
         c.get(war).aftermaths().forEach(s::remember);
         s.setRaised(c.get(war).raised());
+        c.get(holdings).estates().forEach(s::put);
         Map<String, Object> more = new LinkedHashMap<>();
         extras.forEach(x -> more.put(x.sectionId(), c.sections().get(x.sectionId())));
         return new Loaded(new Simulation(content, c.get(continent), s, tick, events), more, c.problems());
@@ -294,7 +302,7 @@ public final class CampaignSaves {
     }
 
     /**
-     * Fingerprints a campaign for determinism checks.
+     * Fingerprints a campaign for determinism checks. Holdings only count once somebody who plays has some.
      *
      * @param snapshot snapshot
      * @return SHA-256 per section over its serialized bytes, in section order
@@ -303,6 +311,9 @@ public final class CampaignSaves {
         Map<String, String> out = new LinkedHashMap<>();
         for (SectionCodec<?> c : List.of(clock, continent, realms, lords, settlements, economy, diplomacy, chronicle, travel, war)) {
             out.put(c.sectionId(), hash(encode(c, snapshot.sections().get(c.sectionId()))));
+        }
+        if (snapshot.sections().get(holdings.sectionId()) instanceof Holdings h && !h.estates().isEmpty()) {
+            out.put(holdings.sectionId(), hash(encode(holdings, h)));
         }
         return out;
     }

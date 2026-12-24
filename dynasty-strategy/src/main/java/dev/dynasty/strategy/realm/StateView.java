@@ -1,6 +1,7 @@
 package dev.dynasty.strategy.realm;
 
 import dev.dynasty.strategy.economy.MoneySupply;
+import dev.dynasty.strategy.holding.Estate;
 import dev.dynasty.strategy.id.ClanId;
 import dev.dynasty.strategy.id.KingdomId;
 import dev.dynasty.strategy.id.LordId;
@@ -56,6 +57,9 @@ public interface StateView {
 
     /** @return battles about to be fought, by id */
     SortedMap<Integer, Battle> battles();
+
+    /** @return what those who play have made of their holdings; settlements nobody has played have none */
+    SortedMap<SettlementId, Estate> estates();
 
     /** @return the last battles, oldest first */
     List<Aftermath> aftermaths();
