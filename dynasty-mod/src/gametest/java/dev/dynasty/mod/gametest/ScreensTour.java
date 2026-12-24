@@ -65,8 +65,8 @@ import net.minecraft.world.entity.EntitySpawnReason;
 /**
  * Opens every screen of the game on screens of several sizes, filled with the longest names and highest numbers there can
  * be, and lets {@link Ledger} look for words that touch something they should not. {@code -Dtour.fast=true} takes pictures
- * only of what is wrong, {@code -Dtour.widths=854} looks at windows of that width alone, and {@code -Dtour.display=true}
- * only at what is on the screen while one walks about and fights.
+ * only of what is wrong, {@code -Dtour.widths=854} looks at windows of that width alone, and {@code -Dtour.only=display}
+ * only at what is on the screen while one walks about and fights ({@code counters} and {@code book} at those).
  */
 public final class ScreensTour implements FabricClientGameTest {
     private static final boolean FAST = Boolean.getBoolean("tour.fast");
@@ -233,7 +233,7 @@ public final class ScreensTour implements FabricClientGameTest {
             h.coin(12_345_678);
             saga.standing().honour(-100);
             saga.standing().influence(1234);
-            saga.horse(new Mount(Campaign.rules().shops().values().stream().flatMap(List::stream).filter(w -> !w.horse().isEmpty()).findFirst().orElseThrow().horse(), 0, 0));
+            saga.horse(new Mount("destrier", 0, "Nightshade"));
             Campaign.rules().goods().keySet().forEach(g -> saga.load(g, 128));
             for (int i = 0; i < 9; i++) {
                 saga.chronicle().keep(new Stash(100_000 + i, 70, -100_000, TOWN, i % 2 == 0,
@@ -257,10 +257,15 @@ public final class ScreensTour implements FabricClientGameTest {
     }
 
     private void every() {
-        if (Boolean.getBoolean("tour.display")) {
-            display();
-            return;
+        switch (System.getProperty("tour.only", "")) {
+            case "counters" -> counters();
+            case "book" -> book();
+            case "display" -> display();
+            default -> everything();
         }
+    }
+
+    private void everything() {
         // Notices of what was just given have gone by the time the display is looked at.
         counters();
         book();
@@ -336,6 +341,8 @@ public final class ScreensTour implements FabricClientGameTest {
         for (Lore l : Lore.values()) {
             context.runOnClient(m -> Lore.latest(l));
             show("book-guide-" + l.name().toLowerCase(Locale.ROOT), () -> new Book(Book.Page.GUIDE));
+            context.runOnClient(m -> IntStream.range(0, 30).forEach(i -> m.gui.screen().mouseScrolled(0, 0, 0, -1)));
+            look("book-guide-" + l.name().toLowerCase(Locale.ROOT) + "-end", 1);
         }
         List<Topics.Fief> fiefs = List.of(new Topics.Fief(TOWN, "dynasty.zone.village", "standard", 100, 100), new Topics.Fief("Ulfsgard", "dynasty.zone.village", "light", 20, 40));
         for (int lords : new int[] {2, 9}) {

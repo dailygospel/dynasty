@@ -3,15 +3,21 @@ package dev.dynasty.mod.gametest;
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.band.Camp;
 import dev.dynasty.mod.campaign.CampaignManager;
+import dev.dynasty.mod.entity.DynastyEntities;
+import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.entity.Purpose;
 import dev.dynasty.mod.people.Footing;
+import dev.dynasty.mod.people.RoutineGoal;
 import dev.dynasty.mod.stage.Grounds;
 import dev.dynasty.mod.vault.Stones;
 import dev.dynasty.mod.worldgen.LiveLand;
 import dev.dynasty.strategy.worldgen.PointOfInterest;
 import dev.dynasty.strategy.worldgen.SettlementSite;
+import dev.dynasty.strategy.worldgen.SettlementType;
 import dev.dynasty.terrain.Anchor;
 import dev.dynasty.terrain.Blueprint;
 import dev.dynasty.terrain.Blueprints;
+import dev.dynasty.terrain.Ground;
 import dev.dynasty.terrain.LandModel;
 import dev.dynasty.terrain.SitePlan;
 import dev.dynasty.terrain.Spot;
@@ -22,6 +28,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -35,7 +42,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -201,6 +211,47 @@ public final class FlawGameTests {
             here.forEach(f -> found.computeIfAbsent("stone", k -> new ArrayList<>()).add(f + " (from the bowl " + f.pos().subtract(bowl).toShortString() + ")"));
         }
         report(helper, "quests", found);
+    }
+
+    /** A guard who has ended up in the moat climbs out and walks back to their post, before they would be put there. */
+    @GameTest(maxTicks = 150)
+    public void aGuardGetsOutOfTheMoat(GameTestHelper helper) {
+        ServerLevel level = ContinentGameTests.level(helper, "continent");
+        SitePlan plan = LiveLand.model().plans().stream().filter(p -> !p.info().ruined() && p.info().site().type() == SettlementType.CASTLE && isMoated(p)).findFirst().orElse(null);
+        helper.assertTrue(plan != null, "no castle of this world has a moat");
+        Stop post = CampaignManager.campaign().folk(plan).stream().filter(r -> r.role().equals("guard")).findFirst().orElseThrow().work().getFirst();
+        BlockPos at = new BlockPos(post.spot().x(), post.spot().y(), post.spot().z());
+        load(level, at, 48);
+        helper.assertTrue(level.getFluidState(at).isEmpty() && new Surveyor(level, at.offset(-2, -2, -2), at.offset(2, 3, 2)).standable(at), "nobody can stand at " + at);
+        BlockPos water = BlockPos.betweenClosedStream(at.offset(-5, -3, -5), at.offset(5, 0, 5)).map(BlockPos::immutable).filter(q -> level.getFluidState(q).is(FluidTags.WATER) && Math.hypot(q.getX() - at.getX(), q.getZ() - at.getZ()) >= 3)
+                .min(Comparator.comparingDouble(q -> q.distSqr(at))).orElseThrow();
+        ChunkPos middle = ChunkPos.containing(at);
+        force(level, middle, true);
+        HumanoidNpc guard = DynastyEntities.person("guard").create(level, EntitySpawnReason.EVENT);
+        guard.snapTo(water.getX() + 0.5, water.getY() - 1, water.getZ() + 0.5, 0, 0);
+        guard.give(Purpose.NONE, new RoutineGoal(guard, () -> post));
+        helper.assertTrue(level.addFreshEntity(guard), "the guard did not come");
+        helper.runAfterDelay(20, () -> helper.succeedWhen(() -> {
+            helper.assertTrue(!guard.isInWater() && guard.onGround() && guard.position().distanceTo(Footing.on(level, post.spot())) < 1,
+                    "after " + guard.tickCount + " ticks the guard is at " + guard.position() + (guard.isInWater() ? " in the water" : "") + ", not at " + at);
+            guard.discard();
+            force(level, middle, false);
+        }));
+    }
+
+    private static boolean isMoated(SitePlan plan) {
+        for (byte b : plan.cover()) {
+            if (b == Ground.MOAT.ordinal()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void force(ServerLevel level, ChunkPos c, boolean on) {
+        for (int i = 0; i < 25; i++) {
+            level.setChunkForced(c.x() + i % 5 - 2, c.z() + i / 5 - 2, on);
+        }
     }
 
     /** What is left of settlements that died. */

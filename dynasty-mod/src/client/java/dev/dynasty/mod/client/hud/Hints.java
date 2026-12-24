@@ -58,6 +58,8 @@ public final class Hints {
             new Hint("town", Lore.COIN, () -> Known.world().zone().equals("town"), List::of),
             new Hint("work", Lore.WORK, () -> !Known.world().works().isEmpty(), List::of),
             new Hint("horse", Lore.HORSES, () -> Known.saga().horse().filter(m -> !m.isHumble()).isEmpty() && Known.sheet().orElseThrow().purse() >= HORSE, List::of),
+            new Hint("wild", Lore.HORSES, () -> !CLIENT.level.getEntitiesOfClass(Warhorse.class, CLIENT.player.getBoundingBox().inflate(24), Warhorse::isWild).isEmpty(),
+                    () -> List.of(CLIENT.options.keyUse.getTranslatedKeyMessage())),
             new Hint("points", Lore.GROWTH, () -> Known.sheet().orElseThrow().points() > 0, () -> List.of(Keys.page(Book.Page.CHARACTER))),
             new Hint("belongings", Lore.BELONGINGS, () -> !Known.saga().chronicle().stashes().isEmpty(), () -> List.of(Keys.page(Book.Page.BELONGINGS))),
             new Hint("order", Lore.COMPANY, () -> !Known.saga().company().people().isEmpty(), () -> List.of(Keys.order())),

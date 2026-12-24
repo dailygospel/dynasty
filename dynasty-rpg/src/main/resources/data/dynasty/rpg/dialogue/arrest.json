@@ -5,6 +5,10 @@
    "blood"
   ],
   [
+   "crime:bed",
+   "bed"
+  ],
+  [
    "",
    "hello"
   ]
@@ -50,6 +54,53 @@
       "mood guile"
      ],
      "to": "doubt"
+    },
+    {
+     "say": "I'll come quietly.",
+     "do": [
+      "jail",
+      "honour -2"
+     ],
+     "to": "end"
+    },
+    {
+     "say": "You'll have to take me.",
+     "do": [
+      "resist",
+      "honour -4",
+      "mood freedom"
+     ],
+     "to": "end"
+    }
+   ]
+  },
+  "bed": {
+   "say": "Up. You were found in a bed in {here} that is neither yours nor paid for, and people like to know who is in their house at night. {fine}, or {sentence} in a cell. The cell has straw, since you're not particular.",
+   "gesture": "talk",
+   "answers": [
+    {
+     "say": "Here is {fine}. We are even.",
+     "when": [
+      "crime:payable"
+     ],
+     "do": [
+      "fine",
+      "honour -1"
+     ],
+     "to": "paid"
+    },
+    {
+     "say": "I was cold and tired, and I should have knocked. I'm sorry.",
+     "try": {
+      "way": "honesty",
+      "hard": 5,
+      "else": "unmoved"
+     },
+     "do": [
+      "pardon",
+      "mood honesty"
+     ],
+     "to": "tired"
     },
     {
      "say": "I'll come quietly.",
@@ -148,6 +199,15 @@
   },
   "spared": {
    "say": "...Give it here. All of it. I've a sister who stole bread one winter. That's the last time I tell that story, and the last time you hear it.",
+   "answers": [
+    {
+     "say": "Thank you.",
+     "to": "end"
+    }
+   ]
+  },
+  "tired": {
+   "say": "...I've slept in a ditch or two myself. Go on, then. Next time find an innkeeper, or at least a barn.",
    "answers": [
     {
      "say": "Thank you.",

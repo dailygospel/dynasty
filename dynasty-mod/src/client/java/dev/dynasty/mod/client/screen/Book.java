@@ -38,6 +38,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 /** The traveller's book: who one is, what one can do, who comes along, what is to be done and where. */
 public final class Book extends Screen {
@@ -596,6 +597,10 @@ public final class Book extends Screen {
 
     private static final int ENTRIES = 122;
 
+    /** The first line that is shown of what the guide says, and what it says it about. */
+    private int guideFrom;
+    private Lore guided;
+
     private void guide() {
         Lore[] all = Lore.values();
         int row = Math.clamp((tall - 40) / all.length, 10, 17);
@@ -620,7 +625,33 @@ public final class Book extends Screen {
         int x = left + ENTRIES + 24;
         g.fill(x - 8, top + 12, x - 7, top + tall - 12, 0x60A8752A);
         Skin.ink(g, Lettering.TITLE.of(Lore.latest().title()), x, top + 14, Skin.WAX);
-        Skin.paragraph(g, Lore.latest().text(), Lettering.BODY, x, top + 30, wide - ENTRIES - 36, Skin.INK, false);
+        List<FormattedCharSequence> lines = told();
+        int fit = guideFit();
+        // Another subject begins at its beginning.
+        guideFrom = guided == Lore.latest() ? Math.clamp(guideFrom, 0, Math.max(0, lines.size() - fit)) : 0;
+        guided = Lore.latest();
+        int y = top + 30;
+        for (var line : lines.subList(guideFrom, Math.min(lines.size(), guideFrom + fit))) {
+            g.text(font, line, x, y, Skin.INK, false);
+            y += Lettering.BODY.line();
+        }
+        if (lines.size() > fit) {
+            int high = fit * Lettering.BODY.line();
+            int bar = Math.max(12, high * fit / lines.size());
+            int at = top + 30 + (high - bar) * guideFrom / (lines.size() - fit);
+            int right = left + wide - 10;
+            g.fill(right, top + 30, right + 2, top + 30 + high, 0x40A8752A);
+            g.fill(right, at, right + 2, at + bar, 0xFFA8752A);
+        }
+    }
+
+    private List<FormattedCharSequence> told() {
+        return Skin.lines(Lore.latest().text(), Lettering.BODY, wide - ENTRIES - 38);
+    }
+
+    /** How many lines there is room for above the button. */
+    private int guideFit() {
+        return (tall - 64) / Lettering.BODY.line();
     }
 
     // ---- the whole
@@ -667,6 +698,14 @@ public final class Book extends Screen {
     public boolean mouseScrolled(double x, double y, double dx, double dy) {
         if (page == Page.BELONGINGS && holdings.scroll(dy)) {
             rebuildWidgets();
+            return true;
+        }
+        if (page == Page.GUIDE) {
+            int next = Math.clamp(guideFrom - (int) Math.signum(dy) * 2, 0, Math.max(0, told().size() - guideFit()));
+            if (next != guideFrom) {
+                guideFrom = next;
+                Chimes.tick();
+            }
             return true;
         }
         return page == Page.MAP && Atlas.zoom(x, y, dy) || super.mouseScrolled(x, y, dx, dy);
