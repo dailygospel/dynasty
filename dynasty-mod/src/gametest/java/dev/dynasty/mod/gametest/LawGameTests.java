@@ -211,6 +211,7 @@ public final class LawGameTests {
             }
             // Nobody watches: the player looks at the sky from the edge of the place.
             t.put(t.plan.info().site().x() + t.plan.reach() + 4, t.plan.info().site().z());
+            t.body.player.setXRot(-90);
             int[] wait = {0};
             t.run("a while passes", 200, () -> wait[0]++ > 120, () -> {
                 helper.assertTrue(!alive(id, guard) && !alive(id, farmer), "the dead are back at once");
