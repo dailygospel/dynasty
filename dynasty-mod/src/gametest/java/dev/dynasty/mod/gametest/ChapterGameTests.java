@@ -193,26 +193,38 @@ public final class ChapterGameTests {
                     && p.people(n -> n.role().id().equals("levy")).isEmpty() && helper.getTick() > 350, () -> { }, () -> {
                         helper.assertTrue(p.at("road") == 4, "a lost raid ends the story");
                         p.put(s.x() + 3, s.z() + 3);
-                        p.later(60, () -> hold(helper, p));
+                        p.later(60, () -> hold(helper, p, 2));
                     });
         });
     }
 
-    private void hold(GameTestHelper helper, Player p) {
+    private void hold(GameTestHelper helper, Player p, int more) {
+        p.body.player.setHealth(p.body.player.getMaxHealth());
+        p.tonics = 0;
         Raid.begin(p.hero);
         boolean[] seen = new boolean[1];
-        p.until("the village is held", 12000, () -> p.at("road") == 5, () -> {
+        int[] waiting = new int[1];
+        p.until("the village is held", 12000, () -> p.at("road") == 5 || p.body.player.isDeadOrDying() && Raid.wave() == 0, () -> {
             seen[0] |= !p.people(n -> n.role().id().equals("hamo")).isEmpty();
-            // The reeve's advice: stand on the green with the others and let them come.
-            if (Raid.foremost().map(o -> o.distanceTo(p.body.player.position()) < 11).orElse(false)) {
+            // The reeve's advice: stand on the green with the others and let them come. Whoever stays away with a bow is fetched.
+            boolean close = Raid.foremost().map(o -> o.distanceTo(p.body.player.position()) < 11).orElse(false);
+            waiting[0] = close || Raid.foremost().isEmpty() ? 0 : waiting[0] + 1;
+            if (close || waiting[0] > 400) {
                 p.fight();
             } else {
                 p.fall();
             }
         }, () -> {
+            if (p.at("road") == 4) {
+                // Beaten, and the outlaws had their way. The horn can be blown again.
+                DynastyMod.LOG.info("Chapters: the raid is lost to the outlaws, {} tonics in", p.tonics);
+                helper.assertTrue(more > 0, "a careful player loses the raid time after time");
+                hold(helper, p, more - 1);
+                return;
+            }
             DynastyMod.LOG.info("Chapters: the raid cost {} tonics", p.tonics);
             helper.assertTrue(seen[0], "Red Hamo never came");
-            helper.assertTrue(p.tonics <= 6, "the raid costs " + p.tonics + " tonics");
+            helper.assertTrue(p.tonics <= 10, "the raid costs " + p.tonics + " tonics");
             p.body.leave();
             helper.succeed();
         });

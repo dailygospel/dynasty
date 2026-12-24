@@ -282,7 +282,7 @@ public final class Raid {
         }
         int waited = clock - last.tick;
         LivingEntity near = defenders.stream().map(Hero::player).min(Comparator.comparingDouble(o::distanceToSqr)).orElseThrow();
-        if (waited < STUCK || near.distanceTo(o) < 12 || waited < STUCK * 3 && !Footing.unseen(level, o.position())) {
+        if (waited < STUCK || near.distanceTo(o) < 12 && near.hasLineOfSight(o) || waited < STUCK * 3 && !Footing.unseen(level, o.position())) {
             return;
         }
         for (int i = 0; i < 16; i++) {

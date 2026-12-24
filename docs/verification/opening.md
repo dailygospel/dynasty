@@ -8,7 +8,7 @@ Versions: Minecraft 26.4.1, together with the starter horse, stamina, loot and a
 | 1 | From the main menu to Maud's thanks for the bell, with a real client: `WandererTour`, chapters `arrival` to `next` in one go | Pass, 18 minutes |
 | 2 | Hob's lesson can be finished with the keys a player has, and ends when he has seen everything | Pass |
 | 3 | A simulated player really beats the thieves, the raid and all three watches (`ChapterGameTests`) | Pass |
-| 4 | What the raid costs a careful player with a Fine sword and leather armour | 0 to 4 Herb Tonics in 8 runs, mostly 2; the story hands out 3 |
+| 4 | What the raid costs a careful player with a Fine sword and leather armour | 0 to 3 Herb Tonics in 36 of 39 runs, once each 5 and 7, and once a defeat; the story hands out 3 |
 | 5 | A raid that is run away from is lost, and can be tried again | Pass |
 | 6 | The seal does not turn before all three stones burn | Pass |
 | 7 | The Warden and the Prelate call for help at half their health; the floor bursts at the end | Pass |
