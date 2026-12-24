@@ -5,13 +5,17 @@ import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.entity.DynastyArrow;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.magic.Magic;
+import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.worldgen.LiveLand;
+import dev.dynasty.rpg.character.Attribute;
+import dev.dynasty.rpg.character.Creation;
 import dev.dynasty.terrain.Spot;
 import dev.dynasty.terrain.Vault;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -140,6 +144,46 @@ public final class WandererGameTests {
         }
         helper.runAfterDelay(412, () -> {
             helper.assertTrue(missed.isEmpty(), "went through somebody: " + missed);
+            helper.succeed();
+        });
+    }
+
+    /** A player's arrows and spells spare whom their sword would spare, and fly on to the outlaw behind them. */
+    @GameTest(maxTicks = 100)
+    public void arrowsAndSpellsSpareTheInnocent(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        List<Runnable> checks = new ArrayList<>();
+        for (String what : List.of("arrow", "firebolt", "frost_lance")) {
+            for (String role : List.of("commoner", "guard")) {
+                Vec3 at = CombatGameTests.place(level);
+                Swordsman archer = new Swordsman(level, at, "hunting_bow", null, 1);
+                HumanoidNpc innocent = CombatGameTests.person(level, role, at.add(0, 0, 4));
+                HumanoidNpc outlaw = CombatGameTests.person(level, "cutthroat", at.add(0, 0, 7));
+                innocent.setNoAi(true);
+                outlaw.setNoAi(true);
+                helper.runAfterDelay(5, () -> {
+                    if (what.equals("arrow")) {
+                        level.addFreshEntity(DynastyArrow.shoot(level, archer.player, Combat.content().weapon("hunting_bow"), 1, 0));
+                    } else {
+                        // Only a character of their own has anything to cast with.
+                        Heroes.of(archer.player).begin(new Creation("Aldric", "dynasty:ostrane", "squire", 0, Map.of(Attribute.MIGHT, 3, Attribute.WILL, 3)));
+                        archer.player.teleportTo(level, at.x, at.y, at.z, Set.of(), 0, 0, true);
+                        Magic.release(level, archer.player, what);
+                    }
+                });
+                checks.add(() -> {
+                    archer.leave();
+                    boolean spared = innocent.getHealth() >= innocent.getMaxHealth();
+                    boolean met = outlaw.getHealth() < outlaw.getMaxHealth();
+                    innocent.discard();
+                    outlaw.discard();
+                    helper.assertTrue(spared, "a player's " + what + " hurt a " + role);
+                    helper.assertTrue(met, "a player's " + what + " did not get past a " + role);
+                });
+            }
+        }
+        helper.runAfterDelay(40, () -> {
+            checks.forEach(Runnable::run);
             helper.succeed();
         });
     }
