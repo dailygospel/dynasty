@@ -4,6 +4,7 @@ import dev.dynasty.content.Good;
 import dev.dynasty.core.random.RandomStreams;
 import dev.dynasty.strategy.economy.Counter;
 import dev.dynasty.strategy.id.SettlementId;
+import dev.dynasty.strategy.realm.Commoners;
 import dev.dynasty.strategy.realm.Settlement;
 import dev.dynasty.strategy.sim.Simulation;
 import dev.dynasty.strategy.travel.OutlawBand;
@@ -85,10 +86,7 @@ public final class Board {
             return;
         }
         SettlementSite to = near.get(rng.nextInt(Math.min(2, near.size())));
-        var names = sim.content().culture(sim.state().settlements().get(at).culture()).names();
-        boolean female = rng.nextBoolean();
-        List<String> pool = female ? names.female() : names.male();
-        String who = pool.get(rng.nextInt(pool.size()));
+        String who = Commoners.stranger(sim.content().culture(sim.state().settlements().get(at).culture()), rng.nextBoolean(), rng);
         long pay = round(BASE + (long) way(sim, at, to.id()) + rng.nextInt(300));
         out.add(new Contract("escort/" + at.value() + "/" + round, Contract.Kind.ESCORT, at.value(), to.id().value(), "", 1, who, pay, 3,
                 sim.state().day() + 5));

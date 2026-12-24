@@ -127,7 +127,7 @@ public final class Travellers {
             BlockPos g = Footing.ground(c.level(), (int) Math.floor(to.x), (int) Math.floor(to.z));
             TroopKind kind = i < 3 ? TroopKind.LANCER : TroopKind.RIDER;
             String role = i == 0 ? "lord" : men.stream().filter(t -> t.kind() == kind).findFirst().orElseThrow().role();
-            HumanoidNpc npc = Cast.stand(c, role, i == 0 ? c.sim().state().lords().get(p.leader()).name() : "", Vec3.atBottomCenterOf(g), yaw);
+            HumanoidNpc npc = Cast.stand(c, role, i == 0 ? Townsfolk.styled(c, c.sim().state().lords().get(p.leader())) : "", Vec3.atBottomCenterOf(g), yaw);
             npc.setOpen(true);
             int place = i;
             npc.give(new Rider(c, p.leader(), i == 0), new MarchGoal(npc, () -> c.sim().state().parties().get(p.leader()) instanceof Party now ? spot(where(c, now), place, 5) : null,
