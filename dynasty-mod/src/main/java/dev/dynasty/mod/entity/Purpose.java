@@ -69,6 +69,11 @@ public interface Purpose {
         return "";
     }
 
+    /** @return blocks per tick at which they run after an enemy; 0 for no faster than others of their kind */
+    default double haste() {
+        return 0;
+    }
+
     /** @return how hard their blows land, 1 for in earnest */
     default double restraint() {
         return 1;

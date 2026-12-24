@@ -221,19 +221,19 @@
     "weapon": "arming_sword",
     "shield": "heater_shield",
     "armour": "mail",
-    "health": 130,
+    "health": 190,
     "speed": 0.21,
     "size": 1.02,
     "side": "crown",
     "looks": 65536,
     "temper": {
-      "reaction": 5,
-      "defence": 0.75,
-      "timing": 0.3,
+      "reaction": 4,
+      "defence": 0.84,
+      "timing": 0.4,
       "dodging": 0.1,
-      "aggression": 0.2,
+      "aggression": 0.27,
       "heavy": 0.2,
-      "combo": 2
+      "combo": 3
     }
   },
   "captain": {
