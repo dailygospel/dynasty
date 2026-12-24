@@ -16,5 +16,6 @@ final class WandererLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     @Override
     public void submit(PoseStack stack, SubmitNodeCollector out, int light, AvatarRenderState state, float yaw, float pitch) {
         PlayerRig.submit(getParentModel(), state, stack, out);
+        PlayerRig.string(state, stack, out);
     }
 }

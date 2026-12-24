@@ -20,7 +20,7 @@ BASES = {
     "spear": dict(clips.SPEAR, hand_r=(-8.0, 15.4, 8), grip_r=(5, 20, 20), hand_l=(8.4, 14.6, 8.5), grip_l=(24, 80, 0)),
     "two_handed": dict(clips.GREAT, hand_r=(-6, 16.4, 9.5), grip_r=(-14, 58, 14), elbow_r=(-1, -0.8, -0.2)),
     "unarmed": dict(clips.FISTS, hand_r=(-6.4, 18, 8.5), grip_r=(18, 68, 0), hand_l=(6, 18.4, 9.5), grip_l=(-14, 70, 0)),
-    "bow": dict(clips.BOW, hand_l=(6.4, 16.5, 10), grip_l=(-12, 62, -18), hand_r=(-8.5, 15, 7), grip_r=(30, 20, 0)),
+    "bow": dict(clips.BOW, hand_l=(7.4, 15.6, 12.5), grip_l=(-10, 66, -6), hand_r=(-8.5, 14, 7), grip_r=(30, 20, 0)),
 }
 
 
@@ -127,10 +127,14 @@ OVERRIDES = {
     "block_one_handed": {0.12: dict(hand_r=(-6.4, 19.2, 10.5), grip_r=(74, 24, 0), hand_l=(7, 16.4, 9.5))},
     "block_spear": {0.12: dict(hand_r=(-6.6, 16.8, 10), grip_r=(56, 38, 0), hand_l=(5.4, 19.4, 10.4))},
     "block_two_handed": {0.14: dict(hand_r=(-5.4, 19.4, 10.5), grip_r=(-82, 22, 0))},
-    "draw_bow": {0.25: dict(hand_l=(2.6, 20.4, 13)), 0.8: dict(hand_l=(1.8, 20.6, 14), hand_r=(-4.4, 20, 6.4), grip_r=(24, 4, 40)),
-                 1.1: dict(hand_l=(1.6, 20.6, 14.2), hand_r=(-4.8, 20, 5.6))},
-    "loose_bow": {0: dict(hand_l=(1.6, 20.6, 14.2), hand_r=(-4.8, 20, 5.6)), 0.07: dict(hand_l=(1.8, 20.3, 14), hand_r=(-7.6, 19.6, 3.4)),
-                  0.2: dict(hand_l=(2.2, 20, 13.6), hand_r=(-8.4, 18.4, 4))},
+    # The bow stands left of the middle and leans out of the picture; the arrow points at what the eye looks at.
+    "draw_bow": {0.12: dict(hand_l=(5, 16.4, 13.4), grip_l=(-20, 76, 0), hand_r=(-3.4, 15.4, 8)),
+                 0.25: dict(hand_l=(3.4, 17.6, 14.6), grip_l=(88, 80, -88), hand_r=(2.3, 19.2, 12.7), grip_r=(12, 0, 30)),
+                 0.8: dict(hand_l=(3, 18, 15.2), grip_l=(88, 80, -88), hand_r=(1.4, 19.7, 5.4), grip_r=(12, 0, 30)),
+                 1.1: dict(hand_l=(2.9, 18.1, 15.4), grip_l=(88, 80, -88), hand_r=(1.2, 19.8, 4.5), grip_r=(12, 0, 30))},
+    "loose_bow": {0: dict(hand_l=(2.9, 18.1, 15.4), grip_l=(88, 80, -88), hand_r=(1.2, 19.8, 4.5), grip_r=(12, 0, 30)),
+                  0.07: dict(hand_l=(3.1, 17.8, 15.6), grip_l=(80, 78, -80), hand_r=(-2.4, 18.6, 3.4)),
+                  0.2: dict(hand_l=(3.8, 17.2, 14.8), grip_l=(60, 74, -60), hand_r=(-6, 16.4, 4))},
     "block_unarmed": {0.12: dict(hand_r=(-3.4, 20.6, 9.5), hand_l=(3.4, 21, 10.5))},
 }
 SEEN = [n for n in clips.CLIPS if n.startswith(("attack_", "block_", "draw_", "loose_", "dodge_", "stagger", "reel", "cast_"))]

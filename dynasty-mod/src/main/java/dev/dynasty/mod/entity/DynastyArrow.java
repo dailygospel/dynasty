@@ -7,6 +7,8 @@ import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.DynastyItems;
 import dev.dynasty.mod.combat.DynastySounds;
 import dev.dynasty.mod.war.Battles;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
@@ -24,8 +26,14 @@ import net.minecraft.world.phys.Vec3;
 public final class DynastyArrow extends AbstractArrow {
     /** Blocks per tick at full draw. */
     public static final double SPEED = 2.6;
+    /** Share of its harm that an arrow keeps however far it flies. */
+    private static final double FAINT = 0.5;
 
     private Blow blow;
+    /** Blocks per tick at which it left the string. */
+    private double fast;
+    /** Whom it met without harm: somebody who dodged, or on a player's screen anybody at all until the server has spoken. It flies on past them. */
+    private final IntSet past = new IntOpenHashSet(2);
 
     /**
      * @param type entity type
@@ -59,20 +67,29 @@ public final class DynastyArrow extends AbstractArrow {
         Vec3 up = side.cross(look);
         Vec3 v = look.add(side.scale(level.getRandom().nextGaussian() * sd)).add(up.scale(level.getRandom().nextGaussian() * sd));
         a.shoot(v.x, v.y, v.z, (float) (SPEED * (0.35 + 0.65 * power)), 0);
+        a.fast = a.getDeltaMovement().length();
         return a;
     }
 
     @Override
     protected void onHitEntity(EntityHitResult hit) {
+        if (level().isClientSide()) {
+            // Only the server knows whether this hurts. If it does the arrow is gone at once; if not it must not hang in the air.
+            past.add(hit.getEntity().getId());
+            return;
+        }
         if (!(level() instanceof ServerLevel level) || !(hit.getEntity() instanceof LivingEntity victim) || blow == null) {
             return;
         }
         LivingEntity archer = getOwner() instanceof LivingEntity l ? l : null;
         Vec3 from = victim.position().subtract(getDeltaMovement());
+        // The air takes the force out of a long shot.
+        double left = fast <= 0 ? 1 : Math.clamp(getDeltaMovement().lengthSqr() / (fast * fast), FAINT, 1);
         Outcome o = Combat.strike(victim, Battles.tempered(archer, victim,
-                new Blow(blow.damage(), blow.poiseDamage(), blow.guardDamage(), false, true, Combat.angle(victim, from)), null), archer, this, hit.getLocation());
+                new Blow(blow.damage().scaled(left), blow.poiseDamage() * left, blow.guardDamage() * left, false, true, Combat.angle(victim, from)), null), archer, this, hit.getLocation());
         switch (o.result()) {
-            case PERFECT_BLOCK, EVADED -> deflect(ProjectileDeflection.REVERSE, victim, null, false, 0.35);
+            case PERFECT_BLOCK -> deflect(ProjectileDeflection.REVERSE, victim, null, false, 0.35);
+            case EVADED -> past.add(victim.getId());
             case HIT, GUARD_BROKEN -> {
                 victim.setArrowCount(victim.getArrowCount() + 1);
                 discard();
@@ -88,7 +105,7 @@ public final class DynastyArrow extends AbstractArrow {
 
     @Override
     protected boolean canHitEntity(Entity target) {
-        return super.canHitEntity(target) && !(getOwner() instanceof HumanoidNpc archer && target instanceof LivingEntity l && !archer.isEnemy(l));
+        return super.canHitEntity(target) && !past.contains(target.getId()) && !(!level().isClientSide() && getOwner() instanceof LivingEntity archer && target instanceof LivingEntity l && !Combat.mayStrike(archer, l));
     }
 
     @Override

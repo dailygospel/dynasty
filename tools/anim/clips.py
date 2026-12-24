@@ -173,16 +173,19 @@ CLIPS = {
     ]),
 
     # ---- bow
+    # The string lies on the fingers from NOCK on (see Bowstring.java), so the fists have to be where string and arrow are: behind
+    # each other in the line of the shot, the arrow over the left fist, and at the end as far apart as the bow bends.
     "draw_bow": dict(loop=False, length=1.1, base=BOW, keys=[
         (0, {}),
-        (0.25, dict(hips_turn=(-46, 0, 0), chest=(-24, 0, 0), hand_l=(2.4, 21.8, 12), grip_l=(-8, 88, 0), elbow_l=(1, -0.3, 0), hand_r=(-0.4, 21.6, 9.6), grip_r=(40, 6, 40), elbow_r=(-1, 0.3, -0.4))),
-        (0.8, dict(hips_turn=(-50, 0, 0), chest=(-30, 0, 0), hand_l=(1.4, 22, 13), grip_l=(-3, 89, 0), hand_r=(-3.4, 22.6, 2.2), grip_r=(30, 4, 40), elbow_r=(-1, 0.4, -0.8), look=(0, 0, -4))),
-        (1.1, dict(hips_turn=(-51, 0, 0), chest=(-31, 0, 0), hand_l=(1.2, 22, 13.2), hand_r=(-3.8, 22.7, 1.2))),
+        (0.12, dict(hips_turn=(-32, 0, 0), chest=(-8, 0, 0), hand_l=(1.6, 17.8, 8.6), grip_l=(-10, 74, 0), elbow_l=(1, -0.3, 0), hand_r=(-4.2, 17.6, 6), grip_r=(24, 8, 20))),
+        (0.25, dict(hips_turn=(-36, 0, 0), chest=(-10, 0, 0), hand_l=(-1.4, 19, 9.6), grip_l=(0, 89, 0), hand_r=(-2.3, 20.8, 7.6), grip_r=(12, 0, 30), elbow_r=(-1, 0.2, -0.4))),
+        (0.8, dict(hips_turn=(-50, 0, 0), chest=(-30, 0, 0), hand_l=(-2, 20.5, 14.3), hand_r=(-2.9, 22.3, 4.5), grip_r=(12, 0, 30), elbow_r=(-1, 0.4, -0.8), look=(0, 0, -4))),
+        (1.1, dict(hips_turn=(-51, 0, 0), chest=(-31, 0, 0), hand_l=(-2.1, 20.6, 14.5), hand_r=(-3, 22.4, 3.6))),
     ]),
     "loose_bow": dict(loop=False, length=0.45, base=BOW, keys=[
-        (0, dict(hips_turn=(-51, 0, 0), chest=(-31, 0, 0), hand_l=(1.2, 22, 13.2), grip_l=(-3, 89, 0), elbow_l=(1, -0.3, 0), hand_r=(-3.8, 22.7, 1.2), grip_r=(30, 4, 40), elbow_r=(-1, 0.4, -0.8))),
-        (0.07, dict(hand_r=(-6.6, 22.6, -2), hand_l=(1.6, 21.6, 13), grip_l=(-3, 74, 0))),
-        (0.2, dict(hand_r=(-7, 21.5, -1.6), hand_l=(1.8, 21.4, 12.8), grip_l=(-4, 70, 0))),
+        (0, dict(hips_turn=(-51, 0, 0), chest=(-31, 0, 0), hand_l=(-2.1, 20.6, 14.5), grip_l=(0, 89, 0), elbow_l=(1, -0.3, 0), hand_r=(-3, 22.4, 3.6), grip_r=(12, 0, 30), elbow_r=(-1, 0.4, -0.8))),
+        (0.07, dict(hand_r=(-5.4, 22.6, 0.6), hand_l=(-1.8, 20.4, 14.6), grip_l=(0, 80, 0))),
+        (0.2, dict(hand_r=(-6.4, 21.6, -0.6), hand_l=(-1.2, 20, 14), grip_l=(-2, 74, 0))),
         (0.45, dict(BOW)),
     ]),
 
