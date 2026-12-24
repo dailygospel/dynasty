@@ -283,7 +283,8 @@ public final class FlawGameTests {
         int reach = Math.min(plan.reach(), 86);
         BlockPos middle = new BlockPos(site.x(), site.groundY(), site.z());
         load(level, middle, reach + 32);
-        Surveyor eye = new Surveyor(level, middle.offset(-reach, -14, -reach), middle.offset(reach, 46, reach));
+        // The spire of a keep on its mound is some eighty blocks above the land.
+        Surveyor eye = new Surveyor(level, middle.offset(-reach, -14, -reach), middle.offset(reach, site.type() == SettlementType.CASTLE ? 90 : 46, reach));
         List<Surveyor.Flaw> all = new ArrayList<>(eye.floating());
         all.addAll(eye.looseTimber());
         all.addAll(eye.restless());

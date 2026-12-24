@@ -43,6 +43,8 @@ public final class LandModel {
     private final List<SitePlan> plans;
     private final int[][] siteIndex;
     private final int siteHalf;
+    /** Whether the land forgets about a road gradually. Before the fifth edition it did so at the edge of some chunk. */
+    private final boolean eased;
     private final Noise shore;
     private final Homeland homeland;
     private final Vault vault;
@@ -68,6 +70,7 @@ public final class LandModel {
      */
     public LandModel(ContinentMap map, StateView state, Blueprints kit, int layout) {
         this.map = map;
+        eased = layout >= 5;
         relief = new Relief(map);
         water = new Waterways(map);
         RandomStreams streams = new RandomStreams(map.settings().seed());
@@ -88,7 +91,7 @@ public final class LandModel {
         }
         siteHalf = map.settings().size() / 32 + 8;
         siteIndex = indexSites();
-        roads = new RoadNetwork(map, frames, relief, water);
+        roads = new RoadNetwork(map, frames, relief, water, layout);
         List<SettlementInfo> settlements = frames.stream().map(SiteFrame::info).toList();
         homeland = Homeland.pick(map, settlements);
         vault = Vault.find(settlements.get(homeland.home().value()), settlements, Blueprints.load("imperium"), this::wild);
@@ -469,6 +472,10 @@ public final class LandModel {
                     h = y;
                 } else {
                     double off = Math.max(0, close - SHOULDER);
+                    if (eased) {
+                        // Lets go of the land before the road is out of reach, or there would be a step where it is.
+                        off += 0.6 * Math.max(0, off - 12) * Math.max(0, off - 12);
+                    }
                     h = Math.clamp(h, y - 0.75 * off, y + 0.9 * off + 0.4);
                 }
             }
