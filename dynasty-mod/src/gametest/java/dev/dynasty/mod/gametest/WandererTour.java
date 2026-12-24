@@ -117,6 +117,8 @@ import net.minecraft.world.phys.Vec3;
 public final class WandererTour implements FabricClientGameTest {
     /** Plays without taking pictures: for playing it over and over, {@code -Dtour.fast=true}. */
     private static final boolean FAST = Boolean.getBoolean("tour.fast");
+    /** What the crown is asked for: a castle or a town. Not every crown has a town to spare; seed 1 has. */
+    private static final SettlementType SEAT = SettlementType.valueOf(System.getProperty("tour.seat", "castle").toUpperCase(java.util.Locale.ROOT));
     private static final int LOAD_TICKS = 6000;
 
     private ClientGameTestContext context;
@@ -1881,12 +1883,12 @@ public final class WandererTour implements FabricClientGameTest {
         say("favour to ask of the crown");
         context.waitTicks(40);
         shoot("m7-ask");
-        say("A castle.");
+        say(SEAT == SettlementType.TOWN ? "A town, with its walls" : "A castle.");
         context.waitTicks(60);
         shoot("m7-seated");
         over();
         SettlementId seat = new SettlementId(standing(h -> h.campaign().sim().state().holdings(house(h)).stream()
-                .filter(s -> s.type() == SettlementType.CASTLE).findFirst().orElseThrow().id().value()));
+                .filter(s -> s.type() == SEAT).findFirst().orElseThrow().id().value()));
         Guide.onServer(context, (server, player) -> {
             var site = CampaignManager.campaign().plan(seat).info().site();
             BlockPos g = Footing.ground(player.level(), site.x(), site.z());
@@ -2005,7 +2007,7 @@ public final class WandererTour implements FabricClientGameTest {
     /** Has builders put up a smithy, and looks in while they work. */
     private Box raise(SettlementId seat) {
         AtomicReference<Box> plot = new AtomicReference<>();
-        Guide.onServer(context, (server, player) -> plot.set(Grounds.room(CampaignManager.campaign(), seat, "smithy", "village/smithy", 0).orElse(null)));
+        Guide.onServer(context, (server, player) -> plot.set(Grounds.room(CampaignManager.campaign(), seat, "smithy", SEAT == SettlementType.TOWN ? "town/smithy" : "village/smithy", 0).orElse(null)));
         context.waitFor(m -> plot.get() != null, 400);
         Box b = plot.get();
         AtomicReference<Integer> floor = new AtomicReference<>();
@@ -2035,7 +2037,7 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(30);
         shoot("m7-begun");
         require("builders have been sent", h -> built(h, seat).size() == 1);
-        for (int i = 0; i < 70 && standing(h -> built(h, seat).getFirst().stands() ? 1 : 0) == 0; i++) {
+        for (int i = 0; i < 120 && standing(h -> built(h, seat).getFirst().stands() ? 1 : 0) == 0; i++) {
             hour();
             if (i % 9 == 8) {
                 context.waitTicks(100);

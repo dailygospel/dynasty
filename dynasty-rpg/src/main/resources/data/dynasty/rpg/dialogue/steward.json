@@ -1,7 +1,7 @@
 {
   "greetings": [["at:fief & flag:met_steward", "mine"], ["at:fief", "first"], ["", "stranger"]],
   "nodes": {
-    "first": {"say": "My lord of {myhouse}. I served the last three who sat here, and buried two. I keep the books, the keys and my opinions, and you may have any of them on request.", "do": ["set met_steward"], "gesture": "talk", "answers": [{"say": "Then let us start with the books.", "to": "books"}, {"say": "What does this place need?", "to": "needs"}, {"say": "Later.", "to": "end"}]},
+    "first": {"say": "My lord of {here}. I served the last three who sat here, and buried two. I keep the books, the keys and my opinions, and you may have any of them on request.", "do": ["set met_steward"], "gesture": "talk", "answers": [{"say": "Then let us start with the books.", "to": "books"}, {"say": "What does this place need?", "to": "needs"}, {"say": "Later.", "to": "end"}]},
     "mine": {"say": "My lord. The chest holds {chest}. {mood}", "answers": [{"say": "Let us go over the books.", "to": "books"}, {"say": "I'll take what's in the chest.", "when": ["chest >= 100"], "do": ["tithe"], "to": "tithe"}, {"say": "I need people who can hold a spear.", "to": "raise"}, {"say": "What does this place need?", "to": "needs"}, {"say": "Carry on.", "to": "end"}]},
     "books": {"say": "Everything is in here: what stands, what is owed, who is unhappy and for how long. The blots are from the siege. The wine stains are mine.", "do": ["holding"], "answers": [{"say": "Show me.", "to": "end"}]},
     "tithe": {"say": "I've kept back enough for a week's wages. Unpaid soldiers are only a crowd with spears.", "answers": [{"say": "Very wise.", "to": "end"}, {"say": "One more thing.", "to": "mine"}]},
