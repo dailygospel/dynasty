@@ -19,6 +19,9 @@ import net.minecraft.world.phys.Vec3;
 
 /** DYNASTY entity types. There is one per {@linkplain Role role}; summon them with {@code /summon dynasty:cutthroat}. */
 public final class DynastyEntities {
+    /** Up to this size somebody is merely tall, and ducks under a door two blocks high; whoever is larger is a giant. */
+    private static final double GIANT = 1.2;
+    private static final float DOOR = 1.95F;
     private static final Map<String, EntityType<HumanoidNpc>> PEOPLE = new LinkedHashMap<>();
     /** An arrow in flight. */
     public static final EntityType<DynastyArrow> ARROW = register("hunting_arrow",
@@ -42,8 +45,9 @@ public final class DynastyEntities {
     public static void register() {
         for (Role role : Combat.content().roles().values()) {
             float size = (float) role.size();
+            float tall = size < GIANT ? Math.min(DOOR, 1.9F * size) : 1.9F * size;
             EntityType<HumanoidNpc> type = register(role.id(), EntityType.Builder.<HumanoidNpc>of((t, level) -> new HumanoidNpc(t, level, role),
-                    MobCategory.MISC).sized(0.6F * size, 1.9F * size).eyeHeight(1.68F * size).vehicleAttachment(new Vec3(0, Horses.SEAT * size, 0)).clientTrackingRange(8).updateInterval(2).noLootTable());
+                    MobCategory.MISC).sized(0.6F * size, tall).eyeHeight(1.68F * size).vehicleAttachment(new Vec3(0, Horses.SEAT * size, 0)).clientTrackingRange(8).updateInterval(2).noLootTable());
             FabricDefaultAttributeRegistry.register(type, HumanoidNpc.attributes(role));
             PEOPLE.put(role.id(), type);
         }

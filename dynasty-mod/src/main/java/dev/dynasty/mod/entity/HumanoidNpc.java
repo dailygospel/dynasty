@@ -406,7 +406,7 @@ public final class HumanoidNpc extends PathfinderMob {
 
     @Override
     public boolean canAttack(LivingEntity target) {
-        return super.canAttack(target) && isEnemy(target);
+        return super.canAttack(target) && isEnemy(target) && (service != null || purpose.pursues(this, target));
     }
 
     @Override
@@ -414,7 +414,7 @@ public final class HumanoidNpc extends PathfinderMob {
         super.customServerAiStep(level);
         Combat.of(this).tick();
         purpose.tick(this);
-        if (service == null && getTarget() != null && !isEnemy(getTarget())) {
+        if (service == null && getTarget() != null && !(isEnemy(getTarget()) && purpose.pursues(this, getTarget()))) {
             setTarget(null);
         }
     }
