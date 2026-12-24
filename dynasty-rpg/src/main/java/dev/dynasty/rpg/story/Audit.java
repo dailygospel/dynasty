@@ -34,7 +34,7 @@ public final class Audit {
     /** Names that can stand in braces. */
     private static final Set<String> NAMES = Set.of("player", "village", "neighbour", "town", "castle", "camp", "den", "lord", "here", "owner", "mood", "dear", "gossip", "danger",
             "realm", "chat", "greeting", "self", "house", "crown", "ruler", "liege", "myhouse", "fief", "chest", "tax", "nature", "errand", "retainer", "march", "foe", "men", "foemen", "field", "hours", "pay", "spirit",
-            "fine", "sentence", "silver");
+            "fine", "sentence", "silver", "goods");
     private static final Set<String> GESTURES = Set.of("", "talk");
     private static final Pattern GAP = Pattern.compile("\\{([^}]*)}");
     /** What fits on the screen. */
@@ -56,7 +56,7 @@ public final class Audit {
             m.put(open, null);
         }
         m.put("at", Set.of("home", "town", "neighbour", "fief"));
-        m.put("work", Set.of("ready", "escort", "lord"));
+        m.put("work", Set.of("ready", "awaited", "escort", "lord"));
         m.put("trait", Arrays.stream(Trait.values()).map(t -> t.name().toLowerCase(Locale.ROOT)).collect(Collectors.toSet()));
         m.put("lord", Set.of("road", "errand", "met", "gifted"));
         m.put("crown", Set.of("same", "land"));

@@ -3007,12 +3007,36 @@ public final class WandererTour implements FabricClientGameTest {
             name.set("dynasty.good." + DynastyId.parse(goods.get().good()).path());
         });
         context.waitFor(m -> name.get() != null, 100);
+        // Whoever goes to the end of the road with empty hands is told what is missing, and the compass leads to a merchant.
+        require("one knows that the goods are still to be bought", h -> Known.world().works().stream().anyMatch(w -> w.text().key().equals("dynasty.work.buy.text"))
+                && Known.world().marks().stream().anyMatch(m -> m.label().key().equals("dynasty.work.buy")));
+        shoot("goods-to-buy");
+        context.getInput().pressKey(InputConstants.KEY_J);
+        context.waitTicks(20);
+        shoot("goods-journal");
+        close();
+        AtomicReference<Vec3> back = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            back.set(player.position());
+            Vec3 at = Footing.on(player.level(), Townsfolk.paymaster(CampaignManager.campaign(), new SettlementId(goods.get().payer())).at());
+            player.teleportTo(server.overworld(), at.x, at.y, at.z, Set.of(), 180, 5, true);
+        });
+        context.waitTicks(120);
+        talk(n -> List.of("innkeeper", "reeve", "captain").contains(n.role().id()));
+        context.waitTicks(60);
+        shoot("goods-awaited");
+        say("I still owe you|I'll fetch it");
+        context.waitTicks(40);
+        shoot("goods-owed");
+        say("I'll fetch it");
+        go(back.get(), 0);
         talk(n -> n.role().id().equals("merchant"));
         say("Let's trade");
         say("Let me see");
         context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
         context.waitTicks(6);
         pick(context.computeOnClient(m -> Component.translatable(name.get()).getString()));
+        shoot("goods-wanted");
         for (int i = 0; i < goods.get().units(); i++) {
             context.runOnClient(m -> Guide.widgets(m.gui.screen(), OakButton.class).stream()
                     .filter(b -> b.getMessage().getString().equals(Component.translatable("dynasty.counter.buy.count", 1).getString())).findFirst().orElseThrow().onPress(null));
@@ -3020,6 +3044,9 @@ public final class WandererTour implements FabricClientGameTest {
         }
         shoot("goods-bought");
         close();
+        // The compass is told once a second.
+        context.waitTicks(40);
+        require("the compass goes on to whoever waits for the goods", h -> Known.world().marks().stream().noneMatch(m -> m.label().key().equals("dynasty.work.buy")));
         for (Contract c : List.of(goods.get(), guest.get())) {
             deliver(c);
         }
@@ -3173,7 +3200,9 @@ public final class WandererTour implements FabricClientGameTest {
     private static boolean clear(ServerPlayer player, Vec3 at, Entity thing) {
         Vec3 to = thing.getBoundingBox().getCenter();
         Vec3 eye = at.add(0, player.getEyeHeight(), 0);
-        return player.level().noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(at).deflate(0.05))
+        // A hearth has room to stand in, but not for long.
+        return player.level().getBlockStates(player.getDimensions(player.getPose()).makeBoundingBox(at)).noneMatch(b -> b.is(net.minecraft.tags.BlockTags.CAMPFIRES) || b.is(net.minecraft.tags.BlockTags.FIRE))
+                && player.level().noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(at).deflate(0.05))
                 && player.level().clip(new ClipContext(eye, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS
                 && player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(5), n -> n != thing
                         && (n.getBoundingBox().inflate(0.4).clip(eye, to).isPresent() || n.getBoundingBox().inflate(0.3).contains(eye))).isEmpty();
