@@ -67,6 +67,7 @@ public final class HorseRenderer extends EntityRenderer<Warhorse, HorseState> {
         state.colours = horse.colours();
         state.barded = heavy;
         state.ridden = horse.isVehicle();
+        state.wild = horse.isWild();
         state.size = Horses.size(horse.steed());
         state.facing = horse.getYRot(partial);
         state.sunk = Math.clamp((c.down() + partial - LIES + SINKS) / SINKS, 0, 1);
@@ -85,7 +86,7 @@ public final class HorseRenderer extends EntityRenderer<Warhorse, HorseState> {
             // Nobody stands in the world whose picture is drawn in a book.
             PersonMesh.View view = PersonMesh.View.now(state.distanceToCameraSq > 0);
             boolean clad = !state.colours.isEmpty();
-            draw("horse", "horse_" + state.coat, far, BARE | (state.ridden ? PersonMesh.REINS : 0), view, state, stack, out);
+            draw("horse", "horse_" + state.coat, far, state.wild ? PersonMesh.BODY : BARE | (state.ridden ? PersonMesh.REINS : 0), view, state, stack, out);
             if (clad) {
                 draw("barding", "barding_" + state.colours, far, PersonMesh.BLANKET | (state.barded ? PersonMesh.TRAPPER | PersonMesh.STEEL : 0), view, state, stack, out);
             }

@@ -1,8 +1,12 @@
 {
  "greetings": [
   [
-   "night",
+   "night & at:inn",
    "night"
+  ],
+  [
+   "night",
+   "late"
   ],
   [
    "",
@@ -29,6 +33,19 @@
   },
   "night": {
    "say": "Late to be about. The inn's warm, if you've coin.",
+   "answers": [
+    {
+     "say": "Any trouble on the roads?",
+     "to": "trouble"
+    },
+    {
+     "say": "Good night.",
+     "to": "end"
+    }
+   ]
+  },
+  "late": {
+   "say": "Late to be about. There's no inn within these bounds. Find a fire and stay by it. The towns have beds, for coin.",
    "answers": [
     {
      "say": "Any trouble on the roads?",

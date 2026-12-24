@@ -28,7 +28,7 @@ public final class Audit {
     public static final Set<String> EVENTS = Set.of("take:journal", "open:vault", "slay:prelate", "slay:warden", "slay:drowned", "slay:thief", "spar:hit", "spar:block", "spar:dodge",
             "forge:fine", "work:done", "hold:neighbour", "wake:stone_1", "wake:stone_2", "wake:stone_3", "visit:castle", "visit:vault", "visit:den");
     private static final Set<String> PLAIN = Set.of("coin", "renown", "level", "night", "honour", "influence", "relation", "merit", "served", "hired", "sworn",
-            "fiefs", "chest", "horse", "men", "silver");
+            "fiefs", "chest", "horse", "men", "silver", "room");
     /** Topics that are asked about something, and what they can be asked about; null if that depends on the rest of the content. */
     private static final Map<String, Set<String>> TOPICS = topics();
     /** Names that can stand in braces. */
@@ -55,12 +55,12 @@ public final class Audit {
         for (String open : List.of("flag", "quest", "done", "failed", "item", "companion", "approval")) {
             m.put(open, null);
         }
-        m.put("at", Set.of("home", "town", "neighbour", "fief"));
+        m.put("at", Set.of("home", "town", "neighbour", "fief", "inn"));
         m.put("work", Set.of("ready", "awaited", "escort", "lord"));
         m.put("trait", Arrays.stream(Trait.values()).map(t -> t.name().toLowerCase(Locale.ROOT)).collect(Collectors.toSet()));
         m.put("lord", Set.of("road", "errand", "met", "gifted"));
         m.put("crown", Set.of("same", "land"));
-        m.put("crime", Set.of("payable", "blood"));
+        m.put("crime", Set.of("payable", "blood", "bed"));
         m.put("host", Set.of("ours", "foe", "gathering", "marching", "waiting", "facing", "homeward", "joined", "leads", "beaten", "spoken"));
         return m;
     }

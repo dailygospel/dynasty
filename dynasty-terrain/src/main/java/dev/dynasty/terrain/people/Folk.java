@@ -122,7 +122,12 @@ public final class Folk {
         for (int a : new int[] {aside, -aside, 0}) {
             int ax = p.doorX() + dx[s] + dx[side] * a;
             int az = p.doorZ() + dz[s] + dz[side] * a;
-            if (plan.coverAt(ax, az) != Ground.BUILDING) {
+            if (plan.coverAt(ax, az) == Ground.MOAT) {
+                // Between a moat and the gate there is a strip just wide enough to stand on.
+                ax -= dx[s];
+                az -= dz[s];
+            }
+            if (plan.coverAt(ax, az) != Ground.BUILDING && plan.coverAt(ax, az) != Ground.MOAT) {
                 x = ax;
                 z = az;
                 break;
