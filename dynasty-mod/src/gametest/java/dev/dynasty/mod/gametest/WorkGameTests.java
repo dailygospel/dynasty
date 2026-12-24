@@ -21,8 +21,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.clock.WorldClocks;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.phys.AABB;
 
@@ -127,13 +130,26 @@ public final class WorkGameTests {
         j.step("hunt");
         j.go();
         j.arrive("the pack is there", () -> pack(j).size() == j.w.units(), () -> {
+            // From as far as a bow carries: the rest have to mind that too.
+            BlockPos at = Worksites.place(j.c, j.w);
+            j.p.put(at.getX() + 44, at.getZ());
+            // A sheep in their midst does not keep them from whoever shot one of them.
+            Sheep sheep = EntityTypes.SHEEP.create(j.p.level, EntitySpawnReason.EVENT);
+            sheep.snapTo(at.getX() + 0.5, pack(j).getLast().getY(), at.getZ() + 0.5);
+            sheep.setNoAi(true);
+            sheep.setPermanentlyInvulnerable(true);
+            j.p.level.addFreshEntity(sheep);
             j.strike(pack(j).getFirst());
             j.p.until("one is counted", 100, () -> j.w.left() == j.w.units() - 1, j::healthy, () -> {
                 j.p.until("the others come for revenge", 200, () -> pack(j).stream().anyMatch(w -> w.getTarget() == j.p.body.player), j::healthy, () ->
+                        j.p.until("they run all the way", 600, () -> pack(j).stream().allMatch(n -> n.distanceTo(j.p.body.player) < 6), j::healthy, () ->
                         j.p.until("the pack is gone", 300, j.w::isReady, () -> {
                             j.healthy();
                             pack(j).forEach(j::strike);
-                        }, j::end));
+                        }, () -> {
+                            sheep.discard();
+                            j.end();
+                        })));
             });
         });
     }

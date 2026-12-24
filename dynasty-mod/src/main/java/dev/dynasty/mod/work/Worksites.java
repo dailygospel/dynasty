@@ -6,6 +6,7 @@ import dev.dynasty.mod.combat.DynastySounds;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Keepsake;
 import dev.dynasty.mod.magic.Magic;
+import dev.dynasty.mod.mixin.MobAccessor;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.people.Footing;
 import dev.dynasty.mod.people.RoutineGoal;
@@ -45,6 +46,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.phys.Vec3;
 
@@ -323,7 +325,7 @@ public final class Worksites {
                 // Outlaws give up to people, not to rivers.
                 h.advance(w);
             }
-            hunt(h, w, s);
+            hunt(h, w, s, at);
         }
     }
 
@@ -467,6 +469,8 @@ public final class Worksites {
             // The coat goes with the land they live in.
             w.finalizeSpawn(level, level.getCurrentDifficultyAt(p), EntitySpawnReason.EVENT, null);
             w.setAge(0);
+            // Sheep and skeletons nearby would keep them from whoever hunts them.
+            ((MobAccessor) w).dynasty$targets().removeAllGoals(NearestAttackableTargetGoal.class::isInstance);
             w.addTag(BEAST);
             w.setPersistenceRequired();
             w.setHomeTo(middle, HOME);
@@ -486,26 +490,36 @@ public final class Worksites {
         }
     }
 
-    /** Counts the fallen, and sets the rest on whoever comes too near. One that is bitten back calls them all. */
-    private static void hunt(Hero h, Contract w, Site s) {
+    /** Counts the fallen, and sets the rest on whoever comes too near. One that falls calls them all, even to an archer far off. */
+    private static void hunt(Hero h, Contract w, Site s, BlockPos at) {
         if (w.kind() != Contract.Kind.HUNT) {
             return;
         }
         int before = s.pack.size();
-        s.pack.removeIf(n -> n.isDeadOrDying());
+        s.pack.removeIf(LivingEntity::isDeadOrDying);
         for (int i = s.pack.size(); i < before; i++) {
             h.advance(w);
         }
         ServerPlayer p = h.player();
+        boolean bereft = before > s.pack.size();
         s.pack.removeIf(Entity::isRemoved);
         if (p.isCreative() || p.isSpectator() || !p.isAlive()) {
             return;
         }
-        boolean roused = before > s.pack.size() || s.pack.stream().anyMatch(n -> n.getTarget() != null || n.distanceTo(p) < SCENT);
+        boolean roused = bereft || s.pack.stream().anyMatch(n -> n.getTarget() != null || n.distanceTo(p) < SCENT);
         for (Wolf n : s.pack) {
-            if (roused && n.getTarget() == null && n.distanceTo(p) < FAR_SIGHT / 2) {
+            double far = n.distanceTo(p);
+            if (n.getTarget() == p && far > FAR_SIGHT) {
+                n.setTarget(null);
+            } else if (roused && n.getTarget() == null && far < (bereft ? FAR_SIGHT : FAR_SIGHT / 2)) {
                 n.startPersistentAngerTimer();
                 n.setTarget(p);
+            }
+            // Wolves do not chase anybody beyond the bounds of their home.
+            if (n.getTarget() == p) {
+                n.clearHome();
+            } else if (!n.hasHome()) {
+                n.setHomeTo(Footing.ground(p.level(), at.getX(), at.getZ()), HOME);
             }
         }
         if (s.pack.isEmpty() && !w.isReady()) {
