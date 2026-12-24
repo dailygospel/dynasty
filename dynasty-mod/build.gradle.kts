@@ -73,15 +73,13 @@ fabricApi {
     }
 }
 
-// Dozens of tests at once keep land loaded all over the continent. A quarter of the machine's memory, Java's own limit, is
-// too little for that on a build server: saving chunks fails, and tests after it go wrong.
-loom.runs.named("gameTest") { vmArg("-Xmx6G") }
-
 // The test server keeps its world between runs. Old chunks would hide changes to worldgen and make the speed test
 // measure the disk instead of the generator.
 val deleteGameTestWorld by tasks.registering(Delete::class) {
     delete(layout.buildDirectory.dir("run/gameTest/world"))
 }
-tasks.named("runGameTest") {
+// The tests stand all over the continent at once; the default of a quarter of the machine's memory is not enough for that.
+tasks.named<JavaExec>("runGameTest") {
+    maxHeapSize = "6g"
     dependsOn(deleteGameTestWorld)
 }
