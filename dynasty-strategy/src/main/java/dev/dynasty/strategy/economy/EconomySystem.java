@@ -6,6 +6,9 @@ import dev.dynasty.content.Recipe;
 import dev.dynasty.core.random.RandomStreams;
 import dev.dynasty.core.time.CampaignDate;
 import dev.dynasty.core.time.Season;
+import dev.dynasty.strategy.holding.Boon;
+import dev.dynasty.strategy.holding.Boons;
+import dev.dynasty.strategy.holding.Stewardship;
 import dev.dynasty.strategy.realm.ChronicleEntry;
 import dev.dynasty.strategy.realm.ChronicleKind;
 import dev.dynasty.strategy.realm.Clan;
@@ -46,6 +49,7 @@ public final class EconomySystem {
     private final GameContent content;
     private final ContinentMap map;
     private final RandomStreams streams;
+    private final Stewardship stewardship;
     private final List<Good> goods;
     private final List<Recipe> recipes;
     private final int goodCount;
@@ -58,11 +62,13 @@ public final class EconomySystem {
      * @param content content
      * @param map continent
      * @param streams campaign randomness
+     * @param stewardship what lords who play make of their holdings
      */
-    public EconomySystem(GameContent content, ContinentMap map, RandomStreams streams) {
+    public EconomySystem(GameContent content, ContinentMap map, RandomStreams streams, Stewardship stewardship) {
         this.content = content;
         this.map = map;
         this.streams = streams;
+        this.stewardship = stewardship;
         this.goods = content.goods();
         this.recipes = content.recipes();
         this.goodCount = goods.size();
@@ -91,8 +97,15 @@ public final class EconomySystem {
         double hunger;
         double comfort;
         double paid = 1;
+        /** What its lord has made of it; nothing where nobody plays. */
+        final Boons boons;
+        final int garrison;
+        final double room;
 
-        Town(Settlement s) {
+        Town(Settlement s, Boons b, int guards) {
+            boons = b;
+            garrison = guards;
+            room = map.site(s.id()).capacity() + b.get(Boon.ROOM);
             was = s;
             site = map.site(s.id());
             clan = s.owner().value();
@@ -161,7 +174,8 @@ public final class EconomySystem {
         Town[] byId = new Town[map.sites().size()];
         for (Settlement s : state.settlements().values()) {
             if (!s.ruined()) {
-                Town t = new Town(s);
+                Boons b = stewardship.boons(state, s.id());
+                Town t = new Town(s, b, Stewardship.garrison(state, s, b));
                 towns.add(t);
                 byId[s.id().value()] = t;
             }
@@ -225,9 +239,9 @@ public final class EconomySystem {
     /** Work on the land. Hands go where the pay is best, but nobody plants vineyards while the granary is empty. */
     private void gather(Town t, Town market, Season season, double harvest) {
         double[] y = yields[t.site.id().value()];
-        double workers = t.people * 0.5 * fieldShare(t) * (0.75 + 0.5 * t.was.prosperity() / 100) * (1 - 0.4 * t.was.hunger());
+        double workers = t.people * 0.5 * fieldShare(t) * (0.75 + 0.5 * t.was.prosperity() / 100) * (1 - 0.4 * t.was.hunger()) * (1 + t.boons.get(Boon.HARVEST));
         // Crowded land yields less per head. In a half-empty settlement the few who stay work only the best plots.
-        double space = t.site.capacity() / Math.max(1.0, t.people);
+        double space = t.room / Math.max(1.0, t.people);
         double room = space < 1 ? space : Math.clamp(space / 2, 1.0, 1.8);
         double urgency = Math.clamp(1 + (110 - foodDays(t)) / 20, 1.0, 6.0);
         double[] w = new double[goodCount];
@@ -273,7 +287,7 @@ public final class EconomySystem {
 
     /** Workshops pick the most profitable work, then make what their materials allow. */
     private void craft(Town t) {
-        double hands = t.people * 0.5 * (1 - fieldShare(t)) * (0.75 + 0.5 * t.was.prosperity() / 100) * (1 - 0.4 * t.was.hunger());
+        double hands = t.people * 0.5 * (1 - fieldShare(t)) * (0.75 + 0.5 * t.was.prosperity() / 100) * (1 - 0.4 * t.was.hunger()) * (1 + t.boons.get(Boon.CRAFT));
         double[] w = new double[recipes.size()];
         double sum = 0;
         for (int r = 0; r < w.length; r++) {
@@ -319,7 +333,7 @@ public final class EconomySystem {
         for (Good g : goods) {
             int i = g.index();
             double want = (t.people * g.perCapita() * (0.5 + t.was.prosperity() / 100)
-                    + garrisonTarget(t.was.type()) * g.perSoldier()) * Market.UNIT;
+                    + t.garrison * g.perSoldier()) * Market.UNIT;
             if (want > 0) {
                 t.want[i] += want;
                 long used = (long) Math.min(want, t.stock[i] / 8.0);
@@ -454,11 +468,15 @@ public final class EconomySystem {
             clans[t.clan] -= paid;
             t.purse += paid;
             t.paid = due == 0 ? 1 : (double) paid / due;
+            // A lord who plays pays for what stands there, and for the feasts.
+            long upkeep = Math.min(state.clans().get(t.was.owner()).player() ? stewardship.upkeep(state, t.was.id()) : 0, clans[t.clan]);
+            clans[t.clan] -= upkeep;
+            t.purse += upkeep;
             // Keep three weeks of wages in hand before hiring; let men go when coin or bread runs short.
-            if ((t.paid < 1 || t.hunger > 0.25) && t.soldiers > 0) {
+            if ((t.paid < 1 || t.hunger > 0.25 || t.soldiers > t.garrison && state.estates().containsKey(t.was.id())) && t.soldiers > 0) {
                 t.soldiers--;
                 t.people++;
-            } else if (t.soldiers < garrisonTarget(t.was.type()) && clans[t.clan] > 20 * WAGE * (t.soldiers + 10)
+            } else if (t.soldiers < t.garrison && clans[t.clan] > 20 * WAGE * (t.soldiers + 10)
                     && t.people > 60 && t.hunger < 0.1) {
                 t.soldiers++;
                 t.people--;
@@ -478,7 +496,7 @@ public final class EconomySystem {
         for (Clan c : state.clans().values()) {
             if (c.player()) {
                 long gain = Math.max(0, clans[c.id().value()] - before[c.id().value()]);
-                double dues = towns.stream().filter(t -> t.clan == c.id().value()).mapToDouble(t -> t.people * DUES * t.was.tax().rate() / 100).sum();
+                double dues = towns.stream().filter(t -> t.clan == c.id().value()).mapToDouble(t -> t.people * DUES * t.was.tax().rate() / 100 * Math.max(0, 1 + t.boons.get(Boon.DUES))).sum();
                 clanBudget[c.id().value()] = gain - Math.min(gain / 2, (long) dues);
             }
         }
@@ -522,7 +540,7 @@ public final class EconomySystem {
     }
 
     private void population(Town t, SplittableRandom rng) {
-        double crowd = (double) t.people / t.site.capacity();
+        double crowd = t.people / t.room;
         double rate = 0.028 * (1 - crowd) + 0.012 * (t.was.prosperity() - 50) / 50 - 0.9 * t.hunger;
         double change = t.people * rate * 7 / YEAR;
         int whole = (int) Math.floor(change);
@@ -541,7 +559,7 @@ public final class EconomySystem {
     }
 
     private static double appeal(Town t) {
-        return t.was.prosperity() / 100 - 2 * t.hunger - 0.6 * t.people / t.site.capacity();
+        return t.was.prosperity() / 100 - 2 * t.hunger - 0.6 * t.people / t.room;
     }
 
     /** Keeps coin in step with population, so prices do not drift over the centuries. */
@@ -581,11 +599,11 @@ public final class EconomySystem {
         int steward = state.lords().get(owner.head()).skills().stewardship();
         double fed = 1 - t.hunger;
         double wealth = Math.min(1, (double) t.purse / Math.max(1, t.people) / COIN_PER_HEAD);
-        double prosperity = 5 + 25 * fed + 42 * t.comfort + 14 * wealth + 10 * s.security() / 100 + 0.4 * (steward - 9);
+        double prosperity = 5 + 25 * fed + 42 * t.comfort + 14 * wealth + 10 * s.security() / 100 + 0.4 * (steward - 9) + t.boons.get(Boon.PROSPERITY);
         double loyalty = 42 + 0.25 * s.prosperity() + (s.culture().equals(owner.culture()) ? 12 : -16) + s.tax().loyalty()
-                + 0.8 * (steward - 9) - 60 * t.hunger;
+                + 0.8 * (steward - 9) - 60 * t.hunger + t.boons.get(Boon.LOYALTY);
         double guards = 1 - StrictMath.exp(-(t.soldiers + 0.3 * s.militia()) / (12 + 0.05 * t.people));
-        double security = 22 + 62 * guards + 0.12 * s.loyalty() - 25 * t.hunger;
+        double security = 22 + 62 * guards + 0.12 * s.loyalty() - 25 * t.hunger + t.boons.get(Boon.SECURITY);
         if (t.hunger > 0.3 && s.hunger() <= 0.3) {
             famine(state, s);
         }
