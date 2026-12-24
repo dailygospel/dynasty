@@ -32,8 +32,8 @@ public final class FlawTour implements FabricClientGameTest {
         inside(context, town, "smithy", "smithy-door", 1, 3, 17, 5, 3, 9);
         inside(context, town, "church", "church-spire", -14, 26, 38, 8, 18, 10);
         SitePlan castle = near(SettlementType.CASTLE);
-        inside(context, castle, "keep", "keep-hall", 13.5, 10, 13.5, 4, 8.5, 4);
-        inside(context, castle, "keep", "keep-kitchen", 13.5, 2.7, 13.5, 6, 4.5, 4);
+        inside(context, castle, "keep", "keep-hall", 16, 7, 20, 16, 8, 5);
+        inside(context, castle, "keep", "keep-chambers", 18, 20, 18, 14, 18.5, 9);
         SitePlan ruin = LiveLand.model().plans().stream().filter(p -> p.info().ruined()).findFirst().orElseThrow();
         int x = ruin.info().site().x();
         int y = ruin.info().site().groundY();

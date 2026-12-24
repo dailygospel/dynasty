@@ -70,6 +70,32 @@ class LandTest {
         assertEquals(List.of(), bad);
     }
 
+    /** Neither a road nor a slope beside it pulls the ground from under a house or heaps it up against the door. */
+    @ParameterizedTest
+    @ValueSource(longs = {1, 5, 7, 15, 18, 23})
+    void everythingStandsOnItsOwnGround(long seed) {
+        LandModel land = Worlds.land(seed);
+        List<String> bad = new ArrayList<>();
+        for (SitePlan plan : land.plans()) {
+            for (SitePlan.Piece p : plan.pieces()) {
+                int worst = 0;
+                for (int x = p.x() - 1; x <= p.maxX() + 1; x++) {
+                    for (int z = p.z() - 1; z <= p.maxZ() + 1; z++) {
+                        LandChunk c = chunk(land, x, z);
+                        int i = column(x, z);
+                        if (c.water(i) == LandChunk.DRY) {
+                            worst = Math.max(worst, Math.abs(c.ground(i) - p.y()));
+                        }
+                    }
+                }
+                if (worst > 1) {
+                    bad.add(plan.info().name() + ": " + p.blueprint().id() + " at " + p.x() + " " + p.y() + " " + p.z() + " is " + worst + " off its ground");
+                }
+            }
+        }
+        assertEquals(List.of(), bad);
+    }
+
     /** Nobody opens their front door on a neighbour's wall. */
     @ParameterizedTest
     @ValueSource(longs = {1, 2, 3, 4, 5})

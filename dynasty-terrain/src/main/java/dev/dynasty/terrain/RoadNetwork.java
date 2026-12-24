@@ -44,7 +44,8 @@ final class RoadNetwork {
         }
     }
 
-    RoadNetwork(ContinentMap map, List<SiteFrame> sites, Relief relief, Waterways water) {
+    /** @param layout edition of the plans, see {@link LandModel#LAYOUT}: from the fifth on roads keep off the ground of settlements */
+    RoadNetwork(ContinentMap map, List<SiteFrame> sites, Relief relief, Waterways water, int layout) {
         List<Node> nodes = strategic(map, sites);
         Node[] centres = new Node[sites.size()];
         for (SiteFrame f : sites) {
@@ -69,7 +70,7 @@ final class RoadNetwork {
         for (int i = 0; i < centres.length; i++) {
             centre[i] = hub.get(centres[i]);
         }
-        y = grade(sites, relief, water);
+        y = layout >= 5 ? grade(sites, relief, water, bounds(sites)) : grade(sites, relief, water, null);
         double[] reach = new double[n];
         Arrays.fill(reach, REACH);
         index = new SampleIndex(map.settings().size(), x, z, reach);
@@ -327,7 +328,29 @@ final class RoadNetwork {
         return out;
     }
 
-    private double[] grade(List<SiteFrame> sites, Relief relief, Waterways water) {
+    /** Lowest and highest a road may run without pulling the level ground of a settlement up or down with it. */
+    private double[][] bounds(List<SiteFrame> sites) {
+        double[] low = new double[x.length];
+        double[] high = new double[x.length];
+        Arrays.fill(low, Double.NaN);
+        Arrays.fill(high, Double.NaN);
+        for (int i = 0; i < x.length; i++) {
+            double least = Double.MAX_VALUE;
+            for (SiteFrame f : sites) {
+                double beyond = Math.sqrt(sq(x[i] - f.x()) + sq(z[i] - f.z())) - f.plateau();
+                if (beyond < least && beyond < REACH + 6) {
+                    least = beyond;
+                    // Embankments and cuttings are steeper than this, so that they end where the level ground begins.
+                    double give = 0.6 * Math.max(0, beyond - 4);
+                    low[i] = f.groundY() - give;
+                    high[i] = f.groundY() + give;
+                }
+            }
+        }
+        return new double[][] {low, high};
+    }
+
+    private double[] grade(List<SiteFrame> sites, Relief relief, Waterways water, double[][] bounds) {
         int n = x.length;
         double[] ground = new double[n];
         double[] low = new double[n];
@@ -355,12 +378,60 @@ final class RoadNetwork {
         for (int pass = 0; pass < 6; pass++) {
             out = average(out);
         }
+        if (bounds != null) {
+            return meet(out, fixed, bounds, low);
+        }
         double[] siteHigh = envelope(i -> fixed[i], -1);
         double[] siteLow = envelope(i -> fixed[i], 1);
         double[] bridge = envelope(i -> low[i], 1);
         for (int i = 0; i < n; i++) {
             out[i] = Math.max(siteLow[i], Math.min(siteHigh[i], out[i]));
             out[i] = Math.max(out[i], bridge[i]);
+        }
+        return out;
+    }
+
+    /**
+     * Brings the roads to the settlements. Where two of these lie closer together than their heights allow, the road between
+     * them climbs evenly and as steeply as it must; it never passes through either above or below its streets.
+     */
+    private double[] meet(double[] free, double[] fixed, double[][] bounds, double[] banks) {
+        double[] high = envelope(i -> bounds[1][i], -1, fixed);
+        double[] low = envelope(i -> bounds[0][i], 1, fixed);
+        double[] bridge = envelope(i -> banks[i], 1, fixed);
+        double[] out = new double[free.length];
+        List<Integer> torn = new ArrayList<>();
+        for (int i = 0; i < out.length; i++) {
+            if (!Double.isNaN(fixed[i])) {
+                out[i] = fixed[i];
+            } else if (low[i] > high[i] + 1e-9) {
+                torn.add(i);
+                out[i] = (low[i] + high[i]) / 2;
+            } else {
+                out[i] = Math.max(low[i], Math.min(high[i], free[i]));
+            }
+        }
+        double most = 1;
+        for (int pass = 0; pass < 20000 && most > 1e-4; pass++) {
+            most = 0;
+            for (int i : torn) {
+                double sum = 0;
+                double weight = 0;
+                for (int j : links[i]) {
+                    double w = 1 / Math.max(0.1, Math.hypot(x[j] - x[i], z[j] - z[i]));
+                    sum += w * out[j];
+                    weight += w;
+                }
+                // Overshooting gets there in far fewer rounds.
+                double to = out[i] + 1.9 * (sum / weight - out[i]);
+                most = Math.max(most, Math.abs(to - out[i]));
+                out[i] = to;
+            }
+        }
+        for (int i = 0; i < out.length; i++) {
+            if (Double.isNaN(fixed[i])) {
+                out[i] = Math.max(out[i], bridge[i]);
+            }
         }
         return out;
     }
@@ -400,6 +471,11 @@ final class RoadNetwork {
      * below (sign -1). NaN heights are ignored.
      */
     private double[] envelope(ToDoubleFunction<Integer> height, int sign) {
+        return envelope(height, sign, null);
+    }
+
+    /** @param walls samples whose height is settled and which pass nothing on but that; null for none */
+    private double[] envelope(ToDoubleFunction<Integer> height, int sign, double[] walls) {
         double[] out = new double[x.length];
         Arrays.fill(out, sign * -1e9);
         PriorityQueue<double[]> q = new PriorityQueue<>((a, b) -> a[0] != b[0] ? Double.compare(b[0] * sign, a[0] * sign)
@@ -418,6 +494,9 @@ final class RoadNetwork {
                 continue;
             }
             for (int j : links[i]) {
+                if (walls != null && !Double.isNaN(walls[j])) {
+                    continue;
+                }
                 double h = out[i] - sign * GRADE * Math.hypot(x[j] - x[i], z[j] - z[i]);
                 if (h * sign > out[j] * sign) {
                     out[j] = h;
