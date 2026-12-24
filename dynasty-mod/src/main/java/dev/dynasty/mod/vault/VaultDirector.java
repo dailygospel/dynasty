@@ -471,6 +471,8 @@ public final class VaultDirector {
         private boolean awake;
         private boolean spoken;
         private boolean second;
+        /** Whether the guests know what protects the prelate. */
+        private boolean told;
         private boolean third;
         private int nextBurst = 60;
         private int nextWave = 140;
@@ -610,6 +612,11 @@ public final class VaultDirector {
 
         private void prelate(List<ServerPlayer> guests) {
             boolean warded = at("ward").stream().anyMatch(VaultDirector.this::isLit);
+            if (warded && body.isShielded() && !told) {
+                // Not everybody has met Odo, who knows how it is done.
+                told = true;
+                guests.forEach(g -> Heroes.of(g).notice("hint", Line.of("dynasty.notice.warded"), Line.of("dynasty.notice.warded.text")));
+            }
             if (body.isShielded() && !warded) {
                 body.setShielded(false);
                 dazed = 90;
@@ -624,6 +631,7 @@ public final class VaultDirector {
                     show(SpellFx.Kind.WAKE, middle(p).add(0, 0.6, 0), 1.6);
                 });
                 body.setShielded(true);
+                told = false;
                 show(SpellFx.Kind.TOLL, body.position().add(0, 6, 0), 3);
                 Magic.sound(level, body.position(), DynastySounds.TOLL, 2.5F);
                 help(guests);
