@@ -2,6 +2,11 @@ package dev.dynasty.mod.gametest;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.dynasty.combat.Act;
+import net.minecraft.world.phys.AABB;
+import dev.dynasty.mod.DynastyMod;
+import dev.dynasty.mod.entity.DynastyArrow;
+import dev.dynasty.combat.Fighter;
+import dev.dynasty.combat.Direction;
 import dev.dynasty.mod.client.combat.OwnFight;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.DynastyItems;
@@ -59,6 +64,7 @@ public final class CombatTour implements FabricClientGameTest {
             scenes.put("blows", CombatTour::blows);
             scenes.put("fight", CombatTour::fight);
             scenes.put("breath", CombatTour::breath);
+            scenes.put("bow", CombatTour::bow);
             String wanted = System.getProperty("tour.scenes", "");
             for (var scene : scenes.entrySet()) {
                 if (wanted.isEmpty() || Set.of(wanted.split(",")).contains(scene.getKey())) {
@@ -148,6 +154,85 @@ public final class CombatTour implements FabricClientGameTest {
         context.getInput().releaseKey(o -> o.keyUp);
         context.waitTicks(10);
         context.runOnClient(m -> m.options.setCameraType(CameraType.FIRST_PERSON));
+    }
+
+    /** A bow, tick by tick: through the archer's eyes, from the front, and an archer of the realm from the side; and the way arrows fly. */
+    private static void bow(ClientGameTestContext context, TestSingleplayerContext world) {
+        server(world, (s, p) -> {
+            command(s, "kill @e[type=!player]");
+            p.teleportTo(s.overworld(), 800.5, GROUND, 0.5, Set.of(), 0, 4, true);
+        });
+        context.runOnClient(m -> m.options.setCameraType(CameraType.FIRST_PERSON));
+        equip(context, world, "hunting_bow", null);
+        draw(context, "bow-own");
+        context.runOnClient(m -> m.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        draw(context, "bow-front");
+        context.runOnClient(m -> m.options.setCameraType(CameraType.FIRST_PERSON));
+        equip(context, world, "arming_sword", null);
+        server(world, (s, p) -> {
+            HumanoidNpc n = person(s, "archer", 1, 800.5, 3.4, 90);
+            n.setNoAi(false);
+            n.setAggressive(true);
+            p.setGameMode(GameType.SPECTATOR);
+            p.teleportTo(s.overworld(), 800.2, GROUND, 0.7, Set.of(), 0, 8, true);
+        });
+        context.waitTicks(20);
+        shoot(context, "bow-side-00");
+        server(world, (s, p) -> archer(s).press(Direction.NONE));
+        for (int i = 1; i <= 26; i++) {
+            context.waitTicks(1);
+            if (i % 3 == 1) {
+                shoot(context, "bow-side-%02d".formatted(i));
+            }
+        }
+        server(world, (s, p) -> archer(s).release());
+        for (int i = 27; i <= 36; i++) {
+            context.waitTicks(1);
+            shoot(context, "bow-side-%02d".formatted(i));
+        }
+        server(world, (s, p) -> {
+            command(s, "kill @e[type=!player]");
+            p.setGameMode(GameType.SURVIVAL);
+            p.teleportTo(s.overworld(), 800.5, GROUND, 40.5, Set.of(), 0, -12, true);
+        });
+        equip(context, world, "hunting_bow", null);
+        context.getInput().holdKey(o -> o.keyAttack);
+        context.waitTicks(26);
+        context.getInput().releaseKey(o -> o.keyAttack);
+        for (int i = 0; i < 45; i++) {
+            context.waitTicks(1);
+            int t = i;
+            String here = context.computeOnClient(m -> m.level.getEntitiesOfClass(DynastyArrow.class, m.player.getBoundingBox().inflate(150)).stream()
+                    .map(a -> "%.2f %.2f pitch %.1f yaw %.1f".formatted(a.getY(), a.getZ(), a.getXRot(), a.getYRot())).findFirst().orElse("none"));
+            String[] there = {""};
+            server(world, (s, p) -> there[0] = p.level().getEntitiesOfClass(DynastyArrow.class, p.getBoundingBox().inflate(150)).stream()
+                    .map(a -> "%.2f %.2f pitch %.1f".formatted(a.getY(), a.getZ(), a.getXRot())).findFirst().orElse("none"));
+            DynastyMod.LOG.info("[tour] arrow {} seen {} | true {}", t, here, there[0]);
+            if (i < 6) {
+                shoot(context, "bow-flight-" + i);
+            }
+        }
+    }
+
+    private static Fighter archer(MinecraftServer s) {
+        return Combat.of(s.overworld().getEntitiesOfClass(HumanoidNpc.class, new AABB(790, GROUND - 2, -10, 810, GROUND + 5, 10)).getFirst()).fighter();
+    }
+
+    private static void draw(ClientGameTestContext context, String name) {
+        shoot(context, name + "-00");
+        context.getInput().holdKey(o -> o.keyAttack);
+        for (int i = 1; i <= 26; i++) {
+            context.waitTicks(1);
+            if (i % 3 == 1) {
+                shoot(context, name + "-%02d".formatted(i));
+            }
+        }
+        context.getInput().releaseKey(o -> o.keyAttack);
+        for (int i = 27; i <= 36; i++) {
+            context.waitTicks(1);
+            shoot(context, name + "-%02d".formatted(i));
+        }
+        context.waitTicks(20);
     }
 
     /** Blades that meet somebody, tick by tick: through the fighter's own eyes and from outside. */

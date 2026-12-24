@@ -106,7 +106,7 @@ public final class Retinue {
         public boolean pursues(HumanoidNpc who, LivingEntity enemy) {
             Company.Order order = hero.saga().company().order();
             double more = order == Company.Order.CHARGE ? CHARGING : 0;
-            return order == Company.Order.HOLD || (who.getTarget() == enemy ? who.distanceTo(hero.player()) < BREAK_OFF + more : enemy.distanceTo(hero.player()) < TAKE_UP + more);
+            return order == Company.Order.HOLD || (who.quarry() == enemy ? who.distanceTo(hero.player()) < BREAK_OFF + more : enemy.distanceTo(hero.player()) < TAKE_UP + more);
         }
     }
 

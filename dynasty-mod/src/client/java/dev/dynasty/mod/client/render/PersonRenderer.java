@@ -11,6 +11,7 @@ import dev.dynasty.mod.client.hud.Overlay;
 import dev.dynasty.mod.client.mount.Canter;
 import dev.dynasty.mod.client.screen.Gaze;
 import dev.dynasty.mod.client.screen.TalkScreen;
+import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import java.util.Map;
 import java.util.Set;
@@ -139,6 +140,8 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
         // A hand that shapes a spell or does some work has put the shield aside.
         items.updateForLiving(state.off, o.isLeftHandBusy() ? ItemStack.EMPTY : person.getOffhandItem(), ItemDisplayContext.THIRD_PERSON_LEFT_HAND, person);
         state.pose = o.pose(partial);
+        state.string = person.getMainHandItem().getItem() instanceof WeaponItem w && w.weapon().type() == WeaponClass.BOW && !person.isDeadOrDying() ? o.string(partial) : null;
+        state.who = person;
         state.seat = Canter.carry(person, partial);
         if (!state.standard.isEmpty()) {
             state.flag = Flag.wave(person, state.facing, partial);
@@ -171,6 +174,9 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
             state.likeness.submitSeen(stack, out, state.distanceToCameraSq, state.lightCoords, state.overlay);
             hold(state, state.main, state.mainHand, stack, out);
             hold(state, state.off, Bone.HAND_L, stack, out);
+            if (state.string != null) {
+                Bowstring.submit(state.who, state.string, state.pose, stack, out, state.distanceToCameraSq, state.lightCoords);
+            }
             bear(state, stack, out);
             stack.popPose();
         }

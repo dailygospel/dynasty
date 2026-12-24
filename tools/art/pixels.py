@@ -319,53 +319,44 @@ def in_hand_and_bag(recipe, up, down, small, *colours):
     return held(c.rows(), (c.grip, c.grip), *colours), picture(small, *colours)
 
 
-def bow(pull, arrow, *colours):
-    """The limbs bend with the pull and the string follows the fingers; all of it lies in one plane, as Minecraft's bow does."""
-    size = 26
-    middle = size / 2
-    at = {}
+# One limb of a bow from the grip to its tip: length of every piece, how far it leans back at rest, and how much more at full draw.
+# Bowstring.java ties the string to the tips and has to know the same numbers.
+LIMB = ((0.09, 0, 0), (0.11, 8, 10), (0.11, 14, 18), (0.11, 19, 25), (0.1, 22, 31), (0.08, 14, 34), (0.06, -12, 34))
+BENDS = 12
 
-    def spot(y, z):
-        """Pixel under a point `y` blocks above the grip and `z` ahead of it."""
-        a, x = y / PIXEL / math.sqrt(2), z / PIXEL / math.sqrt(2)
-        return math.floor(middle + a + x), math.floor(middle + a - x)
 
-    def line(p, q, letter, wide=0.0):
-        n = max(2, int(math.dist(p, q) / 0.01))
-        for i in range(n + 1):
-            y, z = (p[k] + (q[k] - p[k]) * i / n for k in (0, 1))
-            for d in ((0, wide) if wide else (0,)):
-                at[spot(y, z + d)] = letter if d == 0 else "n"
-    tips = []
+def bow(pull, *colours):
+    """The bare wood, bent by a pull from 0 to 1. String and arrow follow the archer's fingers and are drawn by the game."""
+    ramp = {k: v for c in colours for k, v in c.items()}
+    parts = []
+
+    def piece(low, high, back, front, thick, y, z, angle, up, paint):
+        a, b = (low, high) if up > 0 else (-high, -low)
+        parts.append(Box((-thick / 2, y * up + a, z - back), (thick / 2, y * up + b, z + front), paint, turn=(-angle * up, 0, 0), pivot=(0, y * up, z)))
+
+    def wood(p, side, box):
+        # Light sapwood on the back of the bow, dark heartwood on its belly, and a grain along the limb.
+        i = np.floor(p[..., 1] * 32).astype(int)
+        out = np.where((i % 5 == 2)[..., None], ramp["m"], ramp["n"]).astype(float)
+        return np.where((p[..., 2] < box.pivot[2] - 0.004)[..., None], np.array(ramp["l"], float), out)
+
+    def plain(letter):
+        return lambda p, side, box: np.broadcast_to(np.array(ramp[letter], float), (*p.shape[:-1], 3)).copy()
     for up in (1, -1):
-        y, z, angle = 0.0, 0.0, 6 + 15 * pull
-        for length, more in ((0.3, 8 + 11 * pull), (0.2, 8 + 12 * pull), (0.18, -4 + 8 * pull), (0.12, -34 + 6 * pull)):
+        y, z = 0.0, 0.0
+        for k, (length, rest, more) in enumerate(LIMB):
+            angle = rest + more * pull
             a = math.radians(angle)
-            ny, nz = y + math.cos(a) * length, z - math.sin(a) * length
-            line((y * up, z), (ny * up, nz), "h" if length < 0.15 else "m", 0.06 if length > 0.15 else 0)
-            y, z = ny, nz
-            angle += more
-        tips.append((y * up, z))
-    # Full draw is where bow_draw in tools/anim/clips.py leaves the right hand.
-    hand = tips[0][1] * (1 - pull) - 0.76 * pull
-    limbs = dict(at)
-    for tip in tips:
-        line(tip, (0, hand), "s")
-    at.update(limbs)
-    if arrow:
-        line((0, hand), (0, hand + 0.8), "l")
-        line((0, hand + 0.78), (0, hand + 0.9), "c")
-        for d in (0.07, -0.07):
-            line((d, hand + 0.03), (d, hand + 0.15), "w")
-    for y in np.arange(-0.1, 0.11, 0.02):
-        for d in (-0.02, 0.045):
-            at.setdefault(spot(y, d), "g")
-            if at[spot(y, d)] != "l" or not arrow:
-                at[spot(y, d)] = "f" if d < 0 else "g"
-    g = [["."] * size for _ in range(size)]
-    for (i, j), c in at.items():
-        g[j][i] = c
-    return held("\n".join("".join(r) for r in g[::-1]), (middle, middle), *colours)
+            half = 0.034 - 0.0028 * k
+            # A little longer than it is, so that no gap opens on the outer side of a bend.
+            piece(0 if k == 0 else -0.012, length + 0.012, half, half, 0.074 - 0.005 * k, y, z, angle, up, plain("h") if k == len(LIMB) - 1 else wood)
+            y, z = y + math.cos(a) * length, z - math.sin(a) * length
+    grip = [((-0.085, 0.085), 0.046, 0.094, "g"), ((0.06, 0.085), 0.05, 0.102, "f"), ((-0.085, -0.06), 0.05, 0.102, "f")]
+    for (low, high), half, thick, letter in grip:
+        parts.append(Box((-thick / 2, low, -half), (thick / 2, high, half), plain(letter)))
+    # A shelf for the arrow, on the side of the drawing hand.
+    parts.append(Box((-0.075, 0.09, -0.02), (-0.03, 0.108, 0.03), plain("f")))
+    return parts
 
 
 BOW = """
@@ -513,8 +504,8 @@ def everything():
                 ("lance", lance, 69, 20, (4, 23, 8, dict(plate=3)), (steel, brass, ASH, STONE))):
             made[name + end], icons[name + end] = in_hand_and_bag(recipe, up, down, small, *c)
         wood = (DARK_YEW if rich else YEW, {"h": (GILT if rich else dict(h=P.hexes("d8c9a2")[0]))["h"]}, strap if rich else dict(zip("fg", P.hexes("5e1a19", "8c2823"))), STRING, FEATHERS, {"c": STEEL["c"]})
-        for i, pull in enumerate((0, 0.35, 0.7, 1)):
-            made["hunting_bow" + (f"_{i}" if i else "") + end] = bow(pull, i > 0, *wood)
+        for i in range(BENDS + 1):
+            made["hunting_bow" + (f"_{i}" if i else "") + end] = bow(i / BENDS, *wood)
         icons["hunting_bow" + end] = picture(BOW, *wood)
         made["round_shield" + end], made["heater_shield" + end] = round_shield(rich), heater_shield(rich)
     c = (STEEL, ASH, FEATHERS)

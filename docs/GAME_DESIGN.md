@@ -274,7 +274,7 @@ What a character carries tells how far they have come. Gear grows in two ways: a
 | Attack, hold | Heavy attack: breaks guards and staggers. Holding longer makes it stronger |
 | Use, hold | Raise shield or weapon. Raised just before the blow, it throws the attacker off balance |
 | Left Alt | Dash where you are moving, or back |
-| Attack, hold and let go, with a bow | Draw and loose. An arrow flies straightest just after the full draw |
+| Attack, hold and let go, with a bow | Draw and loose. An arrow flies straightest just after the full draw, and loses force on a long way. Whoever sees it coming raises a shield or steps aside |
 
 ### 6.3 Ranged
 

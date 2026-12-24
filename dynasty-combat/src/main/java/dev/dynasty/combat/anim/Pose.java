@@ -137,6 +137,24 @@ public final class Pose {
     }
 
     /**
+     * Raises or lowers what both arms hold between them, a drawn bow, exactly as far as the eyes. An archer stands with a
+     * shoulder to the target, so the trunk leans about the axis of the body and not about its own; the arms go along unchanged.
+     *
+     * @param pitchDegrees how far down they look
+     * @return this
+     */
+    public Pose level(float pitchDegrees) {
+        float a = (float) Math.toRadians(Math.clamp(pitchDegrees, -75, 75)) * 0.5F;
+        Quaternionf head = facing(Bone.HEAD);
+        for (Bone b : new Bone[] {Bone.TORSO, Bone.CHEST}) {
+            Quaternionf below = facing(b.parent());
+            turn(b).premul(new Quaternionf(below).conjugate().rotateX(a).mul(below));
+        }
+        face(head);
+        return this;
+    }
+
+    /**
      * Sits down in a saddle. Hips and legs are the rider's; trunk and arms go on with what they do, turned to where the eyes
      * are.
      *
