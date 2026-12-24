@@ -1,6 +1,7 @@
 package dev.dynasty.mod.client.screen;
 
 import dev.dynasty.combat.Grade;
+import dev.dynasty.combat.mounted.Points;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.client.ui.Area;
@@ -233,9 +234,16 @@ final class Holdings {
         Skin.well(g, lx, top, LEFT, 28, false, false);
         Mount m = saga().horse().orElse(null);
         Skin.emblem(g, "horse", lx + 4, top + 6, 16, m == null ? 0x50FFFFFF : -1);
-        Component name = m == null ? Component.translatable("dynasty.belongings.no_horse") : Component.translatable("entity.dynasty." + m.kind());
+        Component name = m == null ? Component.translatable("dynasty.belongings.no_horse") : m.name().isEmpty() ? Component.translatable("entity.dynasty." + m.kind()) : Component.literal(m.name());
         Skin.ink(g, Lettering.BOLD.of(name), lx + 25, top + 5, Skin.INK);
         Skin.ink(g, Lettering.SMALL.of(m == null ? Component.translatable("dynasty.belongings.no_horse.text") : state(m)), lx + 25, top + 16, Skin.FADED);
+        if (m != null && over(g, lx, top, LEFT, 28)) {
+            Horseflesh h = Horseflesh.of(m);
+            Points p = h.points();
+            g.setTooltipForNextFrame(font(), font().split(Component.empty().append(Lettering.BODY.of(h.looks())).append("\n")
+                    .append(Lettering.BODY.key("dynasty.horse.tip", p.speed(), p.start(), p.health(), p.charge())).append("\n")
+                    .append(Lettering.BODY.key("dynasty.horse.for." + p.purpose().key())), 200), g.mouseX(), g.mouseY());
+        }
     }
 
     private static Component state(Mount m) {

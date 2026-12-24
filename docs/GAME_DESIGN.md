@@ -263,6 +263,7 @@ What a character carries tells how far they have come. Gear grows in two ways: a
 - Whoever is seen owes that place a fine: 100 p and twice what the goods are worth. Up to two guards come. They can be paid, talked round (honesty or reason), followed to a cell, or fought. Resisting adds 500 p, a dead guard 2000 p, a breakout 400 p. A place forgets after 14 days without new trouble.
 - The cell is in the foot of a tower of the nearest castle or walled town. Stolen goods go back, weapons go into a box by the ladder. The way out: sit out one to three nights, pay, pick the lock (finesse 5) or lift the door (might 6). Whoever is beaten by the guards wakes up there.
 - Outlaws have no judge. Seen at their barrels, one has the whole camp to fight. Their stores are nobody's property, so no fine follows.
+- Beds belong to somebody too. An innkeeper lets one for three crowns: at once, or any bed upstairs within a day. Sleeping in an unpaid inn bed or a stranger's costs 600 p. Whoever is seen lying down gets no sleep; whoever is not sleeps, and is found by morning always at an inn, and two times in three elsewhere. Free are beds in a place of one's own, and in the first village once its bell is silent. Beds players put down themselves work as in Minecraft.
 - Silver is worth 60 % to a merchant, no questions asked. Coins go straight into the purse. In a place of one's own, everything is free to take.
 
 **Controls** (as built in M3)

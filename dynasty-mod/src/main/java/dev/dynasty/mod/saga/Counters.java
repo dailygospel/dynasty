@@ -2,18 +2,22 @@ package dev.dynasty.mod.saga;
 
 import dev.dynasty.content.Good;
 import dev.dynasty.core.id.DynastyId;
+import dev.dynasty.core.random.RandomStreams;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.combat.DynastyItems;
 import dev.dynasty.mod.combat.DynastySounds;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.Topics;
 import dev.dynasty.mod.mount.Warhorse;
+import dev.dynasty.mod.mount.Wildness;
 import dev.dynasty.mod.people.Townsfolk;
 import dev.dynasty.rpg.chronicle.Chronicle;
 import dev.dynasty.rpg.company.Follower;
+import dev.dynasty.rpg.company.Mount;
 import dev.dynasty.rpg.company.Troop;
 import dev.dynasty.rpg.work.Board;
 import dev.dynasty.rpg.work.Contract;
+import dev.dynasty.rpg.work.Stalls;
 import dev.dynasty.rpg.work.Ware;
 import dev.dynasty.strategy.economy.Counter;
 import dev.dynasty.strategy.id.ClanId;
@@ -28,7 +32,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.sounds.SoundSource;
@@ -122,13 +125,22 @@ final class Counters {
                 }
             }
             case "shop" -> {
+                if (!kinds(hero).isEmpty()) {
+                    List<Mount> own = hero.saga().stabled();
+                    for (int i = 0; i < own.size(); i++) {
+                        Mount m = own.get(i);
+                        rows.add(new Topics.Row(stall(m) + ":" + i, m.name().isEmpty() ? Line.of("entity.dynasty." + m.kind()) : Line.plain(m.name()), Line.NONE, 1, 0, 0, 100, true));
+                    }
+                }
+                for (Stalls.Offer o : stalls(hero)) {
+                    rows.add(new Topics.Row(stall(o.horse()), Line.plain(o.horse().name()), Line.NONE, 1, traded(hero, o), 0, 100, true));
+                }
                 for (Ware w : Campaign.rules().shops().get(d.shop)) {
                     long price = charmed(hero, w.price());
                     if (!w.horse().isEmpty()) {
-                        boolean has = hero.saga().horse().filter(m -> m.kind().equals(w.horse())).isPresent();
-                        rows.add(new Topics.Row("horse:" + w.horse() + ":" + coat(hero, w.horse()), Line.of("entity.dynasty." + w.horse()), Line.of(has ? "dynasty.shop.horse.yours" : "dynasty.shop.horse." + w.horse()),
-                                1, traded(hero, w), 0, 100, !has));
-                    } else if (w.spell().isEmpty()) {
+                        continue;
+                    }
+                    if (w.spell().isEmpty()) {
                         var stack = Hero.stack(w.item());
                         rows.add(new Topics.Row(w.item(), Line.of(stack.getItem().getDescriptionId()), sold(hero, w) ? about(stack) : Line.of("dynasty.shop.rank", "@dynasty.rank." + w.rank().key()),
                                 -1, price, 0, 100, sold(hero, w)));
@@ -183,6 +195,9 @@ final class Counters {
 
     /** What a thing on a shelf is good for, if that is not plain to see. */
     private static Line about(ItemStack stack) {
+        if (Wildness.likes(stack) > 0) {
+            return Line.of("dynasty.shop.treat");
+        }
         return stack.is(DynastyItems.TONIC) ? Line.of("dynasty.item.tonic") : Meals.of(stack).map(Meals::effect).orElse(Line.NONE);
     }
 
@@ -240,24 +255,47 @@ final class Counters {
         });
     }
 
+    /** What kinds of horses are sold where the player stands. */
+    private static List<Ware> kinds(Hero hero) {
+        return Campaign.rules().shops().get(hero.desk().shop).stream().filter(w -> !w.horse().isEmpty()).toList();
+    }
+
+    /** The horses that stand here, without the player's own: it left its stall when it was bought. */
+    private static List<Stalls.Offer> stalls(Hero hero) {
+        List<Ware> kinds = kinds(hero);
+        if (kinds.isEmpty()) {
+            return List.of();
+        }
+        var random = new RandomStreams(hero.campaign().sim().map().settings().seed()).stream("stalls/" + hero.desk().town.value(), hero.campaign().day() / Stalls.STAY);
+        return Stalls.offers(random, kinds, Campaign.rules().horses(), Warhorse.COATS).stream()
+                .filter(o -> hero.saga().horse().filter(o.horse()::is).isEmpty() && hero.saga().stabled().stream().noneMatch(o.horse()::is)).toList();
+    }
+
+    /** How a horse for sale is told from the others, and what the player's game draws it from. */
+    private static String stall(Mount m) {
+        return "horse:" + m.kind() + ":" + m.coat() + ":" + m.breed().packed();
+    }
+
     /** A horse is paid for with coin and the horse one has. */
-    private static long traded(Hero hero, Ware w) {
-        long worth = hero.saga().horse().flatMap(m -> Campaign.rules().shops().values().stream().flatMap(List::stream).filter(o -> o.horse().equals(m.kind())).findFirst())
-                .map(Ware::price).orElse(0L);
-        return Math.max(100, charmed(hero, w.price()) - worth / 2);
+    private static long traded(Hero hero, Stalls.Offer o) {
+        return Math.max(100, charmed(hero, o.price()) - hero.saga().horse().map(m -> Stalls.worth(m, kinds(hero))).orElse(0L) / 2);
     }
 
-    /** Which horse of a kind stands in the stable of a town; another one after a few days. */
-    private static int coat(Hero hero, String kind) {
-        return Math.floorMod(Objects.hash(hero.desk().town.value(), kind, hero.campaign().day() / 4), Warhorse.COATS);
-    }
-
-    private static void horse(Hero hero, String kind) {
-        Campaign.rules().shops().get(hero.desk().shop).stream().filter(w -> w.horse().equals(kind)).findFirst().ifPresent(w -> {
-            long price = traded(hero, w);
-            if (hero.saga().horse().filter(m -> m.kind().equals(kind)).isEmpty() && hero.sheet().pay(-price)) {
+    private static void horse(Hero hero, String what) {
+        List<Mount> own = hero.saga().stabled();
+        for (int i = 0; i < own.size(); i++) {
+            if ((stall(own.get(i)) + ":" + i).equals(what)) {
+                hero.stable().fetch(i);
+                show(hero);
+                hero.sync();
+                return;
+            }
+        }
+        stalls(hero).stream().filter(o -> stall(o.horse()).equals(what)).findFirst().ifPresent(o -> {
+            long price = traded(hero, o);
+            if (hero.sheet().pay(-price)) {
                 hero.campaign().sim().apply(new StrategicCommand.Spend(hero.desk().town, price));
-                hero.stable().keep(kind, coat(hero, kind));
+                hero.stable().keep(o.horse());
                 ring(hero);
             }
         });
@@ -268,7 +306,7 @@ final class Counters {
             return;
         }
         if (what.startsWith("horse:")) {
-            horse(hero, what.split(":")[1]);
+            horse(hero, what);
             return;
         }
         for (Ware w : Campaign.rules().shops().get(hero.desk().shop)) {

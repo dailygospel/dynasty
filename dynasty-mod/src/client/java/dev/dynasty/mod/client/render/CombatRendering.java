@@ -22,6 +22,8 @@ public final class CombatRendering {
                 EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, type, context -> new PersonRenderer(context, role)));
         Horses.kinds().forEach((kind, type) -> EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, type,
                 context -> new HorseRenderer(context, Combat.content().steeds().get(kind).weight())));
+        Horses.wild().forEach((kind, type) -> EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, type,
+                context -> new HorseRenderer(context, Combat.content().steeds().get(kind).weight())));
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, DynastyEntities.ARROW, ArrowRenderer::new);
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, DynastyEntities.BOLT, BoltRenderer::new);
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, DynastyEntities.KEEPSAKE, KeepsakeRenderer::new);

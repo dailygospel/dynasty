@@ -61,6 +61,7 @@ public final class Heroes {
         PayloadTypeRegistry.clientboundPlay().register(ManaState.TYPE, ManaState.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Wish.TYPE, Wish.CODEC);
         Meals.register();
+        Beds.register();
         ServerPlayNetworking.registerGlobalReceiver(Wish.TYPE, (wish, context) -> {
             Hero h = of(context.player());
             if (h != null) {

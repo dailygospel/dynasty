@@ -12,6 +12,8 @@ public final class HorseState extends EntityRenderState {
     /** Whether it wears them down to the knees, and steel on its face. */
     boolean barded;
     boolean ridden;
+    /** Whether it wears neither saddle nor bridle. */
+    boolean wild;
     float size;
     float facing;
     float sunk;
