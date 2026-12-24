@@ -9,6 +9,7 @@ import dev.dynasty.mod.client.screen.Book;
 import dev.dynasty.mod.client.sound.Score;
 import dev.dynasty.mod.client.ui.Lettering;
 import dev.dynasty.mod.client.ui.Skin;
+import dev.dynasty.mod.combat.DynastyItems;
 import dev.dynasty.mod.combat.ShieldItem;
 import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.mount.Warhorse;
@@ -48,6 +49,7 @@ public final class Hints {
             new Hint("wounds", Lore.HEALING, () -> CLIENT.player.getHealth() < CLIENT.player.getMaxHealth() * 0.7F, List::of),
             new Hint("shield", Lore.GEAR, () -> CLIENT.player.getInventory().contains(s -> s.getItem() instanceof ShieldItem) && !(CLIENT.player.getOffhandItem().getItem() instanceof ShieldItem),
                     () -> List.of(CLIENT.options.keySwapOffhand.getTranslatedKeyMessage())),
+            new Hint("forge", Lore.GEAR, () -> CLIENT.player.getInventory().countItem(DynastyItems.STEEL) >= 2, List::of),
             new Hint("cast", Lore.MAGIC, () -> !Known.sheet().orElseThrow().spells().isEmpty(), () -> List.of(Keys.cast())),
             new Hint("journal", Lore.PATH, () -> !Known.saga().quests().entries().isEmpty(),
                     () -> List.of(Keys.page(Book.Page.JOURNAL), Keys.page(Book.Page.MAP), Keys.page(Book.Page.CHARACTER))),

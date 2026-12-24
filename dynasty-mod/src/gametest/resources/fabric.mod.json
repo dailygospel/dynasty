@@ -6,7 +6,7 @@
   "environment": "*",
   "mixins": ["dynasty-gametest.mixins.json"],
   "entrypoints": {
-    "fabric-gametest": ["dev.dynasty.mod.gametest.ContinentGameTests", "dev.dynasty.mod.gametest.FlawGameTests", "dev.dynasty.mod.gametest.CombatGameTests", "dev.dynasty.mod.gametest.WandererGameTests", "dev.dynasty.mod.gametest.CompanyGameTests", "dev.dynasty.mod.gametest.GearGameTests",
+    "fabric-gametest": ["dev.dynasty.mod.gametest.ContinentGameTests", "dev.dynasty.mod.gametest.FlawGameTests", "dev.dynasty.mod.gametest.CombatGameTests", "dev.dynasty.mod.gametest.WandererGameTests", "dev.dynasty.mod.gametest.CompanyGameTests", "dev.dynasty.mod.gametest.GearGameTests", "dev.dynasty.mod.gametest.ChapterGameTests",
       "dev.dynasty.mod.gametest.BattleGameTests", "dev.dynasty.mod.crime.CrimeGameTests", "dev.dynasty.mod.war.EncampmentGameTests", "dev.dynasty.mod.war.MarchGameTests"],
     "fabric-client-gametest": ["dev.dynasty.mod.gametest.CombatTour", "dev.dynasty.mod.gametest.BattleTour", "dev.dynasty.mod.gametest.ResumeCampaign", "dev.dynasty.mod.gametest.CampaignTour", "dev.dynasty.mod.gametest.WandererTour", "dev.dynasty.mod.gametest.FlawTour", "dev.dynasty.mod.gametest.TownTour"]
   },

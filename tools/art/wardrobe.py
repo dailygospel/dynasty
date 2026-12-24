@@ -1482,6 +1482,10 @@ ROLES = {
     "cutthroat": {"men": men({"robber": 1, "deserter": 1, "footpad": 1}, {"": 3, "dark_hood": 3, "scarf_mask": 2, "bandana": 2, "rusty_kettle": 2, "bucket": 0.6, "felt": 1},
                              {"": 3, "mail_mantle": 1, "beast": 1, "scarf": 1}, {"": 3, "waterskin": 1, "rope": 1, "bandolier": 1}, faces=dict(HARD, painted=0.5, woad=0.5), cuts=CUTS_ROUGH, beards=BEARDS_ROUGH, old=0.08,
                              old_faces={"old_grim": 1})},
+    "thief": {"men": men({"footpad": 2, "lad": 2, "drover": 1}, {"": 3, "dark_hood": 2, "scarf_mask": 2, "bandana": 2, "felt": 1}, {"": 4, "scarf": 2}, {"": 3, "satchel": 1, "rope": 1, "waterskin": 1},
+                         faces=dict(HARD, weary=2, plain=1), cuts=CUTS_ROUGH, beards=BEARDS_ROUGH, old=0)},
+    "hob": {"men": men({"watchman": 1}, {"skullcap": 1}, {"scarf": 1}, {"waterskin": 1}, old=1, old_faces={"old_grim": 1})},
+    "hamo": {"men": men({"ironback": 1}, {"wolf": 1}, {"": 1}, {"bandolier": 1}, faces={"scarred": 1}, cuts={"mane": 1}, beards={"broad": 1}, old=0)},
     "archer": {
         "men": men({"poacher": 1, "stalker": 1}, {"": 2, "bycocket": 3, "dark_hood": 2, "headband": 1, "bandana": 1, "scarf_mask": 1}, {"": 1}, {"": 1}, faces=dict(HARD, ploughman=1, weary=1), cuts=CUTS_ROUGH, beards=BEARDS_ROUGH, old=0.05,
                    old_faces={"old_grim": 1}),

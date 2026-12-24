@@ -390,7 +390,7 @@ An oath (`cue oath`) is played while the conversation is still open: the client'
 }
 ```
 
-**As built (M4)**: `rpg/quests.json`. A stage has goals, a goal waits for an event such as `take:journal` or `slay:prelate` and says where the compass points. Contracts are not written but drawn each day from the simulation (`Board`): outlaws that trouble a settlement, a good it is short of, somebody who has to travel.
+**As built (M4)**: `rpg/quests.json`. A stage has goals, a goal waits for an event such as `take:journal` or `slay:prelate` and says where the compass points. `band/Thieves`, `band/Raid`, `stage/Sparring` and `vault/Stones` put the people of the first stories where they belong while somebody is near and needs them, take them away again, and send the events. Stages are saved by their id, so new ones can be put between old ones. Contracts are not written but drawn each day from the simulation (`Board`): outlaws that trouble a settlement, a good it is short of, somebody who has to travel.
 
 - Quest engine subscribes to events; objectives are pluggable `ObjectiveType`s.
 - Quest state persisted per instance; quest definitions are versioned so in-progress quests survive content updates (stage ids are stable keys).

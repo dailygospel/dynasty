@@ -1,0 +1,6 @@
+{
+  "greetings": [["", "sack"]],
+  "nodes": {
+    "sack": {"say": "Six sacks behind the fire, and every one of them tied with the same careful knot. Somebody has already cut one open and tried to make porridge of it.", "answers": [{"say": "[Load the grain on your shoulders]", "do": ["event take:grain", "vanish"], "to": "end"}, {"say": "[Leave it]", "to": "end"}]}
+  }
+}

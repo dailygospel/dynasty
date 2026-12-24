@@ -19,6 +19,7 @@ import dev.dynasty.mod.war.Battles;
 import dev.dynasty.mod.war.FieldBattle;
 import dev.dynasty.mod.people.Footing;
 import dev.dynasty.mod.people.Retinue.Comrade;
+import dev.dynasty.mod.stage.Sparring;
 import dev.dynasty.mod.worldgen.LiveLand;
 import dev.dynasty.rpg.character.Attribute;
 import dev.dynasty.rpg.character.Creation;
@@ -298,6 +299,7 @@ public final class Heroes {
         if (CampaignManager.campaign() == null) {
             return;
         }
+        Sparring.struck(attacker, victim, o);
         if (attacker instanceof ServerPlayer p && of(p).isMade() && victim instanceof LivingEntity && !(victim instanceof ServerPlayer)
                 && o.result() == Outcome.Result.HIT && o.health() > 0) {
             WeaponClass type = Combat.of(p).fighter().loadout().weapon().type();

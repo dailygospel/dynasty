@@ -3,6 +3,9 @@ package dev.dynasty.mod.gametest;
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.band.Camp;
 import dev.dynasty.mod.campaign.CampaignManager;
+import dev.dynasty.mod.people.Footing;
+import dev.dynasty.mod.stage.Grounds;
+import dev.dynasty.mod.vault.Stones;
 import dev.dynasty.mod.worldgen.LiveLand;
 import dev.dynasty.strategy.worldgen.PointOfInterest;
 import dev.dynasty.strategy.worldgen.SettlementSite;
@@ -180,6 +183,22 @@ public final class FlawGameTests {
                 here.add(new Surveyor.Flaw("shut in", fire, "camp"));
             }
             here.forEach(f -> found.computeIfAbsent("camp", k -> new ArrayList<>()).add(f + " (from the fire " + f.pos().subtract(fire).toShortString() + ")"));
+        }
+        for (int n = 1; n <= 3; n++) {
+            BlockPos at = Grounds.stone(CampaignManager.campaign(), n);
+            load(level, at, 64);
+            at = Footing.ground(level, at.getX(), at.getZ());
+            Stones.build(level, at, RandomSource.create(n));
+            Surveyor look = new Surveyor(level, at.offset(-24, -12, -24), at.offset(24, 40, 24));
+            List<Surveyor.Flaw> here = new ArrayList<>(look.floating());
+            here.addAll(look.looseTimber());
+            here.addAll(look.restless());
+            BlockPos bowl = at;
+            Set<BlockPos> round = look.walk(List.of(at.north(2), at.south(2), at.east(2), at.west(2)), Surveyor.JUMP);
+            if (round.stream().noneMatch(q -> q.closerThan(bowl, 24) && !q.closerThan(bowl, 18))) {
+                here.add(new Surveyor.Flaw("shut in", at, "stone"));
+            }
+            here.forEach(f -> found.computeIfAbsent("stone", k -> new ArrayList<>()).add(f + " (from the bowl " + f.pos().subtract(bowl).toShortString() + ")"));
         }
         report(helper, "quests", found);
     }

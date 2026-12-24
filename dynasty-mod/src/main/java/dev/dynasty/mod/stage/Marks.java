@@ -1,5 +1,6 @@
 package dev.dynasty.mod.stage;
 
+import dev.dynasty.mod.band.Raid;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.people.Footing;
@@ -32,6 +33,12 @@ public final class Marks {
             case "cael" -> point(spot(c.plan(c.homeland().home()), "longhouse", "floor").orElseThrow());
             case "keep" -> middle(c, c.homeland().castle());
             case "maud" -> person(c, c.homeland().home(), "reeve");
+            case "smith" -> person(c, c.homeland().home(), mark);
+            case "neighbour" -> person(c, c.homeland().neighbour(), "reeve");
+            case "hob" -> Cast.here(mark) == null ? Vec3.atBottomCenterOf(Grounds.green(c)) : Cast.here(mark).position();
+            case "thieves" -> Vec3.atBottomCenterOf(Grounds.thieves(c));
+            case "raid" -> Raid.foremost().orElseGet(() -> person(c, c.homeland().neighbour(), "reeve"));
+            case "stone_1", "stone_2", "stone_3" -> Vec3.atBottomCenterOf(Grounds.stone(c, mark.charAt(mark.length() - 1) - '0'));
             case "corvane" -> person(c, c.homeland().town(), "magister");
             case "captain" -> person(c, c.homeland().castle(), "captain");
             case "innkeeper", "merchant" -> person(c, c.homeland().town(), mark);

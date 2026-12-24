@@ -61,13 +61,15 @@ class StoryTest {
         assertEquals(1, log.start(bell).size());
         assertEquals(List.of(), log.start(bell), "a story begins once");
         assertEquals(List.of(), log.hear(RULES.quests(), "slay:prelate", 1), "too early to count");
-        for (String e : List.of("take:journal", "tell:maud", "tell:corvane", "take:seal", "open:vault")) {
+        for (String e : List.of("take:journal", "tell:maud", "tell:corvane", "take:seal", "tell:whole", "wake:stone_2", "wake:stone_1", "wake:stone_3", "open:vault")) {
             List<QuestLog.Change> c = log.hear(RULES.quests(), e, 1);
-            assertEquals(QuestLog.Change.Kind.STAGE, c.get(c.size() - 1).kind(), e);
+            // The stones may be woken in any order, and only the last of them moves the story on.
+            boolean waits = e.equals("wake:stone_2") || e.equals("wake:stone_1");
+            assertEquals(waits ? QuestLog.Change.Kind.PROGRESS : QuestLog.Change.Kind.STAGE, c.get(c.size() - 1).kind(), e);
         }
-        assertEquals(6, log.value(RULES.quests(), "quest", "bell"));
+        assertEquals(8, log.value(RULES.quests(), "quest", "bell"));
         assertEquals(1, log.hear(RULES.quests(), "slay:prelate", 1).size(), "Odo is still down there");
-        assertEquals(6, log.value(RULES.quests(), "quest", "bell"));
+        assertEquals(8, log.value(RULES.quests(), "quest", "bell"));
         assertEquals(2, log.hear(RULES.quests(), "find:odo", 1).size());
         log.hear(RULES.quests(), "choose:shard", 1);
         List<QuestLog.Change> end = log.hear(RULES.quests(), "end:maud", 1);
@@ -105,7 +107,7 @@ class StoryTest {
     @Test
     void theRookCanBePaidPersuadedOrFought() {
         Dialogue.Node have = RULES.dialogues().get("rook").nodes().get("have");
-        Facts rich = s -> s.equals("coin") ? 2000 : 0;
+        Facts rich = s -> s.equals("coin") ? 4000 : 0;
         Facts charming = s -> s.equals("presence") ? 6 : 0;
         assertEquals(4, Dialogue.offered(have, s -> 0).size(), "every way is shown, even the closed ones");
         assertEquals(1, have.choices().stream().filter(c -> Dialogue.all(c.needs(), s -> 0)).count());
@@ -123,7 +125,7 @@ class StoryTest {
                 continue;
             }
             payers++;
-            for (int stage = 0; stage < 8; stage++) {
+            for (int stage = 0; stage < 10; stage++) {
                 int at = stage;
                 // Everything else that could be true is true: old friends, finished stories.
                 Facts f = s -> s.startsWith("quest:") ? at : 1;
@@ -145,7 +147,8 @@ class StoryTest {
         for (double coin : new double[] {0, 1500, 50000}) {
             for (double renown : new double[] {0, 50, 1000}) {
                 for (String place : List.of("", "hired", "sworn")) {
-                    Map<String, Double> f = Map.of("coin", coin, "renown", renown, "horse", 1.0, "men", 4.0, "done:bell", 1.0, "done:iron", 1.0, place, 1.0);
+                    Map<String, Double> f = Map.of("coin", coin, "renown", renown, "horse", 1.0, "men", 4.0, "done:arrival", 1.0, "done:road", 1.0, "done:bell", 1.0,
+                            "done:iron", 1.0, place, 1.0);
                     assertFalse(leads(f).isEmpty(), f.toString());
                     assertFalse(leads(f).contains("maud") || leads(f).contains("horse") || leads(f).contains("soldiers"), f.toString());
                     assertEquals(place.isEmpty() && renown >= 50, leads(f).contains("hire"), f.toString());
@@ -153,6 +156,47 @@ class StoryTest {
             }
         }
         assertTrue(leads(Map.of("coin", 3200.0)).containsAll(List.of("horse", "soldiers")));
+    }
+
+    /** A nobody carries grain and holds a village long before anybody mentions a vault, and nothing sends them there early. */
+    @Test
+    void theVaultIsNotWhereAStoryBegins() {
+        List<String> order = List.of("arrival", "road", "bell");
+        Dialogue maud = RULES.dialogues().get("maud");
+        Map<String, Double> f = new java.util.HashMap<>();
+        for (String quest : order) {
+            Facts facts = s -> f.getOrDefault(s, 0.0);
+            Set<String> offered = starts(maud, facts);
+            assertEquals(Set.of(quest), offered, "after " + f.keySet());
+            assertEquals(quest.equals("arrival") ? "maud" : quest, leads(f).getFirst());
+            f.put("quest:" + quest, 1.0);
+            assertEquals(Set.of(), starts(maud, facts), "one story at a time");
+            f.remove("quest:" + quest);
+            f.put("done:" + quest, 1.0);
+        }
+        assertEquals(List.of(), starts(maud, s -> f.getOrDefault(s, 0.0)).stream().toList());
+        // Somebody who was already looking for Odo when these chapters were added goes on doing so.
+        assertFalse(leads(Map.of("quest:bell", 7.0)).contains("maud"));
+    }
+
+    /** The stories somebody would let a player begin just now. */
+    private static Set<String> starts(Dialogue d, Facts facts) {
+        Set<String> out = new HashSet<>();
+        Set<String> heard = new HashSet<>();
+        java.util.ArrayDeque<String> open = new java.util.ArrayDeque<>(List.of(d.open(facts).id()));
+        while (!open.isEmpty()) {
+            String at = open.poll();
+            if (at.equals(Dialogue.END) || !heard.add(at)) {
+                continue;
+            }
+            for (Dialogue.Choice c : d.nodes().get(at).choices()) {
+                if (Dialogue.all(c.when(), facts)) {
+                    c.deeds().stream().filter(x -> x.verb().equals("start")).forEach(x -> out.add(x.args().get(0)));
+                    open.add(c.to());
+                }
+            }
+        }
+        return out;
     }
 
     private static Dialogue.Choice answer(String text, String to) {

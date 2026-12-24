@@ -36,6 +36,10 @@ public final class CrimeGameTests {
             }
             Map<String, Integer> full = new HashMap<>();
             for (SitePlan.Piece p : plan.pieces()) {
+                if (Cell.of(CampaignManager.campaign(), plan.info().site().id()).filter(cell -> cell.tower().equals(p)).isPresent()) {
+                    // The other test may have made a cell of it already, and a cell has no chests.
+                    continue;
+                }
                 String stash = Campaign.rules().loot().kind(p.blueprint().function());
                 for (BlockPos at : SettlementBuilder.find(level, p, Blocks.BARREL, Blocks.CHEST)) {
                     helper.assertTrue(level.getBlockState(at).is(Blocks.BARREL) || level.getBlockState(at).is(Blocks.CHEST),

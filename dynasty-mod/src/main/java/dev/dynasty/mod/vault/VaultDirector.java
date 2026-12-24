@@ -69,6 +69,11 @@ public final class VaultDirector {
     private static final int STROKES = 13;
     private static final int STROKE = 46;
     private static final double HEARD = 330;
+    /** Stage of the story in which the seal turns. */
+    private static final int TURNS = 7;
+    /** How much more a great guard can take for everybody who comes along to fight it, and how many of them it minds. */
+    private static final double TOUGHER = 0.14;
+    private static final int MINDED = 6;
 
     private static VaultDirector current;
 
@@ -87,6 +92,7 @@ public final class VaultDirector {
     private final Map<String, HumanoidNpc> here = new HashMap<>();
     private final Map<String, Keepsake> things = new HashMap<>();
     private final List<Ring> rings = new ArrayList<>();
+    private final List<Burst> bursts = new ArrayList<>();
     private final Map<java.util.UUID, Integer> blessed = new HashMap<>();
     private Boss boss;
     private int sealTurning = -1;
@@ -240,6 +246,7 @@ public final class VaultDirector {
             boss.tick(guests);
         }
         rings.removeIf(r -> !r.tick());
+        bursts.removeIf(b -> !b.tick());
     }
 
     /** Lamps light up one after the other, the nearest first, as if they had been waiting. */
@@ -422,6 +429,8 @@ public final class VaultDirector {
             return;
         }
         HumanoidNpc npc = Cast.stand(c, who, who.equals("warden") ? "The Warden Below" : "The Drowned Prelate", Footing.on(level, f.at), f.at.yaw());
+        int others = guests.size() - 1 + guests.stream().map(Heroes::of).filter(Hero::isMade).mapToInt(h -> h.saga().company().people().size()).sum();
+        npc.toughen(1 + TOUGHER * Math.min(MINDED, others));
         npc.setPermanentlyInvulnerable(true);
         npc.pose("pray", Rest.STAND);
         boss = new Boss(npc, who, f.at);
@@ -462,6 +471,8 @@ public final class VaultDirector {
         private boolean awake;
         private boolean spoken;
         private boolean second;
+        private boolean third;
+        private int nextBurst = 60;
         private int nextWave = 140;
         private int waving = -1;
         private int dazed;
@@ -537,16 +548,64 @@ public final class VaultDirector {
                 body.discard();
                 here.remove(name);
                 boss = null;
+                bursts.clear();
+                alone(HumanoidNpc::discard);
                 bars(holy() ? "gate/bell" : "gate/enter", false, true);
                 return;
             }
             if (holy()) {
                 prelate(guests);
-            } else if (body.getHealth() < body.getMaxHealth() * 0.45F && !second) {
-                second = true;
-                wave(1);
+            } else {
+                warden(guests);
             }
             waves();
+        }
+
+        /** Below half his strength he calls two of the watch back to their posts, and brings the hammer down again and again. */
+        private void warden(List<ServerPlayer> guests) {
+            if (!second && body.getHealth() < body.getMaxHealth() * 0.55F) {
+                second = true;
+                nextWave = 190;
+                wave(1);
+                help(guests);
+            } else if (second && --nextWave <= 0) {
+                nextWave = 190;
+                wave(1);
+            }
+        }
+
+        private void help(List<ServerPlayer> guests) {
+            for (int side : new int[] {-5, 5}) {
+                Spot at = null;
+                for (int near = 0; near < 4 && at == null; near++) {
+                    Spot s = new Spot(post.x() + side - Integer.signum(side) * near, post.y(), post.z() + 3 - near, 0);
+                    BlockPos p = new BlockPos(s.x(), s.y(), s.z());
+                    at = level.getBlockState(p).isAir() && level.getBlockState(p.above()).isAir() && level.getBlockState(p.below()).isSolid() ? s : null;
+                }
+                if (at == null) {
+                    continue;
+                }
+                HumanoidNpc help = rise("drowned_sentinel", at, "");
+                help.give(new Purpose() {
+                    @Override
+                    public void fallen(HumanoidNpc who, LivingEntity by) {
+                        Magic.sound(level, who.position(), DynastySounds.DROWNED_DEATH, 1);
+                    }
+                }, null);
+                guests.stream().findFirst().ifPresent(help::setTarget);
+                here.put("help/" + side, help);
+            }
+        }
+
+        /** Whoever was called to help does not outlast the one who called. */
+        private void alone(java.util.function.Consumer<HumanoidNpc> end) {
+            here.entrySet().removeIf(e -> {
+                if (e.getKey().startsWith("help/")) {
+                    end.accept(e.getValue());
+                    return true;
+                }
+                return false;
+            });
         }
 
         private void prelate(List<ServerPlayer> guests) {
@@ -558,7 +617,7 @@ public final class VaultDirector {
                 Magic.sound(level, body.position(), DynastySounds.WARD_BREAK, 1.6F);
                 Combat.of(body).fighter().receive(new Blow(new Damage(Map.of(DamageType.ARCANE, 1.0)), 500, 500, true, false, 180));
                 guests.forEach(g -> Heroes.of(g).notice("hint", Line.of("dynasty.notice.ward_broken"), Line.NONE));
-            } else if (!second && !warded && body.getHealth() < body.getMaxHealth() * 0.5F) {
+            } else if (!second && !warded && body.getHealth() < body.getMaxHealth() * 0.6F) {
                 second = true;
                 at("ward").forEach(p -> {
                     light(p, true);
@@ -567,17 +626,21 @@ public final class VaultDirector {
                 body.setShielded(true);
                 show(SpellFx.Kind.TOLL, body.position().add(0, 6, 0), 3);
                 Magic.sound(level, body.position(), DynastySounds.TOLL, 2.5F);
-                for (int side : new int[] {-5, 5}) {
-                    HumanoidNpc help = rise("drowned_sentinel", new Spot(post.x() + side, post.y(), post.z() + 3, 0), "");
-                    help.give(new Purpose() {
-                        @Override
-                        public void fallen(HumanoidNpc who, LivingEntity by) {
-                            Magic.sound(level, who.position(), DynastySounds.DROWNED_DEATH, 1);
-                        }
-                    }, null);
-                    guests.stream().findFirst().ifPresent(help::setTarget);
-                    here.put("help/" + side, help);
+                help(guests);
+            } else if (second && !third && !warded && body.getHealth() < body.getMaxHealth() * 0.28F) {
+                third = true;
+                show(SpellFx.Kind.TOLL, body.position().add(0, 6, 0), 3);
+                Magic.sound(level, body.position(), DynastySounds.TOLL, 2.5F);
+                guests.forEach(g -> Heroes.of(g).notice("hint", Line.of("dynasty.notice.floor"), Line.of("dynasty.notice.floor.text")));
+            }
+            if (third && --nextBurst <= 0) {
+                nextBurst = 62;
+                for (ServerPlayer g : guests) {
+                    if (g.isAlive() && g.distanceTo(body) < 30) {
+                        bursts.add(new Burst(g.position(), body));
+                    }
                 }
+                sound(body.blockPosition(), DynastySounds.RUNE, 1);
             }
             if (dazed > 0) {
                 dazed--;
@@ -619,6 +682,8 @@ public final class VaultDirector {
             did(name);
             boss = null;
             rings.clear();
+            bursts.clear();
+            alone(h -> h.kill(level));
             Magic.sound(level, who.position(), DynastySounds.DROWNED_DEATH, 1.6F);
             Magic.show(level, new SpellFx(SpellFx.Kind.FADE, name, who.getId(), who.position(), (float) who.role().size() * 2));
             for (ServerPlayer p : guests()) {
@@ -631,13 +696,6 @@ public final class VaultDirector {
                 }
             }
             if (holy()) {
-                here.entrySet().removeIf(e -> {
-                    if (e.getKey().startsWith("help/")) {
-                        e.getValue().kill(level);
-                        return true;
-                    }
-                    return false;
-                });
                 bars("gate/bell", false, true);
                 at("ward").forEach(p -> light(p, false));
                 shard();
@@ -681,6 +739,40 @@ public final class VaultDirector {
                 }
             }
             return radius < FAR;
+        }
+    }
+
+    /** The floor glows where somebody stood, and a moment later the bell's voice comes up through it. */
+    private final class Burst {
+        private static final int WARNING = 26;
+        private static final double WIDE = 1.9;
+        private final Vec3 at;
+        private final HumanoidNpc by;
+        private int age;
+
+        Burst(Vec3 at, HumanoidNpc by) {
+            this.at = at;
+            this.by = by;
+        }
+
+        boolean tick() {
+            if (age % 6 == 0 && age < WARNING - 4) {
+                for (int i = 0; i < 6; i++) {
+                    double a = i * Math.PI / 3 + age * 0.1;
+                    show(SpellFx.Kind.WAKE, at.add(Math.cos(a) * WIDE * 0.8, 0.15, Math.sin(a) * WIDE * 0.8), 0.8);
+                }
+            }
+            if (++age < WARNING) {
+                return true;
+            }
+            show(SpellFx.Kind.WARD, at.add(0, 0.7, 0), 2.2);
+            Magic.sound(level, at, DynastySounds.RUNE_BURST, 1.2F);
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(WIDE, 2, WIDE))) {
+                if (Math.hypot(e.getX() - at.x, e.getZ() - at.z) < WIDE && by.isEnemy(e) && e.isAlive()) {
+                    Combat.strike(e, new Blow(new Damage(Map.of(DamageType.ARCANE, 30.0)), 25, 60, true, false, 180), by, by, e.position().add(0, 0.8, 0));
+                }
+            }
+            return false;
         }
     }
 
@@ -767,8 +859,8 @@ public final class VaultDirector {
         if (sealTurning >= 0) {
             return;
         }
-        // Whoever won both halves gets in, even if one of them has since been thrown into a pond.
-        if (h.value("item:seal_half") >= 2 || h.value("quest:bell") == 5) {
+        // Whoever won both halves and woke the stones gets in, even if one half has since been thrown into a pond.
+        if (h.value("quest:bell") == TURNS) {
             h.perform(Deed.parse("take dynasty:seal_half 2"));
             sealTurning = 0;
             Spot step = vault.spot("step");
@@ -778,7 +870,8 @@ public final class VaultDirector {
             Magic.sound(level, sealMiddle(), DynastySounds.SEAL, 2);
             tolls(new BlockPos(step.x(), step.y(), step.z()));
         } else {
-            h.notice("hint", Line.of("dynasty.notice.sealed"), Line.of(h.value("item:seal_half") == 1 ? "dynasty.notice.sealed.half" : "dynasty.notice.sealed.none"));
+            boolean whole = h.value("item:seal_half") >= 2 || h.value("quest:bell") == TURNS - 1 || h.value("quest:bell") == TURNS - 2;
+            h.notice("hint", Line.of("dynasty.notice.sealed"), Line.of(whole ? "dynasty.notice.sealed.stones" : h.value("item:seal_half") == 1 ? "dynasty.notice.sealed.half" : "dynasty.notice.sealed.none"));
             sound(pos, DynastySounds.WARD, 0.6F);
         }
     }

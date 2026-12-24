@@ -391,7 +391,7 @@ public final class Hero implements Facts {
             case "level" -> isMade() ? sheet().level() : 0;
             case "item" -> count("dynasty:" + of, 0);
             case "night" -> campaign.isNight() ? 1 : 0;
-            case "at" -> here != null && of.equals("fief") ? Court.isMine(this, here.info().site().id()) ? 1 : 0 : here != null && here.info().site().id().equals(of.equals("home") ? campaign.homeland().home() : campaign.homeland().town()) ? 1 : 0;
+            case "at" -> here != null && of.equals("fief") ? Court.isMine(this, here.info().site().id()) ? 1 : 0 : here != null && here.info().site().id().equals(place(of)) ? 1 : 0;
             case "work" -> of.equals("ready") ? Counters.due(this, null).size() : saga.contracts().stream().filter(c -> c.kind() == Contract.Kind.ESCORT).count();
             case "honour" -> saga.standing().honour();
             case "influence" -> saga.standing().influence();
@@ -408,6 +408,15 @@ public final class Hero implements Facts {
             case "approval" -> saga.approval(of);
             case "companion" -> saga.company().people().stream().anyMatch(f -> f.kind().equals(of)) ? 1 : 0;
             default -> talent(topic);
+        };
+    }
+
+    private SettlementId place(String of) {
+        Homeland h = campaign.homeland();
+        return switch (of) {
+            case "home" -> h.home();
+            case "neighbour" -> h.neighbour();
+            default -> h.town();
         };
     }
 
@@ -492,6 +501,7 @@ public final class Hero implements Facts {
         Map<String, String> m = new HashMap<>();
         m.put("player", isMade() ? sheet().name() : player.getGameProfile().name());
         m.put("village", name(h.home()));
+        m.put("neighbour", name(h.neighbour()));
         m.put("town", name(h.town()));
         m.put("castle", name(h.castle()));
         List<PointOfInterest> places = campaign.sim().map().pointsOfInterest();

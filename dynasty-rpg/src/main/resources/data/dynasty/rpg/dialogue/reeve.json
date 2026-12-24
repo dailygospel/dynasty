@@ -1,5 +1,5 @@
 {
-  "greetings": [["work:ready", "paid"], ["at:fief", "mine"], ["flag:met_reeve", "again"], ["", "hello"]],
+  "greetings": [["work:ready", "paid"], ["quest:road = 3 & at:neighbour", "plea"], ["quest:road = 4 & at:neighbour", "ready"], ["quest:road = 5 & at:neighbour", "held"], ["at:fief", "mine"], ["flag:met_reeve", "again"], ["", "hello"]],
   "nodes": {
     "hello": {"say": "Welcome to {here}, stranger. Wipe your boots, keep your blade in its sheath, and we'll get along.", "do": ["set met_reeve"], "answers": [{"say": "Is there work here?", "to": "work"}, {"say": "How are things in {here}?", "to": "life"}, {"say": "Farewell.", "to": "end"}]},
     "again": {"say": "You're becoming a familiar face in {here}. I haven't decided whether I like that.", "answers": [{"say": "Is there work here?", "to": "work"}, {"say": "How are things in {here}?", "to": "life"}, {"say": "Farewell.", "to": "end"}]},
@@ -13,6 +13,13 @@
     "usual": {"say": "The usual it is. Nobody ever threw a turnip over the usual.", "answers": [{"say": "Good.", "to": "end"}, {"say": "One more thing.", "to": "mine"}]},
     "heavy": {"say": "As you say. I'll go round by daylight, and I'll take the dog.", "answers": [{"say": "Do that.", "to": "end"}, {"say": "One more thing.", "to": "mine"}]},
     "raise": {"say": "There's always a few who'd rather march than mow. I'll call them out. Bring them back, if you can.", "do": ["hire"], "answers": [{"say": "I'll do what I can.", "to": "end"}]},
-    "people": {"say": "{mood}", "answers": [{"say": "One more thing.", "to": "mine"}, {"say": "Look after them.", "to": "end"}]}
+    "people": {"say": "{mood}", "answers": [{"say": "One more thing.", "to": "mine"}, {"say": "Look after them.", "to": "end"}]},
+    "plea": {"say": "You're the one from {town}? Just... just the one of you? No, forgive me. We're glad. Hamo's people have been seen on the ridge. We have two guards and five farmers with spears, and he knows it.", "do": ["event tell:neighbour"], "gesture": "talk", "answers": [{"say": "How will he come?", "to": "plan"}, {"say": "Then I came in time.", "to": "plan"}]},
+    "plan": {"say": "In waves. It's how he did for the others. A few to test us, then more with bows, and himself at the end, when we're worn out. We'll stand on the green around you. When you give the word I'll have the horn blown, and then there's no going back.", "answers": [{"say": "Blow the horn. We're ready.", "to": "horn"}, {"say": "Give me time to get ready.", "to": "wait"}]},
+    "wait": {"say": "Take what time you need, and spend some of it on food and armour. He's in no hurry. He thinks we're a larder.", "answers": [{"say": "I'll be back.", "to": "end"}]},
+    "ready": {"say": "They're still up on that ridge, waiting for us to lose heart. Is it time?", "answers": [{"say": "Blow the horn. We're ready.", "to": "horn"}, {"say": "How will he come?", "to": "plan"}, {"say": "Not yet.", "to": "wait"}]},
+    "horn": {"say": "Then God help us, and you help Him. Everybody to the green! Get the children inside!", "answers": [{"say": "Stand by me. And I'll take what tonics you have.", "to": "end", "do": ["give dynasty:tonic 2", "set raid_tonics", "cue raid"], "when": ["!flag:raid_tonics"]}, {"say": "Stand by me.", "to": "end", "do": ["cue raid"]}]},
+    "held": {"say": "He's dead. I went and looked, twice. Forty years I've been afraid of men like that, and you walked out there as if it were raining. This is what we'd put by for him. You have it.", "do": ["event tell:held"], "gesture": "talk", "answers": [{"say": "Your people fought well. Tell them so.", "to": "held_after", "do": ["honour 3", "mood charity"]}, {"say": "I'll take it gladly.", "to": "held_after", "do": ["mood greed"]}]},
+    "held_after": {"say": "They'll say your name here for a long while. Oh, and a boy came through from {village}. Maud is asking for you. He said to tell you that it wasn't the wind. I don't know what that means, but he looked as if he did.", "answers": [{"say": "Neither do I. Not yet.", "to": "end"}]}
   }
 }
