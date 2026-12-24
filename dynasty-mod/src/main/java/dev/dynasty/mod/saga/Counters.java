@@ -219,7 +219,7 @@ final class Counters {
                 hero.saga().load(what, deal.units());
                 ring(hero);
                 open.stream().filter(w -> lacking(hero, w) == 0).forEach(w -> hero.notice("work", title(hero, w), Line.of("dynasty.work.loaded",
-                        w.patron() >= 0 ? patron(hero, w).name() : paymaster(hero, w).name(), hero.name(new SettlementId(w.to())))));
+                        w.patron() >= 0 ? Townsfolk.styled(hero.campaign(), patron(hero, w)) : paymaster(hero, w).name(), hero.name(new SettlementId(w.to())))));
             }
         });
     }
@@ -407,7 +407,7 @@ final class Counters {
 
     /** What to do about goods that are not in the pack yet, and what comes after. */
     private static Line errand(Hero hero, Contract w, long days) {
-        String whom = w.patron() >= 0 ? patron(hero, w).name() : paymaster(hero, w).name();
+        String whom = w.patron() >= 0 ? Townsfolk.styled(hero.campaign(), patron(hero, w)) : paymaster(hero, w).name();
         String to = hero.name(new SettlementId(w.to()));
         return source(hero, w).map(p -> Line.of("dynasty.work.buy.text", goods(hero, w).nested(), p.info().name(), Gossip.money(ask(hero, p, w).pence()), whom, to, days, Gossip.money(w.pay())))
                 .orElseGet(() -> Line.of("dynasty.work.buy.none", goods(hero, w).nested(), whom, to, days, Gossip.money(w.pay())));

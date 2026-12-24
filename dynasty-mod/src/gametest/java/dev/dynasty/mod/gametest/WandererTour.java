@@ -63,6 +63,7 @@ import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.war.Battle;
 import dev.dynasty.strategy.war.Host;
 import dev.dynasty.terrain.Spot;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -145,6 +146,7 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("belongings", this::belongings);
         chapter("magic", this::magic);
         chapter("town", this::town);
+        chapter("neighbours", this::neighbours);
         chapter("smith", this::smith);
         chapter("camp", this::camp);
         chapter("stones", this::stones);
@@ -2015,6 +2017,30 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(6);
         if (context.computeOnClient(m -> m.gui.screen() != null)) {
             close();
+        }
+    }
+
+    /** Asks people in the street how life is, again and again, and never hears the same thing twice. */
+    private void neighbours() {
+        go(campaignMark("corvane"), 4);
+        context.waitTicks(40);
+        List<String> heard = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            talk(n -> n.role().id().equals("commoner") && n.getCustomName() != null);
+            say("How's life");
+            context.waitTicks(30);
+            if (i < 3) {
+                shoot("neighbours-" + i);
+            }
+            heard.add(context.computeOnClient(m -> m.gui.screen() instanceof TalkScreen t ? t.words() : "nothing"));
+            close();
+            context.waitTicks(10);
+        }
+        heard.forEach(h -> System.out.println("[tour] heard: " + h));
+        Guide.onServer(context, (server, player) -> System.out.println("[tour] people: " + player.level().getEntitiesOfClass(HumanoidNpc.class,
+                player.getBoundingBox().inflate(130)).stream().map(n -> n.getName().getString()).toList()));
+        if (Set.copyOf(heard).size() < heard.size()) {
+            throw new AssertionError("The same thing twice: " + heard);
         }
     }
 
