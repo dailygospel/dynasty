@@ -1,9 +1,9 @@
 package dev.dynasty.mod.client.combat;
 
 import dev.dynasty.combat.Act;
+import dev.dynasty.combat.Fighter;
 import dev.dynasty.combat.Casting;
 import dev.dynasty.combat.CombatContent;
-import dev.dynasty.combat.Fighter;
 import dev.dynasty.combat.Move;
 import dev.dynasty.combat.Moveset;
 import dev.dynasty.combat.Swing;
@@ -13,6 +13,7 @@ import dev.dynasty.combat.anim.Bone;
 import dev.dynasty.combat.anim.Clip;
 import dev.dynasty.combat.anim.Pose;
 import dev.dynasty.mod.client.fx.Clash;
+import dev.dynasty.mod.client.render.Bowstring;
 import dev.dynasty.mod.client.mount.Canter;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.WeaponItem;
@@ -321,9 +322,20 @@ public final class Onlooker {
         return poise;
     }
 
-    /** @return share of a full draw, for the bow in hand */
-    public float drawn() {
-        return act == Act.DRAW ? Math.min(1, tick / (float) Fighter.FULL_DRAW) : 0;
+    /**
+     * @param partial share of the tick that has passed
+     * @return what the string of the bow in hand does
+     */
+    public Bowstring.Look string(float partial) {
+        return act == Act.DRAW ? Bowstring.drawing(seconds(partial)) : act == Act.LOOSE ? Bowstring.loosed(seconds(partial)) : Bowstring.Look.STILL;
+    }
+
+    /**
+     * @param partial share of the tick that has passed
+     * @return how far the bow in hand is bent, 0 to 1
+     */
+    public float drawn(float partial) {
+        return act == Act.DRAW && string(partial).held() ? Bowstring.pull(clip.sample(seconds(partial), new Pose())) : 0;
     }
 
     /** @return ticks since this fighter came into view */
@@ -422,7 +434,8 @@ public final class Onlooker {
             clip.sample(seconds(partial), out);
             float pitch = body.getXRot(partial);
             switch (act) {
-                case STRIKE, DRAW, LOOSE -> out.aim(pitch).blendLegs(legs, moving * 0.7F);
+                case STRIKE -> out.aim(pitch).blendLegs(legs, moving * 0.7F);
+                case DRAW, LOOSE -> out.level(pitch).blendLegs(legs, moving * 0.7F);
                 case GUARD -> out.aim(pitch * 0.6F).blendLegs(legs, moving);
                 case CAST -> out.aim(pitch * 0.8F).blendLegs(legs, moving);
                 default -> {
@@ -472,7 +485,8 @@ public final class Onlooker {
             clip.sample(seconds(partial), out);
             float pitch = body.getXRot(partial);
             switch (act) {
-                case STRIKE, DRAW, LOOSE -> out.aim(pitch);
+                case STRIKE -> out.aim(pitch);
+                case DRAW, LOOSE -> out.level(pitch);
                 case GUARD -> out.aim(pitch * 0.6F);
                 case CAST -> out.aim(pitch * 0.8F);
                 default -> {

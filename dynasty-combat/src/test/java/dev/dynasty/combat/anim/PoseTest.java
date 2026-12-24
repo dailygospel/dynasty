@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.dynasty.combat.CombatContent;
 import java.util.Map;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 /** Half of a body can do one thing while the other half does another. */
@@ -62,6 +64,19 @@ class PoseTest {
         Quaternionf held = clip("run", 0.2).facing(Bone.HEAD);
         for (Pose p : new Pose[] {clip("run", 0.2).aim(40), clip("run", 0.2).sit(clip("ride", 0), 60)}) {
             assertEquals(0, Math.toDegrees(2 * Math.acos(Math.min(1, Math.abs(held.difference(p.facing(Bone.HEAD), new Quaternionf()).w)))), 0.2);
+        }
+    }
+
+    /** A drawn bow points where the eyes look, however far round the shoulders are turned. */
+    @Test
+    void aDrawnBowFollowsTheEyes() {
+        for (float down : new float[] {-60, -25, 0, 30, 55}) {
+            Pose p = clip("draw_bow", 1.1).level(down);
+            // It lies over the left fist and past the side of the bow.
+            Vector3f arrow = p.transform(Bone.HAND_L, new Matrix4f()).transformPosition(new Vector3f(0, 0, 1.8F)).sub(0.9F, 0, 0)
+                    .sub(p.transform(Bone.HAND_R, new Matrix4f()).getTranslation(new Vector3f()));
+            assertEquals(down, Math.toDegrees(Math.atan2(-arrow.y, Math.hypot(arrow.x, arrow.z))), 2, "aims too high or too low");
+            assertEquals(0, Math.toDegrees(Math.atan2(arrow.x, Math.abs(arrow.z))), 2, "aims past the target at " + down);
         }
     }
 

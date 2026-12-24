@@ -90,7 +90,15 @@ final class FightGoal extends Goal {
         boolean level = Math.abs(foe.getY() - self.getY()) < 2.5;
         // Out of sight, out of reach or on another floor: walk there first.
         if (!bow && (distance > ENGAGE || !level) || !clear && distance > 2) {
-            brain.think(new Senses(distance, null, 180, false, false));
+            // Far from anybody's blade there are still arrows.
+            Fighter archer = clear && Combat.fights(foe) ? Combat.of(foe).fighter() : null;
+            brain.think(new Senses(distance, archer, Combat.angle(foe, self.position()), false, false));
+            if (me.act() == Act.DODGE) {
+                self.getNavigation().stop();
+                dash(me, dx / Math.max(distance, 0.01), dz / Math.max(distance, 0.01));
+                repath = 0;
+                return;
+            }
             if (--repath <= 0 || self.getNavigation().isDone()) {
                 repath = 10;
                 self.getNavigation().moveTo(foe, me.pace() * (distance > 9 ? 1.35 : 1.1));

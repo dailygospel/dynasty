@@ -399,4 +399,31 @@ public final class FollowGameTests {
             }
         });
     }
+
+    /** A companion takes on an outlaw near their leader and beats them. */
+    @GameTest(maxTicks = 40000, environment = "dynasty-gametest:followers")
+    public void theyFightForTheirLeader(GameTestHelper helper) {
+        Walk w = new Walk(helper, 10, null, new double[][] {{0, 1, 0.2}});
+        HumanoidNpc[] outlaw = {null};
+        int[] left = {1200};
+        helper.onEachTick(() -> {
+            if (w.body.player.isRemoved()) {
+                return;
+            }
+            if (outlaw[0] == null) {
+                if (w.tick()) {
+                    outlaw[0] = CombatGameTests.person(w.level, "cutthroat", w.body.player.position().add(0, 0, 6));
+                }
+                return;
+            }
+            w.level.getChunkSource().move(w.body.player);
+            w.body.player.setHealth(w.body.player.getMaxHealth());
+            if (!outlaw[0].isAlive()) {
+                w.body.leave();
+                helper.succeed();
+                return;
+            }
+            helper.assertTrue(left[0]-- > 0, "nobody helps");
+        });
+    }
 }

@@ -80,7 +80,7 @@
   "hunting_bow": {
     "class": "bow",
     "damage": {
-      "pierce": 30
+      "pierce": 27
     },
     "haft": 0,
     "reach": 0.35,

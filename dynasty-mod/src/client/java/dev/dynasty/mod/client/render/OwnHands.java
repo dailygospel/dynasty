@@ -91,6 +91,12 @@ public final class OwnHands {
         arms(me, self, pose, player, stack, out, light);
         if (armed) {
             item(state.mainHandRenderState, stack, out, pose, bow ? Bone.HAND_L : Bone.HAND_R, light);
+            if (bow) {
+                stack.pushPose();
+                Likeness.fromModel(stack);
+                Bowstring.submit(me, self.string(partial), pose, stack, out, 0, light);
+                stack.popPose();
+            }
         }
         if (!bow && self.act() != Act.CAST && (shield || !(me.getOffhandItem().getItem() instanceof ShieldItem)) && !me.getOffhandItem().isEmpty()
                 && fighter.loadout().weapon().type() != WeaponClass.TWO_HANDED) {
