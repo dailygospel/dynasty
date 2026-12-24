@@ -1,0 +1,8 @@
+{
+  "greetings": [["job:guarded", "guarded"], ["", "free"]],
+  "nodes": {
+    "guarded": {"say": "Quiet! They haven't seen you yet. I'm {who}, from {from}. If we run for it now they'll be on us. If you deal with them first, I promise to be very brave behind this log.", "answers": [{"say": "Then stay down until it's over.", "to": "end"}, {"say": "[Cut the ropes] We go now. Quietly.", "do": ["free"], "to": "go"}]},
+    "free": {"say": "Is it over? Are they gone? I'm {who}, from {from}. I'd shake your hand, but they've tied mine to each other.", "answers": [{"say": "[Cut the ropes] Stay close. I'll take you home.", "do": ["free"], "to": "go"}]},
+    "go": {"say": "Home. I've thought about nothing else, except my feet. You go first. I'll be so close behind that you'll take me for your shadow.", "answers": [{"say": "Come along.", "to": "end"}]}
+  }
+}

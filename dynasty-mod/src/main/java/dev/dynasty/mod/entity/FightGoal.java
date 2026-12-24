@@ -20,6 +20,10 @@ import net.minecraft.world.phys.Vec3;
 final class FightGoal extends Goal {
     /** Closer than this it fights; further away it only follows. */
     private static final double ENGAGE = 6.5;
+    /** Whoever runs away has to be caught up with this close, by those who run after people for a living. */
+    private static final double CAUGHT = 2.6;
+    /** Blocks per tick away from somebody that count as running from them. */
+    private static final double FLEEING = 0.12;
     private static final float TURN = 24;
     /** In the middle of a cut nobody turns fast, so that stepping aside works. */
     private static final float CUTTING_TURN = 4;
@@ -88,8 +92,11 @@ final class FightGoal extends Goal {
         }
         face(me, foe, distance, bow);
         boolean level = Math.abs(foe.getY() - self.getY()) < 2.5;
+        double haste = self.purpose().haste();
+        Vec3 away = foe.getKnownMovement();
+        boolean flees = haste > 0 && (away.x * dx + away.z * dz) / Math.max(distance, 0.01) > FLEEING;
         // Out of sight, out of reach or on another floor: walk there first.
-        if (!bow && (distance > ENGAGE || !level) || !clear && distance > 2) {
+        if (!bow && (distance > (flees ? CAUGHT : ENGAGE) || !level) || !clear && distance > 2) {
             // Far from anybody's blade there are still arrows.
             Fighter archer = clear && Combat.fights(foe) ? Combat.of(foe).fighter() : null;
             brain.think(new Senses(distance, archer, Combat.angle(foe, self.position()), false, false));
@@ -101,7 +108,7 @@ final class FightGoal extends Goal {
             }
             if (--repath <= 0 || self.getNavigation().isDone()) {
                 repath = 10;
-                self.getNavigation().moveTo(foe, me.pace() * (distance > 9 ? 1.35 : 1.1));
+                self.getNavigation().moveTo(foe, me.pace() * (haste > 0 && (flees || distance > ENGAGE) ? self.pace(haste) : distance > 9 ? 1.35 : 1.1));
             }
             return;
         }

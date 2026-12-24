@@ -131,7 +131,7 @@ final class Presence {
         List<Lead> leads = hero.isMade() ? Lead.open(Campaign.rules().leads().values(), hero) : List.of();
         Map<String, String> names = hero.names();
         Topics.World now = new Topics.World(c.day(), c.minute(), name, z, marks(at, leads), names, hero.company().health(),
-                hero.saga().contracts().stream().map(w -> new Topics.Work(w.id(), Counters.title(hero, w), Counters.text(hero, w), w.isReady())).toList(),
+                hero.saga().contracts().stream().map(w -> new Topics.Work(w.id(), Counters.title(hero, w), Counters.text(hero, w), Counters.step(hero, w), w.isReady())).toList(),
                 leads.stream().map(l -> new Topics.Lead(Line.fill("dynasty.lead." + l.id(), l.text(), names), Line.fill("dynasty.lead." + l.id() + ".how", l.how(), names))).toList());
         if (!now.equals(told)) {
             told = now;
@@ -183,6 +183,11 @@ final class Presence {
                 SettlementSite s = market.info().site();
                 Spot stall = Math.hypot(s.x() - at.getX(), s.z() - at.getZ()) < market.reach() + 30 ? Townsfolk.merchant(c, market).orElse(null) : null;
                 out.add(new Topics.Mark("work", Line.of("dynasty.work.buy", Counters.goods(hero, w).nested()), stall != null ? stall.x() : s.x(), at.getY(), stall != null ? stall.z() : s.z()));
+                continue;
+            }
+            Vec3 to = Counters.where(hero, w).orElse(null);
+            if (to != null) {
+                out.add(new Topics.Mark("work", Counters.title(hero, w), (int) Math.floor(to.x), (int) Math.floor(to.y), (int) Math.floor(to.z)));
                 continue;
             }
             int x;

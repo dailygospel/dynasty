@@ -47,6 +47,14 @@ import net.minecraft.world.item.ItemStack;
 
 /** A player as the campaign knows them: what they can do, what they own, and how the stories they are in go on. */
 public final class Hero implements Facts {
+    /** What a beaten enemy teaches, for every point of what they could take. */
+    private static final double LESSON = 0.1;
+    /** Parts of the way to the next level that a story brings at its end, and at every step on the way there. */
+    private static final double STORY = 0.6;
+    private static final double STEP = 0.15;
+    /** The same for a finished job. */
+    static final double WORK = 0.35;
+
     private static final int SYNC = 10;
     private static final int LOOK = 20;
 
@@ -74,6 +82,7 @@ public final class Hero implements Facts {
         this.warpath = new Warpath(this);
         this.stable = new Stable(this);
         this.belongings = new Belongings(this);
+        saga.sheet().ifPresent(s -> s.settle(Campaign.rules()));
     }
 
     /** @return small talk they have heard already, the latest last; nobody saves it */
@@ -267,11 +276,35 @@ public final class Hero implements Facts {
             } else if (g.value() % 5 == 0) {
                 notice("skill", Line.of("dynasty.notice.skill", name, g.value()), Line.NONE);
             }
-            if (g.level() > 0) {
-                notice("level", Line.of("dynasty.notice.level", g.level()), Line.of("dynasty.notice.level.text"));
-                harden(true);
-                saga.mana(sheet().maxMana());
-            }
+            risen(g.level());
+        }
+    }
+
+    /** @param level the level they have just reached; 0 for none */
+    private void risen(int level) {
+        if (level > 0) {
+            notice("level", Line.of("dynasty.notice.level", level), Line.of("dynasty.notice.level.text"));
+            harden(true);
+            saga.mana(sheet().maxMana());
+        }
+    }
+
+    /**
+     * An enemy is beaten.
+     *
+     * @param toughness how much they could take
+     * @param own whether it was the player's own blow, and not that of somebody in their company
+     */
+    void beat(double toughness, boolean own) {
+        if (isMade()) {
+            risen(sheet().gain(toughness * (own ? LESSON : LESSON / 2)));
+        }
+    }
+
+    /** @param share how much finished work brings, as part of the way to the next level */
+    void accomplish(double share) {
+        if (isMade()) {
+            risen(sheet().accomplish(share));
         }
     }
 
@@ -490,6 +523,15 @@ public final class Hero implements Facts {
         Counters.struck(this, hideout, last);
     }
 
+    /**
+     * One more of whatever some work is about is done: a wolf, a raider, a herb.
+     *
+     * @param w the work
+     */
+    public void advance(Contract w) {
+        Counters.advance(this, w);
+    }
+
     void follow(List<QuestLog.Change> changes) {
         for (QuestLog.Change c : changes) {
             String quest = c.quest().id();
@@ -500,9 +542,13 @@ public final class Hero implements Facts {
                 }
                 case STAGE -> {
                     var stage = QuestLog.stage(c.quest(), saga.quests().entries().get(quest));
+                    accomplish(STEP);
                     notice("quest", title, Line.fill("dynasty.quest." + quest + "." + stage.id() + ".goal.0", stage.goals().get(0).text(), names()));
                 }
-                case FINISHED -> notice("triumph", title, Line.of("dynasty.notice.quest.done"));
+                case FINISHED -> {
+                    notice("triumph", title, Line.of("dynasty.notice.quest.done"));
+                    accomplish(STORY);
+                }
                 case FAILED -> notice("lost", title, Line.of("dynasty.notice.quest.failed"));
             }
             c.deeds().forEach(d -> Deeds.perform(this, d, null));

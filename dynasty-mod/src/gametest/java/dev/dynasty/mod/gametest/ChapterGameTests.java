@@ -44,7 +44,7 @@ public final class ChapterGameTests {
     /** Chunks around a player in which life goes on. */
     private static final int SIGHT = 8;
 
-    private static final class Player {
+    static final class Player {
         final ServerLevel level;
         final Swordsman body;
         final Hero hero;

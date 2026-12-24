@@ -1,5 +1,6 @@
 package dev.dynasty.mod.people;
 
+import dev.dynasty.content.Culture;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.crime.ArrestGoal;
@@ -30,6 +31,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -39,19 +41,27 @@ import net.minecraft.world.phys.Vec3;
 public final class Townsfolk {
     private static final int CHECK = 20;
     private static final List<String> PAYING = List.of("reeve", "innkeeper", "captain");
+    /** Who gets letters. */
+    private static final List<String> READING = List.of("smith", "priest", "merchant", "commoner");
     private static final List<String> NEEDED = List.of("reeve", "innkeeper", "magister", "smith");
     private static final int COME = 118;
     private static final int GO = 150;
-    /** Days until somebody else has taken over a dead person's work. */
-    private static final int MOURNING = 4;
+    /** Hours until somebody else has taken over a dead person's work. A gate is not left open for long. */
+    private static final int MOURNING = 30;
+    private static final int RELIEF = 10;
     /** How many appear at once, so that arriving in a town does not stop the game. */
     private static final int AT_ONCE = 4;
+    /** Blocks across which a guard keeps after somebody. */
+    private static final double EYES = 36;
 
     private record Seat(SettlementId home, int slot) {
     }
 
     private static final Map<Seat, HumanoidNpc> HERE = new HashMap<>();
+    /** Since which minute of the campaign a place is empty. */
     private static final Map<Seat, Long> DEAD = new HashMap<>();
+    /** Whose places were taken over by somebody else, and how often. */
+    private static final Map<Seat, Integer> HEIRS = new HashMap<>();
 
     /** Somebody with a home, a trade and an opinion. */
     public static final class Neighbour implements Purpose {
@@ -93,6 +103,11 @@ public final class Townsfolk {
         }
 
         @Override
+        public double haste() {
+            return isGuard() ? ArrestGoal.RUN : 0;
+        }
+
+        @Override
         public String talk(HumanoidNpc npc, ServerPlayer player) {
             return dialogue;
         }
@@ -116,7 +131,7 @@ public final class Townsfolk {
         public void fallen(HumanoidNpc npc, LivingEntity by) {
             Campaign c = CampaignManager.campaign();
             if (c != null) {
-                DEAD.put(new Seat(plan.info().site().id(), who.slot()), c.day());
+                DEAD.put(new Seat(plan.info().site().id(), who.slot()), minutes(c));
                 Law.slain(plan, by, npc);
             }
         }
@@ -131,6 +146,7 @@ public final class Townsfolk {
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
             HERE.clear();
             DEAD.clear();
+            HEIRS.clear();
         });
     }
 
@@ -161,11 +177,21 @@ public final class Townsfolk {
             }
             for (Resident r : c.folk(plan)) {
                 Seat seat = new Seat(plan.info().site().id(), r.slot());
-                if (room > 0 && !HERE.containsKey(seat) && DEAD.getOrDefault(seat, -99L) + MOURNING < c.day() && arrive(c, plan, r, seat)) {
+                if (room > 0 && !HERE.containsKey(seat) && !mourned(c, r, seat) && arrive(c, plan, r, seat)) {
                     room--;
                 }
             }
         }
+    }
+
+    private static long minutes(Campaign c) {
+        return c.day() * Campaign.MINUTES + c.minute();
+    }
+
+    /** Whether somebody's place is still empty after their death. */
+    private static boolean mourned(Campaign c, Resident r, Seat seat) {
+        Long since = DEAD.get(seat);
+        return since != null && minutes(c) - since < 60L * (r.role().equals("guard") ? RELIEF : MOURNING);
     }
 
     private static Vec3 middle(SitePlan plan) {
@@ -180,7 +206,18 @@ public final class Townsfolk {
             return false;
         }
         HumanoidNpc npc = DynastyEntities.person(r.role()).create(level, EntitySpawnReason.EVENT);
-        npc.setLook(r.woman(), r.look());
+        Vec3 on = Footing.on(level, at.spot());
+        boolean heir = DEAD.containsKey(seat);
+        if (heir) {
+            // Whoever comes after them walks in while nobody is looking, and is somebody else.
+            if (!Footing.unseen(level, on)) {
+                npc.discard();
+                return false;
+            }
+            DEAD.remove(seat);
+            HEIRS.merge(seat, 1, Integer::sum);
+        }
+        npc.setLook(r.woman(), r.look() + 7 * HEIRS.getOrDefault(seat, 0));
         boolean home = plan.info().site().id().equals(c.homeland().home());
         boolean town = plan.info().site().id().equals(c.homeland().town());
         String dialogue = switch (r.role()) {
@@ -190,7 +227,6 @@ public final class Townsfolk {
             default -> r.role();
         };
         Line name = name(c, plan, r);
-        Vec3 on = Footing.on(level, at.spot());
         npc.snapTo(on.x, on.y, on.z, at.spot().yaw(), 0);
         npc.setYBodyRot(at.spot().yaw());
         npc.setYHeadRot(at.spot().yaw());
@@ -200,6 +236,10 @@ public final class Townsfolk {
         npc.give(new Neighbour(plan, r, dialogue, name), new RoutineGoal(npc, () -> Leaguer.refuge(c, plan, r)));
         if (r.role().equals("guard")) {
             npc.duty(new ArrestGoal(npc));
+            var range = npc.getAttribute(Attributes.FOLLOW_RANGE);
+            if (range != null) {
+                range.setBaseValue(EYES);
+            }
         }
         if (level.addFreshEntity(npc)) {
             HERE.put(seat, npc);
@@ -211,7 +251,17 @@ public final class Townsfolk {
     private static Line name(Campaign c, SitePlan plan, Resident r) {
         SettlementId at = plan.info().site().id();
         return Line.plain(at.equals(c.homeland().home()) && r.role().equals("reeve") ? "Maud" : at.equals(c.homeland().town()) && r.role().equals("magister") ? "Corvane"
-                : r.role().equals("lord") ? styled(c, holder(c, plan)) : r.name());
+                : r.role().equals("lord") ? styled(c, holder(c, plan)) : heir(c, plan, r));
+    }
+
+    private static String heir(Campaign c, SitePlan plan, Resident r) {
+        int n = HEIRS.getOrDefault(new Seat(plan.info().site().id(), r.slot()), 0);
+        if (n == 0) {
+            return r.name();
+        }
+        Culture.Names all = c.sim().content().culture(plan.info().culture()).names();
+        List<String> pool = r.woman() ? all.folkFemale() : all.folkMale();
+        return pool.get(Math.floorMod(plan.info().site().id().value() * 31 + r.slot() * 17 + n * 5, pool.size()));
     }
 
     /**
@@ -242,6 +292,33 @@ public final class Townsfolk {
      */
     public static Optional<Spot> merchant(Campaign c, SitePlan plan) {
         return c.folk(plan).stream().filter(r -> r.role().equals("merchant")).findFirst().map(r -> r.at(c.day(), c.minute()).spot());
+    }
+
+    /**
+     * Somebody a letter can be for.
+     *
+     * @param name what they are called
+     * @param role what they are
+     * @param slot which of the people who live there
+     * @param at where they are to be found just now
+     */
+    public record Addressee(String name, String role, int slot, Spot at) {
+    }
+
+    /**
+     * @param c campaign
+     * @param where a settlement
+     * @param dice any number; the same one always means the same person
+     * @return somebody there who is easy to find and does not hand out pay
+     */
+    public static Addressee addressee(Campaign c, SettlementId where, int dice) {
+        SitePlan plan = c.plan(where);
+        List<Resident> all = c.folk(plan).stream().filter(r -> READING.contains(r.role())).toList();
+        if (all.isEmpty()) {
+            all = c.folk(plan).stream().filter(r -> PAYING.contains(r.role())).toList();
+        }
+        Resident r = all.get(Math.floorMod(dice, all.size()));
+        return new Addressee(name(c, plan, r).text(), r.role(), r.slot(), r.at(c.day(), c.minute()).spot());
     }
 
     /** A lord who is on the road is not at home. */

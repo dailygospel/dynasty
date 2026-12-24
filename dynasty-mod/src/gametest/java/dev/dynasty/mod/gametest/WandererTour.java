@@ -54,7 +54,10 @@ import dev.dynasty.mod.people.Footing;
 import dev.dynasty.mod.people.Retinue;
 import dev.dynasty.mod.people.Townsfolk;
 import dev.dynasty.mod.saga.Hero;
+import dev.dynasty.mod.saga.Answers;
 import dev.dynasty.mod.saga.Heroes;
+import dev.dynasty.mod.work.Hired;
+import dev.dynasty.mod.work.Worksites;
 import dev.dynasty.mod.stage.Marks;
 import dev.dynasty.mod.vault.VaultDirector;
 import dev.dynasty.mod.war.Battles;
@@ -171,6 +174,7 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("banner", this::banner);
         chapter("next", this::next);
         chapter("work", this::work);
+        chapter("jobs", this::jobs);
         chapter("friends", this::friends);
         chapter("parade", this::parade);
         chapter("service", this::service);
@@ -2130,9 +2134,10 @@ public final class WandererTour implements FabricClientGameTest {
 
     private void broken(SettlementId seat, Box smithy) {
         Guide.onServer(context, (server, player) -> {
-            BlockPos a = BlockPos.betweenClosedStream(smithy.x0(), smithy.y0(), smithy.z0(), smithy.x1(), smithy.y1(), smithy.z1())
-                    .filter(p -> player.level().getBlockState(p).is(net.minecraft.tags.BlockTags.ANVIL)).map(BlockPos::immutable).findFirst().orElseThrow();
-            player.level().destroyBlock(a, false);
+            // The smithy of a town has two.
+            BlockPos.betweenClosedStream(smithy.x0(), smithy.y0(), smithy.z0(), smithy.x1(), smithy.y1(), smithy.z1())
+                    .filter(p -> player.level().getBlockState(p).is(net.minecraft.tags.BlockTags.ANVIL)).map(BlockPos::immutable).toList()
+                    .forEach(p -> player.level().destroyBlock(p, false));
         });
         context.waitTicks(300);
         shoot("m7-broken");
@@ -3519,23 +3524,32 @@ public final class WandererTour implements FabricClientGameTest {
         deed("coin 9000");
         go(campaignMark("corvane"), 4);
         context.waitTicks(40);
-        // By now it may be night and the stalls are shut: a bed, and up with the sun.
-        talk(n -> n.role().id().equals("innkeeper"));
-        say("A bed for the night");
-        say("Good night");
+        // By now it may be night and the stalls are shut.
+        Guide.onServer(context, (server, player) -> Guide.command(server, "time add " + Math.floorMod(2000 - player.level().getOverworldClockTime(), 24000L)));
         context.waitTicks(200);
         shoot("morning");
-        for (String kind : List.of("Bring", "safely")) {
-            talk(n -> n.role().id().equals("innkeeper"));
-            say("Is there work");
-            say("I'll have a look");
-            context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
-            context.waitTicks(6);
-            pick(kind);
-            Guide.press(context, "dynasty.counter.do.accept");
-            context.waitTicks(16);
-            close();
+        talk(n -> n.role().id().equals("innkeeper"));
+        say("Is there work");
+        say("I'll have a look");
+        context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
+        context.waitTicks(6);
+        List<String> notices = context.computeOnClient(m -> Guide.widgets(m.gui.screen(), Area.class).stream().map(l -> l.getMessage().getString()).toList());
+        for (int i = 0; i < notices.size(); i++) {
+            pick(notices.get(i));
+            shoot("board-" + i);
         }
+        Guide.press(context, "dynasty.counter.do.accept");
+        context.waitTicks(16);
+        close();
+        require("work taken from the board is in the journal", h -> Known.world().works().size() == 1);
+        // What a board offers changes every few days; these two are for the rest of the chapter.
+        Guide.onServer(context, (server, player) -> {
+            Hero h = Heroes.of(player);
+            List.copyOf(h.saga().contracts()).forEach(h.saga()::close);
+        });
+        accept(w -> w.kind() == Contract.Kind.DELIVER);
+        accept(w -> w.kind() == Contract.Kind.ESCORT);
+        context.waitTicks(30);
         AtomicReference<Contract> goods = new AtomicReference<>();
         AtomicReference<Contract> guest = new AtomicReference<>();
         AtomicReference<String> name = new AtomicReference<>();
@@ -3547,7 +3561,7 @@ public final class WandererTour implements FabricClientGameTest {
         });
         context.waitFor(m -> name.get() != null, 100);
         // Whoever goes to the end of the road with empty hands is told what is missing, and the compass leads to a merchant.
-        require("one knows that the goods are still to be bought", h -> Known.world().works().stream().anyMatch(w -> w.text().key().equals("dynasty.work.buy.text"))
+        require("one knows that the goods are still to be bought", h -> Known.world().works().stream().anyMatch(w -> w.step().key().equals("dynasty.work.buy.text"))
                 && Known.world().marks().stream().anyMatch(m -> m.label().key().equals("dynasty.work.buy")));
         shoot("goods-to-buy");
         context.getInput().pressKey(InputConstants.KEY_J);
@@ -3567,7 +3581,9 @@ public final class WandererTour implements FabricClientGameTest {
         say("I still owe you|I'll fetch it");
         context.waitTicks(40);
         shoot("goods-owed");
-        say("I'll fetch it");
+        if (context.computeOnClient(m -> m.gui.screen() instanceof TalkScreen)) {
+            say("I'll fetch it");
+        }
         go(back.get(), 0);
         talk(n -> n.role().id().equals("merchant"));
         say("Let's trade");
@@ -3589,6 +3605,187 @@ public final class WandererTour implements FabricClientGameTest {
         for (Contract c : List.of(goods.get(), guest.get())) {
             deliver(c);
         }
+    }
+
+    /** Takes such work from whatever board has it, the nearest first. */
+    private Contract accept(Predicate<Contract> which) {
+        AtomicReference<Contract> out = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            Hero h = Heroes.of(player);
+            var map = h.campaign().sim().map();
+            Contract w = map.sites().stream().filter(s -> !h.campaign().sim().state().settlements().get(s.id()).ruined())
+                    .sorted(Comparator.comparingDouble(s -> Math.hypot(s.x() - player.getX(), s.z() - player.getZ())))
+                    .flatMap(s -> Answers.board(h, s.id()).stream()).filter(x -> !h.saga().took(x.id())).filter(which).findFirst().orElseThrow();
+            h.saga().accept(w);
+            out.set(w);
+        });
+        context.waitFor(m -> out.get() != null, 200);
+        return out.get();
+    }
+
+    /** One of every kind of work that takes place in the world, as whoever took it from a board meets it. */
+    private void jobs() {
+        Guide.onServer(context, (server, player) -> List.copyOf(Heroes.of(player).saga().contracts()).forEach(Heroes.of(player).saga()::close));
+        day(6000);
+        Contract w = near(Contract.Kind.BOUNTY, x -> true);
+        clear();
+        await(w, n -> n.isOpen());
+        shoot("jobs-bounty-yields");
+        talk(n -> n.purpose() instanceof Hired && n.isOpen());
+        context.waitTicks(40);
+        shoot("jobs-bounty-talk");
+        say("You're coming with me");
+        finish(w);
+
+        w = near(Contract.Kind.RESCUE, x -> true);
+        clear();
+        context.waitTicks(20);
+        talk(n -> n.purpose() instanceof Hired && n.isOpen());
+        shut();
+        shoot("jobs-rescue-tied");
+        talk(n -> n.purpose() instanceof Hired && n.isOpen());
+        context.waitTicks(60);
+        shoot("jobs-rescue-talk");
+        say("Cut the ropes");
+        context.waitTicks(20);
+        shut();
+        context.waitTicks(40);
+        shoot("jobs-rescue-free");
+        context.getInput().pressKey(InputConstants.KEY_J);
+        context.waitTicks(20);
+        shoot("jobs-journal");
+        shut();
+        finish(w);
+
+        w = near(Contract.Kind.HUNT, x -> true);
+        context.waitTicks(30);
+        shoot("jobs-hunt-close");
+        finish(w);
+
+        w = near(Contract.Kind.SEARCH, x -> x.band() == 0);
+        look(Keepsake.class, k -> k.topic().equals("found"));
+        shoot("jobs-search-found");
+        use();
+        context.waitTicks(40);
+        shoot("jobs-search-talk");
+        say("to bring it back");
+        shut();
+        finish(w);
+
+        w = near(Contract.Kind.FORAGE, x -> true);
+        look(Keepsake.class, k -> k.topic().isEmpty());
+        shoot("jobs-forage-found");
+        use();
+        context.waitTicks(20);
+        Contract forage = w;
+        require("what is picked is counted", h -> h.saga().contracts().stream().anyMatch(x -> x.id().equals(forage.id()) && x.left() == x.units() - 1));
+        shoot("jobs-forage-picked");
+        finish(w);
+
+        w = accept(x -> x.kind() == Contract.Kind.LETTER);
+        AtomicReference<Integer> slot = new AtomicReference<>();
+        Contract letter = w;
+        Guide.onServer(context, (server, player) -> {
+            var a = Townsfolk.addressee(campaign(), new SettlementId(letter.to()), letter.id().hashCode());
+            player.teleportTo(server.overworld(), a.at().x() + 1.5, a.at().y() + 0.1, a.at().z() + 0.5, Set.of(), 90, 5, true);
+            slot.set(a.slot());
+        });
+        context.waitTicks(120);
+        talk(n -> n.purpose() instanceof Townsfolk.Neighbour b && b.who().slot() == slot.get() && b.home().info().site().id().value() == letter.to());
+        context.waitTicks(60);
+        shoot("jobs-letter");
+        say("Hand over the letter");
+        context.waitTicks(50);
+        shoot("jobs-letter-paid");
+        shut();
+        require("a letter is paid by whoever gets it", h -> h.saga().contracts().stream().noneMatch(x -> x.id().equals(letter.id())));
+
+        w = accept(x -> x.kind() == Contract.Kind.WATCH);
+        Contract watch = w;
+        Guide.onServer(context, (server, player) -> {
+            Vec3 at = Footing.on(player.level(), Townsfolk.paymaster(campaign(), new SettlementId(watch.from())).at());
+            player.teleportTo(server.overworld(), at.x, at.y, at.z, Set.of(), 180, 5, true);
+        });
+        context.waitTicks(120);
+        talk(n -> List.of("innkeeper", "reeve", "captain").contains(n.role().id()));
+        context.waitTicks(40);
+        shoot("jobs-watch-day");
+        say("Wake me when");
+        context.waitTicks(20);
+        shoot("jobs-watch-dusk");
+        context.waitTicks(60);
+        shut();
+        require("it is night after dozing off", h -> h.campaign().isNight());
+        for (int i = 0; i < 60 && standing(h -> Worksites.isRaided(h, watch) ? 1 : 0) == 0; i++) {
+            context.waitTicks(20);
+        }
+        shoot("jobs-watch-horn");
+        context.waitTicks(60);
+        Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(60), n -> n.purpose() instanceof Hired).stream()
+                .min(Comparator.comparingDouble(player::distanceToSqr)).ifPresent(n -> face(player, n)));
+        context.waitTicks(6);
+        shoot("jobs-watch-raid");
+        finish(w);
+        day(6000);
+    }
+
+    private void shut() {
+        if (context.computeOnClient(m -> m.gui.screen() != null)) {
+            close();
+        }
+    }
+
+    private void day(int tick) {
+        Guide.onServer(context, (server, player) -> Guide.command(server, "time set " + tick));
+        context.waitTicks(10);
+    }
+
+    /** Takes such work and goes to where it is to be done, close enough to see it. */
+    private Contract near(Contract.Kind kind, Predicate<Contract> which) {
+        Contract w = accept(x -> x.kind() == kind && which.test(x));
+        String name = "jobs-" + kind.key();
+        Guide.onServer(context, (server, player) -> {
+            Vec3 at = Vec3.atBottomCenterOf(Worksites.place(campaign(), w));
+            Vec3 from = floor(player, at.add(0, 0, 14));
+            turn(player, from, at.add(0, 1, 0));
+            player.setHealth(player.getMaxHealth());
+        });
+        context.waitTicks(110);
+        shoot(name + "-far");
+        Guide.onServer(context, (server, player) -> {
+            Vec3 at = floor(player, Vec3.atBottomCenterOf(Worksites.place(campaign(), w)));
+            turn(player, floor(player, at.add(2, 0, 7)), at.add(0, 0.8, 0));
+        });
+        context.waitTicks(6);
+        shoot(name + "-near");
+        System.out.printf("[tour] job %s: %s at %s, %d pence%n", w.id(), w.tale(), Worksites.place(campaign(), w), w.pay());
+        return w;
+    }
+
+    private static Vec3 floor(ServerPlayer player, Vec3 at) {
+        return Vec3.atBottomCenterOf(Footing.ground(player.level(), (int) Math.floor(at.x), (int) Math.floor(at.z)));
+    }
+
+    private void await(Contract w, Predicate<HumanoidNpc> how) {
+        for (int i = 0; i < 40; i++) {
+            if (standing(h -> Worksites.person(h, w) != null && how.test(Worksites.person(h, w)) ? 1 : 0) == 1) {
+                context.waitTicks(20);
+                return;
+            }
+            clear();
+        }
+        throw new AssertionError("Nobody of " + w.id() + " gives up");
+    }
+
+    /** Leaves some work behind, done or not. */
+    private void finish(Contract w) {
+        shut();
+        Guide.onServer(context, (server, player) -> {
+            Hero h = Heroes.of(player);
+            h.saga().contracts().stream().filter(x -> x.id().equals(w.id())).findFirst().ifPresent(h.saga()::close);
+            player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(60), n -> n.purpose() instanceof Hired).forEach(Entity::discard);
+        });
+        context.waitTicks(10);
     }
 
     private void deliver(Contract c) {

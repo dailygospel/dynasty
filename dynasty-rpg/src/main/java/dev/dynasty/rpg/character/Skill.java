@@ -45,6 +45,6 @@ public enum Skill {
      * @return uses
      */
     public static double cost(double at) {
-        return 3 + 0.35 * at;
+        return 3 + 0.28 * at;
     }
 }

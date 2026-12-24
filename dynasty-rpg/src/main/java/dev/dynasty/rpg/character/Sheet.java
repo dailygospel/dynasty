@@ -17,7 +17,9 @@ public final class Sheet {
     /** Spells on the wheel. */
     public static final int WHEEL = 4;
     /** Levels between two attribute points. */
-    public static final int POINT_EVERY = 4;
+    public static final int POINT_EVERY = 2;
+    /** Beyond this level finished work counts no more than it did there, so that errands alone do not make a giant. */
+    private static final int SEASONED = 20;
 
     private final String name;
     private final String culture;
@@ -92,14 +94,48 @@ public final class Sheet {
             }
             left -= cost;
             value = next;
-            int before = level();
-            experience += next;
-            int after = level();
-            points += after / POINT_EVERY - before / POINT_EVERY;
-            out.add(new Growth(skill, (int) next, next == Skill.FIRST_NODE || next == Skill.SECOND_NODE, after > before ? after : 0));
+            out.add(new Growth(skill, (int) next, next == Skill.FIRST_NODE || next == Skill.SECOND_NODE, gain(next)));
         }
         skills.put(skill, Math.min(value, Skill.MOST));
         return out;
+    }
+
+    /**
+     * Lives through something that teaches more than one skill.
+     *
+     * @param worth how much; a point in a skill is worth its new value
+     * @return the new level; 0 if it did not change
+     */
+    public int gain(double worth) {
+        int before = level();
+        experience += Math.max(0, worth);
+        int after = level();
+        points += after / POINT_EVERY - before / POINT_EVERY;
+        return after > before ? after : 0;
+    }
+
+    /**
+     * Finishes something, which brings somebody new on much further than somebody who has seen it all.
+     *
+     * @param share part of the way from one level to the next
+     * @return the new level; 0 if it did not change
+     */
+    public int accomplish(double share) {
+        int l = Math.min(level(), SEASONED);
+        return gain(share * (needed(l + 1) - needed(l)));
+    }
+
+    /**
+     * Makes good for attribute points that levels did not bring when they were reached, because there used to be fewer.
+     *
+     * @param rules content
+     */
+    public void settle(RpgContent rules) {
+        Background b = rules.backgrounds().get(background);
+        if (b != null) {
+            int spent = attributes.values().stream().mapToInt(a -> a - Attribute.ORDINARY).sum() - b.attributes().values().stream().mapToInt(a -> a).sum() - Creation.POINTS;
+            points = Math.max(points, level() / POINT_EVERY - spent);
+        }
     }
 
     /** @return character level, from 1 */
@@ -108,7 +144,7 @@ public final class Sheet {
     }
 
     /**
-     * @param experience sum of the values of all skill points gained
+     * @param experience sum of the values of all skill points gained, and of what else was lived through
      * @return the level that makes
      */
     public static int levelAt(double experience) {

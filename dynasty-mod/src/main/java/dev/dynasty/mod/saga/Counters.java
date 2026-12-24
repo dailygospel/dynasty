@@ -12,12 +12,15 @@ import dev.dynasty.mod.net.Topics;
 import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.mount.Wildness;
 import dev.dynasty.mod.people.Townsfolk;
+import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.work.Worksites;
 import dev.dynasty.rpg.chronicle.Chronicle;
 import dev.dynasty.rpg.company.Follower;
 import dev.dynasty.rpg.company.Mount;
 import dev.dynasty.rpg.company.Troop;
 import dev.dynasty.rpg.work.Board;
 import dev.dynasty.rpg.work.Contract;
+import dev.dynasty.rpg.work.Tale;
 import dev.dynasty.rpg.work.Stalls;
 import dev.dynasty.rpg.work.Ware;
 import dev.dynasty.strategy.economy.Counter;
@@ -31,6 +34,7 @@ import dev.dynasty.strategy.worldgen.PointOfInterest;
 import dev.dynasty.terrain.SitePlan;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -165,7 +169,7 @@ final class Counters {
                 boolean full = hero.saga().contracts().size() >= dev.dynasty.rpg.Saga.CONTRACTS;
                 for (Contract w : offers(hero, d.town)) {
                     boolean taken = hero.saga().took(w.id());
-                    rows.add(new Topics.Row(w.id(), title(hero, w), full && !taken ? Line.of("dynasty.work.full") : text(hero, w), 1, 0, w.pay(), 100, !taken && !full));
+                    rows.add(new Topics.Row(w.id(), title(hero, w), full && !taken ? Line.of("dynasty.work.full") : notice(hero, w), 1, 0, w.pay(), 100, !taken && !full));
                 }
             }
         }
@@ -379,14 +383,14 @@ final class Counters {
     // ---- work
 
     private static List<Contract> offers(Hero hero, SettlementId at) {
-        return Board.offers(hero.campaign().sim(), at, hero.campaign().goods(), hero.campaign().told());
+        return Board.offers(hero.campaign().sim(), at, hero.campaign().goods(), hero.campaign().told(), Campaign.rules().tales(), hero.saga().rank());
     }
 
     static void accept(Hero hero, String id) {
         if (at(hero, "board")) {
             offers(hero, hero.desk().town).stream().filter(w -> w.id().equals(id)).findFirst().ifPresent(w -> {
                 if (hero.saga().accept(w)) {
-                    hero.notice("work", title(hero, w), text(hero, w));
+                    hero.notice("work", title(hero, w), step(hero, w));
                     show(hero);
                 }
             });
@@ -401,12 +405,51 @@ final class Counters {
     }
 
     static Line title(Hero hero, Contract w) {
+        Optional<Tale> tale = Campaign.rules().tales().of(w);
+        if (tale.isPresent()) {
+            return Line.fill(tale.get().key(), tale.get().title(), names(hero, w));
+        }
         return switch (w.kind()) {
             case CLEAR -> Line.of("dynasty.work.clear", hideout(hero, w).name());
-            case DELIVER -> w.patron() >= 0 ? Line.of("dynasty.work.fetch", w.units(), "@dynasty.good." + DynastyId.parse(w.good()).path(), Townsfolk.styled(hero.campaign(), patron(hero, w)))
-                    : Line.of("dynasty.work.deliver", w.units(), "@dynasty.good." + DynastyId.parse(w.good()).path(), hero.name(new SettlementId(w.to())));
+            case DELIVER -> w.patron() >= 0 ? Line.of("dynasty.work.fetch", w.units(), "@dynasty.good." + good(w), Townsfolk.styled(hero.campaign(), patron(hero, w)))
+                    : Line.of("dynasty.work.deliver", w.units(), "@dynasty.good." + good(w), hero.name(new SettlementId(w.to())));
             case ESCORT -> Line.of("dynasty.work.escort", w.who(), hero.name(new SettlementId(w.to())));
+            // Notices of these kinds have always had a tale; it can only be missing if somebody took it out of the files.
+            default -> Line.of("dynasty.work.other", hero.name(new SettlementId(w.from())));
         };
+    }
+
+    /** @return what the names in a notice stand for */
+    static Map<String, String> names(Hero hero, Contract w) {
+        Map<String, String> m = new HashMap<>();
+        m.put("who", w.kind() == Contract.Kind.LETTER ? addressee(hero, w).name() : w.who());
+        m.put("from", hero.name(new SettlementId(w.from())));
+        m.put("to", w.kind() == Contract.Kind.CLEAR ? "" : hero.name(new SettlementId(w.to())));
+        m.put("place", w.kind() == Contract.Kind.CLEAR ? hideout(hero, w).name() : "");
+        m.put("good", w.good().isEmpty() ? "" : "@dynasty.good." + good(w));
+        return m;
+    }
+
+    private static Townsfolk.Addressee addressee(Hero hero, Contract w) {
+        return Townsfolk.addressee(hero.campaign(), new SettlementId(w.to()), w.id().hashCode());
+    }
+
+    /**
+     * @param hero who speaks up
+     * @param who to whom
+     * @return the work that person waits for, if it is not simply paid at the board: a letter for them, or a night's watch
+     */
+    static Optional<Contract> meant(Hero hero, HumanoidNpc who) {
+        if (!(who.purpose() instanceof Townsfolk.Neighbour n)) {
+            return Optional.empty();
+        }
+        int home = n.home().info().site().id().value();
+        return hero.saga().contracts().stream().filter(w -> !w.isReady()).filter(w -> switch (w.kind()) {
+            case LETTER -> w.to() == home && addressee(hero, w).slot() == n.who().slot();
+            // Whoever owes the player money pays it first.
+            case WATCH -> w.from() == home && due(hero, null).isEmpty() && paymaster(hero, w).role().equals(n.who().role()) && !Worksites.isRaided(hero, w);
+            default -> false;
+        }).findFirst();
     }
 
     private static String good(Contract w) {
@@ -455,7 +498,100 @@ final class Counters {
                 .orElseGet(() -> Line.of("dynasty.work.buy.none", goods(hero, w).nested(), whom, to, days, Gossip.money(w.pay())));
     }
 
+    /** Everything a notice on the board says: what it is about, what one would have to do, and what for. */
+    private static Line notice(Hero hero, Contract w) {
+        Line about = about(hero, w);
+        // The errand of a delivery already says what it pays.
+        String rest = lacking(hero, w) > 0 ? step(hero, w).nested() : Line.of("dynasty.work.notice.step", step(hero, w).nested(), terms(hero, w).nested()).nested();
+        return Line.of("dynasty.work.notice", about.nested(), rest);
+    }
+
+    private static Line about(Hero hero, Contract w) {
+        Tale t = Campaign.rules().tales().of(w).orElseThrow();
+        Map<String, String> names = names(hero, w);
+        if (!w.good().isEmpty()) {
+            names.put("good", "@dynasty.good." + good(w) + ".plain");
+        }
+        return Line.fill(t.key() + ".text", t.text(), names);
+    }
+
+    /** What it pays and until when. */
+    private static Line terms(Hero hero, Contract w) {
+        long today = hero.campaign().sim().state().day();
+        long days = Math.max(0, w.due() - today);
+        if (w.isQuick(today)) {
+            return Line.of("dynasty.work.terms.letter", Gossip.money(w.pay(today)), Gossip.money(w.pay()), days);
+        }
+        Line pay = Line.of("dynasty.work.terms", Gossip.money(w.pay()), days, payer(hero, w));
+        return w.band() > 0 && !w.hasGuest() || w.kind() == Contract.Kind.ESCORT && w.left() > 0 && w.band() > 0
+                ? Line.of("dynasty.work.terms.danger", pay.nested(), w.band() + (w.kind() == Contract.Kind.BOUNTY ? 1 : 0)) : pay;
+    }
+
+    /** What the journal says about work: what it is about, and what it pays. What to do is the step's to say. */
     static Line text(Hero hero, Contract w) {
+        if (Campaign.rules().tales().of(w).isEmpty()) {
+            return simply(hero, w);
+        }
+        return lacking(hero, w) > 0 || w.isReady() ? about(hero, w) : Line.of("dynasty.work.notice", about(hero, w).nested(), terms(hero, w).nested());
+    }
+
+    /** @return what to do next, and how much of it is left */
+    static Line step(Hero hero, Contract w) {
+        if (w.isReady()) {
+            return pay(hero, w);
+        }
+        if (w.patron() >= 0 || lacking(hero, w) > 0) {
+            return simply(hero, w);
+        }
+        String from = hero.name(new SettlementId(w.from()));
+        String to = w.kind() == Contract.Kind.CLEAR ? "" : hero.name(new SettlementId(w.to()));
+        String thing = Campaign.rules().tales().of(w).map(t -> Line.fill(t.key() + ".name", t.name(), Map.of()).nested()).orElse("");
+        return switch (w.kind()) {
+            case CLEAR -> Line.of("dynasty.work.step.clear", hideout(hero, w).name(), w.left());
+            case DELIVER -> Line.of("dynasty.work.step.deliver", paymaster(hero, w).name(), to);
+            case ESCORT -> Line.of("dynasty.work.step.escort", w.who(), to);
+            case BOUNTY -> Line.of("dynasty.work.step.bounty", w.who(), from);
+            case HUNT -> Line.of("dynasty.work.step.hunt", from, w.left());
+            case SEARCH -> Line.of(w.band() > 0 ? "dynasty.work.step.search.band" : "dynasty.work.step.search", thing, from);
+            case LETTER -> {
+                Townsfolk.Addressee a = addressee(hero, w);
+                yield Line.of("dynasty.work.step.letter", a.name(), "@dynasty.role." + a.role(), to);
+            }
+            case FORAGE -> Line.of("dynasty.work.step.forage", thing, from, w.left());
+            case RESCUE -> Line.of(w.hasGuest() ? "dynasty.work.step.home" : "dynasty.work.step.rescue", w.who(), from);
+            case WATCH -> Worksites.isRaided(hero, w) ? Line.of("dynasty.work.step.raid", w.left())
+                    : Line.of(hero.campaign().isNight() ? "dynasty.work.step.watch.night" : "dynasty.work.step.watch", from, paymaster(hero, w).name());
+        };
+    }
+
+    /**
+     * @return where work that is neither a delivery nor a hideout is to be done; empty if the compass has to find the place, or
+     * whoever pays, in some other way
+     */
+    static Optional<Vec3> where(Hero hero, Contract w) {
+        if (w.isReady() || w.patron() >= 0) {
+            return Optional.empty();
+        }
+        return switch (w.kind()) {
+            case BOUNTY, HUNT, SEARCH, FORAGE, WATCH -> Optional.of(Worksites.mark(hero, w));
+            case RESCUE -> w.hasGuest() ? Optional.empty() : Optional.of(Worksites.mark(hero, w));
+            case LETTER -> {
+                Campaign c = hero.campaign();
+                var s = c.sim().map().site(new SettlementId(w.to()));
+                Vec3 at = hero.player().position();
+                if (Math.hypot(s.x() - at.x, s.z() - at.z) > c.plan(s.id()).reach() + 30) {
+                    yield Optional.of(new Vec3(s.x(), at.y, s.z()));
+                }
+                var spot = addressee(hero, w).at();
+                HumanoidNpc npc = Townsfolk.find(s.id(), addressee(hero, w).slot());
+                yield Optional.of(npc != null ? npc.position() : new Vec3(spot.x() + 0.5, spot.y(), spot.z() + 0.5));
+            }
+            default -> Optional.empty();
+        };
+    }
+
+    /** What lords' errands say, and work that was taken before notices had a tale. */
+    private static Line simply(Hero hero, Contract w) {
         long days = Math.max(0, w.due() - hero.campaign().sim().state().day());
         if (lacking(hero, w) > 0) {
             return errand(hero, w, days);
@@ -467,6 +603,7 @@ final class Counters {
             case CLEAR -> w.isReady() ? pay(hero, w) : Line.of("dynasty.work.clear.text", w.left(), hero.name(new SettlementId(w.from())), days, Gossip.money(w.pay()), payer(hero, w));
             case DELIVER -> Line.of("dynasty.work.deliver.text", paymaster(hero, w).name(), hero.name(new SettlementId(w.to())), days, Gossip.money(w.pay()));
             case ESCORT -> w.isReady() ? pay(hero, w) : Line.of("dynasty.work.escort.text", w.who(), hero.name(new SettlementId(w.to())), days, Gossip.money(w.pay()), payer(hero, w));
+            default -> step(hero, w);
         };
     }
 
@@ -522,16 +659,59 @@ final class Counters {
             if (w.kind() == Contract.Kind.DELIVER) {
                 hero.saga().load(DynastyId.parse(w.good()).path(), -w.units());
             }
-            hero.saga().close(w);
-            hero.saga().chronicle().did(Chronicle.Feat.WORK);
-            // A village that is broke pays all the same: people dig up what they buried.
-            hero.campaign().sim().apply(new StrategicCommand.Reward(new SettlementId(w.payer()), w.pay()));
-            hero.coin(w.pay());
-            hero.notice("done", title(hero, w), Line.NONE);
-            hero.renown(w.renown());
-            Court.paid(hero, w);
-            hero.hear("work:done");
+            settle(hero, w);
         }
+    }
+
+    /** Work is done and paid for. */
+    private static void settle(Hero hero, Contract w) {
+        long pay = w.pay(hero.campaign().sim().state().day());
+        hero.saga().close(w);
+        hero.saga().chronicle().did(Chronicle.Feat.WORK);
+        // A village that is broke pays all the same: people dig up what they buried.
+        hero.campaign().sim().apply(new StrategicCommand.Reward(new SettlementId(w.payer()), pay));
+        hero.coin(pay);
+        hero.notice("done", title(hero, w), Line.NONE);
+        hero.renown(w.renown());
+        hero.accomplish(Hero.WORK);
+        Court.paid(hero, w);
+        hero.hear("work:done");
+    }
+
+    /** One more of whatever the work is about is done. */
+    static void advance(Hero hero, Contract w) {
+        if (hero.saga().contracts().contains(w)) {
+            if (w.fallen()) {
+                hero.notice("work", title(hero, w), pay(hero, w));
+            }
+            hero.presence().refresh();
+        }
+    }
+
+    /** What was asked for has been done in a conversation. Whoever gets a letter pays for it on the spot. */
+    static void fulfil(Hero hero, Contract w) {
+        if (!hero.saga().contracts().contains(w) || w.isReady()) {
+            return;
+        }
+        if (w.kind() == Contract.Kind.LETTER) {
+            settle(hero, w);
+        } else {
+            w.done();
+            hero.notice("work", title(hero, w), pay(hero, w));
+        }
+        hero.presence().refresh();
+    }
+
+    /** A prisoner is cut loose, and walks home with the player. */
+    static void free(Hero hero, Contract w) {
+        if (!hero.saga().contracts().contains(w) || w.isReady() || w.hasGuest()) {
+            return;
+        }
+        HumanoidNpc held = Worksites.person(hero, w);
+        w.halfway();
+        hero.company().guest(w, held);
+        hero.notice("work", title(hero, w), step(hero, w));
+        hero.presence().refresh();
     }
 
     /** Looks after deadlines and arrivals. */
@@ -548,7 +728,7 @@ final class Counters {
         SitePlan here = hero.here();
         if (here != null) {
             for (Contract w : hero.saga().contracts()) {
-                if (w.kind() == Contract.Kind.ESCORT && !w.isReady() && w.to() == here.info().site().id().value()) {
+                if (w.hasGuest() && w.payer() == here.info().site().id().value()) {
                     w.done();
                     hero.notice("work", Line.of("dynasty.notice.arrived", w.who()), pay(hero, w));
                 }

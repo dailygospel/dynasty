@@ -38,7 +38,7 @@ public final class Curtain {
     public static void scene(String name) {
         switch (name) {
             case "dark" -> close("dark", 0.09F, 46);
-            case "rest" -> close("rest", 0.05F, 40);
+            case "rest", "dusk" -> close(name, 0.05F, 40);
             case "jail", "served", "freed" -> close(name, 0.05F, 44);
             case "wake" -> {
                 hold = Math.min(hold, 14);

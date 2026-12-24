@@ -4,6 +4,7 @@ import com.google.gson.JsonParseException;
 import dev.dynasty.combat.Blow;
 import dev.dynasty.combat.Casting;
 import dev.dynasty.combat.Outcome;
+import dev.dynasty.combat.Role;
 import dev.dynasty.combat.WeaponClass;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.campaign.CampaignManager;
@@ -360,6 +361,10 @@ public final class Heroes {
         }
         h.company().learn();
         h.saga().chronicle().did(Chronicle.Feat.FOES);
+        if (who.role().side() != Role.Side.CROWN || who.service() != null) {
+            // Nobody grows by cutting down a town's guards.
+            h.beat(who.role().health(), by == h.player());
+        }
         if (who.isOutlaw()) {
             h.coin(15 + (long) (who.role().health() * 0.5) + who.getRandom().nextInt(40));
         }

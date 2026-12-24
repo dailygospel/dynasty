@@ -371,10 +371,10 @@ public final class Overlay {
             promptIcon = "talk";
             seen = true;
         } else if (e instanceof Keepsake k) {
-            promptName = k.topic().isEmpty() ? k.item().getHoverName() : Component.translatable("dynasty.thing." + k.topic());
+            promptName = k.topic().isEmpty() || k.topic().equals("found") ? k.item().getHoverName() : Component.translatable("dynasty.thing." + k.topic());
             promptTitle = Component.empty();
             promptOpen = true;
-            promptIcon = "look";
+            promptIcon = k.topic().isEmpty() ? "pick" : "look";
             seen = true;
         } else if (e == null && client.hitResult instanceof BlockHitResult hit && !Known.reach().kind().isEmpty() && client.gui.screen() == null) {
             stores(client, hit);

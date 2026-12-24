@@ -11,6 +11,7 @@ import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.saga.Hero;
 import dev.dynasty.rpg.company.CompanionProfile;
+import dev.dynasty.mod.work.Worksites;
 import dev.dynasty.rpg.company.Company;
 import dev.dynasty.rpg.company.Follower;
 import dev.dynasty.rpg.company.Mount;
@@ -176,7 +177,7 @@ public final class Retinue {
         @Override
         public void fallen(HumanoidNpc who, LivingEntity by) {
             hero.saga().close(work);
-            hero.notice("lost", Line.of("dynasty.notice.work_lost"), Line.of("dynasty.notice.escort_died", work.who()));
+            hero.notice("lost", Line.of("dynasty.notice.work_lost"), Line.of(work.kind() == Contract.Kind.RESCUE ? "dynasty.notice.rescue_died" : "dynasty.notice.escort_died", work.who()));
         }
     }
 
@@ -270,10 +271,10 @@ public final class Retinue {
         guests.values().removeIf(HumanoidNpc::isRemoved);
         List<String> wanted = new ArrayList<>();
         for (Contract c : hero.saga().contracts()) {
-            if (c.kind() == Contract.Kind.ESCORT && !c.isReady()) {
+            if (c.hasGuest()) {
                 wanted.add(c.id());
                 if (!guests.containsKey(c.id())) {
-                    HumanoidNpc npc = join(level, "commoner", look(c), c.who(), new Guest(c), 4, () -> false);
+                    HumanoidNpc npc = join(level, "commoner", Worksites.look(hero.campaign(), c), c.who(), new Guest(c), 4, () -> false);
                     if (npc != null) {
                         guests.put(c.id(), npc);
                     }
@@ -322,13 +323,6 @@ public final class Retinue {
         return f.isCompanion() ? Campaign.rules().companions().get(f.kind()).role() : Campaign.rules().troops().get(f.kind()).role();
     }
 
-    /** Somebody with a woman's name gets a woman's looks, which are the odd ones. */
-    private int look(Contract c) {
-        String given = c.who().split(" ")[0];
-        boolean woman = hero.campaign().sim().content().cultures().stream().anyMatch(x -> x.names().folkFemale().contains(given) || x.names().female().contains(given));
-        return c.who().hashCode() >>> 3 << 1 | (woman ? 1 : 0);
-    }
-
     private HumanoidNpc join(ServerLevel level, String role, int look, String name, Comrade purpose, int place, BooleanSupplier holds) {
         ServerPlayer p = hero.player();
         HumanoidNpc npc = DynastyEntities.person(role).create(level, EntitySpawnReason.EVENT);
@@ -354,7 +348,7 @@ public final class Retinue {
 
     /** Whom the company goes for: whoever threatens one of them, or anybody hostile in sight if they were told to charge. */
     private boolean menaces(HumanoidNpc npc, LivingEntity t) {
-        boolean foe = t instanceof HumanoidNpc other ? npc.isEnemy(other) : t instanceof Enemy;
+        boolean foe = t instanceof HumanoidNpc other ? npc.isEnemy(other) : t instanceof Enemy || Worksites.isBeast(t);
         if (!foe) {
             return false;
         }
@@ -411,6 +405,24 @@ public final class Retinue {
         from.discard();
         gather();
         here.values().stream().filter(n -> n.role().id().equals(from.role().id())).findFirst().ifPresent(n -> n.snapTo(at.x, at.y, at.z, yaw, 0));
+    }
+
+    /**
+     * Somebody who was a prisoner walks along from now on.
+     *
+     * @param work because of which work
+     * @param from the prisoner; may be null
+     */
+    public void guest(Contract work, HumanoidNpc from) {
+        Vec3 at = from == null ? null : from.position();
+        float yaw = from == null ? 0 : from.getYRot();
+        if (from != null) {
+            from.discard();
+        }
+        gather();
+        if (at != null && guests.get(work.id()) instanceof HumanoidNpc n) {
+            n.snapTo(at.x, at.y, at.z, yaw, 0);
+        }
     }
 
     /** Lets everybody go when the player leaves the world. */

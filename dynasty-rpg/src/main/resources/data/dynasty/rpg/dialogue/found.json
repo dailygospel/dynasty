@@ -1,0 +1,9 @@
+{
+  "greetings": [["tale:ring", "ring"], ["tale:cup", "cup"], ["tale:roll", "roll"], ["", "spoils"]],
+  "nodes": {
+    "ring": {"say": "A silver ring, half trodden into the mud. There is a name on the inside, worn almost smooth by somebody's finger.", "answers": [{"say": "[Take it, to bring it back]", "do": ["fulfil", "vanish"], "to": "end"}, {"say": "[Keep it and sell it] (You lose the job)", "do": ["coin 1500", "forfeit", "mood greed", "vanish"], "to": "end"}, {"say": "[Leave it]", "to": "end"}]},
+    "cup": {"say": "The chapel's silver cup, on its side in the grass. A beetle has moved in. There are tooth marks on the rim, and they are not a dog's.", "answers": [{"say": "[Take it, to bring it back]", "do": ["fulfil", "vanish"], "to": "end"}, {"say": "[Keep it and sell it] (You lose the job)", "do": ["coin 1800", "forfeit", "mood greed", "vanish"], "to": "end"}, {"say": "[Leave it]", "to": "end"}]},
+    "roll": {"say": "The tax roll of {from}, damp but readable. Every pig is in here, and what is owed for it. Some of the people in it have three crosses beside their names and nothing left to give.", "answers": [{"say": "[Take it, to bring it back]", "do": ["fulfil", "vanish"], "to": "end"}, {"say": "[Tear it up. Let them breathe.] (You lose the job)", "do": ["forfeit", "mood charity", "vanish"], "to": "end"}, {"say": "[Leave it]", "to": "end"}]},
+    "spoils": {"say": "A silver candlestick, wrapped in somebody's good tablecloth. It is the one from the notice, down to the dent.", "answers": [{"say": "[Take it, to bring it back]", "do": ["fulfil", "vanish"], "to": "end"}, {"say": "[Keep it and sell it] (You lose the job)", "do": ["coin 2200", "forfeit", "mood greed", "vanish"], "to": "end"}, {"say": "[Leave it]", "to": "end"}]}
+  }
+}

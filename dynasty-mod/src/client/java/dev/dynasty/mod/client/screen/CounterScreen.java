@@ -36,6 +36,8 @@ public final class CounterScreen extends Screen {
     private static final int HEAD = 46;
     /** The most room for the chosen thing. */
     private static final int SIDE = 142;
+    /** The most room for a notice, which has more to say than a price tag. */
+    private static final int NOTICE = 190;
     /** The least room for it, where the screen is small. */
     private static final int LEAST_SIDE = 112;
     /** Room between two columns of a market, and the least there can be. */
@@ -124,8 +126,10 @@ public final class CounterScreen extends Screen {
     @Override
     protected void init() {
         wide = Math.min(440, width - 20);
-        tall = Math.min(228, height - 20);
-        side = Math.clamp(wide * SIDE / 400, LEAST_SIDE, SIDE);
+        boolean board = counter.kind().equals("board");
+        tall = Math.min(board ? 250 : 228, height - 20);
+        int most = board ? NOTICE : SIDE;
+        side = Math.clamp(wide * most / 400, LEAST_SIDE, most);
         left = (width - wide) / 2;
         top = (height - tall) / 2;
         List<Topics.Row> rows = counter.rows();
@@ -333,8 +337,25 @@ public final class CounterScreen extends Screen {
             g.fakeItem(stack(id), 0, 0);
             pose.popMatrix();
         } else {
-            Skin.emblem(g, counter.kind().equals("hire") ? Book.arm(r.id()) : "work", x, y, size);
+            Skin.emblem(g, counter.kind().equals("hire") ? Book.arm(r.id()) : work(r.id()), x, y, size);
         }
+    }
+
+    /** What stands for a kind of work; the kind is the first part of its name. */
+    private static String work(String id) {
+        return switch (id.substring(0, Math.max(0, id.indexOf('/')))) {
+            case "clear" -> "camp";
+            case "deliver" -> "pack";
+            case "escort" -> "company";
+            case "bounty" -> "bounty";
+            case "hunt" -> "wolf";
+            case "search" -> "look";
+            case "letter" -> "letter";
+            case "forage" -> "herbs";
+            case "rescue" -> "wanted";
+            case "watch" -> "lantern";
+            default -> "work";
+        };
     }
 
     @Override

@@ -168,7 +168,7 @@ Holding-level events (plague, good harvest, ley surge, monster sighting, petitio
 
 ### 5.1 Attributes (6)
 
-Might, Finesse, Endurance, Intellect, Will, Presence. Each 1–10. Raised by one point every 4 character levels.
+Might, Finesse, Endurance, Intellect, Will, Presence. Each 1–10. Raised by one point every 2 character levels.
 
 ### 5.2 Skills (learn-by-doing, 0–300)
 
@@ -179,7 +179,7 @@ Might, Finesse, Endurance, Intellect, Will, Presence. Each 1–10. Raised by one
 | Survival | Scouting, Smithing, Alchemy, Medicine |
 | Leadership | Command, Tactics, Stewardship, Charm, Trade, Engineering |
 
-Skills rise by use (Skyrim model). Each skill's XP rate is scaled by its governing attribute. Character level = f(total skill XP).
+Skills rise by use (Skyrim model). Each skill's XP rate is scaled by its governing attribute. Character level = f(total skill XP + what beaten enemies, jobs and stories teach). A beaten enemy counts a tenth of their health, half of that if a companion strikes the last blow; a job is 35 % of a level, a step of a story 15 % and its end 60 %, and from level 20 on these stop growing with the level.
 
 ### 5.3 Perks
 
@@ -260,7 +260,11 @@ What a character carries tells how far they have come. Gear grows in two ways: a
 
 - Every barrel and chest in a settlement or an outlaw camp holds something that fits the building: bread and pennies in a home, steel at the smithy, silver in a chapel or keep. An emptied one fills again after seven days.
 - What stands in a settlement belongs to somebody. The prompt says "Steal", and turns red while anybody is looking. Crouching, darkness and standing behind people all help. Unseen, nothing happens, except that companions who mind say so.
-- Whoever is seen owes that place a fine: 100 p and twice what the goods are worth. Up to two guards come. They can be paid, talked round (honesty or reason), followed to a cell, or fought. Resisting adds 500 p, a dead guard 2000 p, a breakout 400 p. A place forgets after 14 days without new trouble.
+- Whoever is seen owes that place a fine: 100 p and twice what the goods are worth. Three guards come, six for 500 p and more, from anywhere in the place. They can be paid, talked round (honesty or reason), followed to a cell, or fought. Resisting adds 500 p, a dead guard 2000 p, a breakout 400 p. A place forgets after 14 days without new trouble.
+- On foot nobody outruns them for long: they run a little faster than a player does. Out of sight, they go to where the thief was last seen and look around there. They give up two minutes after anybody last saw the thief; whoever sees them in the meantime sets the guards on them again. A guard who meets them later knows them at 20 blocks. Crouching helps as much against guards as against anybody.
+- Whoever is where no sword gets to, on a pillar or a roof, is told to come down. After 12 seconds that counts as resisting, and once swords are out a horn calls two to four archers of the place's own people. They come from around a corner, and new ones follow after 45 seconds if they fall. Whoever walls themselves in cannot be hit, but the search and the fight do not end while they sit there.
+- A player's sword, arrows and spells pass by townspeople and by guards they are not fighting.
+- A dead guard is replaced after ten hours, anybody else after thirty, by somebody with another name and face, who arrives while no player is looking. A reeve, an innkeeper, a smith and a magister cannot be killed.
 - The cell is in the foot of a tower of the nearest castle or walled town. Stolen goods go back, weapons go into a box by the ladder. The way out: sit out one to three nights, pay, pick the lock (finesse 5) or lift the door (might 6). Whoever is beaten by the guards wakes up there.
 - Outlaws have no judge. Seen at their barrels, one has the whole camp to fight. Their stores are nobody's property, so no fine follows.
 - Beds belong to somebody too. An innkeeper lets one for three crowns: at once, or any bed upstairs within a day. Sleeping in an unpaid inn bed or a stranger's costs 600 p. Whoever is seen lying down gets no sleep; whoever is not sleeps, and is found by morning always at an inn, and two times in three elsewhere. Free are beds in a place of one's own, and in the first village once its bell is silent. Beds players put down themselves work as in Minecraft.
@@ -465,7 +469,7 @@ Casus belli → declaration → campaigns → war weariness accumulates → peac
 | **Main campaign** ("The Sundered Crown") | Fixed arcs, procedural placement | Hand-authored, ~10–15 hours |
 | **Faction questlines** | Each culture and mage order | Hand-authored, 3–6 quests each |
 | **Companion quests** | Companions | Hand-authored, 1–3 each |
-| **Radiant contracts** | Lords, guilds, notice boards | Templated, procedural targets |
+| **Radiant contracts** | Lords, guilds, notice boards | Ten kinds of work with 40 tales between them; targets come from the simulation |
 | **Emergent** | World events (plague, invasion, succession crisis) | Systemic triggers |
 
 ### 13.2 Main Campaign Outline

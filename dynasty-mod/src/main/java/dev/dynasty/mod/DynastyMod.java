@@ -28,6 +28,7 @@ import dev.dynasty.mod.war.Hosts;
 import dev.dynasty.mod.war.Leaguer;
 import dev.dynasty.mod.war.Theatre;
 import dev.dynasty.mod.war.WarCommands;
+import dev.dynasty.mod.work.Worksites;
 import dev.dynasty.mod.worldgen.DynastyWorldgen;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
@@ -63,6 +64,7 @@ public final class DynastyMod implements ModInitializer {
         Cast.register();
         Bands.register();
         Thieves.register();
+        Worksites.register();
         Raid.register();
         VaultDirector.register();
         Stones.register();

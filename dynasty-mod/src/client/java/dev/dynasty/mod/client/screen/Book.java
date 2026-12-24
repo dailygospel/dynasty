@@ -563,8 +563,18 @@ public final class Book extends Screen {
     private void tale(GuiGraphicsExtractor g, Area a, Tales.Tale t, boolean lit) {
         Skin.well(g, a.getX(), a.getY(), a.getWidth(), a.getHeight(), t.id().equals(story), lit);
         Skin.emblem(g, t.icon(), a.getX() + 2, a.getY() + (a.getHeight() - 14) / 2, 14);
-        g.text(font, font.split(Lettering.BOLD.of(t.title()), a.getWidth() - 22).getFirst(), a.getX() + 19, a.getY() + (a.getHeight() - 9) / 2,
-                t.state() == QuestLog.State.ACTIVE ? Skin.INK : 0xFF9A8768, false);
+        int ink = t.state() == QuestLog.State.ACTIVE ? Skin.INK : 0xFF9A8768;
+        int room = a.getWidth() - 22;
+        var whole = font.split(Lettering.BOLD.of(t.title()), room);
+        var small = font.split(Lettering.SMALL.of(t.title()), room);
+        if (whole.size() > 1 && a.getHeight() >= 17) {
+            // What notices are called rarely fits into one line; written small, there is room for two.
+            for (int i = 0; i < Math.min(2, small.size()); i++) {
+                g.text(font, small.get(i), a.getX() + 19, a.getY() + (small.size() > 1 ? 1 + i * 8 : 5), ink, false);
+            }
+        } else {
+            g.text(font, whole.getFirst(), a.getX() + 19, a.getY() + (a.getHeight() - 9) / 2, ink, false);
+        }
     }
 
     private void drawJournal(GuiGraphicsExtractor g) {

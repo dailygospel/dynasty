@@ -78,6 +78,8 @@ fabricApi {
 val deleteGameTestWorld by tasks.registering(Delete::class) {
     delete(layout.buildDirectory.dir("run/gameTest/world"))
 }
-tasks.named("runGameTest") {
+// The tests stand all over the continent at once; the default of a quarter of the machine's memory is not enough for that.
+tasks.named<JavaExec>("runGameTest") {
+    maxHeapSize = "6g"
     dependsOn(deleteGameTestWorld)
 }
