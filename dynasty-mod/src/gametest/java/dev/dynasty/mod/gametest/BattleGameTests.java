@@ -3,6 +3,7 @@ package dev.dynasty.mod.gametest;
 import dev.dynasty.combat.battle.Meadow;
 import dev.dynasty.combat.battle.Recruit;
 import dev.dynasty.combat.battle.Soldier;
+import dev.dynasty.combat.mounted.Breed;
 import dev.dynasty.combat.mounted.Gallop;
 import dev.dynasty.content.TroopKind;
 import dev.dynasty.mod.DynastyMod;
@@ -11,6 +12,7 @@ import dev.dynasty.mod.entity.Baggage;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.mount.Horses;
 import dev.dynasty.mod.mount.Warhorse;
+import dev.dynasty.mod.mount.Wildness;
 import dev.dynasty.mod.saga.Stable;
 import dev.dynasty.mod.war.Battles;
 import dev.dynasty.mod.war.FieldBattle;
@@ -35,10 +37,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -316,6 +323,37 @@ public final class BattleGameTests {
                 })
                 .thenExecute(() -> all.forEach(Battles::drop))
                 .thenSucceed();
+    }
+
+    /** What sets a horse apart reaches its legs and its body. */
+    @GameTest(environment = "dynasty-gametest:horses")
+    public void noTwoHorsesAreAlike(GameTestHelper helper) {
+        Warhorse plain = Horses.create(helper.getLevel(), "courser");
+        Warhorse bred = Horses.create(helper.getLevel(), "courser");
+        bred.setBreed(new Breed(8, 5, 10, -10));
+        helper.assertTrue(Math.abs(bred.steed().speed() / plain.steed().speed() - 1.08) < 1e-6, "it gallops at " + bred.steed().speed());
+        helper.assertTrue(Math.abs(bred.getMaxHealth() / plain.getMaxHealth() - 1.1) < 1e-4 && bred.getHealth() == bred.getMaxHealth(), "it has " + bred.getHealth() + " health");
+        helper.assertTrue(bred.steed().weight() < plain.steed().weight() && bred.steed().id().equals("courser"), "it weighs " + bred.steed().weight());
+        helper.succeed();
+    }
+
+    /** Where one of Minecraft's horses stood there is a wild one of ours, and it is the same one after its chunk was saved. */
+    @GameTest(environment = "dynasty-gametest:horses")
+    public void wildHorsesTakeThePlaceOfOthers(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        AbstractHorse stranger = helper.spawn(EntityTypes.HORSE, new BlockPos(1, 2, 1));
+        Warhorse wild = Wildness.replace(level, stranger);
+        helper.assertTrue(stranger.isRemoved() && wild.isWild() && wild.shouldBeSaved() && !wild.removeWhenFarAway(1e6), "it does not stay");
+        wild.setCoat(5);
+        wild.setBreed(new Breed(-4, 3, 12, -6));
+        TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        wild.saveWithoutId(out);
+        Warhorse back = Horses.wild(level, wild.steed().id());
+        back.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), out.buildResult()));
+        helper.assertTrue(back.coat() == 5 && back.breed().equals(wild.breed()) && back.getHealth() == wild.getHealth(), "it came back as another: " + back.breed());
+        helper.assertTrue(!Horses.create(level, "courser").shouldBeSaved(), "a soldier's horse is saved");
+        wild.discard();
+        helper.succeed();
     }
 
     /** A horse that is called halts where its rider sees it, and finds another place if something stands there. */
