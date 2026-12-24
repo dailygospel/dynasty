@@ -154,6 +154,26 @@ class HomelandTest {
         assertEquals(List.of(), stuck);
     }
 
+    /** Nobody shares a full name with anybody, and those who hand out work share not even the first. */
+    @ParameterizedTest
+    @ValueSource(longs = {1, 2, 3, 4, 5})
+    void nobodyIsCalledTheSame(long seed) {
+        LandModel land = Worlds.land(seed);
+        Set<String> names = new HashSet<>();
+        Set<String> payers = new HashSet<>();
+        List<String> twice = new ArrayList<>();
+        for (int i = 0; i < land.plans().size(); i++) {
+            Set<String> given = new HashSet<>();
+            for (Resident r : folk(land, i)) {
+                String first = r.name().split(" ")[0];
+                if (!names.add(r.name()) || !given.add(first) || List.of("reeve", "innkeeper", "captain").contains(r.role()) && !payers.add(first)) {
+                    twice.add(r.name() + ", " + r.role() + " in " + land.plans().get(i).info().name());
+                }
+            }
+        }
+        assertEquals(List.of(), twice);
+    }
+
     /** Guards of a moated castle once had their posts in the moat, where they floated. */
     @ParameterizedTest
     @ValueSource(longs = {1, 2, 3, 4, 5, 6, 7, 8, 11, 27, 33, 58, 101})
