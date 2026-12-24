@@ -40,7 +40,22 @@
    ]
   },
   "life": {
-   "say": "{mood}",
+   "say": "{life}",
+   "gesture": "talk",
+   "answers": [
+    {
+     "say": "Any news?",
+     "to": "news"
+    },
+    {
+     "say": "Good day.",
+     "to": "end"
+    }
+   ]
+  },
+  "news": {
+   "say": "{gossip}",
+   "gesture": "talk",
    "answers": [
     {
      "say": "Good day.",
@@ -49,7 +64,7 @@
    ]
   },
   "night": {
-   "say": "It's late. I've animals to see to at first light.",
+   "say": "{chat}",
    "answers": [
     {
      "say": "Good night.",

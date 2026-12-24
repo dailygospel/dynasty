@@ -2,6 +2,7 @@ package dev.dynasty.terrain.people;
 
 import dev.dynasty.content.Culture;
 import dev.dynasty.core.random.RandomStreams;
+import dev.dynasty.strategy.realm.Commoners;
 import dev.dynasty.strategy.worldgen.SettlementType;
 import dev.dynasty.terrain.Anchor;
 import dev.dynasty.terrain.Ground;
@@ -11,7 +12,6 @@ import dev.dynasty.terrain.people.Resident.Rhythm;
 import dev.dynasty.terrain.people.Stop.Rest;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -21,16 +21,18 @@ import java.util.function.IntBinaryOperator;
 /** Peoples a settlement from its plan: a bed for everybody, a trade for every workshop, hands for the fields and eyes on the gates. */
 public final class Folk {
     private static final int TOWNSFOLK = 28;
+    private static final Set<String> PAYING = Set.of("reeve", "innkeeper", "captain");
 
     private final SitePlan plan;
-    private final Culture culture;
     private final IntBinaryOperator ground;
     private final SplittableRandom rng;
-    private final Set<String> names = new HashSet<>();
+    private final Commoners names;
     private final List<Bed> beds = new ArrayList<>();
     private final List<Resident> out = new ArrayList<>();
     private final List<Stop> evenings = new ArrayList<>();
     private final Spot heart;
+    private int men;
+    private int women;
 
     /** A bed and the house around it. */
     private record Bed(SitePlan.Piece house, Stop stop, Stop hearth) {
@@ -38,7 +40,7 @@ public final class Folk {
 
     private Folk(SitePlan plan, Culture culture, IntBinaryOperator ground, RandomStreams streams) {
         this.plan = plan;
-        this.culture = culture;
+        names = new Commoners(culture, streams);
         this.ground = ground;
         rng = streams.stream("people/settlement", plan.info().site().id().value());
         heart = new Spot(plan.info().site().x(), plan.info().site().groundY(), plan.info().site().z(), 0);
@@ -221,19 +223,12 @@ public final class Folk {
             default -> false;
         };
         Stop home = b == null ? work.get(0) : b.hearth;
-        out.add(new Resident(out.size(), role, name(woman), woman, rng.nextInt(1 << 16), rhythm, b == null ? work.get(0) : b.stop, home, work, leisure));
+        out.add(new Resident(out.size(), role, name(role, woman), woman, rng.nextInt(1 << 16), rhythm, b == null ? work.get(0) : b.stop, home, work, leisure));
     }
 
-    private String name(boolean woman) {
-        List<String> pool = woman ? culture.names().female() : culture.names().male();
-        String n = "";
-        for (int i = 0; i < 30; i++) {
-            n = pool.get(rng.nextInt(pool.size()));
-            if (names.add(n)) {
-                return n;
-            }
-        }
-        return n;
+    /** Whoever hands out work comes first, so that a player who goes from one to the next never meets the same name twice. */
+    private String name(String role, boolean woman) {
+        return names.of(plan.info().site().id(), woman, PAYING.contains(role) ? 0 : woman ? ++women : ++men);
     }
 
     private void village() {

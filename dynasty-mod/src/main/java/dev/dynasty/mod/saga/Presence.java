@@ -230,7 +230,7 @@ final class Presence {
         List<Topics.Rider> riders = new ArrayList<>();
         for (Party p : s.parties().values()) {
             double[] at = p.position(c.sim().map(), p.marching() ? further : 0);
-            riders.add(new Topics.Rider(s.lords().get(p.leader()).name(), p.soldiers(), (int) at[0], (int) at[1]));
+            riders.add(new Topics.Rider(Townsfolk.styled(hero.campaign(), s.lords().get(p.leader())), p.soldiers(), (int) at[0], (int) at[1]));
         }
         Map<Integer, String> owners = new HashMap<>();
         s.settlements().values().forEach(x -> owners.put(x.id().value(), x.ruined() ? "" : s.kingdoms().get(s.kingdomOf(x)).name()));

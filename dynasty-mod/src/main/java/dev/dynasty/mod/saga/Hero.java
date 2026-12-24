@@ -29,9 +29,11 @@ import dev.dynasty.strategy.worldgen.PointOfInterest;
 import dev.dynasty.terrain.Homeland;
 import dev.dynasty.terrain.SitePlan;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -52,6 +54,8 @@ public final class Hero implements Facts {
     private final Warpath warpath;
     private final Stable stable;
     private final Belongings belongings;
+    /** What people have told them lately, the latest last. */
+    private final Set<String> heard = new LinkedHashSet<>();
     private Talk talk;
     private Counters.Desk desk;
     private JsonElement told;
@@ -66,6 +70,11 @@ public final class Hero implements Facts {
         this.warpath = new Warpath(this);
         this.stable = new Stable(this);
         this.belongings = new Belongings(this);
+    }
+
+    /** @return small talk they have heard already, the latest last; nobody saves it */
+    Set<String> heard() {
+        return heard;
     }
 
     /** @return the campaign */
@@ -509,7 +518,7 @@ public final class Hero implements Facts {
         m.put("den", places.get(h.den()).name());
         Court.names(this, m);
         Law.names(this, m);
-        m.put("lord", Townsfolk.holder(campaign, campaign.plan(h.castle())).name());
+        m.put("lord", Townsfolk.styled(campaign, Townsfolk.holder(campaign, campaign.plan(h.castle()))));
         return m;
     }
 

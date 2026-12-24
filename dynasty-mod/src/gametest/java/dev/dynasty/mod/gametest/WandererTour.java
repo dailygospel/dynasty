@@ -1959,8 +1959,8 @@ public final class WandererTour implements FabricClientGameTest {
                 var holder = c.sim().state().lords().get(c.sim().state().clans().get(c.settlement(c.homeland().castle()).owner()).head());
                 var party = c.sim().state().parties().get(holder.id());
                 boolean here = (party == null || !party.marching()) && !player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(130),
-                        n -> isLord(n, holder.name())).isEmpty();
-                home.set(here ? holder.name() : "");
+                        n -> isLord(n, Townsfolk.styled(c, holder))).isEmpty();
+                home.set(here ? Townsfolk.styled(c, holder) : "");
             });
             context.waitFor(m -> home.get() != null, 100);
             if (!home.get().isEmpty()) {

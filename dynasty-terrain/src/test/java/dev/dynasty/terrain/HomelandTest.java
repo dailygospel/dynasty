@@ -154,6 +154,26 @@ class HomelandTest {
         assertEquals(List.of(), stuck);
     }
 
+    /** Nobody shares a full name with anybody, and those who hand out work share not even the first. */
+    @ParameterizedTest
+    @ValueSource(longs = {1, 2, 3, 4, 5})
+    void nobodyIsCalledTheSame(long seed) {
+        LandModel land = Worlds.land(seed);
+        Set<String> names = new HashSet<>();
+        Set<String> payers = new HashSet<>();
+        List<String> twice = new ArrayList<>();
+        for (int i = 0; i < land.plans().size(); i++) {
+            Set<String> given = new HashSet<>();
+            for (Resident r : folk(land, i)) {
+                String first = r.name().split(" ")[0];
+                if (!names.add(r.name()) || !given.add(first) || List.of("reeve", "innkeeper", "captain").contains(r.role()) && !payers.add(first)) {
+                    twice.add(r.name() + ", " + r.role() + " in " + land.plans().get(i).info().name());
+                }
+            }
+        }
+        assertEquals(List.of(), twice);
+    }
+
     @Test
     void aSettlementsPeopleNeverChange() {
         LandModel land = Worlds.land(1);
