@@ -12,6 +12,9 @@ import dev.dynasty.strategy.war.Aftermath;
 import dev.dynasty.strategy.war.Battle;
 import dev.dynasty.strategy.war.Host;
 import dev.dynasty.strategy.war.War;
+import dev.dynasty.strategy.war.Scars;
+import dev.dynasty.strategy.war.Siege;
+import dev.dynasty.strategy.diplomacy.Treaty;
 import java.util.List;
 import java.util.Optional;
 import java.util.SortedMap;
@@ -61,6 +64,52 @@ public interface StateView {
     /** @return what those who play have made of their holdings; settlements nobody has played have none */
     SortedMap<SettlementId, Estate> estates();
 
+    /** @return places under siege */
+    SortedMap<SettlementId, Siege> sieges();
+
+    /** @return places whose walls are damaged */
+    SortedMap<SettlementId, Scars> scars();
+
+    /** @return how tired of war kingdoms are; a missing one is not at all */
+    SortedMap<KingdomId, Double> weariness();
+
+    /** @return what crowns have agreed on, the oldest first */
+    List<Treaty> treaties();
+
+    /**
+     * @param a a kingdom
+     * @param b another
+     * @param kind what about
+     * @return the treaty that is in force between them
+     */
+    default Optional<Treaty> treaty(KingdomId a, KingdomId b, Treaty.Kind kind) {
+        return treaties().stream().filter(t -> t.kind() == kind && t.binds(a) && t.binds(b)).findFirst();
+    }
+
+    /**
+     * @param k a kingdom
+     * @return wars it is fighting
+     */
+    default List<War> warsOf(KingdomId k) {
+        return wars().values().stream().filter(w -> w.open() && w.involves(k)).toList();
+    }
+
+    /**
+     * @param k a kingdom
+     * @return its share of all land that anybody holds, 0 to 1; a town counts for more than a village
+     */
+    default double share(KingdomId k) {
+        int all = 0;
+        int own = 0;
+        for (Settlement s : settlements().values()) {
+            if (!s.ruined()) {
+                all += s.type().weight();
+                own += kingdomOf(s).equals(k) ? s.type().weight() : 0;
+            }
+        }
+        return own / (double) Math.max(1, all);
+    }
+
     /** @return the last battles, oldest first */
     List<Aftermath> aftermaths();
 
@@ -77,7 +126,7 @@ public interface StateView {
      * @return the host they belong to, be it that they are still on the way to it
      */
     default Optional<Host> hostOf(LordId lord) {
-        return hosts().values().stream().filter(h -> h.has(lord)).findFirst();
+        return hosts().values().stream().filter(h -> !h.garrison() && h.has(lord)).findFirst();
     }
 
     /** @return recorded events, oldest first */

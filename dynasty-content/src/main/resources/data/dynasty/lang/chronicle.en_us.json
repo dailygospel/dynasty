@@ -21,5 +21,13 @@
   "host_raised": "{1} raises the host of the {0} against the {2}.",
   "battle_won": "{1} leads the {0} to victory over the {2} near {3}. {4} lie dead.",
   "land_plundered": "Nobody comes to defend {1}: the host of the {0} takes what it can carry and goes home.",
-  "truce_made": "The {0} and the {1} lay down their arms."
+  "truce_made": "The {0} and the {1} lay down their arms.",
+  "siege_laid": "The host of the {0} pitches its tents before {1}, held by the {2}.",
+  "siege_lifted": "The {1} strikes its tents, and the gates of {0} open again.",
+  "assault_repelled": "The {1} storms the walls of {0} and is thrown back. {2} lie dead.",
+  "alliance_sealed": "The {0} and the {1} swear to stand together.",
+  "pact_sealed": "The {0} and the {1} swear to leave each other alone.",
+  "trade_agreed": "The {0} and the {1} open their gates to each other's merchants.",
+  "tribute_agreed": "The {0} pays the {1} to stay on its own side of the border.",
+  "ally_joined": "The {0} keeps its word to the {1} and marches against the {2}."
 }

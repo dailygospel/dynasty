@@ -47,7 +47,23 @@ public enum ChronicleKind {
     /** {0} kingdom, {1} settlement. */
     LAND_PLUNDERED(2),
     /** {0} and {1} kingdoms. */
-    TRUCE_MADE(2);
+    TRUCE_MADE(2),
+    /** {0} kingdom, {1} settlement, {2} its old realm. */
+    SIEGE_LAID(3),
+    /** {0} settlement, {1} kingdom that gives up. */
+    SIEGE_LIFTED(2),
+    /** {0} settlement, {1} kingdom whose ladders were thrown down, {2} number of the dead. */
+    ASSAULT_REPELLED(3),
+    /** {0} and {1} kingdoms. */
+    ALLIANCE_SEALED(2),
+    /** {0} and {1} kingdoms. */
+    PACT_SEALED(2),
+    /** {0} and {1} kingdoms. */
+    TRADE_AGREED(2),
+    /** {0} kingdom that pays, {1} kingdom that is paid. */
+    TRIBUTE_AGREED(2),
+    /** {0} ally, {1} whom it comes to help, {2} enemy. */
+    ALLY_JOINED(3);
 
     private final int arguments;
 

@@ -2,11 +2,13 @@ package dev.dynasty.strategy.war;
 
 import dev.dynasty.content.Culture;
 import dev.dynasty.content.GameContent;
-import dev.dynasty.content.Trait;
 import dev.dynasty.content.TroopKind;
 import dev.dynasty.core.id.DynastyId;
 import dev.dynasty.core.random.RandomStreams;
 import dev.dynasty.core.time.CampaignDate;
+import dev.dynasty.strategy.diplomacy.Proposal;
+import dev.dynasty.strategy.diplomacy.Statecraft;
+import dev.dynasty.strategy.diplomacy.Treaty;
 import dev.dynasty.strategy.id.ClanId;
 import dev.dynasty.strategy.id.KingdomId;
 import dev.dynasty.strategy.id.LordId;
@@ -23,20 +25,20 @@ import dev.dynasty.strategy.realm.WorldState;
 import dev.dynasty.strategy.travel.Party;
 import dev.dynasty.strategy.travel.Wayfaring;
 import dev.dynasty.strategy.worldgen.ContinentMap;
-import dev.dynasty.strategy.worldgen.Road;
 import dev.dynasty.strategy.worldgen.SettlementSite;
+import dev.dynasty.strategy.worldgen.SettlementType;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.SplittableRandom;
-import java.util.TreeSet;
 
 /**
- * Crowns that fall out raise their hosts. The attacker marches on the nearest holding of the enemy, the defender to where
- * the blow will fall; where they meet they draw up, and fight on the next day that is long enough. After a few battles
- * both have had enough for a while.
+ * Crowns that fall out raise their hosts. Whoever leads marches on the nearest holding of the enemy, the other to where
+ * the blow will fall; where they meet they draw up, and fight on the next day that is long enough. If the invader wins,
+ * it takes the place: a village at once, a castle or a town after a {@linkplain Sieges siege}. If it loses, the war is
+ * carried into its own land. It ends when both have had enough, and what has been taken stays taken.
  */
 public final class Warfare {
     /** Blocks a host covers in an hour. */
@@ -52,10 +54,18 @@ public final class Warfare {
     private static final int WAIT = 26;
     private static final double MEET = 420;
     private static final int MOST_LORDS = 6;
+    /** People below which a host will not go on after a victory. */
+    private static final int SPENT = 36;
+    /** Days after which a war ends, whatever anybody thinks. */
+    private static final int LONGEST = 75;
     private static final int MOST_PRESSED = 70;
     private static final double REACH = 4000;
     /** Days two crowns leave each other alone after a war. */
     public static final int TRUCE = 24;
+    /** What it is worth to whoever is ahead that the other one pays. */
+    private static final double SWEETENED = 0.3;
+    /** Score from which on the loser pays tribute. */
+    private static final int CRUSHING = 4;
     /** Hours of the day at which battles begin. */
     private static final int EARLIEST = 8;
     private static final int LATEST = 15;
@@ -64,17 +74,22 @@ public final class Warfare {
     private final RandomStreams streams;
     private final GameContent content;
     private final Resolver resolver;
+    private final Statecraft statecraft;
+    private final Sieges sieges;
 
     /**
      * @param content content
      * @param map continent
      * @param streams campaign randomness
+     * @param statecraft how crowns decide
      */
-    public Warfare(GameContent content, ContinentMap map, RandomStreams streams) {
+    public Warfare(GameContent content, ContinentMap map, RandomStreams streams, Statecraft statecraft) {
         this.content = content;
         this.map = map;
         this.streams = streams;
         this.resolver = new Resolver(Strengths.loadBundled());
+        this.statecraft = statecraft;
+        this.sieges = new Sieges(content, map, streams, resolver, this);
     }
 
     // ---- days
@@ -87,55 +102,80 @@ public final class Warfare {
      */
     public void day(WorldState state, long tick) {
         bury(state, tick);
-        for (War w : List.copyOf(state.wars().values())) {
-            if (state.kingdoms().get(w.pair().a()).fallen() || state.kingdoms().get(w.pair().b()).fallen()) {
+        sieges.day(state, tick);
+        for (KingdomPair p : List.copyOf(state.wars().keySet())) {
+            // Read afresh: when a war ends, those of the allies end with it.
+            War w = state.wars().get(p);
+            if (w == null) {
+                continue;
+            }
+            if (state.kingdoms().get(p.a()).fallen() || state.kingdoms().get(p.b()).fallen()) {
                 recall(state, w, tick);
-                state.end(w.pair());
+                state.end(p);
             } else if (!w.open()) {
                 if (state.day() >= w.truce()) {
-                    state.end(w.pair());
+                    state.end(p);
                 }
+            } else if (state.day() - w.begun() > LONGEST || tired(state, w)) {
+                peace(state, w, tick);
             } else if (hosts(state, w).isEmpty()) {
-                if (w.won() >= 2 || w.lost() >= 2 || w.won() + w.lost() >= 3 || state.day() - w.begun() > 60) {
-                    peace(state, w);
-                } else if (state.day() >= w.next()) {
+                if (state.day() >= w.next()) {
                     raise(state, w, tick);
                 }
+            } else {
+                relieve(state, w, tick);
             }
         }
         quarrel(state);
     }
 
+    /** Both have to want it, but whoever is behind can sweeten it. */
+    private boolean tired(WorldState state, War w) {
+        if (state.day() - w.begun() < 6 || w.cause() == Cause.ALLIANCE || state.battles().values().stream().anyMatch(b -> w.involves(state.hosts().get(b.attacker()).crown())
+                && w.involves(state.hosts().get(b.defender()).crown()))) {
+            return false;
+        }
+        double a = statecraft.weigh(state, w.attacker(), w.defender(), Proposal.PEACE).utility();
+        double d = statecraft.weigh(state, w.defender(), w.attacker(), Proposal.PEACE).utility();
+        int score = w.score(w.attacker());
+        return a + (score > 0 ? SWEETENED : 0) >= 0 && d + (score < 0 ? SWEETENED : 0) >= 0 && streams.stream("war/peace/" + w.pair().a().value() + "/" + w.pair().b().value(), state.day()).nextInt(3) == 0;
+    }
+
     private void quarrel(WorldState state) {
         SplittableRandom rng = streams.stream("war/quarrel", state.day());
-        long open = state.wars().values().stream().filter(War::open).count();
-        List<Kingdom> standing = state.standingKingdoms();
-        boolean first = state.wars().isEmpty() && state.aftermaths().isEmpty() && state.day() >= FIRST;
+        long open = state.wars().values().stream().filter(w -> w.open() && w.cause() != Cause.ALLIANCE).count();
+        boolean first = state.wars().isEmpty() && state.aftermaths().isEmpty();
+        if (first && state.day() < FIRST) {
+            return;
+        }
         KingdomPair chosen = null;
         KingdomId attacker = null;
         double worst = Double.MAX_VALUE;
-        TreeSet<KingdomPair> borders = borders(state);
-        for (KingdomPair p : borders) {
+        for (KingdomPair p : statecraft.borders(state)) {
             // Drawn for everybody, so that one quarrel never decides another.
             double dice = rng.nextDouble();
             boolean turn = rng.nextBoolean();
             if (state.wars().containsKey(p) || busy(state, p.a()) || busy(state, p.b())) {
                 continue;
             }
-            double feeling = state.relations().getOrDefault(p, 0.0);
-            double a = temper(state, p.a());
-            double b = temper(state, p.b());
             if (first) {
+                double a = Statecraft.temper(state, p.a());
+                double b = Statecraft.temper(state, p.b());
                 boolean home = state.kingdoms().get(p.a()).culture().equals(HOME) || state.kingdoms().get(p.b()).culture().equals(HOME);
-                double score = feeling - (home ? 1000 : 0);
+                double score = state.relations().getOrDefault(p, 0.0) - (home ? 1000 : 0);
                 if (score < worst) {
                     worst = score;
                     chosen = p;
                     attacker = a > b || a == b && turn ? p.a() : p.b();
                 }
-            } else if (chosen == null && open < Math.max(1, standing.size() / 3) && dice < 0.0025 + Math.max(0, -feeling - 5) * 0.00045 + Math.max(0, Math.max(a, b)) * 0.004) {
-                chosen = p;
-                attacker = a > b || a == b && turn ? p.a() : p.b();
+            } else if (chosen == null && open < Math.max(1, state.standingKingdoms().size() / 3)) {
+                double a = statecraft.weigh(state, p.a(), p.b(), Proposal.WAR).utility();
+                double b = statecraft.weigh(state, p.b(), p.a(), Proposal.WAR).utility();
+                double will = Math.max(a, b);
+                if (will > -0.6 && dice < 0.004 + Math.max(0, will + 0.6) * 0.05) {
+                    chosen = p;
+                    attacker = a > b || a == b && turn ? p.a() : p.b();
+                }
             }
         }
         if (chosen != null) {
@@ -143,11 +183,75 @@ public final class Warfare {
         }
     }
 
-    private static void declare(WorldState state, KingdomPair pair, KingdomId attacker) {
-        War w = new War(pair, attacker, state.day(), 0, 0, state.day() + 1, -1);
+    private void declare(WorldState state, KingdomPair pair, KingdomId attacker) {
+        Cause cause = statecraft.cause(state, attacker, pair.a().equals(attacker) ? pair.b() : pair.a());
+        War w = begin(state, pair, attacker, cause, 1);
+        record(state, ChronicleKind.WAR_DECLARED, name(state, attacker), name(state, w.defender()));
+        for (Treaty t : List.copyOf(state.treaties())) {
+            if (t.pair().equals(pair)) {
+                if (t.kind() == Treaty.Kind.PACT || t.kind() == Treaty.Kind.ALLIANCE) {
+                    // Everybody hears of a broken seal.
+                    for (Kingdom k : state.standingKingdoms()) {
+                        if (!k.id().equals(attacker)) {
+                            state.changeRelation(KingdomPair.of(k.id(), attacker), -8);
+                        }
+                    }
+                }
+                state.tear(t);
+            }
+        }
+        for (Treaty t : List.copyOf(state.treaties())) {
+            KingdomId ally = t.binds(w.defender()) ? t.other(w.defender()) : null;
+            if (ally == null || t.kind() != Treaty.Kind.ALLIANCE || ally.equals(attacker) || nearest(state, ally, attacker) == null) {
+                continue;
+            }
+            KingdomPair with = KingdomPair.of(ally, attacker);
+            if (!state.wars().containsKey(with) || !state.wars().get(with).open()) {
+                begin(state, with, ally, Cause.ALLIANCE, 3);
+                record(state, ChronicleKind.ALLY_JOINED, name(state, ally), name(state, w.defender()), name(state, attacker));
+            }
+        }
+    }
+
+    private static War begin(WorldState state, KingdomPair pair, KingdomId attacker, Cause cause, int wait) {
+        War w = new War(pair, attacker, state.day(), 0, 0, state.day() + wait, -1, cause, attacker, 0, 0);
         state.put(w);
         state.changeRelation(pair, -15);
-        record(state, ChronicleKind.WAR_DECLARED, name(state, attacker), name(state, w.defender()));
+        return w;
+    }
+
+    /**
+     * A crown takes up arms against another.
+     *
+     * @param state world
+     * @param attacker who
+     * @param defender against whom
+     * @return whether it did; not if either is at war or there is a truce
+     */
+    public boolean declare(WorldState state, KingdomId attacker, KingdomId defender) {
+        KingdomPair p = KingdomPair.of(attacker, defender);
+        if (busy(state, attacker) || busy(state, defender) || state.wars().containsKey(p) || nearest(state, attacker, defender) == null) {
+            return false;
+        }
+        declare(state, p, attacker);
+        return true;
+    }
+
+    /**
+     * Two crowns lay down their arms.
+     *
+     * @param state world
+     * @param pair who
+     * @param tick now
+     * @return whether there was a war to end, and no battle about to be fought in it
+     */
+    public boolean settle(WorldState state, KingdomPair pair, long tick) {
+        War w = state.wars().get(pair);
+        if (w == null || !w.open() || state.battles().values().stream().anyMatch(b -> w.involves(state.hosts().get(b.attacker()).crown()) && w.involves(state.hosts().get(b.defender()).crown()))) {
+            return false;
+        }
+        peace(state, w, tick);
+        return true;
     }
 
     /**
@@ -161,14 +265,11 @@ public final class Warfare {
         if (busy(state, crown)) {
             return false;
         }
-        KingdomPair with = borders(state).stream().filter(p -> p.a().equals(crown) || p.b().equals(crown))
-                .filter(p -> !busy(state, p.a().equals(crown) ? p.b() : p.a()))
-                .min(Comparator.comparingDouble((KingdomPair p) -> state.relations().getOrDefault(p, 0.0)).thenComparing(Comparator.naturalOrder())).orElse(null);
-        if (with == null) {
+        KingdomId other = statecraft.around(state, crown).stream().filter(k -> !busy(state, k)).findFirst().orElse(null);
+        if (other == null) {
             return false;
         }
-        KingdomId other = with.a().equals(crown) ? with.b() : with.a();
-        declare(state, with, temper(state, crown) > temper(state, other) ? crown : other);
+        declare(state, KingdomPair.of(crown, other), Statecraft.temper(state, crown) > Statecraft.temper(state, other) ? crown : other);
         return true;
     }
 
@@ -176,64 +277,94 @@ public final class Warfare {
         return state.wars().values().stream().anyMatch(w -> w.open() && w.involves(k));
     }
 
-    private static double temper(WorldState state, KingdomId k) {
-        var t = state.lords().get(state.kingdoms().get(k).ruler()).traits();
-        return (t.contains(Trait.AMBITIOUS) ? 1 : 0) + (t.contains(Trait.WRATHFUL) ? 1 : 0) + (t.contains(Trait.CRUEL) ? 0.5 : 0)
-                - (t.contains(Trait.CAUTIOUS) ? 1 : 0) - (t.contains(Trait.PATIENT) ? 0.5 : 0);
-    }
-
-    private TreeSet<KingdomPair> borders(WorldState state) {
-        TreeSet<KingdomPair> out = new TreeSet<>();
-        for (Road r : map.roads()) {
-            Settlement a = state.settlements().get(r.from());
-            Settlement b = state.settlements().get(r.to());
-            if (!a.ruined() && !b.ruined() && !state.kingdomOf(a).equals(state.kingdomOf(b))) {
-                out.add(KingdomPair.of(state.kingdomOf(a), state.kingdomOf(b)));
-            }
-        }
-        return out;
-    }
-
-    private void peace(WorldState state, War w) {
-        KingdomId winner = w.won() > w.lost() ? w.attacker() : w.defender();
-        KingdomId loser = winner.equals(w.attacker()) ? w.defender() : w.attacker();
-        if (w.won() != w.lost()) {
-            // Whoever sues for peace pays for it.
+    private void peace(WorldState state, War w, long tick) {
+        int score = w.score(w.attacker());
+        KingdomId winner = score > 0 ? w.attacker() : w.defender();
+        KingdomId loser = w.other(winner);
+        if (score != 0 && w.cause() != Cause.ALLIANCE) {
+            // Whoever sues for peace pays for it: at once after a small defeat, for a season after a great one.
             Kingdom from = state.kingdoms().get(loser);
             Kingdom to = state.kingdoms().get(winner);
-            long price = from.treasury() / 8;
-            state.put(from.withTreasury(from.treasury() - price));
-            state.put(to.withTreasury(to.treasury() + price));
+            if (Math.abs(score) >= CRUSHING) {
+                tribute(state, loser, winner);
+            } else {
+                long price = from.treasury() / 8;
+                state.put(from.withTreasury(from.treasury() - price));
+                state.put(to.withTreasury(to.treasury() + price));
+            }
         }
+        recall(state, w, tick);
         state.put(w.ended(state.day() + TRUCE));
-        state.changeRelation(w.pair(), 22);
+        state.changeRelation(w.pair(), 18);
         record(state, ChronicleKind.TRUCE_MADE, name(state, winner), name(state, loser));
+        if (w.cause() != Cause.ALLIANCE) {
+            for (War o : List.copyOf(state.wars().values())) {
+                if (o.open() && o.cause() == Cause.ALLIANCE && o.involves(w.attacker()) && !o.involves(w.defender())) {
+                    recall(state, o, tick);
+                    state.put(o.ended(state.day() + TRUCE));
+                    record(state, ChronicleKind.TRUCE_MADE, name(state, o.attacker()), name(state, o.defender()));
+                }
+            }
+        }
+    }
+
+    /** A crown pays to be left alone. */
+    static void tribute(WorldState state, KingdomId payer, KingdomId paid) {
+        long pence = Math.max(4, state.kingdoms().get(payer).treasury() / 260);
+        state.seal(new Treaty(KingdomPair.of(payer, paid), Treaty.Kind.TRIBUTE, state.day(), state.day() + 56, payer, pence));
+        record(state, ChronicleKind.TRIBUTE_AGREED, name(state, payer), name(state, paid));
     }
 
     // ---- hosts
 
-    private static List<Host> hosts(WorldState state, War w) {
-        return state.hosts().values().stream().filter(h -> w.involves(h.crown()) && w.involves(h.against())).toList();
+    static List<Host> hosts(WorldState state, War w) {
+        return state.hosts().values().stream().filter(h -> !h.garrison() && w.involves(h.crown()) && w.involves(h.against())).toList();
     }
 
     private void raise(WorldState state, War w, long tick) {
-        Settlement[] ends = nearest(state, w.attacker(), w.defender());
+        Settlement[] ends = nearest(state, w.lead(), w.invaded());
         if (ends == null) {
             return;
         }
-        Host a = call(state, w.attacker(), w.defender(), ends[0], tick);
-        Host b = call(state, w.defender(), w.attacker(), ends[1], tick);
-        if (a == null || b == null) {
-            // One side has nobody to send: the other takes what it can carry. Neither: they glare at each other a while.
+        Host a = call(state, w.lead(), w.invaded(), ends[0], tick);
+        if (a == null) {
             state.put(w.later(state.day() + 5));
             return;
         }
-        a = swell(state, a, b.called().size());
-        b = swell(state, b, a.called().size());
-        for (Host h : List.of(a, b)) {
-            state.put(h);
+        Host b = call(state, w.invaded(), w.lead(), ends[1], tick);
+        a = swell(state, a, b == null ? 0 : b.called().size());
+        state.put(a);
+        if (b != null) {
+            b = swell(state, b, a.called().size());
+            state.put(b);
+        }
+        for (Host h : b == null ? List.of(a) : List.of(a, b)) {
             record(state, ChronicleKind.HOST_RAISED, name(state, h.crown()), state.lords().get(h.marshal()).name(), name(state, h.against()));
         }
+    }
+
+    /** One more try to save a place whose siege has lasted a day. */
+    private void relieve(WorldState state, War w, long tick) {
+        for (Siege g : List.copyOf(state.sieges().values())) {
+            Host by = state.hosts().get(g.host());
+            if (!w.involves(by.crown()) || !w.involves(by.against()) || (tick - g.begun()) / CampaignDate.HOURS_PER_DAY != 1 || hosts(state, w).size() > 1) {
+                continue;
+            }
+            Settlement rally = state.holdings(by.against()).stream().filter(s -> !s.id().equals(g.at()) && !Wayfaring.route(map, s.id(), g.at()).isEmpty())
+                    .min(Comparator.comparingDouble((Settlement s) -> far(s.id(), g.at())).thenComparing(Settlement::id)).orElse(null);
+            Host h = rally == null ? null : call(state, by.against(), by.crown(), rally, tick);
+            if (h != null) {
+                h = swell(state, h, by.troops().size());
+                if (h.called().size() * 10 >= by.troops().size() * 6) {
+                    state.put(h);
+                    record(state, ChronicleKind.HOST_RAISED, name(state, h.crown()), state.lords().get(h.marshal()).name(), name(state, h.against()));
+                }
+            }
+        }
+    }
+
+    private double far(SettlementId a, SettlementId b) {
+        return StrictMath.hypot(map.site(a).x() - map.site(b).x(), map.site(a).z() - map.site(b).z());
     }
 
     /** The two holdings, one of each crown, that lie closest together. */
@@ -244,7 +375,8 @@ public final class Warfare {
             for (Settlement b : state.holdings(two)) {
                 SettlementSite s = map.site(a.id());
                 SettlementSite t = map.site(b.id());
-                double d = StrictMath.hypot(s.x() - t.x(), s.z() - t.z());
+                // A castle is worth a longer road than a village.
+                double d = StrictMath.hypot(s.x() - t.x(), s.z() - t.z()) * (b.type() == SettlementType.VILLAGE ? 1.2 : 1);
                 if (d < least && !Wayfaring.route(map, a.id(), b.id()).isEmpty()) {
                     least = d;
                     best = new Settlement[] {a, b};
@@ -260,7 +392,7 @@ public final class Warfare {
         List<Answer> answers = new ArrayList<>();
         for (Party p : state.parties().values()) {
             Lord l = state.lords().get(p.leader());
-            if (!state.clans().get(l.clan()).kingdom().equals(crown)) {
+            if (!state.clans().get(l.clan()).kingdom().equals(crown) || state.isCalled(p.leader())) {
                 continue;
             }
             double far = distance(p, rally.id());
@@ -272,7 +404,7 @@ public final class Warfare {
             return null;
         }
         answers.sort(Comparator.comparingDouble(Answer::far).thenComparing(Answer::lord));
-        List<LordId> called = answers.stream().limit(MOST_LORDS).map(Answer::lord).toList();
+        List<LordId> called = answers.stream().limit(followers(state, crown)).map(Answer::lord).toList();
         LordId ruler = state.kingdoms().get(crown).ruler();
         LordId marshal = called.stream().max(Comparator.comparingInt((LordId id) -> state.lords().get(id).skills().martial() + (id.equals(ruler) ? 5 : 0))
                 .thenComparing(Comparator.reverseOrder())).orElseThrow();
@@ -292,6 +424,11 @@ public final class Warfare {
             state.put(new Party(id, p.soldiers(), p.at(), way, p.along(), tick));
         }
         return new Host(state.nextHost(), crown, against, marshal, Host.Stage.GATHERING, all, rally.id(), List.of(), 0, tick + GATHER);
+    }
+
+    /** The greater a realm, the more of its lords have reasons to stay at home. */
+    private static int followers(WorldState state, KingdomId crown) {
+        return Math.clamp(Math.round(MOST_LORDS - Math.max(0, state.share(crown) - Statecraft.GREAT) * 14), 3, MOST_LORDS);
     }
 
     /** Whoever is badly outnumbered knocks on more doors, and brings people who would rather have stayed at home. */
@@ -343,6 +480,10 @@ public final class Warfare {
             if (h == null) {
                 continue;
             }
+            if (h.garrison()) {
+                sieges.command(state, h);
+                continue;
+            }
             List<Contingent> left = h.contingents().stream().filter(c -> {
                 Lord l = state.lords().get(c.lord());
                 Clan clan = state.clans().get(l.clan());
@@ -364,20 +505,24 @@ public final class Warfare {
         }
     }
 
-    private void recall(WorldState state, War w, long tick) {
+    void recall(WorldState state, War w, long tick) {
         for (Host h : hosts(state, w)) {
             scatter(state, h, tick);
         }
     }
 
-    /** Everybody goes home at once, and with the host goes any battle it was to fight. */
+    /** Everybody goes home at once, and with the host goes any battle or siege it was busy with. */
     private void scatter(WorldState state, Host h, long tick) {
+        sieges.abandon(state, h);
         disband(state, h, tick);
         for (Battle b : List.copyOf(state.battles().values())) {
             if (b.attacker() == h.id() || b.defender() == h.id()) {
                 state.endBattle(b.id());
                 Host other = state.hosts().get(b.attacker() == h.id() ? b.defender() : b.attacker());
-                if (other != null) {
+                if (other != null && other.garrison()) {
+                    state.disbandHost(other.id());
+                } else if (other != null) {
+                    sieges.abandon(state, other);
                     state.put(homeward(state, other, b.near(), tick));
                 }
             }
@@ -414,9 +559,10 @@ public final class Warfare {
                         march(state, h, tick);
                     }
                 }
-                case WAITING, FACING -> { }
+                case WAITING, FACING, BESIEGING -> { }
             }
         }
+        sieges.hour(state, tick);
         for (War w : List.copyOf(state.wars().values())) {
             if (w.open()) {
                 meet(state, w, tick);
@@ -458,13 +604,14 @@ public final class Warfare {
             next = next.led(here.getFirst().lord());
         }
         War w = state.wars().get(KingdomPair.of(h.crown(), h.against()));
-        Settlement[] ends = w == null || !w.open() ? null : nearest(state, w.attacker(), w.defender());
+        Settlement[] ends = w == null || !w.open() ? null : nearest(state, w.lead(), w.invaded());
         if (ends == null) {
             disband(state, next, tick);
             return;
         }
         // Both make for the same place: one to take it, the other to keep it.
-        SettlementId goal = ends[1].id();
+        SettlementId goal = state.sieges().values().stream().filter(g -> state.hosts().get(g.host()).crown().equals(h.against())
+                && state.hosts().get(g.host()).against().equals(h.crown())).map(Siege::at).findFirst().orElse(ends[1].id());
         List<SettlementId> way = Wayfaring.route(map, next.at(), goal);
         next = next.moved(next.at(), way, 0);
         state.put(way.isEmpty() ? next.with(Host.Stage.WAITING, tick + WAIT) : next.with(Host.Stage.MARCHING, 0));
@@ -492,8 +639,8 @@ public final class Warfare {
         Host a = null;
         Host d = null;
         for (Host h : hosts(state, w)) {
-            if (h.stage() == Host.Stage.MARCHING || h.stage() == Host.Stage.WAITING) {
-                if (h.crown().equals(w.attacker())) {
+            if (h.stage() == Host.Stage.MARCHING || h.stage() == Host.Stage.WAITING || h.stage() == Host.Stage.BESIEGING) {
+                if (h.crown().equals(w.lead())) {
                     a = h;
                 } else {
                     d = h;
@@ -508,12 +655,28 @@ public final class Warfare {
                 return;
             }
         }
-        if (a != null && a.stage() == Host.Stage.WAITING && tick >= a.until() && state.hosts().values().stream().noneMatch(h -> h.crown().equals(w.defender()) && h.stage() == Host.Stage.MARCHING)) {
-            plunder(state, w, a, tick);
+        if (a != null && a.stage() == Host.Stage.WAITING && tick >= a.until() && state.hosts().values().stream().noneMatch(h -> !h.garrison() && h.crown().equals(w.invaded()) && h.against().equals(w.lead()) && h.stage() == Host.Stage.MARCHING)) {
+            press(state, w, a, tick);
         } else if (d != null && a == null && d.stage() == Host.Stage.WAITING && tick >= d.until() + 48 && hosts(state, w).size() == 1) {
             // The enemy never came.
             state.put(homeward(state, d, d.at(), tick));
-            state.put(w.scored(false, state.day() + 6));
+            state.put(w.scored(w.invaded(), state.day() + 6));
+        }
+    }
+
+    /** Nobody is left to stop them: a village opens its gates, everything else is besieged, and who is too weak for that takes what they can carry. */
+    private void press(WorldState state, War w, Host a, long tick) {
+        Settlement s = state.settlements().get(a.at());
+        if (s.ruined() || !state.kingdomOf(s).equals(w.invaded()) || state.sieges().containsKey(s.id())) {
+            state.put(homeward(state, a, a.at(), tick));
+            state.put(w.later(state.day() + 5));
+        } else if (s.type() == SettlementType.VILLAGE && a.troops().size() >= SPENT) {
+            state.put(w.later(state.day() + 6));
+            sieges.capture(state, a, s, false, tick);
+        } else if (s.type() != SettlementType.VILLAGE && sieges.dares(state, a, s)) {
+            sieges.lay(state, a, s, tick);
+        } else {
+            plunder(state, w, a, tick);
         }
     }
 
@@ -537,7 +700,7 @@ public final class Warfare {
         }
         state.put(a.with(Host.Stage.FACING, at));
         state.put(d.with(Host.Stage.FACING, at));
-        state.put(new Battle(state.nextBattle(), a.id(), d.id(), field[0], field[1], fx, fz, near, at));
+        state.put(new Battle(state.nextBattle(), a.id(), d.id(), field[0], field[1], fx, fz, near, at, false));
     }
 
     private SettlementId home(WorldState state, Host h) {
@@ -547,7 +710,7 @@ public final class Warfare {
 
     private void plunder(WorldState state, War w, Host a, long tick) {
         Settlement s = state.settlements().get(a.at());
-        if (!s.ruined() && state.kingdomOf(s).equals(w.defender())) {
+        if (!s.ruined() && state.kingdomOf(s).equals(w.invaded())) {
             state.put(s.withSafer(-18));
             Clan owner = state.clans().get(s.owner());
             Kingdom to = state.kingdoms().get(a.crown());
@@ -557,11 +720,11 @@ public final class Warfare {
             record(state, ChronicleKind.LAND_PLUNDERED, name(state, a.crown()), s.name());
         }
         state.put(homeward(state, a, a.at(), tick));
-        state.put(w.scored(true, state.day() + 6));
+        state.put(w.scored(a.crown(), state.day() + 6));
     }
 
     /** To the nearest holding of their own, or to the one after it if the battle was at their doorstep. */
-    private Host homeward(WorldState state, Host h, SettlementId from, long tick) {
+    Host homeward(WorldState state, Host h, SettlementId from, long tick) {
         List<SettlementId> way = state.holdings(h.crown()).stream().map(Settlement::id).filter(s -> !s.equals(from))
                 .sorted(Comparator.comparingDouble((SettlementId s) -> StrictMath.hypot(map.site(s).x() - map.site(from).x(), map.site(s).z() - map.site(from).z()))
                         .thenComparing(Comparator.naturalOrder()))
@@ -611,6 +774,11 @@ public final class Warfare {
         return true;
     }
 
+    /** @return who sits before which walls */
+    public Sieges sieges() {
+        return sieges;
+    }
+
     /**
      * @param state world
      * @param h a host
@@ -621,12 +789,19 @@ public final class Warfare {
     }
 
     private Toll reckon(WorldState state, Battle b) {
+        if (b.assault()) {
+            return sieges.reckon(state, b);
+        }
         SplittableRandom rng = streams.stream("war/battle", b.id());
         Resolver.Result r = resolver.fight(side(state, state.hosts().get(b.attacker())), side(state, state.hosts().get(b.defender())), rng);
         return new Toll(r.firstWon(), r.firstDead(), r.secondDead());
     }
 
     private void conclude(WorldState state, Battle b, Toll toll, long tick) {
+        if (b.assault()) {
+            sieges.conclude(state, b, toll, tick);
+            return;
+        }
         Host a = state.hosts().get(b.attacker());
         Host d = state.hosts().get(b.defender());
         int came = a.troops().size();
@@ -638,23 +813,40 @@ public final class Warfare {
         int deadD = met - left[1].troops().size();
         state.endBattle(b.id());
         state.remember(new Aftermath(b.id(), state.day(), b.near(), winner.crown(), loser.crown(), winner.marshal(), loser.marshal(), toll.attackerWon() ? came : met,
-                toll.attackerWon() ? met : came, toll.attackerWon() ? deadA : deadD, toll.attackerWon() ? deadD : deadA));
+                toll.attackerWon() ? met : came, toll.attackerWon() ? deadA : deadD, toll.attackerWon() ? deadD : deadA, false));
         record(state, ChronicleKind.BATTLE_WON, name(state, winner.crown()), state.lords().get(winner.marshal()).name(), name(state, loser.crown()),
                 state.settlements().get(b.near()).name(), Integer.toString(deadA + deadD));
         for (Contingent c : winner.contingents()) {
             fame(state, c.lord(), c.lord().equals(winner.marshal()) ? 25 : 10);
         }
         fame(state, loser.marshal(), -12);
-        state.put(homeward(state, winner, b.near(), tick));
+        weary(state, winner.crown(), 0.08);
+        weary(state, loser.crown(), 0.16);
+        state.changeRelation(KingdomPair.of(a.crown(), d.crown()), -4);
+        sieges.abandon(state, loser);
         state.put(homeward(state, loser, b.near(), tick));
         War w = state.wars().get(KingdomPair.of(a.crown(), d.crown()));
+        boolean invading = w != null && w.open() && winner.crown().equals(w.lead());
         if (w != null) {
-            state.put(w.scored(winner.crown().equals(w.attacker()), state.day() + 5 + streams.stream("war/pause", b.id()).nextInt(5)));
+            w = w.scored(winner.crown(), state.day() + 5 + streams.stream("war/pause", b.id()).nextInt(5));
+            state.put(w);
         }
-        state.changeRelation(KingdomPair.of(a.crown(), d.crown()), -4);
+        if (state.sieges().values().stream().anyMatch(g -> g.host() == winner.id())) {
+            state.put(winner.with(Host.Stage.BESIEGING, tick));
+        } else if (invading && winner.troops().size() >= SPENT) {
+            Host on = winner.moved(b.near(), List.of(), 0);
+            state.put(on);
+            press(state, w, on, tick);
+        } else {
+            state.put(homeward(state, winner, b.near(), tick));
+        }
     }
 
-    private static void fame(WorldState state, LordId lord, int renown) {
+    static void weary(WorldState state, KingdomId k, double by) {
+        state.tire(k, state.weariness().getOrDefault(k, 0.0) + by);
+    }
+
+    static void fame(WorldState state, LordId lord, int renown) {
         Clan c = state.clans().get(state.lords().get(lord).clan());
         if (!c.extinct()) {
             state.put(c.withRenown(c.renown() + renown));
@@ -662,7 +854,7 @@ public final class Warfare {
     }
 
     /** Takes the dead out of the contingents, from each in proportion, and out of the villages they came from. */
-    private static Host bleed(WorldState state, Host h, Roster dead) {
+    static Host bleed(WorldState state, Host h, Roster dead) {
         List<Contingent> next = new ArrayList<>();
         Roster open = dead;
         Roster rest = h.troops();
@@ -712,14 +904,19 @@ public final class Warfare {
                 }
             }
         }
+        if (h.stage() == Host.Stage.BESIEGING) {
+            double[] f = Sieges.front(map, h.at());
+            int out = map.site(h.at()).type().radius() + Sieges.CAMP;
+            return new double[] {map.site(h.at()).x() - f[0] * out, map.site(h.at()).z() - f[1] * out, f[0], f[1]};
+        }
         return Wayfaring.position(map, h.at(), h.route(), h.along() + further);
     }
 
-    private static String name(WorldState state, KingdomId k) {
+    static String name(WorldState state, KingdomId k) {
         return state.kingdoms().get(k).name();
     }
 
-    private static void record(WorldState state, ChronicleKind kind, String... args) {
+    static void record(WorldState state, ChronicleKind kind, String... args) {
         state.record(new ChronicleEntry(state.day(), kind, List.of(args)));
     }
 }

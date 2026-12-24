@@ -18,9 +18,10 @@ import java.util.List;
  * @param route settlements still to pass, the goal last
  * @param along blocks covered on the way to the first of them
  * @param until strategic tick at which it stops waiting
+ * @param garrison whether these are the people of a besieged place, who go nowhere
  */
 public record Host(int id, KingdomId crown, KingdomId against, LordId marshal, Stage stage, List<Contingent> contingents, SettlementId at,
-                   List<SettlementId> route, double along, long until) {
+                   List<SettlementId> route, double along, long until, boolean garrison) {
     /** What a host can be doing. */
     public enum Stage {
         /** Lords are on their way to where it gathers. */
@@ -31,8 +32,16 @@ public record Host(int id, KingdomId crown, KingdomId against, LordId marshal, S
         WAITING,
         /** Drawn up across from the enemy. */
         FACING,
+        /** Camped before walls. */
+        BESIEGING,
         /** Going home. */
         HOMEWARD
+    }
+
+    /** A host that takes the field. */
+    Host(int id, KingdomId crown, KingdomId against, LordId marshal, Stage stage, List<Contingent> contingents, SettlementId at, List<SettlementId> route, double along,
+         long until) {
+        this(id, crown, against, marshal, stage, contingents, at, route, along, until, false);
     }
 
     /** Defensive copies. */
@@ -75,18 +84,18 @@ public record Host(int id, KingdomId crown, KingdomId against, LordId marshal, S
     }
 
     Host with(Stage next, long wait) {
-        return new Host(id, crown, against, marshal, next, contingents, at, route, along, wait);
+        return new Host(id, crown, against, marshal, next, contingents, at, route, along, wait, garrison);
     }
 
     Host with(List<Contingent> next) {
-        return new Host(id, crown, against, marshal, stage, next, at, route, along, until);
+        return new Host(id, crown, against, marshal, stage, next, at, route, along, until, garrison);
     }
 
     Host led(LordId by) {
-        return new Host(id, crown, against, by, stage, contingents, at, route, along, until);
+        return new Host(id, crown, against, by, stage, contingents, at, route, along, until, garrison);
     }
 
     Host moved(SettlementId place, List<SettlementId> way, double far) {
-        return new Host(id, crown, against, marshal, stage, contingents, place, way, far, until);
+        return new Host(id, crown, against, marshal, stage, contingents, place, way, far, until, garrison);
     }
 }

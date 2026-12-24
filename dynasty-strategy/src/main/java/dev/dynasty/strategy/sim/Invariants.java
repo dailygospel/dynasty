@@ -1,5 +1,6 @@
 package dev.dynasty.strategy.sim;
 
+import dev.dynasty.strategy.diplomacy.Treaty;
 import dev.dynasty.strategy.realm.Clan;
 import dev.dynasty.strategy.realm.Kingdom;
 import dev.dynasty.strategy.realm.Lord;
@@ -10,6 +11,7 @@ import dev.dynasty.strategy.travel.Party;
 import dev.dynasty.strategy.war.Battle;
 import dev.dynasty.strategy.war.Contingent;
 import dev.dynasty.strategy.war.Host;
+import dev.dynasty.strategy.war.Siege;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -87,6 +89,12 @@ public final class Invariants {
             check(out, h.along() >= 0 && !h.contingents().isEmpty(), "host " + h.id() + " is impossible");
             boolean faces = s.battles().values().stream().anyMatch(b -> b.attacker() == h.id() || b.defender() == h.id());
             check(out, faces == (h.stage() == Host.Stage.FACING), "host " + h.id() + " is " + h.stage() + (faces ? " before" : " without") + " a battle");
+            boolean camps = s.sieges().values().stream().anyMatch(g -> g.host() == h.id());
+            check(out, h.stage() != Host.Stage.BESIEGING || camps, "host " + h.id() + " besieges nothing");
+            if (h.garrison()) {
+                check(out, faces, "garrison " + h.id() + " stands on the walls for nothing");
+                continue;
+            }
             for (Contingent c : h.contingents()) {
                 check(out, s.lords().get(c.lord()).alive(), c.lord() + " marches with a host but is dead");
                 check(out, c.arrived() != s.parties().containsKey(c.lord()), c.lord() + " is in two places or in none");
@@ -94,6 +102,18 @@ public final class Invariants {
         }
         for (Battle b : s.battles().values()) {
             check(out, s.hosts().containsKey(b.attacker()) && s.hosts().containsKey(b.defender()), "battle " + b.id() + " lacks a side");
+        }
+        for (Siege g : s.sieges().values()) {
+            Host h = s.hosts().get(g.host());
+            check(out, h != null && (h.stage() == Host.Stage.BESIEGING || h.stage() == Host.Stage.FACING), "nobody besieges " + g.at());
+            check(out, h == null || s.kingdomOf(s.settlements().get(g.at())).equals(h.against()), g.at() + " is besieged by its own");
+            check(out, g.works() >= 0 && g.works() <= 1 && g.wall() >= 0 && g.wall() <= 1, "impossible siege of " + g.at());
+        }
+        for (Treaty t : s.treaties()) {
+            check(out, t.binds(t.payer()) && t.pence() >= 0, "impossible treaty " + t);
+        }
+        for (double tired : s.weariness().values()) {
+            check(out, tired >= 0 && tired <= 2, "weariness " + tired);
         }
         check(out, coin == s.money().circulating(), "coin " + coin + " != ledger " + s.money().circulating());
         return out;

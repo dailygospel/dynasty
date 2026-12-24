@@ -2,6 +2,7 @@ package dev.dynasty.strategy.sim;
 
 import dev.dynasty.core.id.DynastyId;
 import dev.dynasty.strategy.economy.TaxPolicy;
+import dev.dynasty.strategy.diplomacy.Proposal;
 import dev.dynasty.strategy.id.ClanId;
 import dev.dynasty.strategy.id.KingdomId;
 import dev.dynasty.strategy.id.LordId;
@@ -9,13 +10,12 @@ import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.war.Toll;
 
 /**
- * A request to change the strategic world. Commands are the only way code outside the simulation can change it. Later
- * milestones add sieges and diplomacy.
+ * A request to change the strategic world. Commands are the only way code outside the simulation can change it.
  */
 public sealed interface StrategicCommand permits StrategicCommand.SetTaxPolicy, StrategicCommand.TransferHolding, StrategicCommand.Buy, StrategicCommand.Sell,
         StrategicCommand.Spend, StrategicCommand.Reward, StrategicCommand.PaySword, StrategicCommand.SwearFealty, StrategicCommand.ChangeFealty,
         StrategicCommand.GrantFief, StrategicCommand.DrawIncome, StrategicCommand.FillChest, StrategicCommand.StrikeOutlaws, StrategicCommand.StrikeParty,
-        StrategicCommand.Provoke, StrategicCommand.HoldBattle, StrategicCommand.ConcludeBattle, HoldingCommand {
+        StrategicCommand.Provoke, StrategicCommand.HoldBattle, StrategicCommand.ConcludeBattle, StrategicCommand.Counsel, HoldingCommand {
     /**
      * Sets a holding's taxes.
      *
@@ -173,5 +173,16 @@ public sealed interface StrategicCommand permits StrategicCommand.SetTaxPolicy, 
      * @param toll how it ended
      */
     record ConcludeBattle(int battle, Toll toll) implements StrategicCommand {
+    }
+
+    /**
+     * Somebody of standing urges their crown to propose something to another. It is refused with the {@code Motive} that weighs
+     * heaviest against it, after {@code ours:} or {@code theirs:} for whose it is.
+     *
+     * @param kingdom crown that is urged
+     * @param other crown it is about
+     * @param proposal what
+     */
+    record Counsel(KingdomId kingdom, KingdomId other, Proposal proposal) implements StrategicCommand {
     }
 }
