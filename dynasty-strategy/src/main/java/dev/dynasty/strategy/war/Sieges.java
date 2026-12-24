@@ -116,8 +116,13 @@ public final class Sieges {
         return new Resolver.Side(defenders(s), s.culture(), state.lords().get(castellan(state, s)).skills().martial());
     }
 
-    private double walls(Settlement s, boolean breached) {
-        double w = s.type() == SettlementType.TOWN ? TOWN : CASTLE;
+    /**
+     * @param type a kind of place
+     * @param breached whether there is a hole in its walls
+     * @return what a soldier on those walls is worth, compared with one in the field
+     */
+    public static double walls(SettlementType type, boolean breached) {
+        double w = type == SettlementType.TOWN ? TOWN : CASTLE;
         return breached ? 1 + (w - 1) * BREACHED : w;
     }
 
@@ -214,7 +219,7 @@ public final class Sieges {
             } else if (h.troops().size() < 0.5 * defenders(s).size() || next.storms() >= 3) {
                 abandon(state, h);
                 state.put(warfare.homeward(state, h, g.at(), tick));
-            } else if (next.ready() && hour >= EARLIEST - 2 && hour <= LATEST - 2 && resolver.odds(Warfare.side(state, h), inside(state, s), walls(s, next.breached())) >= GOOD) {
+            } else if (next.ready() && hour >= EARLIEST - 2 && hour <= LATEST - 2 && resolver.odds(Warfare.side(state, h), inside(state, s), walls(s.type(), next.breached())) >= GOOD) {
                 storm(state, next, h, s, tick + 2);
             }
         }
@@ -251,7 +256,7 @@ public final class Sieges {
     Toll reckon(WorldState state, Battle b) {
         Settlement s = state.settlements().get(b.near());
         Resolver.Result r = resolver.fight(Warfare.side(state, state.hosts().get(b.attacker())), Warfare.side(state, state.hosts().get(b.defender())),
-                walls(s, state.sieges().get(b.near()).breached()), streams.stream("war/battle", b.id()));
+                walls(s.type(), state.sieges().get(b.near()).breached()), streams.stream("war/battle", b.id()));
         return new Toll(r.firstWon(), r.firstDead(), r.secondDead());
     }
 

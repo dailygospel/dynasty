@@ -13,6 +13,9 @@ import dev.dynasty.strategy.war.Battle;
 import dev.dynasty.strategy.war.Contingent;
 import dev.dynasty.strategy.war.Host;
 import dev.dynasty.strategy.war.Resolver;
+import dev.dynasty.strategy.war.Scars;
+import dev.dynasty.strategy.war.Siege;
+import dev.dynasty.strategy.war.Sieges;
 import dev.dynasty.strategy.war.Strengths;
 import dev.dynasty.strategy.war.Toll;
 import dev.dynasty.strategy.war.Warfare;
@@ -138,14 +141,37 @@ public final class Theatre {
     private static void open(Campaign c, Battle b) {
         Host one = c.sim().state().hosts().get(b.attacker());
         Host two = c.sim().state().hosts().get(b.defender());
-        FieldBattle f = Battles.begin(c.level(), b.id(), new BlockPos(b.x(), 0, b.z()), b.faceX(), b.faceZ(), muster(c, one), muster(c, two));
+        FieldBattle f = b.assault() ? storm(c, b, muster(c, one), muster(c, two))
+                : Battles.begin(c.level(), b.id(), new BlockPos(b.x(), 0, b.z()), b.faceX(), b.faceZ(), muster(c, one), muster(c, two));
         STAGES.put(b.id(), new Stage(f, MEANT.getOrDefault(b.id(), b.at()), b));
         DynastyMod.LOG.info("The {} and the {} draw up at {} {}: {} against {}", f.muster(0).title(), f.muster(1).title(), b.x(), b.z(), one.troops().size(), two.troops().size());
     }
 
+    private static FieldBattle storm(Campaign c, Battle b, Muster one, Muster two) {
+        Masonry walls = Leaguer.masonry(c, b.near());
+        if (walls == null) {
+            // No walls: the garrison comes out and stands before the first houses.
+            double far = c.plan(b.near()).reach();
+            return Battles.begin(c.level(), b.id(), BlockPos.containing(b.x() - b.faceX() * far, 0, b.z() - b.faceZ() * far), b.faceX(), b.faceZ(), one, two);
+        }
+        Siege g = c.sim().state().sieges().get(b.near());
+        Scars s = c.sim().state().scars().get(b.near());
+        return Battles.storm(c.level(), b.id(), walls, g != null && g.breached() || s != null && s.breach() && s.left() > 0.5, s == null || !s.gate(), one, two);
+    }
+
+    /** What the walls are still worth to whoever holds them. */
+    private static double walls(Campaign c, FieldBattle f) {
+        Battle b = c.sim().state().battles().get(f.id());
+        if (b == null || !b.assault()) {
+            return 1;
+        }
+        Siege g = c.sim().state().sieges().get(b.near());
+        return Sieges.walls(c.settlement(b.near()).type(), g != null && g.breached() || f.field().works() != null && f.field().works().opened());
+    }
+
     /** Whoever was there has gone: the rest of the battle is reckoned from where it stands. */
     private static void settle(Campaign c, FieldBattle f) {
-        Resolver.Result r = RESOLVER.fight(f.left(0), f.left(1), new SplittableRandom(c.sim().clock().tick() * 31 + f.id()));
+        Resolver.Result r = RESOLVER.fight(f.left(0), f.left(1), walls(c, f), new SplittableRandom(c.sim().clock().tick() * 31 + f.id()));
         ended(f, f.toll(r));
     }
 

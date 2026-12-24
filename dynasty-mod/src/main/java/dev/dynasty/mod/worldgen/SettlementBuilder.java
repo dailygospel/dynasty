@@ -1,25 +1,32 @@
 package dev.dynasty.mod.worldgen;
 
+import com.mojang.serialization.MapCodec;
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.terrain.LandModel;
 import dev.dynasty.terrain.SitePlan;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import org.jspecify.annotations.Nullable;
 
 /** Places the parts of settlement buildings that fall inside a chunk. */
 public final class SettlementBuilder {
@@ -45,6 +52,46 @@ public final class SettlementBuilder {
             }
         }
         return out;
+    }
+
+    /**
+     * What a building consists of, in the materials it was built of.
+     *
+     * @param level level
+     * @param p a building
+     * @return every block of it but the air, whether or not it is still there
+     */
+    public static Map<BlockPos, BlockState> parts(ServerLevel level, SitePlan.Piece p) {
+        Map<BlockPos, BlockState> out = new HashMap<>();
+        StructureTemplate template = level.getServer().getStructureTemplateManager().get(Identifier.fromNamespaceAndPath(DynastyMod.MOD_ID, p.blueprint().id())).orElse(null);
+        if (template != null) {
+            Rotation turn = TURNS[p.turns()];
+            BlockPos origin = template.getZeroPositionWithTransform(new BlockPos(p.x(), p.y() - p.blueprint().sink(), p.z()), Mirror.NONE, turn);
+            StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(turn);
+            if (!p.look().isPlain()) {
+                settings.addProcessor(LookProcessor.of(p.look()));
+            }
+            settings.addProcessor(new Survey(out, turn));
+            template.placeInWorld(level, origin, new BlockPos(p.x(), p.y(), p.z()), settings, RandomSource.create(origin.asLong()), QUIET);
+        }
+        return out;
+    }
+
+    /** Writes down what would be built, and builds none of it. */
+    private record Survey(Map<BlockPos, BlockState> out, Rotation turn) implements StructureProcessor {
+        @Override
+        public StructureTemplate.@Nullable StructureBlockInfo processBlock(LevelReader level, BlockPos targetPosition, BlockPos referencePos, BlockPos templateRelativePos,
+                StructureTemplate.StructureBlockInfo info, StructurePlaceSettings settings) {
+            if (!info.state().isAir()) {
+                out.put(info.pos().immutable(), info.state().rotate(turn));
+            }
+            return null;
+        }
+
+        @Override
+        public MapCodec<? extends StructureProcessor> codec() {
+            throw new UnsupportedOperationException("A survey is never saved");
+        }
     }
 
     static void build(WorldGenLevel level, ChunkPos pos) {

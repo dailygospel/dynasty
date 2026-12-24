@@ -2,6 +2,7 @@ package dev.dynasty.mod.client;
 
 import dev.dynasty.mod.client.campaign.Atlas;
 import dev.dynasty.mod.client.combat.ClientCombat;
+import dev.dynasty.mod.client.fx.Ruin;
 import dev.dynasty.mod.client.fx.Spectacle;
 import dev.dynasty.mod.client.holding.Siting;
 import dev.dynasty.mod.client.hud.Overlay;
@@ -28,6 +29,7 @@ public final class DynastyClient implements ClientModInitializer {
         CombatRendering.register();
         Known.register();
         Spectacle.register();
+        Ruin.register();
         Overlay.register();
         Score.register();
         Atlas.register();

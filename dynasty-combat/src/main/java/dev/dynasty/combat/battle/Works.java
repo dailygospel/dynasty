@@ -29,8 +29,17 @@ public final class Works {
         STAIR
     }
 
-    /** What walls are like. */
-    public record Rampart(double high, double thick, double gateHalf, double gateDeep, double towers) {
+    /**
+     * What walls are like, in blocks.
+     *
+     * @param high from the ground to where people stand on them
+     * @param thick from their outer face to the inner one
+     * @param gateHalf half the width of the passage
+     * @param gateDeep from the outer face of the wall to where the passage ends
+     * @param towers half the width of the gatehouse
+     * @param out how far the gatehouse stands out before the wall
+     */
+    public record Rampart(double high, double thick, double gateHalf, double gateDeep, double towers, double out) {
     }
 
     /** One way past the wall. */
@@ -38,6 +47,7 @@ public final class Works {
         private final Kind kind;
         private final double u;
         private final double half;
+        private final double front;
         private final double deep;
         private boolean open;
         private double push;
@@ -45,10 +55,11 @@ public final class Works {
         private int last = -99;
         private int queue;
 
-        Passage(Kind kind, double u, double half, double deep, boolean open) {
+        Passage(Kind kind, double u, double half, double front, double deep, boolean open) {
             this.kind = kind;
             this.u = u;
             this.half = half;
+            this.front = front;
             this.deep = deep;
             this.open = open;
         }
@@ -83,16 +94,18 @@ public final class Works {
         private final Kind kind;
         private final Passage way;
         private final double u;
+        private final double stop;
         private double v;
         private int crew;
         private int idle;
         private int raising;
 
-        Engine(Kind kind, Passage way, double u, double v) {
+        Engine(Kind kind, Passage way, double u, double v, double stop) {
             this.kind = kind;
             this.way = way;
             this.u = u;
             this.v = v;
+            this.stop = stop;
         }
 
         /** @return the way it is to open: a ram opens a {@link Kind#GATE} */
@@ -129,12 +142,8 @@ public final class Works {
             return kind == Kind.GATE ? 8 : kind == Kind.TOWER ? 8 : 3;
         }
 
-        double stop() {
-            return kind == Kind.GATE ? RAM_STOPS : kind == Kind.TOWER ? -0.4 : -1.4;
-        }
-
         boolean there() {
-            return v >= stop() - 0.01;
+            return v >= stop - 0.01;
         }
     }
 
@@ -207,8 +216,8 @@ public final class Works {
 
     /**
      * @param wall what the walls are like
-     * @param x middle of the gate on the outer face, blocks
-     * @param z middle of the gate on the outer face, blocks
+     * @param x middle of the gate on the outer face of the wall, blocks
+     * @param z middle of the gate on the outer face of the wall, blocks
      * @param fx way into the place
      * @param fz way into the place
      * @param base height of the ground
@@ -229,31 +238,31 @@ public final class Works {
         this.base = base;
         this.stretches = List.copyOf(stretches);
         this.watcher = watcher;
-        gate = new Passage(Kind.GATE, 0, wall.gateHalf, wall.gateDeep, !shut);
+        gate = new Passage(Kind.GATE, 0, wall.gateHalf, -wall.out, wall.gateDeep, !shut);
         passages.add(gate);
         if (!shut) {
             strength = 0;
         }
         if (!Double.isNaN(breach)) {
-            passages.add(new Passage(Kind.BREACH, breach, 3.2, wall.thick, true));
+            passages.add(new Passage(Kind.BREACH, breach, 3.2, 0, wall.thick, true));
         }
         if (shut) {
-            engines.add(new Engine(Kind.GATE, gate, 0, -36));
+            engines.add(new Engine(Kind.GATE, gate, 0, -36, RAM_STOPS - wall.out));
         }
         for (double u : ladders) {
-            Passage p = new Passage(Kind.LADDER, u, 0.5, wall.thick, false);
+            Passage p = new Passage(Kind.LADDER, u, 0.5, 0, wall.thick, false);
             passages.add(p);
-            engines.add(new Engine(Kind.LADDER, p, u, -Field.START - 2));
+            engines.add(new Engine(Kind.LADDER, p, u, -Field.START - 2, -1.4));
         }
         if (!Double.isNaN(tower)) {
-            Passage p = new Passage(Kind.TOWER, tower, 1.5, wall.thick, false);
+            Passage p = new Passage(Kind.TOWER, tower, 1.5, 0, wall.thick, false);
             passages.add(p);
-            engines.add(new Engine(Kind.TOWER, p, tower, -34));
+            engines.add(new Engine(Kind.TOWER, p, tower, -34, -0.4));
         }
         for (double[] s : stretches) {
             // One close to the gate on each side: that is where they are needed.
             double in = Math.abs(s[0]) < Math.abs(s[1]) ? s[0] + 2.5 : s[1] - 2.5;
-            passages.add(new Passage(Kind.STAIR, in, 0.5, wall.thick, true));
+            passages.add(new Passage(Kind.STAIR, in, 0.5, 0, wall.thick, true));
         }
     }
 
@@ -389,17 +398,17 @@ public final class Works {
         // Not everybody down the middle.
         double lane = best.u + Math.clamp(su - best.u, -best.half + 0.7, best.half - 0.7);
         boolean goesIn = tv > wall.thick / 2;
-        if (in != null || Math.abs(su - lane) < 0.6 && sv > -3 && sv < best.deep + 3) {
-            double end = goesIn ? best.deep + 2 : -2;
+        if (in != null || Math.abs(su - lane) < 0.6 && sv > best.front - 3 && sv < best.deep + 3) {
+            double end = goesIn ? best.deep + 2 : best.front - 2;
             return new double[] {x(lane, end), z(lane, end)};
         }
-        double mouth = out ? -1.8 : best.deep + 1.8;
+        double mouth = out ? best.front - 1.8 : best.deep + 1.8;
         return new double[] {x(lane, mouth), z(lane, mouth)};
     }
 
     private Passage within(double u, double v) {
         for (Passage p : passages) {
-            if (p.ground() && p.open && Math.abs(u - p.u) <= p.half + 0.3 && v > -0.3 && v < p.deep + 0.3) {
+            if (p.ground() && p.open && Math.abs(u - p.u) <= p.half + 0.3 && v > p.front - 0.3 && v < p.deep + 0.3) {
                 return p;
             }
         }
@@ -423,15 +432,16 @@ public final class Works {
             v = Math.clamp(v, 1.4, wall.thick - 1.4);
             return new double[] {x(u, v), z(u, v)};
         }
+        double front = Math.abs(u) < wall.towers ? -wall.out : 0;
         double deep = Math.abs(u) < wall.towers ? wall.gateDeep : wall.thick;
-        if (v <= 0 || v >= deep || within(u, v) != null) {
+        if (v <= front || v >= deep || within(u, v) != null) {
             return to;
         }
         Passage p = within(u(from[0], from[1]), v(from[0], from[1]));
         if (p != null) {
             u = Math.clamp(u, p.u - p.half, p.u + p.half);
         } else {
-            v = v(from[0], from[1]) <= deep / 2 ? 0 : deep;
+            v = v(from[0], from[1]) <= (front + deep) / 2 ? front : deep;
         }
         return new double[] {x(u, v), z(u, v)};
     }
@@ -565,7 +575,7 @@ public final class Works {
     private void advance(Engine e, Force them, Force us, RandomGenerator random) {
         if (!e.there()) {
             double share = Math.min(1, e.crew / (e.kind == Kind.LADDER ? 2.0 : 5.0));
-            e.v = Math.min(e.stop(), e.v + share * (e.kind == Kind.GATE ? RAM : e.kind == Kind.TOWER ? TOWER : CARRY));
+            e.v = Math.min(e.stop, e.v + share * (e.kind == Kind.GATE ? RAM : e.kind == Kind.TOWER ? TOWER : CARRY));
             return;
         }
         switch (e.kind) {
@@ -681,7 +691,7 @@ public final class Works {
         }
         List<Soldier> below = new ArrayList<>();
         for (Soldier s : them.soldiers) {
-            if (s.up() && s.on == null && !s.deck && Math.abs(u(s.x, s.z)) < 3.5 && v(s.x, s.z) > -8 && v(s.x, s.z) < 1) {
+            if (s.up() && s.on == null && !s.deck && Math.abs(u(s.x, s.z)) < 3.5 && v(s.x, s.z) > -wall.out - 8 && v(s.x, s.z) < 1) {
                 below.add(s);
             }
         }

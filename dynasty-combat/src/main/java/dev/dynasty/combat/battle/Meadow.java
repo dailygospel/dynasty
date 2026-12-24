@@ -115,12 +115,12 @@ public final class Meadow implements Field.World, Works.Watcher {
     public record Walls(Works.Rampart rampart, int ladders, boolean tower, boolean breach) {
         /** Walls of a castle. @param host people who storm it @param breach whether there is a hole in them @return the walls */
         public static Walls castle(int host, boolean breach) {
-            return new Walls(new Works.Rampart(12, 7, 2.5, 17, 11.5), Math.clamp(host / 25, 2, 4), host >= 60, breach);
+            return new Walls(new Works.Rampart(12, 7, 2.5, 12, 11.5, 5), Math.clamp(host / 25, 2, 4), host >= 60, breach);
         }
 
         /** Walls of a town. @param host people who storm it @param breach whether there is a hole in them @return the walls */
         public static Walls town(int host, boolean breach) {
-            return new Walls(new Works.Rampart(7, 5, 3.5, 11, 7.5), Math.clamp(host / 25, 2, 4), host >= 60, breach);
+            return new Walls(new Works.Rampart(7, 5, 3.5, 8, 7.5, 3), Math.clamp(host / 25, 2, 4), host >= 60, breach);
         }
 
         private Works raise(Works.Watcher w) {

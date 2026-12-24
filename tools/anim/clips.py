@@ -314,6 +314,14 @@ CLIPS = {
         (2.6, dict(chest=(12, 10, 0), hand_l=(7, 16, 8), hand_r=(-3, 16, 7.8), look=(14, 22, 0))),
     ]),
     "warm_hands": breathe(dict(STAND, chest=(0, 8, 0), look=(0, 18, 0), hand_r=(-3, 17, 9), grip_r=(4, 34, 0), hand_l=(3, 17, 9), grip_l=(-4, 34, 0)), 2.8, 0.25),
+    # Hand over hand, foot over foot, face to the rungs.
+    "climb": loop(dict(STAND, hips=(0, -1.2, 1.2), torso=(0, 6, 0), chest=(0, 4, 0), look=(0, -22, 0),
+                       hand_r=(-3.4, 29.5, 6.6), grip_r=(70, 10, 0), elbow_r=(-1, -0.7, -0.2), hand_l=(3.4, 21, 6.8), grip_l=(-70, 10, 0), elbow_l=(1, -0.8, -0.2),
+                       foot_r=(-2.2, 2.2, 4.2, -4, -14), foot_l=(2.2, 7.6, 5.0, 4, -6)), 0.96, [
+        (0.24, dict(hips=(0.6, -0.6, 1.2), chest=(8, 4, 0), hand_l=(3.4, 26.5, 5.4), foot_r=(-2.2, 1.6, 3.8, -4, -20))),
+        (0.48, dict(hips=(0, -1.2, 1.2), chest=(0, 4, 0), hand_r=(-3.4, 21, 6.8), hand_l=(3.4, 29.5, 6.6), foot_r=(-2.2, 7.6, 5.0, -4, -6), foot_l=(2.2, 2.2, 4.2, 4, -14))),
+        (0.72, dict(hips=(-0.6, -0.6, 1.2), chest=(-8, 4, 0), hand_r=(-3.4, 26.5, 5.4), foot_l=(2.2, 1.6, 3.8, 4, -20))),
+    ]),
     "cheer": loop(STAND, 1.0, [
         (0.25, dict(hips=(0, -1.6, 0), hand_r=(-6, 22, 5), grip_r=(0, 60, 0))),
         (0.5, dict(hips=(0, 0.4, 0), chest=(0, -6, 0), look=(0, -10, 0), hand_r=(-6.5, 32, 1.5), grip_r=(0, 90, 0), hand_l=(7, 17, 4))),

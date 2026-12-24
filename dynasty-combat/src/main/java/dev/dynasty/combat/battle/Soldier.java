@@ -310,11 +310,13 @@ public final class Soldier {
         return at;
     }
 
-    double placeX() {
+    /** @return blocks east of where they are to stand: their post, or their place in their group */
+    public double placeX() {
         return post != null ? post[0] : group.placeX(this);
     }
 
-    double placeZ() {
+    /** @return blocks south of where they are to stand */
+    public double placeZ() {
         return post != null ? post[1] : group.placeZ(this);
     }
 

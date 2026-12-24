@@ -7,6 +7,7 @@ import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.strategy.war.Toll;
+import dev.dynasty.terrain.Curtain;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -68,6 +69,25 @@ public final class Battles {
      */
     public static FieldBattle begin(ServerLevel level, int id, BlockPos at, double dx, double dz, Muster one, Muster two) {
         FieldBattle b = new FieldBattle(level, id, at, dx, dz, one, two);
+        ALL.add(b);
+        return b;
+    }
+
+    /**
+     * Draws a host up before somebody's walls.
+     *
+     * @param level level
+     * @param id number on the campaign map; -1 if it is on no map
+     * @param walls the walls
+     * @param breached whether there is a hole in them
+     * @param shut whether their gate holds
+     * @param one those who storm them
+     * @param two those who hold them
+     * @return the battle
+     */
+    static FieldBattle storm(ServerLevel level, int id, Masonry walls, boolean breached, boolean shut, Muster one, Muster two) {
+        Curtain c = walls.curtain();
+        FieldBattle b = new FieldBattle(level, id, BlockPos.containing(c.x(), c.base(), c.z()), c.inX(), c.inZ(), one, two, walls, breached, shut);
         ALL.add(b);
         return b;
     }

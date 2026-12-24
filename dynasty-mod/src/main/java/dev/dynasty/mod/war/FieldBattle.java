@@ -176,6 +176,8 @@ public final class FieldBattle implements Field.World {
     private final Map<Group, Bearer> bearers = new LinkedHashMap<>();
     private final List<Baggage> planted = new ArrayList<>();
     private final Clamour clamour;
+    /** What is being stormed; null in the open. */
+    private final Assault assault;
     /** Sides that have heard a speech; nobody wants a second one. */
     private final boolean[] spoken = new boolean[2];
     private int cheering;
@@ -200,6 +202,17 @@ public final class FieldBattle implements Field.World {
      * @param two the second side
      */
     FieldBattle(ServerLevel level, int id, BlockPos at, double dx, double dz, Muster one, Muster two) {
+        this(level, id, at, dx, dz, one, two, null, false, false);
+    }
+
+    /**
+     * Draws a host up before the walls of a place, and the garrison on them.
+     *
+     * @param walls the walls; null for a battle in the open
+     * @param breached whether there is a hole in them
+     * @param shut whether their gate holds
+     */
+    FieldBattle(ServerLevel level, int id, BlockPos at, double dx, double dz, Muster one, Muster two, Masonry walls, boolean breached, boolean shut) {
         this.level = level;
         this.id = id;
         this.musters = new Muster[] {one, two.facing(one)};
@@ -212,6 +225,10 @@ public final class FieldBattle implements Field.World {
         this.field = new Field(this, at.getX() + 0.5, at.getZ() + 0.5, dx, dz, new int[] {a, b}, new int[] {one.skill(), two.skill()},
                 new double[] {one.boldness(), two.boldness()}, random);
         hold();
+        this.assault = walls == null ? null : new Assault(level, this, walls, a, breached, shut);
+        if (assault != null) {
+            field.besiege(assault.works());
+        }
         int[] room = Field.room(a, b);
         for (int side = 0; side < 2; side++) {
             Force f = field.force(side);
@@ -225,7 +242,7 @@ public final class FieldBattle implements Field.World {
             field.deploy(side);
             for (HumanoidNpc npc : here) {
                 Soldier s = npc.service().soldier();
-                place(npc, s.group().placeX(s), s.group().placeZ(s));
+                place(npc, s.placeX(), s.placeZ());
             }
             for (String name : new String[] {Captain.FOOT, Captain.HORSE}) {
                 if (f.group(name) != null) {
@@ -237,14 +254,16 @@ public final class FieldBattle implements Field.World {
 
     // ---- people
 
-    private HumanoidNpc enlist(int side, TroopKind kind) {
+    private HumanoidNpc enlist(int side, TroopKind counts) {
+        // Nobody rides up a ladder.
+        TroopKind kind = assault == null || !counts.rides() ? counts : counts.tier() > 2 ? TroopKind.GUARDSMAN : TroopKind.FOOTMAN;
         String name = kind.rides() ? Captain.HORSE : kind.shoots() ? Captain.BOWS : Captain.FOOT;
         Group g = field.force(side).group(name);
-        return join(side, musters[side].troop(kind).role(), kind, g != null ? g : new Group(side, name, kind.rides() ? Arm.HORSE : kind.shoots() ? Arm.BOW : Arm.FOOT), null);
+        return join(side, musters[side].troop(kind).role(), counts, g != null ? g : new Group(side, name, kind.rides() ? Arm.HORSE : kind.shoots() ? Arm.BOW : Arm.FOOT), null);
     }
 
     private HumanoidNpc captain(int side, int n) {
-        boolean rides = n == 0 && musters[side].people().men().keySet().stream().anyMatch(TroopKind::rides);
+        boolean rides = assault == null && n == 0 && musters[side].people().men().keySet().stream().anyMatch(TroopKind::rides);
         Group g = field.force(side).group(Captain.LEADERS);
         HumanoidNpc npc = join(side, musters[side].troop(rides ? TroopKind.LANCER : TroopKind.GUARDSMAN).role(), null, g != null ? g : new Group(side, Captain.LEADERS, null),
                 musters[side].captains().get(n));
@@ -330,7 +349,7 @@ public final class FieldBattle implements Field.World {
             Vec3 at = spot(npc.getX(), npc.getZ(), npc.service().soldier().arm() == Arm.HORSE ? 0.75 : 0.35);
             npc.snapTo(at.x, at.y, at.z, npc.getYRot(), 0);
             level.addFreshEntity(npc);
-            if (!npc.isPassenger()) {
+            if (!npc.isPassenger() && assault == null) {
                 Warhorse.under(level, npc, null, musters[npc.service().side()].arms());
             }
             bodies.put(npc.service().soldier(), npc);
@@ -373,6 +392,9 @@ public final class FieldBattle implements Field.World {
         report();
         standards();
         field.tick();
+        if (assault != null) {
+            assault.tick();
+        }
         if (stage == Stage.FIGHTING) {
             if (field.winner() >= 0) {
                 finish();
@@ -412,7 +434,7 @@ public final class FieldBattle implements Field.World {
         if (planted.isEmpty() && pending.isEmpty() && stage != Stage.OVER) {
             for (int side = 0; side < 2; side++) {
                 Force f = field.force(side);
-                double back = Field.START + 9;
+                double back = assault == null ? Field.START + 9 : side == 0 ? Field.START + 6 : assault.works().wall().gateDeep() + 7;
                 Vec3 at = spot(field.middleX() - f.faceX() * back, field.middleZ() - f.faceZ() * back, 0.45);
                 planted.add(Baggage.put(level, Baggage.Kind.STANDARD, musters[side].arms(), at, (float) Math.toDegrees(Math.atan2(-f.faceX(), f.faceZ()))));
             }
@@ -695,6 +717,9 @@ public final class FieldBattle implements Field.World {
         bodies.clear();
         pending.clear();
         planted.forEach(Baggage::discard);
+        if (assault != null) {
+            assault.close();
+        }
     }
 
     // ---- what the field asks for
@@ -746,6 +771,21 @@ public final class FieldBattle implements Field.World {
     public void routed(Force force) {
         horn(DynastySounds.HORN_RETREAT, force.side());
         notice(force.side(), "rout", 0);
+    }
+
+    /** Something happened at the wall that both sides care about. */
+    void news(String what) {
+        notice(0, what, 0);
+    }
+
+    /** @return the walls that are being stormed; null in the open */
+    Masonry walls() {
+        return assault == null ? null : assault.masonry();
+    }
+
+    /** @return whether walls are being stormed */
+    public boolean isAssault() {
+        return assault != null;
     }
 
     private void notice(int side, String what, int count) {
@@ -830,7 +870,7 @@ public final class FieldBattle implements Field.World {
                 Group g = new Group(side, COMPANY + p.getId(), null);
                 for (HumanoidNpc npc : own) {
                     take(npc, side, null, g, false, 2);
-                    if (!(npc.getVehicle() instanceof Warhorse)) {
+                    if (assault == null && !(npc.getVehicle() instanceof Warhorse)) {
                         Warhorse.under(level, npc, null, "");
                     }
                     bodies.put(npc.service().soldier(), npc);

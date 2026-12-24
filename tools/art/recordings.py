@@ -791,9 +791,85 @@ def din(r, i):
     return field(band(x, 130, 2400), 0.4)
 
 
+CREAK = [(502504, 0.04, 0.45), (336888, 0.09, 1.6), (336888, 0.89, 1.6)]
+ROCKS = [(155934, 1.85, 1.6), (155934, 15.94, 1.6), (155934, 5.0, 1.6), (155934, 14.47, 1.4), (155934, 28.34, 1.2)]
+
+
+def creak(i, by=0.7):
+    """Green oak under a load."""
+    n, at, seconds = pick(CREAK, i)
+    return tune(cut(n, at, seconds, 0.2, tight=False), by)
+
+
+def planks_burst(i, by=1.0):
+    return tune(squash(cut(*pick([(443293, 0, 0.7), (66780, 0.01, 0.5), (66772, 0.04, 0.8)], i)), 2.2), by)
+
+
+def ram(r, i):
+    """Two tons of trunk and iron against two hands of oak."""
+    door = tune(off(DOOR, i), 0.62)
+    return field(mix((squash(door, 2.6), 0.9), (thump(1, 0.55), 1.2), (boom(1.1, 0.8), 0.8), (planks_burst(i, 0.72), 0.32, 0.012), (tune(cut(335976, 0, 1.2, 0.6), 0.8), 0.22, 0.01), (band(cut(199282, 4 + 9 * i, 0.7, 0.3, tight=False), 700), 0.12, 0.08)), 0.3)
+
+
+def gate(r, i):
+    """The bar goes, the hinges go, and everything lands on the cobbles."""
+    x = mix((ram(r, i), 0.8), (planks_burst(0, 0.7), 0.9, 0.05), (planks_burst(1, 0.62), 0.7, 0.22), (planks_burst(2, 0.8), 0.6, 0.4), (creak(1, 0.6), 0.4, 0.3), (tune(cut(335976, 0, 2.2, 0.9), 0.74), 0.7, 0.85), (boom(1.8, 0.7), 1, 0.86),
+            (tune(off(DOOR, i), 0.5), 0.7, 0.88), (planks_burst(2, 0.9), 0.35, 1.2), (cut(*pick(ROCKS, 3), 0.6), 0.2, 0.95))
+    return field(x, 0.28)
+
+
+def roll(r, i):
+    """Solid wheels on turf, and an axle that has never seen fat."""
+    turf = band(cut(*pick(ROCKS, i), 0.5), 90, 900)
+    return mix((swell(turf, 0.5, 1), 0.55), (swell(creak(i, 0.52), 0.4, 1), 0.7, 0.05), (band(creak(i + 1, 0.8), 300, 3000), 0.3, 0.6), (thump(1, 0.6), 0.4, 0.35), (thump(1, 0.7), 0.3, 1.0))
+
+
+def ladder(r, i):
+    """Ash wood knocks against stone, twice, and lies still."""
+    knock = tune(cut(325267, 0.48, 0.2), 0.7)
+    return field(mix((knock, 0.9), (tune(off(SHIELD, i), 0.75), 0.6), (cut(431019, 0.04, 0.25), 0.35), (tune(off(SHIELD, i + 1), 0.85), 0.4, 0.16), (tune(knock, 1.1), 0.35, 0.17), (thump(1, 0.8), 0.6)), 0.16)
+
+
+def topple(r, i):
+    air = swell(band(tune(cut(475135, 0.09, 0.42), 0.4), 120, 2500), 0.8)
+    hit = len(air) / RATE * 0.86
+    return field(mix((creak(i, 0.8), 0.35), (air, 0.45), (thump(0, 0.6), 1, hit), (tune(off(SHIELD, i), 0.6), 0.7, hit), (planks_burst(i, 0.85), 0.5, hit + 0.02), (cut(*pick([(417994, 0.25, 0.7), (504626, 0.12, 0.9)], i)), 0.6, hit + 0.08)), 0.2)
+
+
+def bridge(r, i):
+    """Chains run, and a door for giants falls open."""
+    return field(mix((cut(199282, [4, 17][i % 2], 0.75, 0.1, tight=False), 0.45), (creak(1, 0.75), 0.3), (tune(cut(335976, 0, 1.8, 0.9), 0.82), 0.5, 0.66), (tune(off(DOOR, i), 0.5), 1, 0.66), (boom(1.3, 0.8), 0.9, 0.66), (planks_burst(i, 0.8), 0.3, 0.68)), 0.26)
+
+
+def stone(r, i):
+    return field(mix((tune(cut(431019, 0.04, 0.3), 0.7), 0.9), (thump(0, 0.7), 1), (hoof(i, 0.7), 0.5), (cut(*pick(ROCKS, i), 0.5), 0.25, 0.04)), 0.12)
+
+
+def trebuchet(r, i):
+    """The pin is drawn: timber groans, the sling whips over, and the weight swings back and forth."""
+    whip = swell(band(tune(cut(475135, 0.09, 0.42), 0.46), 90, 5000), 0.62)
+    return field(mix((tune(off(SHIELD, i), 0.6), 0.7), (creak(i, 0.6), 0.6, 0.02), (whip, 1, 0.12), (tune(cut(394180, 0.03, 0.5, 0.2), 0.5), 0.4, 0.5), (tune(off(DOOR, i), 0.6), 0.8, 0.72), (thump(1, 0.6), 0.9, 0.72), (boom(1.0, 0.9), 0.4, 0.72),
+                     (creak(i + 1, 0.55), 0.4, 1.0), (creak(i + 2, 0.5), 0.3, 1.9)), 0.26)
+
+
+def impact(r, i):
+    """A stone as heavy as an ox meets a wall."""
+    return field(mix((squash(tune(cut(431019, 0.04, 0.3), 0.55), 3), 1), (boom(1.8, 0.72), 1.1), (thump(0, 0.5), 1.1), (squash(cut(703247, 0, 1.4, 0.8), 1.8), 0.5), (cut(*pick(ROCKS, i), 0.7), 0.5, 0.06), (tune(cut(*pick(ROCKS, i + 1), 0.7), 0.8), 0.3, 0.5)), 0.34)
+
+
+def collapse(r, i):
+    """It leans, it thinks about it, and then the whole of it comes at once."""
+    rocks = [(tune(cut(*pick(ROCKS, k + i), 0.7), r.uniform(0.6, 0.95)), r.uniform(0.35, 0.7), t) for k, t in enumerate(np.sort(r.uniform(0.25, 2.2, 9)))]
+    hits = [(tune(cut(431019, 0.04, 0.3), r.uniform(0.45, 0.8)), r.uniform(0.3, 0.7), t) for t in np.sort(r.uniform(0.3, 1.9, 9))]
+    return field(mix((tune(cut(*pick(ROCKS, i), 0.4), 1.1), 0.35), *rocks, *hits, (boom(2.4, 0.6), 1.2, 0.45), (boom(2.0, 0.75), 0.9, 1.05), (thump(0, 0.45), 1, 0.5), (thump(0, 0.5), 0.9, 1.1)), 0.36)
+
+
 WAR = {"horn_charge": (horn_charge, 2, 0.9, "Horns call to the charge"), "horn_reserve": (horn_reserve, 2, 0.85, "Horns call up the reserve"), "horn_retreat": (horn_retreat, 2, 0.85, "Horn calls the retreat"),
        "horn_short": (horn_short, 2, 0.8, "Horn sounds"), "lance": (lance, 4, 0.95, "Lance shatters"), "trample": (trample, 4, 0.88, "Someone is ridden down"), "roar": (roar, 3, 0.8, "Soldiers roar"),
-       "victory": (victory, 2, 0.8, "Soldiers cheer"), "volley": (volley, 3, 0.7, "Arrows fly"), "din": (din, 3, 0.6, "Battle rages far off")}
+       "victory": (victory, 2, 0.8, "Soldiers cheer"), "volley": (volley, 3, 0.7, "Arrows fly"), "din": (din, 3, 0.6, "Battle rages far off"),
+       "ram": (ram, 3, 0.95, "Battering ram strikes"), "gate": (gate, 2, 0.97, "Gate gives way"), "roll": (roll, 3, 0.5, "Heavy wheels roll"), "ladder": (ladder, 3, 0.75, "Ladder meets the wall"), "topple": (topple, 2, 0.85, "Ladder is pushed over"),
+       "bridge": (bridge, 2, 0.92, "Siege tower lets down its bridge"), "stone": (stone, 3, 0.8, "Stone drops from the wall"), "trebuchet": (trebuchet, 3, 0.85, "Trebuchet lets go"), "impact": (impact, 3, 0.97, "Stone strikes the wall"),
+       "collapse": (collapse, 2, 0.97, "Wall comes down")}
 
 
 

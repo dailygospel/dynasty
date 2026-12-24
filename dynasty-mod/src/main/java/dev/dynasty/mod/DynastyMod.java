@@ -25,6 +25,7 @@ import dev.dynasty.mod.vault.Stones;
 import dev.dynasty.mod.vault.VaultDirector;
 import dev.dynasty.mod.war.Battles;
 import dev.dynasty.mod.war.Hosts;
+import dev.dynasty.mod.war.Leaguer;
 import dev.dynasty.mod.war.Theatre;
 import dev.dynasty.mod.war.WarCommands;
 import dev.dynasty.mod.worldgen.DynastyWorldgen;
@@ -69,6 +70,7 @@ public final class DynastyMod implements ModInitializer {
         Battles.register();
         Theatre.register();
         Hosts.register();
+        Leaguer.register();
         WarCommands.register();
         Ledger.register();
     }

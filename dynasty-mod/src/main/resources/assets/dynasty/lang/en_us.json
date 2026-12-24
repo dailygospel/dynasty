@@ -1809,5 +1809,15 @@
   "dynasty.siting.turn": "Turn",
   "dynasty.siting.stop": "Leave it",
   "dynasty.guide.holding": "Ruling your land",
-  "dynasty.guide.holding.text": "Press %1$s in a place of yours to open its books. From there you set taxes, garrison and laws, and decide what comes before you.\n\nBuilders put up what you order, on a plot you choose. The work goes on while you are away. You can also build a smithy or a home by hand and enter it in the books. It counts as long as it has what it needs: a smithy without its anvil is only a shed.\n\nKeep loyalty above 30, or people will take to the streets. A governor carries out your orders from afar: a companion, or a lord who thinks well of you."
+  "dynasty.guide.holding.text": "Press %1$s in a place of yours to open its books. From there you set taxes, garrison and laws, and decide what comes before you.\n\nBuilders put up what you order, on a plot you choose. The work goes on while you are away. You can also build a smithy or a home by hand and enter it in the books. It counts as long as it has what it needs: a smithy without its anvil is only a shed.\n\nKeep loyalty above 30, or people will take to the streets. A governor carries out your orders from afar: a companion, or a lord who thinks well of you.",
+  "subtitles.dynasty.war.ram": "Battering ram strikes",
+  "subtitles.dynasty.war.gate": "Gate gives way",
+  "subtitles.dynasty.war.roll": "Heavy wheels roll",
+  "subtitles.dynasty.war.ladder": "Ladder meets the wall",
+  "subtitles.dynasty.war.topple": "Ladder is pushed over",
+  "subtitles.dynasty.war.bridge": "Siege tower lets down its bridge",
+  "subtitles.dynasty.war.stone": "Stone drops from the wall",
+  "subtitles.dynasty.war.trebuchet": "Trebuchet lets go",
+  "subtitles.dynasty.war.impact": "Stone strikes the wall",
+  "subtitles.dynasty.war.collapse": "Wall comes down"
 }

@@ -8,6 +8,7 @@ import dev.dynasty.combat.battle.Soldier;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.mount.Warhorse;
+import dev.dynasty.terrain.people.Stop.Rest;
 import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -43,6 +44,8 @@ final class BattleGoal extends Goal {
     private int way = 1;
     private int keep;
     private final Detour detour = new Detour();
+    /** Whether they are on a ladder. */
+    private boolean hangs;
 
     BattleGoal(HumanoidNpc self, Service service) {
         this.self = self;
@@ -77,6 +80,16 @@ final class BattleGoal extends Goal {
             s.ride(horse.gait(), horse.getYRot());
         }
         Motion m = service.battle().field().direct(s);
+        double[] held = s.hoist();
+        if (held != null) {
+            hang(s, m, held);
+            return;
+        }
+        if (hangs) {
+            hangs = false;
+            self.setNoGravity(false);
+            self.pose("", Rest.STAND);
+        }
         boolean fights = s.foe() != null && s.steady();
         if (self.isAggressive() != fights) {
             self.setAggressive(fights);
@@ -106,6 +119,27 @@ final class BattleGoal extends Goal {
             ride(horse, m, v, next);
         } else {
             walk(m, v, next);
+        }
+    }
+
+    /** A ladder holds them, and takes them where it goes. */
+    private void hang(Soldier s, Motion m, double[] at) {
+        if (!hangs) {
+            hangs = true;
+            self.setNoGravity(true);
+            self.pose("climb", Rest.STAND);
+        }
+        self.setYRot((float) m.yaw());
+        self.setYHeadRot((float) m.yaw());
+        self.yBodyRot = (float) m.yaw();
+        self.feet(0, 0, 0);
+        self.setDeltaMovement(Vec3.ZERO);
+        self.resetFallDistance();
+        self.setPos(at[0], at[1], at[2]);
+        if (!s.climbs()) {
+            hangs = false;
+            self.setNoGravity(false);
+            self.pose("", Rest.STAND);
         }
     }
 
