@@ -163,6 +163,7 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("war", this::war);
         chapter("meal", this::meal);
         chapter("theft", this::theft);
+        chapter("lodging", this::lodging);
         chapter("plunder", this::plunder);
         if (System.getProperty("dynasty.chapters", "").contains("reel")) {
             reel();
@@ -2174,6 +2175,102 @@ public final class WandererTour implements FabricClientGameTest {
         use();
         context.waitTicks(10);
         require("the box gives everything back", h -> arms(h) == swords);
+    }
+
+    /** A bed at the inn is for whoever pays; anybody else's is a crime, seen or not. */
+    private void lodging() {
+        go(campaignMark("corvane"), 4);
+        deed("coin 5000");
+        context.waitTicks(200);
+        Guide.onServer(context, (server, player) -> Guide.command(server, "time add " + Math.floorMod(12500 - player.level().getOverworldClockTime(), 24000L)));
+        context.waitTicks(20);
+        // Not paid, and nobody there to say so: a night's sleep, and trouble in the morning.
+        bedside("inn", false);
+        shoot("lodging-unpaid");
+        long day = standing(h -> (int) h.campaign().day());
+        use();
+        context.waitTicks(130);
+        shoot("lodging-found");
+        require("an unpaid bed is found out", h -> h.campaign().day() > day && fined(h) == dev.dynasty.rpg.crime.Rap.TRESPASS);
+        arrested();
+        context.waitTicks(60);
+        shoot("lodging-arrest");
+        say("We are even");
+        say("You won't");
+        over();
+        require("the fine is settled", h -> fined(h) == 0);
+        // Somebody looks on, in broad daylight: no sleep at all.
+        Guide.onServer(context, (server, player) -> Guide.command(server, "time add " + Math.floorMod(5000 - player.level().getOverworldClockTime(), 24000L)));
+        context.waitTicks(60);
+        long before = standing(h -> (int) h.campaign().day());
+        bedside("housing", true);
+        use();
+        shoot("lodging-seen");
+        require("whoever is seen is fined and stays awake", h -> fined(h) == dev.dynasty.rpg.crime.Rap.TRESPASS && h.campaign().day() == before && !h.saga().rap().isLocked());
+        deed("pardon");
+        // Paid, and slept in later.
+        go(campaignMark("corvane"), 4);
+        talk(n -> n.role().id().equals("innkeeper"));
+        int purse = standing(h -> (int) h.sheet().purse());
+        say("A bed for the night");
+        context.waitTicks(40);
+        shoot("lodging-innkeeper");
+        say("go up later");
+        over();
+        require("the room is paid", h -> h.value("room") > 0 && h.sheet().purse() == purse - 300);
+        Guide.onServer(context, (server, player) -> player.setHealth(4));
+        bedside("inn", false);
+        shoot("lodging-paid");
+        long eve = standing(h -> (int) (h.campaign().level().getOverworldClockTime() / 24000));
+        use();
+        context.waitTicks(130);
+        shoot("lodging-morning");
+        require("a paid bed is slept in, once", h -> h.campaign().level().getOverworldClockTime() / 24000 == eve + 1 && fined(h) == 0 && h.value("room") == 0
+                && h.player().getHealth() == h.player().getMaxHealth());
+    }
+
+    private static int fined(Hero h) {
+        return (int) h.saga().rap().fine(h.campaign().homeland().town().value(), h.campaign().day());
+    }
+
+    /** Stands by a bed in some building of the town, with or without somebody looking on. */
+    private void bedside(String function, boolean seen) {
+        AtomicReference<String> found = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            var level = player.level();
+            var plan = campaign().plan(campaign().homeland().town());
+            for (var piece : plan.pieces().stream().filter(p -> p.blueprint().function().equals(function)).toList()) {
+                for (BlockPos p : BlockPos.betweenClosedStream(piece.x(), piece.y() - 2, piece.z(), piece.maxX(), piece.y() + 14, piece.maxZ()).map(BlockPos::immutable)
+                        .filter(q -> level.getBlockState(q).getBlock() instanceof net.minecraft.world.level.block.BedBlock).toList()) {
+                    for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                        BlockPos by = p.relative(d);
+                        if (!level.isEmptyBlock(by) || !level.isEmptyBlock(by.above()) || !level.getBlockState(by.below()).isFaceSturdy(level, by.below(), net.minecraft.core.Direction.UP)) {
+                            continue;
+                        }
+                        turn(player, Vec3.atBottomCenterOf(by), Vec3.atCenterOf(p).subtract(0, 0.2, 0));
+                        List<HumanoidNpc> near = level.getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(50), n -> n.isAlive() && n.purpose() instanceof Townsfolk.Neighbour b && !b.isGuard());
+                        if (seen) {
+                            near.stream().min(Comparator.comparingDouble(player::distanceToSqr)).ifPresent(n -> {
+                                n.pose("", dev.dynasty.terrain.people.Stop.Rest.STAND);
+                                Vec3 aside = player.position().subtract(player.getLookAngle().multiply(1, 0, 1).normalize().scale(0.6));
+                                n.snapTo(aside.x, aside.y, aside.z, player.getYRot(), 0);
+                                n.setYHeadRot(player.getYRot());
+                            });
+                        } else {
+                            // Whoever is upstairs goes for a walk.
+                            near.stream().filter(n -> n.distanceTo(player) < 17).forEach(n -> n.snapTo(plan.info().site().x(), player.getY() + 30, plan.info().site().z()));
+                        }
+                        found.set(p.toShortString());
+                        return;
+                    }
+                }
+            }
+            found.set("");
+        });
+        context.waitTicks(seen ? 5 : 10);
+        if (found.get() == null || found.get().isEmpty()) {
+            throw new AssertionError("No bed to stand by: " + function);
+        }
     }
 
     /** Outlaws have no judge to call for. */

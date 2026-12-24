@@ -403,6 +403,7 @@ public final class Hero implements Facts {
             case "chest" -> Court.own(this) == null ? 0 : Court.own(this).treasury();
             case "crime" -> Law.value(this, of);
             case "silver" -> Law.silver(this);
+            case "room" -> Beds.paid(this, here) ? 1 : 0;
             case "horse" -> saga.horse().filter(m -> !m.isHumble()).isPresent() ? 1 : 0;
             case "men" -> saga.company().soldiers();
             case "approval" -> saga.approval(of);

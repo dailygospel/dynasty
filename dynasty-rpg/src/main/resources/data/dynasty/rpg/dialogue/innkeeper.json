@@ -32,7 +32,17 @@
      ],
      "do": [
       "coin -300",
-      "rest"
+      "room"
+     ],
+     "to": "rest",
+     "when": [
+      "!room"
+     ]
+    },
+    {
+     "say": "I'll take that bed I paid for.",
+     "when": [
+      "room"
      ],
      "to": "rest"
     },
@@ -59,10 +69,17 @@
    ]
   },
   "rest": {
-   "say": "Up the stairs, mind the third step. I'll knock when the sun's up.",
+   "say": "Up the stairs, mind the third step. Any bed up there is yours until this time tomorrow. I'll knock when the sun's up.",
    "answers": [
     {
      "say": "Good night.",
+     "do": [
+      "rest"
+     ],
+     "to": "end"
+    },
+    {
+     "say": "I'll go up later.",
      "to": "end"
     }
    ]
