@@ -183,6 +183,99 @@ public final class WandererTour implements FabricClientGameTest {
         if (List.of(System.getProperty("dynasty.chapters", "").split(",")).contains("stride")) {
             stride();
         }
+        if (List.of(System.getProperty("dynasty.chapters", "").split(",")).contains("follow")) {
+            follow();
+        }
+    }
+
+    /** How a companion and somebody under escort come along a real road, up hill and down dale, as the player's own game shows them. */
+    private void follow() {
+        deed("join brannoc");
+        Guide.onServer(context, (server, player) -> Heroes.of(player).saga().accept(new Contract("tour-escort", Contract.Kind.ESCORT, 0, 1, "", 0, "Wilmot", 10, 1, 9999)));
+        AtomicReference<List<Vec3>> road = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            var points = campaign().sim().map().roads().stream().max(Comparator.comparingInt(r -> r.points().size())).orElseThrow().points();
+            road.set(points.stream().map(q -> new Vec3(q.x() + 0.5, 0, q.z() + 0.5)).toList());
+        });
+        context.waitFor(m -> road.get() != null, 100);
+        List<Vec3> all = road.get();
+        // Out of the gates first.
+        int from = 0;
+        for (double d = 0; d < 260; from++) {
+            d += all.get(from).distanceTo(all.get(from + 1));
+        }
+        Vec3 start = all.get(from);
+        List<Vec3> way = all.subList(from + 1, all.size());
+        Guide.onServer(context, (server, player) -> {
+            BlockPos g = Footing.ground(player.level(), Mth.floor(start.x), Mth.floor(start.z));
+            player.teleportTo(server.overworld(), start.x, g.getY(), start.z, Set.of(), 0, 5, true);
+        });
+        context.waitTicks(200);
+        context.runOnClient(m -> {
+            m.options.autoJump().set(true);
+            m.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+        });
+        int[] next = {0};
+        travel("foot", way, next, 500);
+        context.getInput().pressKey(InputConstants.KEY_H);
+        context.waitFor(m -> !m.level.getEntitiesOfClass(Warhorse.class, m.player.getBoundingBox().inflate(5), h -> h.rider() == null).isEmpty(), 600);
+        Guide.onServer(context, (server, player) -> player.startRiding(player.level().getEntitiesOfClass(Warhorse.class, player.getBoundingBox().inflate(16), h -> h.owner() == player).getFirst()));
+        context.waitTicks(60);
+        travel("horse", way, next, 600);
+        context.runOnClient(m -> m.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+    }
+
+    private void travel(String how, List<Vec3> way, int[] next, int ticks) {
+        Map<Integer, Vec3> last = new java.util.HashMap<>();
+        Map<Integer, double[]> seen = new java.util.TreeMap<>();
+        double[] own = {0};
+        Vec3[] was = {null};
+        context.getInput().holdKey(o -> o.keyUp);
+        for (int i = 0; i < ticks; i++) {
+            // While a picture is taken the server runs ahead, and everybody seems to leap after it.
+            boolean count = i > 40 && i % 100 > 10;
+            context.runOnClient(m -> {
+                Entity body = m.player.getVehicle() == null ? m.player : m.player.getVehicle();
+                while (next[0] < way.size() - 1 && way.get(next[0]).subtract(body.position()).multiply(1, 0, 1).length() < 4) {
+                    next[0]++;
+                }
+                Vec3 to = way.get(next[0]).subtract(body.position());
+                float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
+                float turned = HumanoidNpc.turn(body.getYRot(), yaw, body == m.player ? 12 : 3);
+                body.setYRot(turned);
+                m.player.setYRot(turned);
+                if (was[0] != null) {
+                    own[0] += body.position().subtract(was[0]).horizontalDistance();
+                }
+                was[0] = body.position();
+                for (Entity e : m.level.entitiesForRendering()) {
+                    if (e instanceof HumanoidNpc n && n.hasCustomName() && List.of("Brannoc", "Wilmot").stream().anyMatch(k -> n.getCustomName().getString().contains(k))) {
+                        Vec3 at = n.position();
+                        double[] t = seen.computeIfAbsent(n.getId(), k -> new double[5]);
+                        if (last.containsKey(n.getId()) && count) {
+                            double v = at.subtract(last.get(n.getId())).horizontalDistance();
+                            double d = at.distanceTo(m.player.position());
+                            t[0] = Math.max(t[0], v);
+                            t[1] += v > 1.2 ? 1 : 0;
+                            t[2] += v < 0.02 && d > 6 ? 1 : 0;
+                            t[3] = Math.max(t[3], d);
+                            t[4]++;
+                        }
+                        last.put(n.getId(), at);
+                    }
+                }
+            });
+            context.waitTick();
+            if (i % 100 == 99) {
+                shoot("follow-" + how + "-" + i / 100);
+            }
+        }
+        context.getInput().releaseKey(o -> o.keyUp);
+        System.out.printf("[tour] follow on %s: the player made %.0f blocks%n", how, own[0]);
+        seen.forEach((id, t) -> System.out.printf("[tour] follow on %s: %d fastest step %.2f, jumps %.0f, halts %.0f, farthest %.1f, seen for %.0f ticks%n", how, id, t[0], t[1], t[2], t[3], t[4]));
+        if (seen.values().stream().anyMatch(t -> t[1] > 0)) {
+            throw new AssertionError("Somebody jumped about on the road");
+        }
     }
 
     /** How somebody carries sword, shield and head while they stand, guard, walk and run, seen by others and through their own eyes. */
