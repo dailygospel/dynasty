@@ -673,6 +673,7 @@ final class Counters {
         hero.coin(pay);
         hero.notice("done", title(hero, w), Line.NONE);
         hero.renown(w.renown());
+        hero.accomplish(Hero.WORK);
         Court.paid(hero, w);
         hero.hear("work:done");
     }

@@ -101,6 +101,41 @@ class SheetTest {
         }
     }
 
+    /** A first evening: a dozen outlaws, two jobs and one story of three steps. */
+    @Test
+    void aFirstEveningBringsPointsToSpend() {
+        Sheet s = squire();
+        for (int foe = 0; foe < 12; foe++) {
+            s.practise(Skill.ONE_HANDED, 4);
+            s.gain(11);
+        }
+        int fights = s.level();
+        s.accomplish(0.35);
+        s.accomplish(0.35);
+        s.accomplish(0.15);
+        s.accomplish(0.15);
+        s.accomplish(0.6);
+        assertTrue(fights >= 3 && fights <= 5, "level " + fights);
+        assertTrue(s.level() >= 5 && s.level() <= 7, "level " + s.level());
+        assertEquals(s.level() / Sheet.POINT_EVERY, s.points());
+    }
+
+    @Test
+    void oldCharactersGetThePointsTheyWouldHaveNow() {
+        Sheet s = squire();
+        s.gain(Sheet.needed(9));
+        assertEquals(4, s.points());
+        s.raise(Attribute.WILL);
+        s.settle(RULES);
+        assertEquals(3, s.points(), "nothing is given twice");
+        // Saved when there was a point every four levels: two of them, one of which is spent.
+        var tree = new com.google.gson.Gson().toJsonTree(s).getAsJsonObject();
+        tree.addProperty("points", 1);
+        Sheet old = new com.google.gson.Gson().fromJson(tree, Sheet.class);
+        old.settle(RULES);
+        assertEquals(3, old.points());
+    }
+
     @Test
     void perksComeOneAtATimeAndChangeTheRules() {
         Sheet s = squire();

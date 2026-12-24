@@ -168,7 +168,7 @@ Holding-level events (plague, good harvest, ley surge, monster sighting, petitio
 
 ### 5.1 Attributes (6)
 
-Might, Finesse, Endurance, Intellect, Will, Presence. Each 1–10. Raised by one point every 4 character levels.
+Might, Finesse, Endurance, Intellect, Will, Presence. Each 1–10. Raised by one point every 2 character levels.
 
 ### 5.2 Skills (learn-by-doing, 0–300)
 
@@ -179,7 +179,7 @@ Might, Finesse, Endurance, Intellect, Will, Presence. Each 1–10. Raised by one
 | Survival | Scouting, Smithing, Alchemy, Medicine |
 | Leadership | Command, Tactics, Stewardship, Charm, Trade, Engineering |
 
-Skills rise by use (Skyrim model). Each skill's XP rate is scaled by its governing attribute. Character level = f(total skill XP).
+Skills rise by use (Skyrim model). Each skill's XP rate is scaled by its governing attribute. Character level = f(total skill XP + what beaten enemies, jobs and stories teach). A beaten enemy counts a tenth of their health, half of that if a companion strikes the last blow; a job is 35 % of a level, a step of a story 15 % and its end 60 %, and from level 20 on these stop growing with the level.
 
 ### 5.3 Perks
 
