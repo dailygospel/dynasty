@@ -18,6 +18,7 @@ import dev.dynasty.strategy.travel.Party;
 import dev.dynasty.strategy.worldgen.PointOfInterest;
 import dev.dynasty.strategy.worldgen.SettlementSite;
 import dev.dynasty.terrain.SitePlan;
+import dev.dynasty.terrain.Spot;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -174,6 +175,14 @@ final class Presence {
             }
         }
         for (Contract w : hero.saga().contracts()) {
+            SitePlan market = Counters.lacking(hero, w) > 0 ? Counters.source(hero, w).orElse(null) : null;
+            if (market != null) {
+                // Nobody can deliver what they have not bought.
+                SettlementSite s = market.info().site();
+                Spot stall = Math.hypot(s.x() - at.getX(), s.z() - at.getZ()) < market.reach() + 30 ? Townsfolk.merchant(c, market).orElse(null) : null;
+                out.add(new Topics.Mark("work", Line.of("dynasty.work.buy", Counters.goods(hero, w).nested()), stall != null ? stall.x() : s.x(), at.getY(), stall != null ? stall.z() : s.z()));
+                continue;
+            }
             int x;
             int z;
             if (w.kind() == Contract.Kind.CLEAR && !w.isReady()) {

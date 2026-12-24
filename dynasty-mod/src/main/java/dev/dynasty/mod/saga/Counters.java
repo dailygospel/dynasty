@@ -25,9 +25,12 @@ import dev.dynasty.strategy.sim.StrategicCommand;
 import dev.dynasty.strategy.worldgen.PointOfInterest;
 import dev.dynasty.terrain.SitePlan;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Stream;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -112,7 +115,9 @@ final class Counters {
                     Counter.Deal sell = Counter.sell(s, g, 1);
                     int stock = Counter.buy(s, g, 999).units();
                     long price = s.market().price().get(g);
-                    rows.add(new Topics.Row(g.id().path(), Line.of("dynasty.good." + g.id().path()), Line.of("dynasty.good." + g.id().path() + ".text"),
+                    Line about = hero.saga().contracts().stream().filter(w -> lacking(hero, w) > 0 && good(w).equals(g.id().path())).findFirst()
+                            .map(w -> Line.of("dynasty.work.wanted", goods(hero, w).nested(), hero.name(new SettlementId(w.to())))).orElse(Line.of("dynasty.good." + g.id().path() + ".text"));
+                    rows.add(new Topics.Row(g.id().path(), Line.of("dynasty.good." + g.id().path()), about,
                             stock, buy.units() == 0 ? 0 : buy.pence(), sell.pence(), (int) Math.round(100.0 * price / usual(c, g)), stock > 0));
                 }
             }
@@ -210,8 +215,11 @@ final class Counters {
             }
             if (c.sim().apply(new StrategicCommand.Buy(hero.desk().town, g.id(), deal.units(), deal.pence())).accepted()) {
                 hero.sheet().pay(-deal.pence());
+                List<Contract> open = hero.saga().contracts().stream().filter(w -> lacking(hero, w) > 0 && good(w).equals(what)).toList();
                 hero.saga().load(what, deal.units());
                 ring(hero);
+                open.stream().filter(w -> lacking(hero, w) == 0).forEach(w -> hero.notice("work", title(hero, w), Line.of("dynasty.work.loaded",
+                        w.patron() >= 0 ? patron(hero, w).name() : paymaster(hero, w).name(), hero.name(new SettlementId(w.to())))));
             }
         });
     }
@@ -360,8 +368,56 @@ final class Counters {
         };
     }
 
+    private static String good(Contract w) {
+        return DynastyId.parse(w.good()).path();
+    }
+
+    /** @return how many loads somebody still has to buy before they can deliver what they promised; 0 if there is nothing to deliver */
+    static int lacking(Hero hero, Contract w) {
+        return w.kind() == Contract.Kind.DELIVER ? Math.max(0, w.units() - hero.saga().pack().getOrDefault(good(w), 0)) : 0;
+    }
+
+    /** @return goods to deliver that are still to be bought, as people say it */
+    static Line goods(Hero hero, Contract w) {
+        return Line.of(lacking(hero, w) == 1 ? "dynasty.work.goods.one" : "dynasty.work.goods", lacking(hero, w), "@dynasty.good." + good(w));
+    }
+
+    private static Counter.Deal ask(Hero hero, SitePlan where, Contract w) {
+        Campaign c = hero.campaign();
+        return c.goods().stream().filter(g -> g.id().toString().equals(w.good())).findFirst()
+                .map(g -> Counter.buy(c.settlement(where.info().site().id()), g, lacking(hero, w))).orElse(new Counter.Deal(0, 0));
+    }
+
+    /**
+     * Where to buy what is still to be delivered: right here if possible, else where the notice hung, else as near as can be.
+     *
+     * @param hero who promised it
+     * @param w a delivery
+     * @return a place with a merchant who has enough of it; empty if there is none just now
+     */
+    static Optional<SitePlan> source(Hero hero, Contract w) {
+        Campaign c = hero.campaign();
+        SitePlan here = hero.here();
+        SitePlan from = c.plan(new SettlementId(w.from()));
+        Vec3 at = hero.player().position();
+        Stream<SitePlan> near = c.land().plans().stream().sorted(Comparator.comparingDouble(p -> Math.hypot(p.info().site().x() - at.x, p.info().site().z() - at.z)));
+        return Stream.concat(Stream.of(Optional.ofNullable(here), Optional.of(from)).flatMap(Optional::stream), near)
+                .filter(p -> !p.info().ruined() && ask(hero, p, w).units() >= lacking(hero, w) && Townsfolk.merchant(c, p).isPresent()).findFirst();
+    }
+
+    /** What to do about goods that are not in the pack yet, and what comes after. */
+    private static Line errand(Hero hero, Contract w, long days) {
+        String whom = w.patron() >= 0 ? patron(hero, w).name() : paymaster(hero, w).name();
+        String to = hero.name(new SettlementId(w.to()));
+        return source(hero, w).map(p -> Line.of("dynasty.work.buy.text", goods(hero, w).nested(), p.info().name(), Gossip.money(ask(hero, p, w).pence()), whom, to, days, Gossip.money(w.pay())))
+                .orElseGet(() -> Line.of("dynasty.work.buy.none", goods(hero, w).nested(), whom, to, days, Gossip.money(w.pay())));
+    }
+
     static Line text(Hero hero, Contract w) {
         long days = Math.max(0, w.due() - hero.campaign().sim().state().day());
+        if (lacking(hero, w) > 0) {
+            return errand(hero, w, days);
+        }
         if (w.patron() >= 0 && w.kind() == Contract.Kind.DELIVER) {
             return Line.of("dynasty.work.fetch.text", Townsfolk.styled(hero.campaign(), patron(hero, w)), hero.name(new SettlementId(w.to())), days, Gossip.money(w.pay()));
         }
@@ -407,6 +463,12 @@ final class Counters {
                         : w.patron() < 0 && here != null && w.payer() == here.info().site().id().value())
                 .filter(w -> w.isReady() || w.kind() == Contract.Kind.DELIVER && hero.saga().pack().getOrDefault(DynastyId.parse(w.good()).path(), 0) >= w.units())
                 .toList();
+    }
+
+    /** @return goods somebody here is waiting for and the player does not have yet; empty if there are none */
+    static Optional<Contract> awaited(Hero hero) {
+        SitePlan here = hero.here();
+        return hero.saga().contracts().stream().filter(w -> w.patron() < 0 && here != null && w.payer() == here.info().site().id().value() && lacking(hero, w) > 0).findFirst();
     }
 
     static void collect(Hero hero, Clan patron) {

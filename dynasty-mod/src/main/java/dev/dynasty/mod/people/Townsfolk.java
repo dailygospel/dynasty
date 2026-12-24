@@ -20,6 +20,7 @@ import dev.dynasty.terrain.people.Stop;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
@@ -229,6 +230,15 @@ public final class Townsfolk {
         SitePlan plan = c.plan(where);
         return c.folk(plan).stream().filter(r -> PAYING.contains(r.role())).findFirst()
                 .map(r -> new Paymaster(name(c, plan, r).text(), r.role(), r.at(c.day(), c.minute()).spot())).orElseThrow();
+    }
+
+    /**
+     * @param c campaign
+     * @param plan a settlement
+     * @return where somebody who trades in goods is just now; empty if nobody there does
+     */
+    public static Optional<Spot> merchant(Campaign c, SitePlan plan) {
+        return c.folk(plan).stream().filter(r -> r.role().equals("merchant")).findFirst().map(r -> r.at(c.day(), c.minute()).spot());
     }
 
     /** A lord who is on the road is not at home. */

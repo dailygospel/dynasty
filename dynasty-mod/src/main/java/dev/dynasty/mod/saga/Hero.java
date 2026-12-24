@@ -401,7 +401,7 @@ public final class Hero implements Facts {
             case "item" -> count("dynasty:" + of, 0);
             case "night" -> campaign.isNight() ? 1 : 0;
             case "at" -> here != null && of.equals("fief") ? Court.isMine(this, here.info().site().id()) ? 1 : 0 : here != null && here.info().site().id().equals(place(of)) ? 1 : 0;
-            case "work" -> of.equals("ready") ? Counters.due(this, null).size() : saga.contracts().stream().filter(c -> c.kind() == Contract.Kind.ESCORT).count();
+            case "work" -> of.equals("ready") ? Counters.due(this, null).size() : of.equals("awaited") ? Counters.awaited(this).isPresent() ? 1 : 0 : saga.contracts().stream().filter(c -> c.kind() == Contract.Kind.ESCORT).count();
             case "honour" -> saga.standing().honour();
             case "influence" -> saga.standing().influence();
             case "merit" -> saga.standing().merit();
@@ -516,6 +516,7 @@ public final class Hero implements Facts {
         List<PointOfInterest> places = campaign.sim().map().pointsOfInterest();
         m.put("camp", places.get(h.camp()).name());
         m.put("den", places.get(h.den()).name());
+        Counters.awaited(this).ifPresent(w -> m.put("goods", Counters.goods(this, w).nested()));
         Court.names(this, m);
         Law.names(this, m);
         m.put("lord", Townsfolk.styled(campaign, Townsfolk.holder(campaign, campaign.plan(h.castle()))));
