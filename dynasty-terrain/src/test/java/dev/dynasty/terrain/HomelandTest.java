@@ -154,6 +154,29 @@ class HomelandTest {
         assertEquals(List.of(), stuck);
     }
 
+    /** Guards of a moated castle once had their posts in the moat, where they floated. */
+    @ParameterizedTest
+    @ValueSource(longs = {1, 2, 3, 4, 5, 6, 7, 8, 11, 27, 33, 58, 101})
+    void nobodyStandsInWater(long seed) {
+        LandModel land = Worlds.land(seed);
+        List<String> wet = new ArrayList<>();
+        for (SitePlan plan : land.plans()) {
+            if (plan.info().ruined()) {
+                continue;
+            }
+            for (Resident r : folk(land, plan.info().site().id().value())) {
+                for (Stop s : Stream.of(r.work().stream(), r.leisure().stream(), Stream.of(r.bed(), r.hearth())).flatMap(t -> t).toList()) {
+                    int x = s.spot().x();
+                    int z = s.spot().z();
+                    if (land.chunk(x >> 4, z >> 4).water((z & 15) << 4 | x & 15) != LandChunk.DRY) {
+                        wet.add(plan.info().site().type() + " " + plan.info().name() + ": " + r.role() + " " + r.slot() + " at " + s);
+                    }
+                }
+            }
+        }
+        assertEquals(List.of(), wet, () -> wet.size() + " stand in water:\n" + String.join("\n", wet));
+    }
+
     @Test
     void aSettlementsPeopleNeverChange() {
         LandModel land = Worlds.land(1);
