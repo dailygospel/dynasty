@@ -71,6 +71,8 @@ public final class Law {
     private static final int GRACE = 80;
     /** Ticks without a guard in sight until a fight is over. */
     private static final int QUIET = 600;
+    /** How likely somebody is found in a stranger's bed before they are up. An innkeeper knows who has paid, and always looks. */
+    private static final double FOUND = 2 / 3.0;
     /** Ticks until the screen has gone dark. */
     private static final int DUSK = 26;
     /** What a merchant pays for silver, compared to its worth. */
@@ -96,6 +98,9 @@ public final class Law {
         private int grace;
         private HumanoidNpc guard;
         private long greedy = -1;
+        /** The place that wants them for nothing worse than sleeping there, and when it last found them at it. */
+        private int bed = -1;
+        private int bedAt;
         private int told = -1;
         private Topics.Reach reach = Topics.Reach.NOTHING;
         private Runnable next;
@@ -229,9 +234,55 @@ public final class Law {
         alarm(h, at.value());
         t.asked = 0;
         t.told = at.value();
+        t.bed = -1;
         h.notice("wanted", Line.of("dynasty.notice.thief"), Line.of("dynasty.notice.thief.text", from.plan().info().name(), Gossip.money(fine(h, at.value()))));
         h.sync();
         return true;
+    }
+
+    /**
+     * Somebody lies down where they have no right to. Seen, they do not get to sleep; unseen, they do, and may be found in the morning.
+     *
+     * @param h who
+     * @param b in whose bed
+     */
+    static void trespass(Hero h, Beds.Bed b) {
+        ServerPlayer p = h.player();
+        Trouble t = of(p);
+        SettlementId at = b.plan().info().site().id();
+        if (t.bed == at.value() && now(p) - t.bedAt < SEARCH && fine(h, at.value()) > 0) {
+            // The guards are on their way: this is no time to turn over.
+            h.notice("wanted", Line.of("dynasty.notice.bed.awake"), Line.of("dynasty.notice.bed.awake.text"));
+            return;
+        }
+        HumanoidNpc saw = witness(p, neighbours(p, at.value(), SIGHT, false)).orElse(null);
+        if (saw != null) {
+            saw.getLookControl().setLookAt(p);
+            saw.playSound(DynastySounds.Voice.CRY.of(saw), 1.2F, saw.getVoicePitch());
+            p.level().sendParticles(ParticleTypes.ANGRY_VILLAGER, saw.getX(), saw.getEyeY() + 0.6, saw.getZ(), 3, 0.25, 0.15, 0.25, 0);
+        } else {
+            Deeds.sleep(h, 1);
+            Topics.tell(p, new Topics.Scene("rest"));
+            if (!b.inn() && p.getRandom().nextDouble() >= FOUND) {
+                h.notice("hint", Line.of("dynasty.notice.bed.lucky"), Line.of("dynasty.notice.bed.lucky.text"));
+                h.presence().autosave(true);
+                return;
+            }
+        }
+        boolean only = fine(h, at.value()) == 0 || t.bed == at.value();
+        h.saga().rap().add(at.value(), Rap.TRESPASS, h.campaign().day());
+        alarm(h, at.value());
+        t.asked = 0;
+        t.told = at.value();
+        t.bed = only ? at.value() : -1;
+        t.bedAt = now(p);
+        h.notice("wanted", Line.of(saw != null ? "dynasty.notice.bed.seen" : "dynasty.notice.bed.found"),
+                Line.of(b.inn() ? "dynasty.notice.bed.inn" : "dynasty.notice.bed.home", b.plan().info().name(), Gossip.money(fine(h, at.value()))));
+        h.sync();
+        if (saw == null) {
+            // Only now, or loading the game would undo the fine and keep the night.
+            h.presence().autosave(true);
+        }
     }
 
     private static void alarm(Hero h, int town) {
@@ -311,6 +362,7 @@ public final class Law {
             return;
         }
         t.fighting = town;
+        t.bed = -1;
         t.calm = 0;
         h.saga().rap().add(town, Rap.RESISTING, h.campaign().day());
         h.notice("wanted", Line.of("dynasty.notice.resist"), Line.of("dynasty.notice.resist.text"));
@@ -345,6 +397,7 @@ public final class Law {
     static double value(Hero h, String of) {
         long fine = fine(h, town(h));
         return switch (of) {
+            case "bed" -> fine > 0 && of(h.player()).bed == town(h) ? 1 : 0;
             case "payable" -> fine > 0 && h.isMade() && h.sheet().purse() >= fine ? 1 : 0;
             default -> fine >= Rap.BLOOD ? 1 : 0;
         };
@@ -421,6 +474,7 @@ public final class Law {
         confiscate(h, town);
         h.saga().rap().clear(town);
         Trouble t = of(h.player());
+        t.bed = -1;
         t.alarm = -1;
         t.asked = 0;
         if (h.saga().rap().isLocked()) {
@@ -662,6 +716,10 @@ public final class Law {
         }
         if (p.getAttached(KEPT) != null && p.level().getBlockState(at).getBlock() instanceof Strongbox) {
             return new Topics.Reach("box", "", false);
+        }
+        if (Beds.of(p.level(), at) instanceof Beds.Bed b) {
+            return Beds.welcome(h, b) ? new Topics.Reach("bed", "", false)
+                    : new Topics.Reach(b.inn() ? "inn" : "lodging", b.plan().info().name(), witness(p, neighbours(p, id(b.plan()), SIGHT, false)).isPresent());
         }
         Stores.Store s = Stores.of(p.level(), at);
         if (s == null) {

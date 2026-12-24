@@ -54,6 +54,15 @@ class StoryTest {
         assertEquals("presence", Check.parse("presence >= 5").talent());
     }
 
+    /** A guard at a castle once sent people to an inn that castles do not have. */
+    @Test
+    void guardsOnlyPraiseAnInnThatIsThere() {
+        Dialogue guard = RULES.dialogues().get("guard");
+        assertTrue(guard.open(s -> s.equals("night") || s.equals("at:inn") ? 1 : 0).text().contains("The inn's warm"));
+        assertTrue(guard.open(s -> s.equals("night") ? 1 : 0).text().contains("no inn"));
+        assertEquals("hello", guard.open(s -> s.equals("at:inn") ? 1 : 0).id());
+    }
+
     @Test
     void aQuestWaitsForAllItsGoals() {
         QuestLog log = new QuestLog();

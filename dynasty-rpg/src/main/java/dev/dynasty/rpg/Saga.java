@@ -42,6 +42,7 @@ public final class Saga {
     private long paidDay = -1;
     private double mana = -1;
     private Mount horse;
+    private final List<Mount> stabled = new ArrayList<>();
     private String meal;
     private long mealEnds;
     private final Rap rap = new Rap();
@@ -261,6 +262,23 @@ public final class Saga {
 
     /** @param now the player's own horse from now on; null for none */
     public void horse(Mount now) {
+        horse = now;
+    }
+
+    /** @return the player's other horses, which wait in the stables of any town */
+    public List<Mount> stabled() {
+        return stabled;
+    }
+
+    /**
+     * Changes horses. The one ridden until now goes to the stables, unless it is only the packhorse.
+     *
+     * @param now the player's own horse from now on
+     */
+    public void ride(Mount now) {
+        if (horse != null && !horse.isHumble()) {
+            stabled.add(horse);
+        }
         horse = now;
     }
 
