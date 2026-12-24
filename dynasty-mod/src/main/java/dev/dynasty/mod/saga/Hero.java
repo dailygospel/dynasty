@@ -117,6 +117,7 @@ public final class Hero implements Facts {
         Campaign.rules().backgrounds().get(choice.background()).items().forEach(this::give);
         harden(true);
         saga.mana(sheet().maxMana());
+        stable.first();
         sync();
         Topics.tell(player, new Topics.Scene("begin"));
         return true;
@@ -402,7 +403,7 @@ public final class Hero implements Facts {
             case "chest" -> Court.own(this) == null ? 0 : Court.own(this).treasury();
             case "crime" -> Law.value(this, of);
             case "silver" -> Law.silver(this);
-            case "horse" -> saga.horse().isPresent() ? 1 : 0;
+            case "horse" -> saga.horse().filter(m -> !m.isHumble()).isPresent() ? 1 : 0;
             case "men" -> saga.company().soldiers();
             case "approval" -> saga.approval(of);
             case "companion" -> saga.company().people().stream().anyMatch(f -> f.kind().equals(of)) ? 1 : 0;

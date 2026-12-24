@@ -28,7 +28,7 @@ public final class SimHarness {
             Options:
               --seeds A-B      seed range, inclusive (default 1-1)
               --years N        years to simulate after generation (default 0)
-              --size N         continent size in blocks (default 8192)
+              --size N         continent size in blocks (default 12288)
               --kingdoms N     founding kingdoms (default 6)
               --history N      years of history before the campaign (default 100)
               --out DIR        output folder (default build/harness)
@@ -131,7 +131,7 @@ public final class SimHarness {
     }
 
     private static Map<String, String> options(String[] args) {
-        Map<String, String> o = new TreeMap<>(Map.of("seeds", "1-1", "years", "0", "size", "8192", "kingdoms", "6",
+        Map<String, String> o = new TreeMap<>(Map.of("seeds", "1-1", "years", "0", "size", Integer.toString(CampaignSettings.DEFAULT_SIZE), "kingdoms", "6",
                 "history", "100", "out", "build/harness"));
         for (int i = 0; i < args.length; i++) {
             String key = args[i].startsWith("--") ? args[i].substring(2) : "";

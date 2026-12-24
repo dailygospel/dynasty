@@ -1,4 +1,11 @@
 {
+  "sumpter": {
+    "health": 90,
+    "speed": 0.37,
+    "acceleration": 0.008,
+    "weight": 0.9,
+    "armour": "cloth"
+  },
   "rouncey": {
     "health": 105,
     "speed": 0.5,

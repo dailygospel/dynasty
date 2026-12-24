@@ -32,7 +32,11 @@ public final class Fighter {
     /** Ticks to a full draw. */
     public static final int FULL_DRAW = 22;
 
-    static final double DODGE_COST = 20;
+    static final double DODGE_COST = 28;
+    /** Ticks a dash keeps the breath away on top of any other effort: a leap in armour is felt. */
+    private static final int WINDED = 10;
+    /** Stamina a tick of running costs: a rested fighter in plain clothes runs for a good quarter of a minute. */
+    static final double RUN_COST = 0.3;
     private static final int DODGE_SAFE_FROM = 1;
     private static final int DODGE_SAFE_TO = 6;
     /** A guard must have been down this long to be able to turn a strike: no fluttering. */
@@ -61,6 +65,7 @@ public final class Fighter {
 
     private double stamina = STAMINA;
     private boolean exhausted;
+    private boolean running;
     private int sinceEffort = 1000;
     private double poise;
     private int sinceBattered = 1000;
@@ -138,6 +143,11 @@ public final class Fighter {
         bufferedDodge = BUFFER;
         buffered = -1;
         dodging = towards == Direction.NONE ? Direction.BACK : towards;
+    }
+
+    /** @param now whether the fighter runs as fast as their legs carry them; whoever is out of breath cannot */
+    public void run(boolean now) {
+        running = now;
     }
 
     /**
@@ -220,6 +230,12 @@ public final class Fighter {
     private void recover() {
         sinceEffort++;
         sinceBattered++;
+        if (running && !exhausted && act != Act.DODGE) {
+            // Never cuts short the rest that something harder calls for.
+            int rest = Math.min(sinceEffort, 0);
+            spend(RUN_COST * prowess.effort());
+            sinceEffort = rest;
+        }
         if (sinceEffort > REGEN_DELAY && act != Act.STRIKE && act != Act.DRAW) {
             stamina = Math.min(most(), stamina + REGEN * (act == Act.GUARD ? 0.35 : 1) * (exhausted ? 0.8 : 1));
         }
@@ -255,6 +271,7 @@ public final class Fighter {
         }
         bufferedDodge = -1;
         spend(DODGE_COST * prowess.effort());
+        sinceEffort = -WINDED;
         begin(Act.DODGE, DODGE);
         return true;
     }
@@ -599,7 +616,7 @@ public final class Fighter {
         return stamina;
     }
 
-    /** @return whether the fighter is out of breath and can neither attack nor dash */
+    /** @return whether the fighter is out of breath and can neither attack nor dash nor run */
     public boolean isExhausted() {
         return exhausted;
     }

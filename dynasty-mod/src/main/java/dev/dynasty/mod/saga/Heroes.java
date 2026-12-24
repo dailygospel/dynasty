@@ -82,8 +82,14 @@ public final class Heroes {
                 if (!h.isMade()) {
                     arrive(h);
                     Topics.tell(p, new Topics.Scene("creation"));
-                } else if (CampaignManager.tellRecovered()) {
-                    h.notice("hint", Line.of("dynasty.notice.recovered"), Line.of("dynasty.notice.recovered.text"));
+                } else {
+                    if (h.saga().horse().isEmpty()) {
+                        // Campaigns from before everybody set out with a horse.
+                        h.stable().first();
+                    }
+                    if (CampaignManager.tellRecovered()) {
+                        h.notice("hint", Line.of("dynasty.notice.recovered"), Line.of("dynasty.notice.recovered.text"));
+                    }
                 }
             }
         });

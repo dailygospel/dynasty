@@ -1,7 +1,9 @@
 package dev.dynasty.mod.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.dynasty.combat.Act;
 import dev.dynasty.mod.client.combat.OwnFight;
+import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.DynastyItems;
 import dev.dynasty.mod.entity.DynastyEntities;
 import dev.dynasty.mod.entity.Guise;
@@ -56,6 +58,7 @@ public final class CombatTour implements FabricClientGameTest {
             scenes.put("outside", CombatTour::thirdPerson);
             scenes.put("blows", CombatTour::blows);
             scenes.put("fight", CombatTour::fight);
+            scenes.put("breath", CombatTour::breath);
             String wanted = System.getProperty("tour.scenes", "");
             for (var scene : scenes.entrySet()) {
                 if (wanted.isEmpty() || Set.of(wanted.split(",")).contains(scene.getKey())) {
@@ -206,6 +209,48 @@ public final class CombatTour implements FabricClientGameTest {
         server(world, (s, p) -> command(s, "kill @e[type=!player]"));
         context.waitTicks(16);
         shoot(context, "fight-death");
+    }
+
+    /** What a dash and a run cost, on this screen and on the server, and that nobody runs without breath. */
+    private static void breath(ClientGameTestContext context, TestSingleplayerContext world) {
+        equip(context, world, "arming_sword", "round_shield");
+        server(world, (s, p) -> p.teleportTo(s.overworld(), 600.5, GROUND, 0.5, Set.of(), 0, 4, true));
+        context.waitTicks(100);
+        context.getInput().pressKey(InputConstants.KEY_LALT);
+        context.waitTicks(12);
+        shoot(context, "breath-dash");
+        double left = left(context, world);
+        expect(left > 65 && left < 80, "a dash left " + left);
+        context.waitTicks(60);
+        context.getInput().holdKey(o -> o.keyUp);
+        context.getInput().holdKey(o -> o.keySprint);
+        context.waitTicks(100);
+        shoot(context, "breath-run");
+        left = left(context, world);
+        expect(left > 60 && left < 80, "five seconds of running left " + left);
+        context.waitFor(m -> OwnFight.fighter().isExhausted(), 400);
+        context.waitTicks(3);
+        shoot(context, "breath-spent");
+        expect(!context.computeOnClient(m -> m.player.isSprinting()), "nobody runs without breath");
+        context.waitFor(m -> m.player.isSprinting(), 120);
+        context.getInput().releaseKey(o -> o.keySprint);
+        context.getInput().releaseKey(o -> o.keyUp);
+        context.waitTicks(100);
+    }
+
+    /** What the player has left, if screen and server agree. */
+    private static double left(ClientGameTestContext context, TestSingleplayerContext world) {
+        double here = context.computeOnClient(m -> OwnFight.fighter().stamina());
+        double[] there = new double[1];
+        server(world, (s, p) -> there[0] = Combat.of(p).fighter().stamina());
+        expect(Math.abs(here - there[0]) < 6, "the screen says " + here + ", the server " + there[0]);
+        return there[0];
+    }
+
+    private static void expect(boolean holds, String otherwise) {
+        if (!holds) {
+            throw new AssertionError(otherwise);
+        }
     }
 
     // ---- helpers

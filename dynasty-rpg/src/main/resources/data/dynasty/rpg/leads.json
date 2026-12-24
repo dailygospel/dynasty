@@ -24,8 +24,8 @@
     "text": "Hire soldiers at {castle}",
     "how": "Ask the captain there. A recruit costs about five crowns, and wages are due every dawn."},
   "horse": {"when": ["horse = 0", "coin >= 3200"], "mark": "innkeeper",
-    "text": "Buy a horse in {town}",
-    "how": "Tell the innkeeper you are looking for one. You can afford it now, and the roads are long."},
+    "text": "Buy a faster horse in {town}",
+    "how": "Tell the innkeeper you are looking for one. You can afford it now, and your packhorse is in no hurry."},
   "trade": {"when": ["coin < 3200"], "mark": "merchant",
     "text": "Trade at the market of {town}",
     "how": "Prices change every day. Ask a merchant what is dear, buy where a good is cheap and sell it in the next town."}

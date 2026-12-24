@@ -16,6 +16,8 @@ public record CampaignSettings(long seed, int size, int kingdomCount, int histor
     public static final int MIN_SIZE = 4096;
     /** Largest continent. */
     public static final int MAX_SIZE = 16384;
+    /** What a player gets who changes nothing: far enough between towns to be glad of a horse. */
+    public static final int DEFAULT_SIZE = 12288;
 
     /** Validates ranges. */
     public CampaignSettings {
@@ -33,9 +35,9 @@ public record CampaignSettings(long seed, int size, int kingdomCount, int histor
 
     /**
      * @param seed campaign seed
-     * @return the default campaign: 8192 blocks, 6 kingdoms, 100 years of history
+     * @return the default campaign: {@value #DEFAULT_SIZE} blocks, 6 kingdoms, 100 years of history
      */
     public static CampaignSettings standard(long seed) {
-        return new CampaignSettings(seed, 8192, 6, 100, Difficulty.STANDARD);
+        return new CampaignSettings(seed, DEFAULT_SIZE, 6, 100, Difficulty.STANDARD);
     }
 }

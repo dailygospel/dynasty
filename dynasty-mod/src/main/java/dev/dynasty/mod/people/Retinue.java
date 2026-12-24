@@ -13,6 +13,7 @@ import dev.dynasty.mod.saga.Hero;
 import dev.dynasty.rpg.company.CompanionProfile;
 import dev.dynasty.rpg.company.Company;
 import dev.dynasty.rpg.company.Follower;
+import dev.dynasty.rpg.company.Mount;
 import dev.dynasty.rpg.work.Contract;
 import dev.dynasty.terrain.people.Stop.Rest;
 import java.util.ArrayList;
@@ -178,6 +179,8 @@ public final class Retinue {
         ServerPlayer p = hero.player();
         boolean rides = p.getVehicle() instanceof Warhorse && hero.saga().company().order() != Company.Order.HOLD;
         ridden = rides ? ridden + 1 : 0;
+        // Nobody rides past their leader on a better horse.
+        String kind = hero.saga().horse().filter(Mount::isHumble).map(Mount::kind).orElse(NAG);
         for (HumanoidNpc n : everybody()) {
             if (n.service() != null) {
                 continue;
@@ -188,7 +191,7 @@ public final class Retinue {
                 n.stopRiding();
                 h.discard();
             } else if (!up && ridden > MOUNTING && !n.isAggressive() && !n.isPermanentlyInvulnerable() && n.partner() == null) {
-                Warhorse.under(hero.campaign().level(), n, n.role().steed().isPresent() ? null : NAG, "");
+                Warhorse.under(hero.campaign().level(), n, n.role().steed().isPresent() ? null : kind, "");
             }
         }
     }

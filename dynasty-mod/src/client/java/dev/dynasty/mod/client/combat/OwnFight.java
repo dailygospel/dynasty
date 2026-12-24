@@ -151,6 +151,7 @@ public final class OwnFight {
         fighter.equip(Kit.loadout(player));
         Known.sheet().ifPresent(s -> fighter.prowess(s.prowess(Campaign.rules(), Hero.skill(fighter.loadout().weapon().type())).burdened(Kit.effort(player))
                 .nourished(Known.saga().meal(Campaign.rules(), player.level().getGameTime()).map(Meal::stamina).orElse(0.0))));
+        fighter.run(Combatant.runs(player));
         fighter.tick();
         for (FightEvent e : fighter.drainEvents()) {
             if (e instanceof FightEvent.Swung(var move)) {
@@ -196,6 +197,14 @@ public final class OwnFight {
         } else if (kind == CombatFx.Kind.PERFECT) {
             fighter.deflected();
         }
+    }
+
+    /**
+     * @param who a player
+     * @return whether they are too much out of breath to run
+     */
+    public static boolean isSpent(LocalPlayer who) {
+        return fighter != null && who == player && fighter.isExhausted() && !who.getAbilities().flying;
     }
 
     /**
