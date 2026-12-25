@@ -115,7 +115,7 @@ To run a tour with the modpack's mods and Velumbra, put the mods (without Fabric
 
 ### Tests that throw dice
 
-No two battles in the game are alike, so `BattleGameTests` must allow for luck. Before setting a limit, fight often enough to know how far apart battles are, and note the numbers beside the limit: it should not fail by chance more than about once in a thousand builds. `battlesGoAsTheyDoOnTheMeadow` fights on when a result looks odd and judges all battles together. `JAVA_TOOL_OPTIONS=-Ddynasty.battle.times=100` makes it fight each match a hundred times.
+No two battles in the game are alike, so `BattleGameTests` must allow for luck. Before setting a limit, fight often enough to know how far apart battles are, and note the numbers beside the limit: it should not fail by chance more than about once in a thousand builds. `battlesGoAsTheyDoOnTheMeadow` fights on when a result looks odd and judges all battles together. `JAVA_TOOL_OPTIONS=-Ddynasty.battle.times=100` makes it fight each match a hundred times, and `-Ddynasty.duel.rounds=40` has `duelsGoToSkillAndNotToHammering` fight every duel forty times; a good player wins about 84 in 100 of them.
 
 ## 5. In-Game Verification Procedure
 

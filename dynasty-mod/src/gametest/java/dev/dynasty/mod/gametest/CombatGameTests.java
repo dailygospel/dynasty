@@ -42,7 +42,7 @@ public final class CombatGameTests {
     private static final AtomicInteger PLACES = new AtomicInteger();
     /** How far hits may be from what the animation shows, in blocks. */
     private static final double TOLERANCE = 0.05;
-    private static final int ROUNDS = 8;
+    private static final int ROUNDS = Integer.getInteger("dynasty.duel.rounds", 8);
     private static final int FIGHT_TICKS = 2400;
 
     // ---- hits

@@ -16,10 +16,25 @@ public final class CouncilGameTests {
     @GameTest(maxTicks = 400)
     public void aVassalIsHeardAtCourt(GameTestHelper helper) {
         Swordsman body = new Swordsman(helper.getLevel(), new Vec3(0, 0, 0), null, null, 77);
+        try {
+            speakUp(helper, body);
+        } finally {
+            // Horses without an owner vanish when the only player is far away, and another test calls some.
+            body.leave();
+        }
+        helper.succeed();
+    }
+
+    private static void speakUp(GameTestHelper helper, Swordsman body) {
         Hero hero = Heroes.of(body.player);
         hero.begin(new Creation("Aldric", "dynasty:ostrane", "squire", 0, Map.of(Attribute.MIGHT, 3, Attribute.WILL, 3)));
         StateView s = hero.campaign().sim().state();
         Topics.Crowns all = Council.page(hero);
+        // Other tests let the realms live on, and there are days on which nobody will hear of anything.
+        for (int day = 0; day < 90 && all.crowns().stream().noneMatch(c -> c.offers().stream().anyMatch(o -> o.no().isEmpty())); day++) {
+            hero.campaign().sim().advance(24);
+            all = Council.page(hero);
+        }
         helper.assertTrue(!all.sworn() && all.crowns().size() == s.standingKingdoms().size() && all.crowns().getFirst().id() == all.mine(), "the page shows " + all);
         // Whatever could be done, a stranger does not get it done.
         Topics.Crown other = null;
@@ -46,8 +61,5 @@ public final class CouncilGameTests {
         String done = open.kind();
         int them = other.id();
         helper.assertTrue(Council.page(hero).crowns().stream().filter(c -> c.id() == them).noneMatch(c -> c.offers().stream().anyMatch(o -> o.kind().equals(done))), done + " can be proposed again");
-        // Horses without an owner vanish when the only player is far away, and another test calls some.
-        body.leave();
-        helper.succeed();
     }
 }

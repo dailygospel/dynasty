@@ -23,6 +23,8 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.CrossCollisionBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -68,6 +70,12 @@ public final class SiegeGameTests {
             Curtain k = Leaguer.curtain(c, at);
             awake(level, k, true);
             Masonry m = new Masonry(level, k);
+            // Bars and railings reach for their neighbours when their chunk wakes, which may be before this or during it.
+            around(level, k).forEach((p, state) -> {
+                if (state.getBlock() instanceof CrossCollisionBlock) {
+                    level.setBlock(p, Block.updateFromNeighbourShapes(state, level, p), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                }
+            });
             Map<BlockPos, BlockState> before = around(level, k);
             String name = c.settlement(at).name();
             helper.assertTrue(!m.isShut() && !m.isBreached(), name + " is broken from the start");

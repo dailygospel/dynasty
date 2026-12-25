@@ -197,8 +197,10 @@ public final class SpellBolt extends Projectile {
 
     private void burst(ServerLevel level, Spell.Bolt rules, Vec3 at, LivingEntity first) {
         if (rules.burst() > 0) {
+            // A little way back, or it would burst inside the wall it has met.
+            Vec3 before = at.subtract(getDeltaMovement().normalize().scale(0.3));
             for (LivingEntity near : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().move(at.subtract(position())).inflate(rules.burst()))) {
-                if (near != first && near != getOwner() && !met.contains(near) && near.isAlive()
+                if (near != first && near != getOwner() && !met.contains(near) && near.isAlive() && reaches(level, before, near)
                         && (!(getOwner() instanceof LivingEntity caster) || Combat.mayStrike(caster, near))) {
                     met.add(near);
                     harm(level, rules, near, near.getBoundingBox().getCenter(), 0.5);
@@ -209,6 +211,16 @@ public final class SpellBolt extends Projectile {
         Magic.show(level, new SpellFx(SpellFx.Kind.IMPACT, spell(), first == null ? -1 : first.getId(), at, (float) Math.max(1, rules.burst())));
         Magic.sound(level, at, DynastySounds.impact(spell()), 1.3F);
         discard();
+    }
+
+    /** Whether fire gets from one place to somebody: not through a wall, but over one that only hides their feet. */
+    private boolean reaches(ServerLevel level, Vec3 from, LivingEntity who) {
+        for (Vec3 to : new Vec3[] {who.getBoundingBox().getCenter(), who.getEyePosition()}) {
+            if (level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
