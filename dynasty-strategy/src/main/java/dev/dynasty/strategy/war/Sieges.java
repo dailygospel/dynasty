@@ -330,12 +330,7 @@ public final class Sieges {
         state.put(warfare.homeward(state, h, s.id(), tick));
         if (last) {
             houses.annex(loser, winner);
-            for (War o : List.copyOf(state.wars().values())) {
-                if (o.involves(loser)) {
-                    warfare.recall(state, o, tick);
-                    state.end(o.pair());
-                }
-            }
+            warfare.bury(state, loser, tick);
         }
     }
 
@@ -344,7 +339,7 @@ public final class Sieges {
         ClanId led = state.lords().get(h.marshal()).clan();
         Clan c = state.clans().get(led);
         Kingdom k = state.kingdoms().get(h.crown());
-        return !c.player() && !c.extinct() && c.kingdom().equals(k.id()) && Houses.weight(state.holdings(led)) < 8 ? led : houses.leastLanded(k.id());
+        return !state.isPlayed(k.id()) && !c.player() && !c.extinct() && c.kingdom().equals(k.id()) && Houses.weight(state.holdings(led)) < 8 ? led : houses.leastLanded(k.id());
     }
 
     /**

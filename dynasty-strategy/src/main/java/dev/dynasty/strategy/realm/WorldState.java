@@ -14,6 +14,7 @@ import dev.dynasty.strategy.war.Host;
 import dev.dynasty.strategy.war.War;
 import dev.dynasty.strategy.war.Scars;
 import dev.dynasty.strategy.war.Siege;
+import dev.dynasty.strategy.diplomacy.Envoy;
 import dev.dynasty.strategy.diplomacy.Treaty;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -48,6 +49,8 @@ public final class WorldState implements StateView {
     private final TreeMap<SettlementId, Scars> scars = new TreeMap<>();
     private final TreeMap<KingdomId, Double> weariness = new TreeMap<>();
     private final List<Treaty> treaties = new ArrayList<>();
+    private final TreeMap<KingdomId, SortedMap<String, String>> laws = new TreeMap<>();
+    private final List<Envoy> envoys = new ArrayList<>();
     private final List<Aftermath> aftermaths = new ArrayList<>();
     private int raised;
     private final List<ChronicleEntry> chronicle = new ArrayList<>();
@@ -79,6 +82,8 @@ public final class WorldState implements StateView {
         c.scars.putAll(scars);
         c.weariness.putAll(weariness);
         c.treaties.addAll(treaties);
+        c.laws.putAll(laws);
+        c.envoys.addAll(envoys);
         c.aftermaths.addAll(aftermaths);
         c.raised = raised;
         c.chronicle.addAll(chronicle);
@@ -302,6 +307,46 @@ public final class WorldState implements StateView {
         } else {
             weariness.remove(k);
         }
+    }
+
+    @Override
+    public SortedMap<KingdomId, SortedMap<String, String>> laws() {
+        return Collections.unmodifiableSortedMap(laws);
+    }
+
+    @Override
+    public List<Envoy> envoys() {
+        return Collections.unmodifiableList(envoys);
+    }
+
+    /**
+     * @param k a kingdom
+     * @param subject what a law is about
+     * @param law which; empty for old custom
+     */
+    public void enact(KingdomId k, String subject, String law) {
+        TreeMap<String, String> now = new TreeMap<>(laws.getOrDefault(k, Collections.emptySortedMap()));
+        if (law.isEmpty()) {
+            now.remove(subject);
+        } else {
+            now.put(subject, law);
+        }
+        if (now.isEmpty()) {
+            laws.remove(k);
+        } else {
+            laws.put(k, Collections.unmodifiableSortedMap(now));
+        }
+    }
+
+    /** @param e somebody who waits for an answer; an earlier envoy with the same offer goes home */
+    public void send(Envoy e) {
+        dismiss(e);
+        envoys.add(e);
+    }
+
+    /** @param e an envoy who has their answer, or waits no longer */
+    public void dismiss(Envoy e) {
+        envoys.removeIf(o -> o.from().equals(e.from()) && o.to().equals(e.to()) && o.what() == e.what());
     }
 
     /** @param t treaty; it takes the place of an earlier one of its kind between the same two */

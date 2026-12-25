@@ -79,9 +79,19 @@ public final class Stewardship {
     /**
      * @param state world
      * @param at holding
-     * @return everything that changes how it fares; nothing where nobody who plays has done anything
+     * @return everything that changes how it fares; nothing where nobody who plays has done anything and the crown made no laws
      */
     public Boons boons(StateView state, SettlementId at) {
+        Boons sum = estate(state, at);
+        if (!state.laws().isEmpty()) {
+            for (String law : state.laws(state.kingdomOf(state.settlements().get(at))).values()) {
+                sum = sum.plus(rules.laws().get(law).boons(), 1);
+            }
+        }
+        return sum;
+    }
+
+    private Boons estate(StateView state, SettlementId at) {
         Estate e = state.estates().get(at);
         if (e == null) {
             return Boons.NONE;

@@ -1,0 +1,18 @@
+{
+  "soil": {
+    "serfdom": {"title": "Serfdom", "boons": {"harvest": 0.12, "dues": 0.1, "loyalty": -6, "prosperity": -2}, "likes": {"greedy": 1, "cruel": 1, "ambitious": 0.5, "generous": -1, "honourable": -0.7, "scholarly": -0.4}},
+    "free_towns": {"title": "Free towns", "boons": {"prosperity": 4, "craft": 0.1, "loyalty": 3, "dues": -0.1}, "likes": {"generous": 1, "scholarly": 0.8, "honourable": 0.4, "greedy": -1, "cruel": -0.8, "ambitious": -0.3}}
+  },
+  "arms": {
+    "great_levy": {"title": "The great levy", "levy": 1.35, "boons": {"harvest": -0.06, "loyalty": -3, "garrison": 4}, "likes": {"ambitious": 1, "wrathful": 1, "cruel": 0.4, "patient": -0.6, "cautious": -0.5, "generous": -0.6}},
+    "sworn_shields": {"title": "Sworn shields", "levy": 0.8, "boons": {"security": 5, "loyalty": 3, "dues": -0.05}, "likes": {"honourable": 0.7, "cautious": 0.7, "patient": 0.6, "wrathful": -0.8, "ambitious": -0.6, "greedy": -0.4}}
+  },
+  "justice": {
+    "iron_hand": {"title": "The iron hand", "boons": {"security": 9, "loyalty": -4}, "likes": {"cruel": 1, "wrathful": 0.7, "cautious": 0.5, "generous": -0.8, "honourable": -0.3, "patient": -0.4}},
+    "old_rights": {"title": "The old rights", "boons": {"loyalty": 5, "security": -3, "dues": -0.03}, "likes": {"honourable": 1, "patient": 0.6, "generous": 0.5, "cruel": -1, "wrathful": -0.6, "greedy": -0.3}}
+  },
+  "roads": {
+    "crown_tolls": {"title": "The crown's tolls", "boons": {"dues": 0.12, "prosperity": -3}, "likes": {"greedy": 1, "cautious": 0.4, "ambitious": 0.3, "generous": -0.7, "scholarly": -0.6}},
+    "open_roads": {"title": "Open roads", "boons": {"prosperity": 4, "craft": 0.05, "dues": -0.06, "security": -1}, "likes": {"scholarly": 0.9, "generous": 0.8, "patient": 0.3, "greedy": -0.8, "cautious": -0.7}}
+  }
+}

@@ -10,6 +10,7 @@ import dev.dynasty.persistence.CampaignPersistence;
 import dev.dynasty.persistence.CampaignStore;
 import dev.dynasty.persistence.PersistenceException;
 import dev.dynasty.persistence.SectionCodec;
+import dev.dynasty.strategy.diplomacy.Envoy;
 import dev.dynasty.strategy.diplomacy.Treaty;
 import dev.dynasty.strategy.economy.MoneySupply;
 import dev.dynasty.strategy.holding.Estate;
@@ -67,7 +68,10 @@ public final class CampaignSaves {
     record Settlements(List<Settlement> settlements) {
     }
 
-    record Diplomacy(List<Relation> relations, List<Treaty> treaties, List<Weariness> weariness) {
+    record Diplomacy(List<Relation> relations, List<Treaty> treaties, List<Weariness> weariness, List<Statute> laws, List<Envoy> envoys) {
+    }
+
+    record Statute(KingdomId kingdom, String subject, String law) {
     }
 
     record Relation(KingdomPair pair, double value) {
@@ -139,7 +143,7 @@ public final class CampaignSaves {
         lords = new RecordCodec<>("lords", 1, Lords.class, gson);
         settlements = new RecordCodec<>("settlements", 1, Settlements.class, gson);
         economy = new RecordCodec<>("economy", 1, MoneySupply.class, gson);
-        diplomacy = new RecordCodec<>("diplomacy", 2, Diplomacy.class, gson);
+        diplomacy = new RecordCodec<>("diplomacy", 3, Diplomacy.class, gson);
         chronicle = new RecordCodec<>("chronicle", 1, Chronicle.class, gson);
         travel = new RecordCodec<>("travel", 1, Travel.class, gson, () -> new Travel(List.of(), List.of()));
         war = new RecordCodec<>("war", 2, Wars.class, gson, () -> new Wars(List.of(), List.of(), List.of(), List.of(), 0, List.of(), List.of()));
@@ -178,7 +182,8 @@ public final class CampaignSaves {
         out.put(economy.sectionId(), s.money());
         out.put(diplomacy.sectionId(), new Diplomacy(s.relations().entrySet().stream()
                 .map(e -> new Relation(e.getKey(), e.getValue())).toList(),
-                List.copyOf(s.treaties()), s.weariness().entrySet().stream().map(e -> new Weariness(e.getKey(), e.getValue())).toList()));
+                List.copyOf(s.treaties()), s.weariness().entrySet().stream().map(e -> new Weariness(e.getKey(), e.getValue())).toList(),
+                s.laws().entrySet().stream().flatMap(e -> e.getValue().entrySet().stream().map(l -> new Statute(e.getKey(), l.getKey(), l.getValue()))).toList(), List.copyOf(s.envoys())));
         out.put(chronicle.sectionId(), new Chronicle(List.copyOf(s.chronicle())));
         out.put(travel.sectionId(), new Travel(List.copyOf(s.parties().values()), List.copyOf(s.outlaws().values())));
         out.put(war.sectionId(), new Wars(List.copyOf(s.wars().values()), List.copyOf(s.hosts().values()), List.copyOf(s.battles().values()),
@@ -230,6 +235,8 @@ public final class CampaignSaves {
         c.get(diplomacy).relations().forEach(r -> s.changeRelation(r.pair(), r.value()));
         c.get(diplomacy).treaties().forEach(s::seal);
         c.get(diplomacy).weariness().forEach(w -> s.tire(w.kingdom(), w.tired()));
+        c.get(diplomacy).laws().forEach(l -> s.enact(l.kingdom(), l.subject(), l.law()));
+        c.get(diplomacy).envoys().forEach(s::send);
         s.setMoney(c.get(economy));
         s.recordAll(c.get(chronicle).entries());
         c.get(travel).parties().forEach(s::put);
