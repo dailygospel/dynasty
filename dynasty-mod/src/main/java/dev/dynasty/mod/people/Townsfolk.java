@@ -164,7 +164,9 @@ public final class Townsfolk {
             SitePlan plan = c.plan(e.getKey().home);
             boolean called = npc.purpose() instanceof Neighbour n && n.isGuard() && npc.partner() == null && absent(c, plan, n.who);
             boolean deposed = called || npc.purpose() instanceof Neighbour n && n.who.role().equals("lord") && npc.partner() == null && absent(c, plan, n.who) && Footing.unseen(level, npc.position());
-            if (deposed || !Footing.near(level, middle(plan), plan.reach() + GO)) {
+            // Nobody opens the gate for them, but a rope comes down where nobody looks.
+            boolean outside = npc.partner() == null && Leaguer.isShutOut(c, e.getKey().home, npc.getX(), npc.getZ()) && Footing.unseen(level, npc.position());
+            if (deposed || outside || !Footing.near(level, middle(plan), plan.reach() + GO)) {
                 npc.discard();
                 return true;
             }

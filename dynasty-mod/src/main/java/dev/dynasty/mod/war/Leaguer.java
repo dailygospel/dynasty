@@ -434,6 +434,18 @@ public final class Leaguer {
 
     /**
      * @param c campaign
+     * @param at where somebody lives
+     * @param x where they are
+     * @param z where they are
+     * @return whether a siege has shut them out of their own gate
+     */
+    public static boolean isShutOut(Campaign c, SettlementId at, double x, double z) {
+        Curtain k = siege(c, at) == null ? null : curtain(c, at);
+        return k != null && k.v(x, z) < 0;
+    }
+
+    /**
+     * @param c campaign
      * @param at a settlement
      * @return whether its walls are being stormed in the world just now, so that its guards are among those who hold them
      */
