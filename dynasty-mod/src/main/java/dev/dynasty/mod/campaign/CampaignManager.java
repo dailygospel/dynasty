@@ -155,10 +155,22 @@ public final class CampaignManager {
     private static void tick(MinecraftServer server) {
         if (current != null && server.tickRateManager().runsNormally()) {
             long hour = server.overworld().getOverworldClockTime() / TICKS_PER_HOUR + DAWN;
-            int behind = (int) Math.floorMod(hour - current.sim().clock().tick(), (long) HOURS);
+            long behind = behind(hour, current.sim().clock().tick());
             if (behind > 0) {
                 current.sim().advance(behind);
             }
         }
+    }
+
+    /**
+     * How far the realms move on in one tick. Days that they missed are made up for one at a time, so that nobody notices. If
+     * somebody has turned the sun back, the realms have lived through those days already, and only keep to the hour.
+     *
+     * @param hour hours since the first midnight, by the sun
+     * @param tick hours since then that the realms have lived through
+     * @return hours to go on, at most a day
+     */
+    static long behind(long hour, long tick) {
+        return hour > tick ? Math.min(hour - tick, HOURS) : Math.floorMod(hour - tick, (long) HOURS);
     }
 }
