@@ -61,11 +61,26 @@ final class Settling {
             // Vines hang from the one above, everything else stands on what is below.
             for (int y = top; y >= ground - 1; y--) {
                 BlockState s = chunk.getBlockState(at.set(x, y, z));
-                if (s.getBlock() instanceof VineBlock && !s.canSurvive(level, at)) {
+                if (s.getBlock() instanceof VineBlock && !hangs(level, at, s)) {
                     chunk.setBlockState(at, Blocks.AIR.defaultBlockState());
                 }
             }
         }
+    }
+
+    /** Whether a vine still holds on to anything. Asks the chunks themselves: the region reports every look over its edge as an error. */
+    private static boolean hangs(WorldGenLevel level, BlockPos at, BlockState vine) {
+        for (Direction d : Direction.values()) {
+            if (d == Direction.DOWN || !vine.getValue(VineBlock.getPropertyForFace(d))) {
+                continue;
+            }
+            BlockPos next = at.relative(d);
+            BlockState above = level.getChunk(at).getBlockState(at.above());
+            if (VineBlock.isAcceptableNeighbour(level.getChunk(next), next, d) || d != Direction.UP && above.is(vine.getBlock()) && above.getValue(VineBlock.getPropertyForFace(d))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Boulders are drawn as balls, and on a slope a ball may leave a stone beside it that touches nothing. */
@@ -76,7 +91,7 @@ final class Settling {
             BlockPos p = queue.poll();
             for (Direction d : Direction.values()) {
                 BlockPos q = p.relative(d);
-                BlockState s = level.getBlockState(q);
+                BlockState s = level.getChunk(q).getBlockState(q);
                 if (s.is(rock.getBlock())) {
                     if (scrap.size() == SCRAP) {
                         return;
