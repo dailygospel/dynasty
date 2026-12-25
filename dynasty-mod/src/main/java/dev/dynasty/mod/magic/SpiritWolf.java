@@ -53,8 +53,9 @@ public final class SpiritWolf extends Wolf {
      * @param ticks how long it stays
      */
     void serve(ServerPlayer caller, double health, double bite, int ticks) {
-        tame(caller);
-        // Taming sets the health of an ordinary wolf.
+        // Not by taming it, which is for wolves of flesh and earns an advancement.
+        setTame(true, false);
+        setOwner(caller);
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(health / Combat.POINTS);
         setHealth(getMaxHealth());
         harm = bite;

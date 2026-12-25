@@ -1103,7 +1103,7 @@
   "dynasty.book.perk.needs": "Needs skill %s",
   "dynasty.book.slot": "Place %s on the wheel",
   "dynasty.book.wheel": "Choose a place, then a spell",
-  "dynasty.book.perk.open": "%s to choose: pick either of a pair, then the other",
+  "dynasty.book.perk.open": "%s to choose, pair by pair",
   "dynasty.book.perk.next": "At %1$s. The next perk comes at %2$s",
   "dynasty.book.perk.all": "There is nothing left to learn",
   "dynasty.book.spell.needs": "Needs %1$s %2$s to be understood",

@@ -183,7 +183,7 @@ Skills rise by use (Skyrim model). Each skill's XP rate is scaled by its governi
 
 ### 5.3 Perks
 
-Each skill has a perk tree with choice nodes every 25 points (pick 1 of 2). Perks are meaningful and few (~12 per skill) rather than +2% clutter. Example — Command 100: *"Rally Banner: once per battle, restore 30 stamina to all allied units within 24 blocks."*
+Each skill has twelve perks in six pairs, one every 25 points up to 300. The first point spent on a pair is a choice between two, the next brings the one that was passed over. Perks are meaningful and few (~12 per skill) rather than +2% clutter. Example — Command 100: *"Rally Banner: once per battle, restore 30 stamina to all allied units within 24 blocks."*
 
 ### 5.4 Renown and Honour
 

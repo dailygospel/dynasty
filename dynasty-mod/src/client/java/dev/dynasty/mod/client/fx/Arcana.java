@@ -143,7 +143,7 @@ final class Arcana {
             double k = i / (double) n;
             double loose = Math.min(0.34, way.length() * 0.12) * Math.sin(Math.PI * Math.min(1, k * 1.02));
             Vec3 next = i == n ? to : from.add(way.scale(k)).add(ball(loose));
-            Motes.light(Cell.GLOW, last).beam(next).size(wide * 5, wide * 2).tint(h.body(), h.ember()).strength(0.55, 0.01).after(after).life(7);
+            Motes.light(Cell.GLOW, last).beam(next).size(wide * 5, wide * 2).tint(h.body(), h.ember()).strength(0.7, 0.01).after(after).life(9);
             Motes.light(Cell.STREAK, last).beam(last.add(next.subtract(last).scale(1.12))).size(wide * 2, wide * 0.5).tint(0xFFFFFF, h.core()).strength(1, 0.01).after(after).life(6);
             if (r().nextDouble() < twigs && way.length() > 1.5) {
                 Vec3 twig = next.add(way.normalize().scale(some(0.2, 0.6))).add(ball(0.5));
@@ -167,8 +167,9 @@ final class Arcana {
             start = from.getBoundingBox().getCenter();
         }
         // It strikes, dies down, and strikes once more along another way.
-        bolt(start, at, h, 0.05, 0, 0.45);
-        bolt(start, at, h, 0.034, 3, 0.25);
+        bolt(start, at, h, 0.09, 0, 0.55);
+        bolt(start, at, h, 0.065, 3, 0.35);
+        bolt(start, at, h, 0.04, 7, 0.2);
         double g = Spectacle.ground(at);
         Motes.light(Cell.STAR, at).size(1.1 * size, 0.2).tint(0xFFFFFF, h.body()).roll(angle(), 0.3).strength(1, 0.01).life(5);
         Motes.light(Cell.GLOW, at).size(1.2 * size, 1.7 * size).tint(h.body(), h.ember()).strength(0.75, 0.02).life(9);

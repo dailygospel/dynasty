@@ -114,6 +114,7 @@ public final class CampaignManager {
             // Whoever falls loses coin and time, never the quest items in their pack.
             rules.set(GameRules.KEEP_INVENTORY, true, server);
             rules.set(GameRules.SHOW_DEATH_MESSAGES, false, server);
+            rules.set(GameRules.SHOW_ADVANCEMENT_MESSAGES, false, server);
             // Wounds heal by DYNASTY's own pace, see Combatant.
             rules.set(GameRules.NATURAL_HEALTH_REGENERATION, false, server);
         }
