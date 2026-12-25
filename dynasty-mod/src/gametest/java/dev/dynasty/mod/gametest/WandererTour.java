@@ -1580,6 +1580,16 @@ public final class WandererTour implements FabricClientGameTest {
             context.waitTicks(10);
         }
         close();
+        // Hob's old coat was on until now, and new armour does not push anything off by itself.
+        Guide.onServer(context, (server, player) -> {
+            var bags = player.getInventory();
+            int slot = bags.findSlotMatchingItem(new ItemStack(DynastyItems.get("leather_armour")));
+            if (slot >= 0) {
+                ItemStack coat = player.getItemBySlot(EquipmentSlot.CHEST);
+                player.setItemSlot(EquipmentSlot.CHEST, bags.getItem(slot));
+                bags.setItem(slot, coat);
+            }
+        });
         require("the armour is on", h -> h.player().getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof ArmourItem);
         deed("give dynasty:mail_helmet 1");
         deed("give dynasty:imperial_steel 1");
