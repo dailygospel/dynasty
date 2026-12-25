@@ -2,9 +2,12 @@ package dev.dynasty.mod.saga;
 
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.campaign.CampaignManager;
+import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.gametest.Swordsman;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.people.Footing;
+import dev.dynasty.mod.stage.Cast;
+import dev.dynasty.mod.stage.Duellist;
 import dev.dynasty.rpg.character.Attribute;
 import dev.dynasty.rpg.character.Creation;
 import dev.dynasty.rpg.company.Troop;
@@ -49,6 +52,30 @@ public final class OrderGameTests {
             Counters.recruit(hero, first.id());
             helper.assertTrue(hero.saga().company().people().size() == before + 1 && hero.saga().company().people().getLast().kind().equals(first.id()),
                     "no mage has come: " + hero.saga().company().people());
+        } finally {
+            body.leave();
+        }
+        helper.succeed();
+    }
+
+    /** Whoever has been challenged fights the one who challenged them, and nobody else joins in on either side. */
+    @GameTest(maxTicks = 400, environment = "dynasty-gametest:alone")
+    public void aDuelIsBetweenTwo(GameTestHelper helper) {
+        Campaign c = CampaignManager.campaign();
+        Swordsman body = new Swordsman(c.level(), new Vec3(0, 0, 0), null, null, 93);
+        try {
+            begin(body);
+            SettlementSite home = c.sim().map().site(c.homeland().home());
+            Vec3 green = Vec3.atBottomCenterOf(Footing.ground(c.level(), home.x(), home.z()));
+            body.player.teleportTo(green.x, green.y, green.z);
+            HumanoidNpc ysolt = Cast.stand(c, "ysolt", "Ysolt", green.add(4, 0, 0), 0);
+            HumanoidNpc knight = Cast.stand(c, "ostrane_knight", "Second", green.add(2, 0, 0), 0);
+            Duellist why = new Duellist("ysolt", null, "test_beaten", h -> true);
+            ysolt.give(why, null);
+            helper.assertFalse(ysolt.isEnemy(body.player), "she begins before anybody has asked her to");
+            why.provoked(ysolt, body.player);
+            helper.assertTrue(ysolt.isEnemy(body.player), "she does not fight");
+            helper.assertFalse(knight.isEnemy(ysolt) || ysolt.isEnemy(knight), "somebody else joins in");
         } finally {
             body.leave();
         }

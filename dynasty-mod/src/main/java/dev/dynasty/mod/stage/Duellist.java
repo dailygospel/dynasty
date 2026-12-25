@@ -58,7 +58,8 @@ public final class Duellist implements Purpose {
 
     @Override
     public boolean truce(HumanoidNpc who, LivingEntity other) {
-        return !war;
+        // A duel is between two. The company stands back, and so does the town guard.
+        return !war || other instanceof HumanoidNpc;
     }
 
     @Override
