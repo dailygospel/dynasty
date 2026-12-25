@@ -1590,10 +1590,12 @@ public final class WandererTour implements FabricClientGameTest {
         pick("Leather Armour");
         context.waitTicks(6);
         shoot("gear-forge");
+        // Chests on the way may have held some, too.
+        int steel = standing(h -> (int) h.value("item:steel_billet"));
         Guide.press(context, "dynasty.counter.do.forge");
         context.waitTicks(16);
         shoot("gear-forged");
-        require("it is fine now, and the steel is gone", h -> Make.of(h.player().getItemBySlot(EquipmentSlot.CHEST)) == Grade.FINE && h.value("item:steel_billet") == 0);
+        require("it is fine now, and the steel is gone", h -> Make.of(h.player().getItemBySlot(EquipmentSlot.CHEST)) == Grade.FINE && h.value("item:steel_billet") == steel - 2);
         close();
         // A wanderer is turned away for more than that, whatever they have in their bags.
         Guide.onServer(context, (server, player) -> player.getInventory().setItem(20, new ItemStack(DynastyItems.IMPERIAL_STEEL, 9)));

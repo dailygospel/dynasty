@@ -280,7 +280,9 @@ public final class WorkGameTests {
         long[] purse = new long[1];
         j.p.until(a.name() + " is there", 1500, () -> Townsfolk.find(to, a.slot()) != null, j::healthy, () -> {
             HumanoidNpc who = Townsfolk.find(to, a.slot());
-            helper.assertTrue(who.getName().getString().contains(a.name()), a.name() + " is called " + who.getName().getString());
+            // If somebody of that place has fallen in another test, it is their heir who is there.
+            String name = Townsfolk.addressee(j.c, to, j.w.id().hashCode()).name();
+            helper.assertTrue(who.getName().getString().contains(name), name + " is called " + who.getName().getString());
             purse[0] = j.p.hero.sheet().purse();
             Talks.begin(j.p.body.player, who);
             helper.assertTrue(Answers.asked(j.p.hero), a.name() + " has nothing to say");
