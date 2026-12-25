@@ -44,7 +44,7 @@ import org.joml.Vector3f;
 public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonState> {
     /** Those with a part that shines in the dark, {@code <role>_<look>_glow.png}. */
     private static final Set<String> GLOWING = Set.of("drowned_acolyte", "drowned_sentinel", "prelate", "warden", "ash_sentinel", "ash_acolyte", "exarch",
-            "barrow_thrall", "barrow_bowman", "barrow_king", "blighted_miner", "blighted_foreman", "ley_shade", "listener", "bone_monk", "abbot");
+            "barrow_thrall", "barrow_bowman", "barrow_king", "blighted_miner", "blighted_foreman", "ley_shade", "listener", "bone_monk", "abbot", "vesper", "caldren");
     /** Everybody is drawn as large as Minecraft draws a player. */
     private static final float SCALE = 0.9375F;
     private static final float SINKS = 8;

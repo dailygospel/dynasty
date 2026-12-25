@@ -181,13 +181,27 @@ public final class DelveDirector {
         return c.marks().contains(DONE + place + "/lord");
     }
 
+    /** @return whether somebody made a home there before anybody knew what lies below, so that it stays theirs */
+    static boolean isForsaken(Campaign c, int place) {
+        return c.marks().contains(DONE + place + "/never");
+    }
+
+    /** Lets a place be as if nobody had ever been there. */
+    static void forget(Campaign c, int place) {
+        c.marks().removeIf(m -> m.startsWith(DONE + place + "/"));
+    }
+
+    private static Depth depth(Campaign c, Delve d) {
+        return Campaign.rules().depths().get(Crown.isHeart(c, d) ? "heart" : d.kind());
+    }
+
     /**
      * @param c campaign
      * @param d a place under the land
      * @return what whoever it belongs to is called
      */
     public static String lord(Campaign c, Delve d) {
-        List<String> names = Campaign.rules().depths().get(d.kind()).lord().names();
+        List<String> names = depth(c, d).lord().names();
         int n = (int) c.land().delves().stream().filter(o -> o.kind().equals(d.kind()) && o.place() < d.place()).count();
         return names.get(n % names.size());
     }
@@ -198,7 +212,7 @@ public final class DelveDirector {
      */
     public static Optional<Delve> next(Campaign c) {
         SettlementSite home = c.sim().map().site(c.homeland().home());
-        return c.land().delves().stream().filter(d -> !isCleared(c, d.place()) && !c.marks().contains(DONE + d.place() + "/never"))
+        return c.land().delves().stream().filter(d -> !isCleared(c, d.place()) && !isForsaken(c, d.place()) && !Crown.isHeart(c, d))
                 .min(Comparator.comparingInt(Delve::tier).thenComparingDouble(d -> Math.hypot(d.x() - home.x(), d.z() - home.z())));
     }
 
@@ -263,10 +277,14 @@ public final class DelveDirector {
         private int showing = -40;
         private int lit;
         private Great great;
+        /** Whether this is where all wells meet. */
+        private final boolean heart;
+        private boolean refused;
 
         Site(Delve d) {
             this.d = d;
-            this.depth = Campaign.rules().depths().get(d.kind());
+            this.heart = Crown.isHeart(c, d);
+            this.depth = depth(c, d);
             this.perils = new Perils(level, depth.hue(), switch (d.kind()) {
                 case "vault", "crypt" -> DamageType.FIRE;
                 case "mine", "lair" -> DamageType.BLUNT;
@@ -359,6 +377,9 @@ public final class DelveDirector {
             if (!unseen.isEmpty()) {
                 prepare();
             }
+            if (heart && clock % 10 == 0) {
+                door();
+            }
             List<ServerPlayer> guests = guests();
             if (guests.isEmpty() && here.isEmpty()) {
                 return;
@@ -408,6 +429,11 @@ public final class DelveDirector {
             }
             whole.add(r.number());
             switch (r.sort()) {
+                case "mouth" -> {
+                    if (heart) {
+                        wall(!Crown.isOpen(c));
+                    }
+                }
                 case "hall", "riddle" -> bars(cells(r.sort(), "gate"), !done(r.sort()), false);
                 case "lord" -> {
                     bars(cells("lord", "gate"), false, false);
@@ -416,6 +442,53 @@ public final class DelveDirector {
                 default -> {
                 }
             }
+        }
+
+        // ---- the door that waits for a crown
+
+        /** Fills the doorway, or empties it. */
+        private void wall(boolean shut) {
+            for (Spot s : room("mouth").spots("seal")) {
+                BlockState now = level.getBlockState(pos(s));
+                if (shut ? now.isAir() : now.is(DynastyBlocks.IMPERIAL_RELIEF)) {
+                    level.setBlock(pos(s), (shut ? DynastyBlocks.IMPERIAL_RELIEF : Blocks.AIR).defaultBlockState(), Block.UPDATE_ALL);
+                }
+            }
+        }
+
+        /** It has no keyhole. It opens for whoever carries what was made here. */
+        private void door() {
+            if (Crown.isOpen(c) || !whole.contains(0)) {
+                return;
+            }
+            Vec3 at = middle(pos(room("mouth").spots("door").getFirst()));
+            boolean near = false;
+            for (ServerPlayer p : level.players()) {
+                Hero h = Heroes.of(p);
+                if (p.isSpectator() || !h.isMade() || p.position().distanceTo(at) > 5) {
+                    continue;
+                }
+                near = true;
+                if (h.value("quest:thirteenth") == 3) {
+                    Crown.open(c);
+                    wall(false);
+                    show(SpellFx.Kind.SEAL, at.add(0, 1, 0), 1);
+                    show(SpellFx.Kind.TOLL, at.add(0, 3, 0), 2);
+                    Magic.sound(level, at, DynastySounds.SEAL, 1.6F);
+                    Magic.sound(level, at, DynastySounds.TOLL, 2);
+                    for (ServerPlayer o : level.players()) {
+                        if (o.position().distanceTo(at) < 40 && Heroes.of(o).isMade()) {
+                            Heroes.of(o).hear("open:heart");
+                        }
+                    }
+                    return;
+                }
+                if (!refused) {
+                    h.notice("hint", Line.of("dynasty.notice.heart_shut"), Line.of("dynasty.notice.heart_shut.text"));
+                    Magic.sound(level, at, DynastySounds.WARD, 0.8F);
+                }
+            }
+            refused = near;
         }
 
         /** Lights wake one after the other, the nearest first, as if they had been waiting. */
@@ -626,6 +699,7 @@ public final class DelveDirector {
                 body.toughen(Depth.toughness(d.tier()) * (1 + TOUGHER * Math.min(MINDED, others)));
                 body.setPermanentlyInvulnerable(true);
                 body.pose("pray", Rest.STAND);
+                body.setOpen(heart);
                 body.give(this, null);
                 body.setHomeTo(post, 12);
                 level.addFreshEntity(body);
@@ -638,6 +712,12 @@ public final class DelveDirector {
                 return !awake;
             }
 
+            /** The last emperor is the only one of them who still has something to say. */
+            @Override
+            public String talk(HumanoidNpc who, ServerPlayer player) {
+                return heart && !awake ? "caldren" : "";
+            }
+
             @Override
             public void provoked(HumanoidNpc who, LivingEntity by) {
                 begin();
@@ -648,6 +728,7 @@ public final class DelveDirector {
                     return;
                 }
                 awake = true;
+                body.setOpen(false);
                 body.setPermanentlyInvulnerable(false);
                 body.pose("", Rest.STAND);
                 bars(cells("lord", "gate"), true, true);
@@ -683,6 +764,9 @@ public final class DelveDirector {
                     return;
                 }
                 if (!awake) {
+                    if (heart) {
+                        return;
+                    }
                     guests.stream().filter(g -> g.isAlive() && g.distanceTo(body) < 10).findFirst().ifPresent(p -> {
                         begin();
                         body.setTarget(p);
@@ -853,6 +937,9 @@ public final class DelveDirector {
                         h.perform(Deed.parse("renown " + (3 + 3 * d.tier())));
                         h.hear("clear:" + d.kind());
                         h.hear("clear:any");
+                        if (heart) {
+                            h.hear("slay:caldren");
+                        }
                         h.hear("clear:" + d.place());
                         h.notice("triumph", Line.of("dynasty.notice.cleared", c.sim().map().pointsOfInterest().get(d.place()).name()), Line.of("dynasty.notice.cleared.text"));
                     }
@@ -887,7 +974,7 @@ public final class DelveDirector {
                     h.perform(Deed.parse("give dynasty:imperial_steel " + steel));
                 }
                 h.perform(Deed.parse("give dynasty:tonic " + (last ? 2 : 1 + d.tier() / 2)));
-                if (last && h.saga().flags().add("won_" + d.kind())) {
+                if (last && h.saga().flags().add("won_" + (heart ? "heart" : d.kind()))) {
                     h.perform(Deed.parse("award " + depth.award()));
                 } else {
                     Grade g1 = last ? d.tier() > 2 ? Grade.MASTERWORK : Grade.SUPERB : d.tier() > 2 ? Grade.SUPERB : Grade.FINE;

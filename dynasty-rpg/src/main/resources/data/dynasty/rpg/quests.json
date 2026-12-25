@@ -2,112 +2,108 @@
   "arrival": {
     "title": "Mud to the Knees",
     "stages": [
-      {"id": "hob", "text": "Thieves came to {village} three nights ago and carried off the seed grain. Maud the reeve would pay to have it back, but she sends nobody after thieves who has not first stood up to Hob, her old watchman.",
-       "goals": [{"text": "Speak with Hob the watchman in {village}", "event": "tell:hob", "mark": "hob"}]},
-      {"id": "drill", "text": "Hob has buried better swordsmen than me, he says, and most of them had stopped guarding. He means to see a blow, a guard and a pair of quick feet before he lets me go.",
-       "goals": [{"text": "Land blows on Hob", "event": "spar:hit", "count": 5, "mark": "hob"},
-                 {"text": "Catch Hob's blows on your guard", "event": "spar:block", "count": 3, "mark": "hob"},
-                 {"text": "Dash out of his reach", "event": "spar:dodge", "count": 2, "mark": "hob"}]},
-      {"id": "coat", "text": "Hob is out of breath and in a good mood, which I am told is rare. He has something for me.",
-       "goals": [{"text": "Hear what Hob makes of you", "event": "take:coat", "mark": "hob"}]},
-      {"id": "thieves", "text": "The thieves sleep around a fire in the wilds, not far from {village}. There are three of them, and Hob says to take them one at a time if they let me.",
-       "goals": [{"text": "Deal with the grain thieves", "event": "slay:thief", "count": 3, "mark": "thieves"}]},
-      {"id": "grain", "text": "The thieves will not be back. The seed grain must be somewhere around their fire.",
-       "goals": [{"text": "Take back the seed grain", "event": "take:grain", "mark": "thieves"}]},
-      {"id": "return", "text": "I have the grain on my shoulder. Without it {village} would have had nothing to sow.",
-       "goals": [{"text": "Bring the seed grain to Maud", "event": "tell:grain", "mark": "maud"}]},
-      {"id": "fine", "text": "Maud paid me in coin and good steel. The smith of {village} can work two billets into whatever I carry, for a little coin. I only have to ask whether it can be bettered.",
-       "goals": [{"text": "Have the smith make a piece of your gear Fine", "event": "forge:fine", "mark": "smith"}]}
+      {"id": "hob", "text": "Thieves came to {village} three nights ago and carried off the seed grain. Maud the reeve would pay to have it back, but she sends nobody after thieves who has not first stood up to Hob, her old watchman.", "goals": [{"text": "Speak with Hob the watchman in {village}", "event": "tell:hob", "mark": "hob"}]},
+      {"id": "drill", "text": "Hob has buried better swordsmen than me, he says, and most of them had stopped guarding. He means to see a blow, a guard and a pair of quick feet before he lets me go.", "goals": [{"text": "Land blows on Hob", "event": "spar:hit", "count": 5, "mark": "hob"}, {"text": "Catch Hob's blows on your guard", "event": "spar:block", "count": 3, "mark": "hob"}, {"text": "Dash out of his reach", "event": "spar:dodge", "count": 2, "mark": "hob"}]},
+      {"id": "coat", "text": "Hob is out of breath and in a good mood, which I am told is rare. He has something for me.", "goals": [{"text": "Hear what Hob makes of you", "event": "take:coat", "mark": "hob"}]},
+      {"id": "thieves", "text": "The thieves sleep around a fire in the wilds, not far from {village}. There are three of them, and Hob says to take them one at a time if they let me.", "goals": [{"text": "Deal with the grain thieves", "event": "slay:thief", "count": 3, "mark": "thieves"}]},
+      {"id": "grain", "text": "The thieves will not be back. The seed grain must be somewhere around their fire.", "goals": [{"text": "Take back the seed grain", "event": "take:grain", "mark": "thieves"}]},
+      {"id": "return", "text": "I have the grain on my shoulder. Without it {village} would have had nothing to sow.", "goals": [{"text": "Bring the seed grain to Maud", "event": "tell:grain", "mark": "maud"}]},
+      {"id": "fine", "text": "Maud paid me in coin and good steel. The smith of {village} can work two billets into whatever I carry, for a little coin. I only have to ask whether it can be bettered.", "goals": [{"text": "Have the smith make a piece of your gear Fine", "event": "forge:fine", "mark": "smith"}]}
     ],
     "reward": ["renown 8"]
   },
   "road": {
     "title": "A Name Worth Knowing",
     "stages": [
-      {"id": "letter", "text": "{village} is too small to keep a sword arm fed. Maud has written to the innkeeper of {town}, who knows about every honest job for a day's ride around.",
-       "goals": [{"text": "Bring Maud's letter to the innkeeper of {town}", "event": "tell:innkeeper", "mark": "innkeeper"}]},
-      {"id": "work", "text": "Nobody in {town} knows my name. The notices behind the bar are how that changes: goods to buy and bring to somebody, people to see home, outlaws to be rid of. A job counts once I have fetched the pay for it.",
-       "goals": [{"text": "Finish a job from a notice board and fetch the pay", "event": "work:done", "count": 2, "mark": "innkeeper"}]},
-      {"id": "neighbour", "text": "Word has come from {neighbour}. An outlaw called Red Hamo wants half of what they have, and he is coming to fetch it. The reeve there is asking for anybody who can hold a line.",
-       "goals": [{"text": "Speak with the reeve of {neighbour}", "event": "tell:neighbour", "mark": "neighbour"}]},
-      {"id": "raid", "text": "Hamo's people will come at {neighbour} in three waves, the way they always do, and he will come with the last. I should be fed, mended and well armed before I give the word.",
-       "goals": [{"text": "Tell the reeve when you are ready, then hold {neighbour} against Red Hamo", "event": "hold:neighbour", "mark": "raid"}]},
-      {"id": "held", "text": "Red Hamo is dead and {neighbour} is still standing. They are saying my name in the street.",
-       "goals": [{"text": "Speak with the reeve of {neighbour}", "event": "tell:held", "mark": "neighbour"}]}
+      {"id": "letter", "text": "{village} is too small to keep a sword arm fed. Maud has written to the innkeeper of {town}, who knows about every honest job for a day's ride around.", "goals": [{"text": "Bring Maud's letter to the innkeeper of {town}", "event": "tell:innkeeper", "mark": "innkeeper"}]},
+      {"id": "work", "text": "Nobody in {town} knows my name. The notices behind the bar are how that changes: goods to buy and bring to somebody, people to see home, outlaws to be rid of. A job counts once I have fetched the pay for it.", "goals": [{"text": "Finish a job from a notice board and fetch the pay", "event": "work:done", "count": 2, "mark": "innkeeper"}]},
+      {"id": "neighbour", "text": "Word has come from {neighbour}. An outlaw called Red Hamo wants half of what they have, and he is coming to fetch it. The reeve there is asking for anybody who can hold a line.", "goals": [{"text": "Speak with the reeve of {neighbour}", "event": "tell:neighbour", "mark": "neighbour"}]},
+      {"id": "raid", "text": "Hamo's people will come at {neighbour} in three waves, the way they always do, and he will come with the last. I should be fed, mended and well armed before I give the word.", "goals": [{"text": "Tell the reeve when you are ready, then hold {neighbour} against Red Hamo", "event": "hold:neighbour", "mark": "raid"}]},
+      {"id": "held", "text": "Red Hamo is dead and {neighbour} is still standing. They are saying my name in the street.", "goals": [{"text": "Speak with the reeve of {neighbour}", "event": "tell:held", "mark": "neighbour"}]}
     ],
     "reward": ["coin 2500", "renown 24", "give dynasty:leather_helmet 1"]
   },
   "bell": {
     "title": "The Bell Below",
     "stages": [
-      {"id": "journal", "text": "Every night since the new moon a bell has tolled beneath {village}, where no bell hangs. Odo the sexton went to find it and has not come back. Maud the reeve asked me to look for his journal in the chapel.",
-       "goals": [{"text": "Find the sexton's journal in the chapel of {village}", "event": "take:journal", "mark": "chapel"}]},
-      {"id": "reeve", "text": "Odo's journal speaks of a door in the hill, sealed with the mark of the old Imperium, and of half a seal that lay beneath the chapel floor. I have the half seal now. Maud should hear of this.",
-       "goals": [{"text": "Show the journal to Maud the reeve", "event": "tell:maud", "mark": "maud"}]},
-      {"id": "magister", "text": "Maud knows nobody who can read imperial signs, except a magister who keeps to the guild hall in {town}. His name is Corvane.",
-       "goals": [{"text": "Ask Magister Corvane in {town} about the seal", "event": "tell:corvane", "mark": "corvane"}]},
-      {"id": "seal", "text": "The door is a vault of the Imperium, and it opens only to a whole seal. The other half was on its way to Corvane when an outlaw they call the Rook took it from his courier. The Rook camps at {camp}. Steel, silver or a good argument should all do.",
-       "goals": [{"text": "Get the other half of the seal from the Rook at {camp}", "event": "take:seal", "mark": "rook"}]},
-      {"id": "whole", "text": "Both halves of the seal are mine, and they fit as if they had never been apart. Corvane should see it before I put it in any door.",
-       "goals": [{"text": "Bring the whole seal to Corvane in {town}", "event": "tell:whole", "mark": "corvane"}]},
-      {"id": "stones", "text": "The vault was locked twice. Three watch-stones stand in the hills around it, and until all of them burn again no seal will turn. The last people who went near them did not leave. They are said to be there still. Once a stone's watch has fallen, I only have to lay a hand on its bowl.",
-       "goals": [{"text": "Wake the first watch-stone", "event": "wake:stone_1", "mark": "stone_1"},
-                 {"text": "Wake the second watch-stone", "event": "wake:stone_2", "mark": "stone_2"},
-                 {"text": "Wake the third watch-stone", "event": "wake:stone_3", "mark": "stone_3"}]},
-      {"id": "vault", "text": "The watch-stones burn and the seal is whole. Odo's journal puts the door in the hillside not far from {village}, where the ground hums at night.",
-       "goals": [{"text": "Open the Vault of the Drowned Bell", "event": "open:vault", "mark": "vault"}]},
-      {"id": "below", "text": "The vault is open and something in it is awake. Odo may still be alive down there, and he will know more about it than I do.",
-       "goals": [{"text": "Find Odo the sexton", "event": "find:odo", "mark": "odo"},
-                 {"text": "Silence whoever rings the bell", "event": "slay:prelate", "mark": "bell"}]},
-      {"id": "shard", "text": "The Drowned Prelate is still at last. What he guarded hangs in the bell's place: a shard of the Crown of Ley, broken when the last emperor died. It hums when I come near. I can take it or break it.",
-       "goals": [{"text": "Decide what becomes of the crown shard", "event": "choose:shard", "mark": "bell"}]},
-      {"id": "home", "text": "It is done. Somebody should tell {village} that it can sleep again.",
-       "goals": [{"text": "Bring the news to Maud", "event": "end:maud", "mark": "maud"}]}
+      {"id": "journal", "text": "Every night since the new moon a bell has tolled beneath {village}, where no bell hangs. Odo the sexton went to find it and has not come back. Maud the reeve asked me to look for his journal in the chapel.", "goals": [{"text": "Find the sexton's journal in the chapel of {village}", "event": "take:journal", "mark": "chapel"}]},
+      {"id": "reeve", "text": "Odo's journal speaks of a door in the hill, sealed with the mark of the old Imperium, and of half a seal that lay beneath the chapel floor. I have the half seal now. Maud should hear of this.", "goals": [{"text": "Show the journal to Maud the reeve", "event": "tell:maud", "mark": "maud"}]},
+      {"id": "magister", "text": "Maud knows nobody who can read imperial signs, except a magister who keeps to the guild hall in {town}. His name is Corvane.", "goals": [{"text": "Ask Magister Corvane in {town} about the seal", "event": "tell:corvane", "mark": "corvane"}]},
+      {"id": "seal", "text": "The door is a vault of the Imperium, and it opens only to a whole seal. The other half was on its way to Corvane when an outlaw they call the Rook took it from his courier. The Rook camps at {camp}. Steel, silver or a good argument should all do.", "goals": [{"text": "Get the other half of the seal from the Rook at {camp}", "event": "take:seal", "mark": "rook"}]},
+      {"id": "whole", "text": "Both halves of the seal are mine, and they fit as if they had never been apart. Corvane should see it before I put it in any door.", "goals": [{"text": "Bring the whole seal to Corvane in {town}", "event": "tell:whole", "mark": "corvane"}]},
+      {"id": "stones", "text": "The vault was locked twice. Three watch-stones stand in the hills around it, and until all of them burn again no seal will turn. The last people who went near them did not leave. They are said to be there still. Once a stone's watch has fallen, I only have to lay a hand on its bowl.", "goals": [{"text": "Wake the first watch-stone", "event": "wake:stone_1", "mark": "stone_1"}, {"text": "Wake the second watch-stone", "event": "wake:stone_2", "mark": "stone_2"}, {"text": "Wake the third watch-stone", "event": "wake:stone_3", "mark": "stone_3"}]},
+      {"id": "vault", "text": "The watch-stones burn and the seal is whole. Odo's journal puts the door in the hillside not far from {village}, where the ground hums at night.", "goals": [{"text": "Open the Vault of the Drowned Bell", "event": "open:vault", "mark": "vault"}]},
+      {"id": "below", "text": "The vault is open and something in it is awake. Odo may still be alive down there, and he will know more about it than I do.", "goals": [{"text": "Find Odo the sexton", "event": "find:odo", "mark": "odo"}, {"text": "Silence whoever rings the bell", "event": "slay:prelate", "mark": "bell"}]},
+      {"id": "shard", "text": "The Drowned Prelate is still at last. What he guarded hangs in the bell's place: a shard of the Crown of Ley, broken when the last emperor died. It hums when I come near. I can take it or break it.", "goals": [{"text": "Decide what becomes of the crown shard", "event": "choose:shard", "mark": "bell"}]},
+      {"id": "home", "text": "It is done. Somebody should tell {village} that it can sleep again.", "goals": [{"text": "Bring the news to Maud", "event": "end:maud", "mark": "maud"}]}
     ],
     "reward": ["coin 5000", "renown 25"]
   },
   "iron": {
     "title": "Grey Banner",
     "stages": [
-      {"id": "vane", "text": "Isolde's company did not lose the battle at the fords. It was sold. The man who took the silver was their own captain, Gerard Vane, and he leads outlaws now at {den}. She wants to look him in the eye, so she has to be with me when I find him.",
-       "goals": [{"text": "Take Isolde to Gerard Vane at {den}", "event": "judge:vane", "mark": "vane"}]},
-      {"id": "after", "text": "Vane has had his answer. Isolde has been quiet since.",
-       "goals": [{"text": "Talk to Isolde", "event": "tell:isolde", "mark": ""}]}
+      {"id": "vane", "text": "Isolde's company did not lose the battle at the fords. It was sold. The man who took the silver was their own captain, Gerard Vane, and he leads outlaws now at {den}. She wants to look him in the eye, so she has to be with me when I find him.", "goals": [{"text": "Take Isolde to Gerard Vane at {den}", "event": "judge:vane", "mark": "vane"}]},
+      {"id": "after", "text": "Vane has had his answer. Isolde has been quiet since.", "goals": [{"text": "Talk to Isolde", "event": "tell:isolde", "mark": ""}]}
     ],
     "reward": ["renown 10", "award grey_banner"]
   },
   "unpaid": {
     "title": "The Unpaid",
     "stages": [
-      {"id": "captain", "text": "Forty woodsmen came south with Brannoc to fight a lord's war for silver. The war lasted a day and the silver never came. Eleven of them died on the walk home. He wants to know who kept it.",
-       "goals": [{"text": "Ask the captain at {castle} what became of the silver", "event": "ask:captain", "mark": "captain"}]},
-      {"id": "cael", "text": "The captain swears he paid in full, into the hand of the one man who could sign for it: Cael Derwen, Brannoc's brother. Cael never came home. The captain has heard of a woodsman who sweeps floors in {village} and answers to no name.",
-       "goals": [{"text": "Find Cael in {village}", "event": "find:cael", "mark": "cael"}]},
-      {"id": "tell", "text": "I know where the silver went. Now somebody has to say it to Brannoc.",
-       "goals": [{"text": "Talk to Brannoc", "event": "tell:brannoc", "mark": ""}]}
+      {"id": "captain", "text": "Forty woodsmen came south with Brannoc to fight a lord's war for silver. The war lasted a day and the silver never came. Eleven of them died on the walk home. He wants to know who kept it.", "goals": [{"text": "Ask the captain at {castle} what became of the silver", "event": "ask:captain", "mark": "captain"}]},
+      {"id": "cael", "text": "The captain swears he paid in full, into the hand of the one man who could sign for it: Cael Derwen, Brannoc's brother. Cael never came home. The captain has heard of a woodsman who sweeps floors in {village} and answers to no name.", "goals": [{"text": "Find Cael in {village}", "event": "find:cael", "mark": "cael"}]},
+      {"id": "tell", "text": "I know where the silver went. Now somebody has to say it to Brannoc.", "goals": [{"text": "Talk to Brannoc", "event": "tell:brannoc", "mark": ""}]}
     ],
     "reward": ["renown 10", "award eleven_notches"]
   },
   "blank": {
     "title": "The Blank Corner",
     "stages": [
-      {"id": "sights", "text": "Esmeray has drawn every road from the Sands to the sea, except one corner. Three clerks refused to sell her the survey of it, and one of them wept. She wants to stand on three heights and draw it herself, so she has to come along.",
-       "goals": [{"text": "Take Esmeray to {castle}", "event": "visit:castle", "mark": "keep"}, {"text": "Take Esmeray to the hill with the sealed door", "event": "visit:vault", "mark": "vault"}, {"text": "Take Esmeray to {den}", "event": "visit:den", "mark": "vane"}]},
-      {"id": "choose", "text": "The corner is filled in: a door that should stay shut, and every path that leads to it. Half the realm would pay for that map.",
-       "goals": [{"text": "Talk to Esmeray about the map", "event": "choose:map", "mark": ""}]}
+      {"id": "sights", "text": "Esmeray has drawn every road from the Sands to the sea, except one corner. Three clerks refused to sell her the survey of it, and one of them wept. She wants to stand on three heights and draw it herself, so she has to come along.", "goals": [{"text": "Take Esmeray to {castle}", "event": "visit:castle", "mark": "keep"}, {"text": "Take Esmeray to the hill with the sealed door", "event": "visit:vault", "mark": "vault"}, {"text": "Take Esmeray to {den}", "event": "visit:den", "mark": "vane"}]},
+      {"id": "choose", "text": "The corner is filled in: a door that should stay shut, and every path that leads to it. Half the realm would pay for that map.", "goals": [{"text": "Talk to Esmeray about the map", "event": "choose:map", "mark": ""}]}
     ],
     "reward": ["renown 10", "award meridian"]
   },
   "names": {
     "title": "The Names of the Drowned",
     "stages": [
-      {"id": "roll", "text": "When the Vault of the Drowned Bell flooded, somebody had ordered it shut with the people still inside. Evander's order kept no list of them. Imperial prefects did, and there is a man in {town} who collects imperial paper.",
-       "goals": [{"text": "Ask Corvane for the roll of the vault", "event": "ask:roll", "mark": "corvane"}]},
-      {"id": "read", "text": "Corvane had the roll all along: sixty-one names, in a good clear hand. Evander asks that they be read aloud once, in the chapel of {village}, above the place where they died. The roll lies ready by the altar.",
-       "goals": [{"text": "Read the roll in the chapel of {village}", "event": "read:roll", "mark": "chapel"}]},
-      {"id": "tell", "text": "The names have been read. Evander has said nothing since.",
-       "goals": [{"text": "Talk to Evander", "event": "tell:evander", "mark": ""}]}
+      {"id": "roll", "text": "When the Vault of the Drowned Bell flooded, somebody had ordered it shut with the people still inside. Evander's order kept no list of them. Imperial prefects did, and there is a man in {town} who collects imperial paper.", "goals": [{"text": "Ask Corvane for the roll of the vault", "event": "ask:roll", "mark": "corvane"}]},
+      {"id": "read", "text": "Corvane had the roll all along: sixty-one names, in a good clear hand. Evander asks that they be read aloud once, in the chapel of {village}, above the place where they died. The roll lies ready by the altar.", "goals": [{"text": "Read the roll in the chapel of {village}", "event": "read:roll", "mark": "chapel"}]},
+      {"id": "tell", "text": "The names have been read. Evander has said nothing since.", "goals": [{"text": "Talk to Evander", "event": "tell:evander", "mark": ""}]}
     ],
     "reward": ["renown 10", "award sixty_one"]
+  },
+  "twelve": {
+    "title": "Twelve Bells",
+    "stages": [
+      {"id": "vault", "text": "Twelve bells were hung over twelve shards, and Corvane can hear only four that still ring. Somebody has silenced the others. The nearest of the four hangs under {imperial}, in a vault where the garrison burned and went on standing guard.", "goals": [{"text": "Take the shard from {imperial}", "event": "take:shard_vault", "mark": "shard_vault"}]},
+      {"id": "orders", "text": "A paper lay under the bell, an order to hold the door. It is signed, sealed and hardly two weeks old. Corvane reads that sort of thing for pleasure.", "goals": [{"text": "Show the order to Corvane", "event": "tell:orders", "mark": "corvane"}]},
+      {"id": "barrow", "text": "The order was signed by Ismere Vesper, last Chancellor of the Imperium, who ought to have been dead for the better part of a century. Another shard lies under {barrow}, on the head of a king who has not taken it off.", "goals": [{"text": "Take the shard from {barrow}", "event": "take:shard_barrow", "mark": "shard_barrow"}]},
+      {"id": "vesper", "text": "Somebody is standing outside {barrow}. An old woman, in very good boots, all by herself. She has the air of having waited for longer than this.", "goals": [{"text": "Speak with the woman at the door of {barrow}", "event": "tell:vesper", "mark": "vesper"}]}
+    ],
+    "reward": ["coin 4000", "renown 20"]
+  },
+  "heads": {
+    "title": "A Crown in Pieces",
+    "stages": [
+      {"id": "brooch", "text": "Vesper has seven shards and is in no hurry for the rest. One of the last two is not in any vault. Whoever holds {castle} wears it as a brooch, and has no idea.", "goals": [{"text": "Get the blue brooch from the lord of {castle}", "event": "take:shard_lord", "mark": "brooch"}]},
+      {"id": "well", "text": "The last shard hangs over {well}. Vesper told me to count the strokes when I am down there. She would not say why.", "goals": [{"text": "Take the shard from {well}, and count the strokes", "event": "take:shard_well", "mark": "shard_well"}]},
+      {"id": "strokes", "text": "Twelve strokes. And then one more, from much further down. Maud's grandmother used to say that the wind can count to thirteen.", "goals": [{"text": "Ask Corvane about the thirteenth stroke", "event": "tell:strokes", "mark": "corvane"}]},
+      {"id": "archive", "text": "Vesper has sent for me. She keeps her papers under {archive}, and staff to look after them who have not been paid since the Imperium fell and would rather not be disturbed. She will be at the end of it, with seven shards and an answer.", "goals": [{"text": "Find Vesper at the bottom of {archive}, and settle things with her", "event": "choose:vesper", "mark": "archive"}]}
+    ],
+    "reward": ["award last_edict", "renown 30"]
+  },
+  "thirteenth": {
+    "title": "The Thirteenth Stroke",
+    "stages": [
+      {"id": "forge", "text": "The last emperor never died. Twelve bells were hung to keep him asleep, and I have helped to silence them. All twelve shards are in my hands. Corvane has a table, a steady hand and a great many doubts.", "goals": [{"text": "Bring the twelve shards to Corvane", "event": "tell:crown", "mark": "corvane"}], "after": ["cue sundering"]},
+      {"id": "hold", "text": "The crown is whole, the bells have stopped, and the ground is breaking open. {village} is where it began, and it will be the first to go. I should be mended, fed and armed before I tell Maud that I am ready.", "goals": [{"text": "Tell Maud when you are ready, then hold {village} against what climbs out of the ground", "event": "hold:village", "mark": "rising"}]},
+      {"id": "door", "text": "{village} is still there. What came out of the ground has gone back down to {heart}, and there is a door there that has not opened since the Imperium. It is waiting for a crown.", "goals": [{"text": "Open the door at {heart}", "event": "open:heart", "mark": "heart"}]},
+      {"id": "below", "text": "Caldren sits at the bottom of {heart}, where all the wells meet. He is the thirteenth bell. Whatever he was, he has a hundred years of the drowned and the burned in him now, and he is awake.", "goals": [{"text": "Go down and face the last emperor", "event": "slay:caldren", "mark": "heart"}]},
+      {"id": "crown", "text": "It is over. The crown lies on the step, whole and silent. I can wear it, or I can make sure that nobody ever will.", "goals": [{"text": "Decide what becomes of the Crown of Ley", "event": "choose:crown", "mark": "heart_crown"}]},
+      {"id": "after", "text": "The water under {heart} has gone quiet. Corvane will want to know how it ended. He will want to know it in some detail.", "goals": [{"text": "Tell Corvane how it ended", "event": "tell:after", "mark": "corvane"}]},
+      {"id": "home", "text": "I have been to the bottom of the world and back, and I still have mud on my boots from {village}.", "goals": [{"text": "Go home to {village}, and speak with Maud", "event": "end:crown", "mark": "maud"}]}
+    ],
+    "reward": ["coin 12000", "renown 60"]
   }
 }

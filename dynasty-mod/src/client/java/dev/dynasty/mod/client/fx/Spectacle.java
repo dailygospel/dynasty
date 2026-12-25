@@ -224,6 +224,7 @@ public final class Spectacle {
                 erupt(h, at, fx.size());
                 Feel.shake((float) (2.4 * fx.size() / Math.max(2.5, near)));
             }
+            case RIFT -> rift(h, at, fx.size());
             case BEACON -> beacon(h, at, fx.size() > 1);
             case OATH -> {
                 if (fx.spell().startsWith("rite_")) {
@@ -805,6 +806,35 @@ public final class Spectacle {
             double v = 0.03 + 0.06 * r().nextDouble();
             Motes.mist(Cell.CLOUD, floor.add(Math.cos(a) * 0.4 * size, 0.1, Math.sin(a) * 0.4 * size)).fly(Math.cos(a) * v, 0.03, Math.sin(a) * v).drag(0.92).size(0.4, 1.3).roll(angle(), 0.012)
                     .tint(0x9A8C78, 0x5A5046).strength(0.5, 0.1).life(34 + r().nextInt(16));
+        }
+    }
+
+    /** The ground stands open: a wound of light with a rim of dark earth, and what it breathes out goes straight up into the sky. */
+    private static void rift(Hues h, Vec3 at, double size) {
+        double g = ground(at.add(0, 0.8, 0));
+        Vec3 floor = new Vec3(at.x, (g > at.y - 3 ? g : at.y) + 0.04, at.z);
+        // It lies the same way each time, or it would look like something that turns.
+        double lie = (at.x * 0.7 + at.z * 1.3) % Math.PI;
+        for (int i = -4; i <= 4; i++) {
+            double bend = 0.35 * Math.sin(i * 1.9 + lie * 5);
+            double x = (Math.cos(lie) * i * 0.75 - Math.sin(lie) * bend) * size;
+            double z = (Math.sin(lie) * i * 0.75 + Math.cos(lie) * bend) * size;
+            double wide = (1.25 - 0.22 * Math.abs(i)) * size;
+            Vec3 p = floor.add(x, 0.01 * (i & 1), z);
+            Motes.light(Cell.GLOW, p).flat().size(wide * 1.5, wide * 1.6).tint(h.body(), h.ember()).strength(0.75, 0.55).life(26);
+            Motes.light(Cell.GLOW, p.add(0, 0.02, 0)).flat().size(wide * 0.6, wide * 0.6).tint(0xFFFFFF, h.core()).strength(0.95, 0.6).life(26);
+            if (Motes.share(3) > 0) {
+                Motes.light(Cell.WISP, p.add(0, 0.2, 0)).fly(0, 0.09 + 0.08 * r().nextDouble(), 0).after(r().nextInt(16)).size(0.5 * size, 0.1).roll(angle(), 0.04).tint(h.core(), h.ember()).strength(0.7, 0.03).life(34);
+            }
+        }
+        for (int i = 0; i < 7; i++) {
+            Motes.light(Cell.GLOW, floor.add(0, 1.5 + i * 2.6, 0)).size((1.5 - 0.12 * i) * size, (1.7 - 0.12 * i) * size).tint(h.body(), h.ember()).strength(0.34 - 0.035 * i, 0.2 - 0.02 * i).life(27);
+        }
+        for (int i = Motes.share(16 * size); i > 0; i--) {
+            double k = (r().nextDouble() * 2 - 1) * 3 * size;
+            Vec3 p = floor.add(Math.cos(lie) * k, 0.1, Math.sin(lie) * k);
+            Motes.light(i % 3 == 0 ? Cell.SHARD : Cell.EMBER, p).fly(0.02 * r().nextGaussian(), 0.12 + 0.2 * r().nextDouble(), 0.02 * r().nextGaussian()).drag(0.985).after(r().nextInt(20))
+                    .size(i % 3 == 0 ? 0.16 : 0.06, 0.02).roll(angle(), 0.1).tint(h.core(), h.ember()).strength(0.95, 0.04).life(40 + r().nextInt(26));
         }
     }
 

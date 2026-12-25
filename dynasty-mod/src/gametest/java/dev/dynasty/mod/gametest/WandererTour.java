@@ -9,6 +9,7 @@ import dev.dynasty.core.id.DynastyId;
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.band.Bands;
 import dev.dynasty.mod.band.Raid;
+import dev.dynasty.mod.band.Rifts;
 import dev.dynasty.mod.block.DynastyBlocks;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.mount.Horses;
@@ -59,6 +60,7 @@ import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.work.Hired;
 import dev.dynasty.mod.work.Worksites;
 import dev.dynasty.mod.stage.Marks;
+import dev.dynasty.mod.vault.Crown;
 import dev.dynasty.mod.vault.VaultDirector;
 import dev.dynasty.mod.war.Battles;
 import dev.dynasty.mod.war.FieldBattle;
@@ -74,6 +76,7 @@ import dev.dynasty.strategy.war.Battle;
 import dev.dynasty.strategy.war.Host;
 import dev.dynasty.strategy.worldgen.SettlementType;
 import dev.dynasty.terrain.Spot;
+import dev.dynasty.terrain.Sundered;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -123,6 +126,8 @@ public final class WandererTour implements FabricClientGameTest {
     /** What the crown is asked for: a castle or a town. Not every crown has a town to spare; seed 1 has. */
     private static final SettlementType SEAT = SettlementType.valueOf(System.getProperty("tour.seat", "castle").toUpperCase(java.util.Locale.ROOT));
     private static final int LOAD_TICKS = 6000;
+    /** Whether any picture is to be taken at all, and a small window would only spoil it. */
+    private static final boolean BLIND = FAST && System.getProperty("tour.pictures", "").isEmpty();
 
     private ClientGameTestContext context;
     private final Set<BlockPos> robbed = new java.util.HashSet<>();
@@ -134,9 +139,9 @@ public final class WandererTour implements FabricClientGameTest {
             return;
         }
         context = c;
-        context.getInput().resizeWindow(FAST ? 640 : Guide.WIDTH, FAST ? 360 : Guide.HEIGHT);
+        context.getInput().resizeWindow(BLIND ? 640 : Guide.WIDTH, BLIND ? 360 : Guide.HEIGHT);
         context.runOnClient(m -> {
-            m.options.renderDistance().set(FAST ? 5 : 10);
+            m.options.renderDistance().set(BLIND ? 5 : 10);
             m.gui.setScreen(new DynastyTitleScreen());
         });
         context.waitTicks(20);
@@ -190,6 +195,7 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("throne", this::throne);
         chapter("arcane", this::arcane);
         chapter("herd", this::herd);
+        chapter("crown", this::crown);
         if (System.getProperty("dynasty.chapters", "").contains("reel")) {
             reel();
         }
@@ -888,32 +894,7 @@ public final class WandererTour implements FabricClientGameTest {
             Vec3 to = glade(player, 5);
             player.teleportTo(server.overworld(), to.x, to.y, to.z, Set.of(), 0, 0, true);
         });
-        for (int wave = 1; wave <= 3; wave++) {
-            int now = wave;
-            context.waitTicks(2);
-            for (int i = 0; i < 60 && standing(h -> Raid.wave()) < now; i++) {
-                rest(10);
-            }
-            require("wave " + now + " has come", h -> Raid.wave() == now);
-            shoot("raid-wave-" + now);
-            // Whoever waits on the green is found there, wherever the outlaws come from.
-            boolean met = false;
-            for (int i = 0; i < 120 && !met; i++) {
-                rest(10);
-                met = standing(h -> Raid.foremost().map(o -> o.distanceTo(h.player().position()) < 9).orElse(true) ? 1 : 0) == 1;
-            }
-            require("wave " + now + " finds its way to the green", h -> Raid.foremost().map(o -> o.distanceTo(h.player().position()) < 14).orElse(true));
-            for (int i = 0; i < 5; i++) {
-                Guide.onServer(context, (server, player) -> Raid.foremost().ifPresent(o -> turn(player, player.position(), o.add(0, 1.3, 0))));
-                rest(12);
-                shoot("raid-fight-" + now + "-" + i);
-            }
-            for (int i = 0; i < 40 && standing(h -> Raid.foremost().isPresent() ? 1 : 0) == 1; i++) {
-                Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(110), n -> n.isOutlaw() && n.isAlive())
-                        .forEach(n -> n.hurtServer(player.level(), player.damageSources().playerAttack(player), 12)));
-                rest(8);
-            }
-        }
+        waves("raid", HumanoidNpc::isOutlaw);
         context.waitTicks(20);
         shoot("raid-won");
         require("the village is held", h -> h.value("quest:road") == 5);
@@ -927,6 +908,36 @@ public final class WandererTour implements FabricClientGameTest {
         shoot("road-done");
         require("the second story is over", h -> h.value("done:road") == 1);
         pointed("dynasty.lead.bell");
+    }
+
+    /** Stands on one spot against three waves and strikes down whoever gets there. */
+    private void waves(String name, Predicate<HumanoidNpc> foe) {
+        for (int wave = 1; wave <= 3; wave++) {
+            int now = wave;
+            context.waitTicks(2);
+            for (int i = 0; i < 60 && standing(h -> Raid.wave()) < now; i++) {
+                rest(10);
+            }
+            require("wave " + now + " has come", h -> Raid.wave() == now);
+            shoot(name + "-wave-" + now);
+            // Whoever waits on the green is found there, wherever the outlaws come from.
+            boolean met = false;
+            for (int i = 0; i < 120 && !met; i++) {
+                rest(10);
+                met = standing(h -> Raid.foremost().map(o -> o.distanceTo(h.player().position()) < 9).orElse(true) ? 1 : 0) == 1;
+            }
+            require("wave " + now + " finds its way to the green", h -> Raid.foremost().map(o -> o.distanceTo(h.player().position()) < 14).orElse(true));
+            for (int i = 0; i < 5; i++) {
+                Guide.onServer(context, (server, player) -> Raid.foremost().ifPresent(o -> turn(player, player.position(), o.add(0, 1.3, 0))));
+                rest(12);
+                shoot(name + "-fight-" + now + "-" + i);
+            }
+            for (int i = 0; i < 40 && standing(h -> Raid.foremost().isPresent() ? 1 : 0) == 1; i++) {
+                Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(110), n -> foe.test(n) && n.isAlive())
+                        .forEach(n -> n.hurtServer(player.level(), player.damageSources().playerAttack(player), 12)));
+                rest(8);
+            }
+        }
     }
 
     /** The whole seal goes to Corvane first, and then to the three stones that keep it from turning. */
@@ -3809,6 +3820,224 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitFor(m -> m.gui.screen() == null, 40);
     }
 
+    // ---- the broken crown
+
+    /** The story from the second bell to the last: four places under the land, a brooch, a village, a door and a choice, {@code -Dtour.crown=worn|broken|vesper}. */
+    private void crown() {
+        String end = System.getProperty("tour.crown", "worn");
+        deed("coin 20000");
+        corvane("eleven", "You said there were eleven", "Who would do that", "Where is the nearest", "I'll go");
+        require("the second story begins", h -> h.value("quest:twelve") == 1);
+        shard(Sundered.IMPERIAL, "shard_vault");
+        corvane("orders", "Who signed it", "Then she's dead", "Then I'll be there first");
+        shard(Sundered.BARROW, "shard_barrow");
+        go(under(c -> Crown.on(c, Crown.step(c, Sundered.BARROW))), 5);
+        vesper("vesper", "You broke the crown", "Then why gather", "What are they for", "And the last shard", "I can");
+        require("the first half is told", h -> h.value("done:twelve") > 0 && h.value("quest:heads") == 1);
+        go(campaignMark("brooch"), 3);
+        lord();
+        context.waitTicks(50);
+        shoot("m10-brooch");
+        say("Eighty crowns");
+        say("Sleep well");
+        shard(Sundered.WELL, "shard_well");
+        corvane("strokes", "Vesper knows", "I'll excuse them");
+        conquer(Sundered.ARCHIVE, "m10-archive");
+        vesper("archive", "Thirteen", "Then I've been waking", "What do you mean to do", "I'll take them from you");
+        context.waitTicks(10);
+        for (int i = 0; i < 8; i++) {
+            lookAt("vesper");
+            rest(14);
+            shoot("m10-duel-" + i);
+        }
+        for (int i = 0; i < 40 && standing(h -> (int) h.value("flag:vesper_beaten")) == 0; i++) {
+            hurt("vesper", 12);
+            rest(8);
+        }
+        rest(20);
+        vesper("beaten", "Get up", "At the door, then");
+        require("all twelve are together", h -> h.value("done:heads") > 0 && h.value("quest:thirteenth") == 1 && h.value("flag:vesper_ally") > 0);
+        corvane("forging", "Put it together", "What have we done", "I'm on my way");
+        shoot("m10-sundering");
+        require("the ground is breaking open", h -> h.value("quest:thirteenth") == 2);
+        go(campaignMark("rising"), 5);
+        talk(n -> n.role().id().equals("reeve"));
+        context.waitTicks(40);
+        shoot("m10-talk-rising");
+        say("Now. Stay behind me");
+        waves("m10-rising", HumanoidNpc::isAggressive);
+        context.waitTicks(20);
+        shoot("m10-rising-won");
+        require("the village stands", h -> h.value("quest:thirteenth") == 3);
+        rift();
+        go(under(c -> Crown.on(c, Crown.step(c, Sundered.HEART))), 14);
+        context.waitTicks(60);
+        shoot("m10-heart-shut");
+        walk(under(c -> Crown.on(c, Crown.beside(Crown.step(c, Sundered.HEART), 0, -3))), under(c -> Crown.on(c, Crown.beside(Crown.step(c, Sundered.HEART), 0, 6))));
+        for (int i = 0; i < 4; i++) {
+            context.waitTicks(10);
+            shoot("m10-heart-opens-" + i);
+        }
+        require("the door is open", h -> h.value("quest:thirteenth") == 4);
+        vesper("door", "Is there a way", "We'll see");
+        Vec3 throne = under(c -> Crown.on(c, Crown.end(c, Sundered.HEART)));
+        walk(under(c -> Crown.on(c, Crown.place(c, Sundered.HEART).last().spots("way/in").getFirst())), throne.add(0, 1, 0));
+        context.waitTicks(60);
+        shoot("m10-throne");
+        talk(n -> n.role().id().equals("caldren"));
+        context.waitTicks(60);
+        shoot("m10-talk-caldren");
+        say("You're Caldren");
+        say("You drank the wells dry");
+        say("Let them go");
+        context.waitTicks(40);
+        shoot("m10-talk-caldren-last");
+        say("[Draw]");
+        for (int i = 0; i < 24; i++) {
+            lookAt("caldren");
+            rest(14);
+            shoot("m10-caldren-" + (i < 10 ? "0" : "") + i);
+            if (i == 7) {
+                wounded("caldren", 0.55F);
+            } else if (i == 15) {
+                wounded("caldren", 0.25F);
+            }
+        }
+        for (int i = 0; i < 80 && standing(h -> (int) h.value("quest:thirteenth")) == 4; i++) {
+            hurt("caldren", 60);
+            rest(8);
+        }
+        shoot("m10-caldren-falls");
+        require("he has let go", h -> h.value("quest:thirteenth") == 5);
+        look(Keepsake.class, k -> k.topic().equals("crown"));
+        shoot("m10-crown-lies");
+        use();
+        context.waitTicks(60);
+        shoot("m10-crown-choice");
+        say(end.equals("worn") ? "[Put it on]" : end.equals("broken") ? "[Break it" : "[Hold it out");
+        for (int i = 0; i < 5; i++) {
+            context.waitTicks(8);
+            shoot("m10-crown-chosen-" + i);
+        }
+        say("[Go up into the light]");
+        if (end.equals("vesper")) {
+            vesper("minding", "The grass has grown", "I'll bring you some");
+        }
+        Guide.onServer(context, (server, player) -> player.getInventory().add(dev.dynasty.mod.combat.Make.set(new ItemStack(dev.dynasty.mod.combat.DynastyItems.get("greatsword")), dev.dynasty.combat.Grade.MASTERWORK)));
+        corvane("after", end.equals("worn") ? "It's still" : end.equals("broken") ? "Was any of it left" : "Was any of the crown left", "This one");
+        context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
+        context.waitTicks(10);
+        shoot("m10-crownforge");
+        Guide.press(context, "dynasty.counter.do.crownforge");
+        context.waitTicks(30);
+        shoot("m10-crownforged");
+        close();
+        require("one piece is Crown-forged", h -> h.value("flag:forge_owed") == 0 && h.player().getInventory().contains(i -> dev.dynasty.mod.combat.Make.of(i) == dev.dynasty.combat.Grade.CROWNFORGED));
+        go(campaignMark("maud"), 5);
+        talk(n -> n.role().id().equals("reeve"));
+        context.waitTicks(50);
+        shoot("m10-sunrise");
+        say("It was long enough");
+        context.waitTicks(20);
+        shoot("m10-story-over");
+        require("the story is over", h -> h.value("done:thirteenth") > 0);
+    }
+
+    /** One of the places where the ground stands open, and what comes of standing there. */
+    private void rift() {
+        for (int i = 0; i < 20 && standing(h -> Rifts.open(campaign()).size()) == 0; i++) {
+            context.waitTicks(20);
+        }
+        require("the ground has torn somewhere", h -> !Rifts.open(campaign()).isEmpty());
+        Vec3 at = under(c -> Vec3.atBottomCenterOf(Rifts.open(c).getFirst().spot()));
+        go(at, 40);
+        context.waitTicks(100);
+        shoot("m10-rift-far");
+        Guide.onServer(context, (server, player) -> {
+            BlockPos on = dev.dynasty.mod.people.Footing.ground(player.level(), (int) at.x, (int) at.z + 9);
+            turn(player, Vec3.atBottomCenterOf(on), at.add(0, 2, 0));
+        });
+        context.waitTicks(40);
+        shoot("m10-rift");
+        waves("m10-rift", HumanoidNpc::isAggressive);
+        context.waitTicks(20);
+        shoot("m10-rift-closed");
+        require("it has closed", h -> campaign().marks().contains("rifts_closed/1"));
+    }
+
+    /** Speaks with the magister, and says these things one after another. */
+    private void corvane(String name, String... words) {
+        go(campaignMark("corvane"), 4);
+        context.waitTicks(40);
+        talk(n -> n.role().id().equals("magister"));
+        context.waitTicks(50);
+        shoot("m10-corvane-" + name);
+        for (String w : words) {
+            say(w);
+        }
+    }
+
+    private void vesper(String name, String... words) {
+        talk(n -> n.role().id().equals("vesper"));
+        context.waitTicks(60);
+        shoot("m10-vesper-" + name);
+        for (String w : words) {
+            say(w);
+        }
+    }
+
+    /** Goes to the end of a place, beats whoever it belongs to and takes what they kept. */
+    private void shard(Sundered part, String topic) {
+        conquer(part, "m10-" + topic);
+        look(Keepsake.class, k -> k.topic().equals(topic));
+        shoot("m10-" + topic + "-lies");
+        use();
+        context.waitTicks(50);
+        shoot("m10-" + topic + "-read");
+        say("[Take the shard");
+        context.waitTicks(10);
+        shoot("m10-" + topic + "-taken");
+        say("[Go]");
+    }
+
+    private void conquer(Sundered part, String name) {
+        Vec3 end = under(c -> Crown.on(c, Crown.end(c, part)));
+        walk(under(c -> Crown.on(c, Crown.place(c, part).last().spots("way/in").getFirst())), end.add(0, 1, 0));
+        rest(80);
+        shoot(name + "-hall");
+        walk(end.add(0, 0, 6), end.add(0, 1, 0));
+        for (int i = 0; i < 90 && standing(h -> Crown.isWon(campaign(), part) ? 1 : 0) == 0; i++) {
+            Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(40), n -> n.isAlive() && n.isAggressive() && !n.isShielded())
+                    .forEach(n -> n.hurtServer(player.level(), player.damageSources().playerAttack(player), Math.max(20, n.getMaxHealth() / 10))));
+            rest(8);
+        }
+        require("nobody guards " + part + " any more", h -> Crown.isWon(campaign(), part));
+        rest(40);
+    }
+
+    private void hurt(String who, float much) {
+        Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(40), n -> n.role().id().equals(who) && n.isAlive() && !n.isShielded())
+                .forEach(n -> n.hurtServer(player.level(), player.damageSources().playerAttack(player), much)));
+    }
+
+    private void lookAt(String who) {
+        Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(40), n -> n.role().id().equals(who) && n.isAlive()).stream().findFirst()
+                .ifPresent(n -> turn(player, player.position(), n)));
+    }
+
+    /** Stands somewhere and looks at something else. */
+    private void walk(Vec3 at, Vec3 to) {
+        Guide.onServer(context, (server, player) -> turn(player, at, to));
+        context.waitTicks(20);
+    }
+
+    private Vec3 under(java.util.function.Function<Campaign, Vec3> what) {
+        AtomicReference<Vec3> at = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> at.set(what.apply(campaign())));
+        context.waitFor(m -> at.get() != null, 100);
+        return at.get();
+    }
+
     // ---- hands and eyes
 
     private static Campaign campaign() {
@@ -4305,6 +4534,6 @@ public final class WandererTour implements FabricClientGameTest {
         if (FAST && !name.matches(System.getProperty("tour.pictures", ""))) {
             return;
         }
-        context.takeScreenshot(TestScreenshotOptions.of(name.matches("m[5679]-.*|gear-.*") ? name : "m4-" + name).withSize(Guide.WIDTH, Guide.HEIGHT).disableCounterPrefix());
+        context.takeScreenshot(TestScreenshotOptions.of(name.matches("m(5|6|7|9|10)-.*|gear-.*") ? name : "m4-" + name).withSize(Guide.WIDTH, Guide.HEIGHT).disableCounterPrefix());
     }
 }

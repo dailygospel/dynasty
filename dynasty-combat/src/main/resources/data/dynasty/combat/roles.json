@@ -1589,5 +1589,50 @@
       "heavy": 0.36,
       "combo": 2
     }
+  },
+  "vesper": {
+    "weapon": "crosier",
+    "armour": "cloth",
+    "health": 420,
+    "speed": 0.21,
+    "size": 0.98,
+    "side": "crown",
+    "nature": "star",
+    "looks": 1,
+    "spells": [
+      "frost_lance",
+      "firebolt"
+    ],
+    "temper": {
+      "reaction": 4,
+      "defence": 0.4,
+      "timing": 0.2,
+      "dodging": 0.3,
+      "aggression": 0.16,
+      "heavy": 0.2,
+      "combo": 2
+    }
+  },
+  "caldren": {
+    "weapon": "greatsword",
+    "armour": "mail",
+    "health": 1240,
+    "speed": 0.2,
+    "size": 1.32,
+    "side": "drowned",
+    "nature": "star",
+    "looks": 1,
+    "spells": [
+      "frost_lance"
+    ],
+    "temper": {
+      "reaction": 4,
+      "defence": 0.42,
+      "timing": 0.16,
+      "dodging": 0.06,
+      "aggression": 0.26,
+      "heavy": 0.36,
+      "combo": 3
+    }
   }
 }

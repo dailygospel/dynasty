@@ -79,8 +79,8 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
                          Map<String, List<Ware>> shops, Smithing smithing, Map<String, Lead> leads, Map<String, Integer> goods, Map<String, Meal> meals, Loot loot, List<String> horses,
                          Tales tales, Map<String, Enchantment> enchantments, Map<String, Toil> toils, Map<String, Depth> depths) {
     private static final String ROOT = "/data/dynasty/rpg/";
-    private static final List<String> TALKS = List.of("arrest", "brannoc", "cael", "captain", "captive", "cell", "corvane", "esmeray", "evander", "found", "grain", "guard", "hob", "innkeeper", "isolde", "journal", "letter", "lord", "magister", "marshal", "maud", "merchant",
-            "odo", "prelate", "priest", "reeve", "roll", "rook", "seal", "shard", "smith", "soldier", "steward", "tome", "trooper", "vane",
+    private static final List<String> TALKS = List.of("arrest", "brannoc", "cael", "caldren", "captain", "captive", "cell", "corvane", "crown", "esmeray", "evander", "found", "grain", "guard", "hob", "innkeeper", "isolde", "journal", "letter", "lord", "magister", "marshal", "maud", "merchant",
+            "odo", "prelate", "priest", "reeve", "roll", "rook", "seal", "shard", "shard_barrow", "shard_lord", "shard_vault", "shard_well", "smith", "soldier", "steward", "tome", "trooper", "vane", "vesper",
             "villager", "wanted", "watch");
 
     /**

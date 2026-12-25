@@ -75,7 +75,9 @@ public record SpellFx(Kind kind, String spell, int entity, Vec3 at, float size) 
         /** Something will strike here in a moment; the size is how wide. */
         OMEN,
         /** It strikes. */
-        ERUPT
+        ERUPT,
+        /** The ground is torn here, and the ley comes out of it; lasts a little longer than a second. */
+        RIFT
     }
 
     /** Payload type. */

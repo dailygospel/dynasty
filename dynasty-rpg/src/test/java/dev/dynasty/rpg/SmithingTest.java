@@ -27,7 +27,7 @@ class SmithingTest {
             Rank rank = Rank.WANDERER;
             for (Grade g : Grade.values()) {
                 Optional<Smithing.Work> work = SMITH.work(item, g);
-                assertEquals(g == Grade.MASTERWORK, work.isEmpty(), item);
+                assertEquals(g.compareTo(Grade.MASTERWORK) >= 0, work.isEmpty(), item);
                 if (work.isPresent()) {
                     assertTrue(work.get().price() > price, item + " " + g);
                     assertTrue(work.get().rank().compareTo(rank) >= 0, item + " " + g);
@@ -72,6 +72,7 @@ class SmithingTest {
                 .collect(Collectors.toSet());
         assertEquals(RULES.companions().size(), given.size(), "two companions give the same piece");
         given.addAll(Depth.awards(RULES.depths()));
+        RULES.quests().values().stream().flatMap(q -> q.reward().stream()).filter(d -> d.verb().equals("award")).forEach(d -> given.add(d.args().getFirst()));
         assertEquals(SMITH.storied().keySet(), given);
     }
 }

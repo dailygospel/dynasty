@@ -273,7 +273,7 @@ public final class Atlas {
             }
         }
         for (Topics.Mark m : Known.world().marks()) {
-            if (!m.kind().equals("quest") && !m.kind().equals("side") && !m.kind().equals("work") && !m.kind().equals("horse")) {
+            if (!m.kind().equals("quest") && !m.kind().equals("side") && !m.kind().equals("work") && !m.kind().equals("horse") && !m.kind().equals("rift")) {
                 continue;
             }
             int px = (int) Math.round(sx(pixel(s, m.x())));

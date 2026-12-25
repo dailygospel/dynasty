@@ -35,7 +35,9 @@ public record Deed(String verb, List<String> args) {
             Map.entry("fulfil", 0), Map.entry("forfeit", 0), Map.entry("free", 0), Map.entry("dusk", 0), Map.entry("aside", 0),
             // what the world does next
             Map.entry("trade", 0), Map.entry("shop", 1), Map.entry("forge", 0), Map.entry("enchant", 0), Map.entry("hire", 0), Map.entry("board", 0), Map.entry("room", 0), Map.entry("rest", 0), Map.entry("heal", 0), Map.entry("fight", 0),
-            Map.entry("vanish", 0), Map.entry("collect", 0), Map.entry("cue", 1));
+            Map.entry("vanish", 0), Map.entry("collect", 0), Map.entry("cue", 1),
+            // the last emperor's crown: its splinters go into one piece of work
+            Map.entry("crownforge", 0));
 
     /** Checks the verb and the number of arguments. */
     public Deed {

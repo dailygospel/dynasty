@@ -112,6 +112,7 @@ final class Deeds {
             case "trade" -> later(talk, () -> Counters.market(hero));
             case "shop" -> later(talk, () -> Counters.shop(hero, d.args().get(0)));
             case "forge" -> later(talk, () -> Counters.forge(hero));
+            case "crownforge" -> later(talk, () -> Counters.crownforge(hero));
             case "enchant" -> later(talk, () -> Counters.enchant(hero));
             case "hire" -> later(talk, () -> Counters.hire(hero));
             case "board" -> later(talk, () -> Counters.board(hero));

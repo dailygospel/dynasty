@@ -1,5 +1,6 @@
 package dev.dynasty.mod.saga;
 
+import dev.dynasty.mod.band.Rifts;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.net.Line;
@@ -245,6 +246,7 @@ final class Presence {
             }
             hero.saga().chronicle().sought().ifPresent(s -> out.add(new Topics.Mark("stash", Line.of("dynasty.belongings.stash"), s.x(), s.y(), s.z())));
         }
+        Rifts.near(c, at).forEach(r -> out.add(new Topics.Mark("rift", Line.of("dynasty.rift", hero.name(r.at())), r.spot().getX(), r.spot().getY(), r.spot().getZ())));
         for (Delve d : c.land().delves()) {
             // A door in a hillside is seen once one is close; whoever has been there finds it again from further away.
             double far = Math.hypot(d.x() - at.getX(), d.z() - at.getZ());

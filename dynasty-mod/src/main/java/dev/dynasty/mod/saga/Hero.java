@@ -11,18 +11,19 @@ import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.Topics;
 import dev.dynasty.mod.people.Retinue;
 import dev.dynasty.mod.people.Townsfolk;
+import dev.dynasty.mod.vault.Crown;
 import dev.dynasty.mod.vault.DelveDirector;
 import dev.dynasty.rpg.Saga;
 import dev.dynasty.rpg.Sagas;
-import dev.dynasty.rpg.character.Boon;
 import dev.dynasty.rpg.character.Attribute;
+import dev.dynasty.rpg.character.Boon;
 import dev.dynasty.rpg.character.Creation;
 import dev.dynasty.rpg.character.Meal;
 import dev.dynasty.rpg.character.Sheet;
 import dev.dynasty.rpg.character.Skill;
-import dev.dynasty.rpg.magic.Spell;
 import dev.dynasty.rpg.company.CompanionProfile;
 import dev.dynasty.rpg.company.Follower;
+import dev.dynasty.rpg.magic.Spell;
 import dev.dynasty.rpg.standing.Rank;
 import dev.dynasty.rpg.story.Facts;
 import dev.dynasty.rpg.story.QuestLog;
@@ -32,8 +33,10 @@ import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.realm.Clan;
 import dev.dynasty.strategy.realm.Settlement;
 import dev.dynasty.strategy.worldgen.PointOfInterest;
+import dev.dynasty.terrain.Delve;
 import dev.dynasty.terrain.Homeland;
 import dev.dynasty.terrain.SitePlan;
+import dev.dynasty.terrain.Sundered;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -620,6 +623,19 @@ public final class Hero implements Facts {
         return Court.opinion(this, who);
     }
 
+    /**
+     * Whoever holds a settlement hears what the player has done for it.
+     *
+     * @param at the settlement
+     * @param much how much better they think of the player for it
+     */
+    public void thank(SettlementId at, int much) {
+        var lord = dev.dynasty.mod.people.Townsfolk.holder(campaign, campaign.plan(at));
+        if (lord != null && !holds(at)) {
+            Court.relation(this, lord.id(), much);
+        }
+    }
+
     /** Fetches what their land has brought in, except for what it needs itself. */
     public void tithe() {
         Court.tithe(this);
@@ -647,6 +663,10 @@ public final class Hero implements Facts {
         List<PointOfInterest> places = campaign.sim().map().pointsOfInterest();
         m.put("camp", places.get(h.camp()).name());
         m.put("den", places.get(h.den()).name());
+        for (Sundered part : Sundered.values()) {
+            Delve d = Crown.place(campaign, part);
+            m.put(part.key(), d == null ? "" : places.get(d.place()).name());
+        }
         DelveDirector.next(campaign).ifPresent(d -> m.put("delve", places.get(d.place()).name()));
         Counters.awaited(this).ifPresent(w -> m.put("goods", Counters.goods(this, w).nested()));
         Court.names(this, m);

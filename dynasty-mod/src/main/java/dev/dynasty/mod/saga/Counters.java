@@ -91,6 +91,18 @@ final class Counters {
         }
     }
 
+    /** The splinters of the crown lie ready, and wait for one piece of work. */
+    static void crownforge(Hero hero) {
+        if (!hero.saga().flags().contains(Forge.OWED)) {
+            return;
+        }
+        if (Forge.masterworks(hero).isEmpty()) {
+            hero.notice("hint", Line.of("dynasty.notice.no_masterwork"), Line.of("dynasty.notice.no_masterwork.text"));
+        } else if (open(hero, "crownforge", "") != null) {
+            show(hero);
+        }
+    }
+
     static void enchant(Hero hero) {
         if (open(hero, "enchant", "") != null) {
             show(hero);
@@ -169,6 +181,7 @@ final class Counters {
                 rows.addAll(Forge.rows(hero, d.town));
                 rows.addAll(Crafts.toils(hero, Skill.SMITHING, d.town));
             }
+            case "crownforge" -> rows.addAll(Forge.masterworks(hero));
             case "enchant" -> {
                 // Everybody can mend lamps; the rest is for a few.
                 rows.addAll(Crafts.toils(hero, Skill.ENCHANTING, d.town));
@@ -355,6 +368,13 @@ final class Counters {
     }
 
     static void better(Hero hero, String what) {
+        if (at(hero, "crownforge")) {
+            if (Forge.crown(hero, what)) {
+                show(hero);
+                hero.sync();
+            }
+            return;
+        }
         boolean forge = at(hero, "forge");
         if (!forge && !at(hero, "enchant")) {
             return;

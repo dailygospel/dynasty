@@ -106,7 +106,7 @@ public final class CounterScreen extends Screen {
     }
 
     private boolean isForge() {
-        return counter.kind().equals("forge");
+        return counter.kind().equals("forge") || counter.kind().equals("crownforge");
     }
 
     /** On the forge lies what the player carries, everywhere else what somebody sells. */
@@ -122,7 +122,7 @@ public final class CounterScreen extends Screen {
     private String verb() {
         return isToil(chosen) ? "toil" : switch (counter.kind()) {
             case "enchant" -> "enchant";
-            case "forge" -> "forge";
+            case "forge", "crownforge" -> "forge";
             case "hire" -> "hire";
             case "board" -> "accept";
             default -> "buy";
@@ -190,7 +190,7 @@ public final class CounterScreen extends Screen {
             return;
         }
         Wish.Kind kind = switch (counter.kind()) {
-            case "forge", "enchant" -> Wish.Kind.FORGE;
+            case "forge", "crownforge", "enchant" -> Wish.Kind.FORGE;
             case "hire" -> Wish.Kind.HIRE;
             case "board" -> Wish.Kind.ACCEPT;
             default -> Wish.Kind.SHOP;

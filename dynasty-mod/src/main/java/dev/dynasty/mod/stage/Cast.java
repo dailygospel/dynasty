@@ -11,7 +11,10 @@ import dev.dynasty.mod.people.Footing;
 import dev.dynasty.mod.people.RoutineGoal;
 import dev.dynasty.mod.saga.Hero;
 import dev.dynasty.mod.saga.Heroes;
+import dev.dynasty.mod.vault.Crown;
+import dev.dynasty.terrain.SitePlan;
 import dev.dynasty.terrain.Spot;
+import dev.dynasty.terrain.Sundered;
 import dev.dynasty.terrain.people.Stop.Rest;
 import dev.dynasty.terrain.people.Stop;
 import java.util.HashMap;
@@ -37,6 +40,7 @@ public final class Cast {
     private static final int CHECK = 20;
     private static final double COME = 64;
     private static final double GO = 110;
+    private static final String VESPER = "Ismere Vesper";
 
     /**
      * One part in a story.
@@ -72,6 +76,20 @@ public final class Cast {
             companion("evander", "town", "town/church", "seat", "sit", Rest.SIT),
             new Part("cael", c -> any(h -> h.value("quest:unpaid") == 2 || h.value("flag:cael_comes") > 0 && h.value("done:unpaid") == 0), c -> Marks.where(c, "cael"),
                     c -> person(c, "commoner", "Cael", "cael", Marks.spot(c.plan(c.homeland().home()), "longhouse", "floor").orElseThrow(), "work_sweep", Rest.STAND)),
+            shard("shard_vault", "twelve", 1, Sundered.IMPERIAL),
+            shard("shard_barrow", "twelve", 3, Sundered.BARROW),
+            shard("shard_well", "heads", 2, Sundered.WELL),
+            new Part("shard_lord", c -> any(h -> h.value("quest:heads") == 1 && h.holds(c.homeland().castle())), Cast::highChair,
+                    c -> thing(c, highChair(c), "crown_shard", "shard_lord")),
+            new Part("vesper", c -> any(h -> h.value("quest:twelve") == 4), c -> Marks.point(Crown.step(c, Sundered.BARROW)),
+                    c -> person(c, "vesper", VESPER, "vesper", Crown.beside(Crown.step(c, Sundered.BARROW), 2, 1), "", Rest.STAND)),
+            new Part("vesper_archive", c -> Crown.isWon(c, Sundered.ARCHIVE) && any(h -> h.value("quest:heads") == 4), c -> Marks.point(Crown.end(c, Sundered.ARCHIVE)), Cast::archivist),
+            new Part("vesper_door", c -> any(h -> h.value("flag:vesper_ally") > 0 && (h.value("quest:thirteenth") == 3 || h.value("quest:thirteenth") == 4)), c -> Marks.point(Crown.step(c, Sundered.HEART)),
+                    c -> person(c, "vesper", VESPER, "vesper", Crown.beside(Crown.step(c, Sundered.HEART), 3, 1), "", Rest.STAND)),
+            new Part("vesper_well", c -> any(h -> h.value("flag:crown_vesper") > 0 || h.value("flag:vesper_ally") > 0 && h.value("quest:thirteenth") == 5), c -> Marks.point(Crown.end(c, Sundered.HEART)),
+                    c -> person(c, "vesper", VESPER, "vesper", Crown.beside(Crown.end(c, Sundered.HEART), 3, 2), "sit", Rest.SIT)),
+            new Part("heart_crown", c -> Crown.isWon(c, Sundered.HEART) && any(h -> h.value("quest:thirteenth") == 5), c -> Marks.point(Crown.end(c, Sundered.HEART)),
+                    c -> thing(c, Marks.point(Crown.end(c, Sundered.HEART)), "crown_of_ley", "crown")),
             new Part("odo", c -> any(h -> h.value("flag:found_odo") > 0 && (h.value("quest:bell") == 10 || h.value("done:bell") > 0)),
                     c -> Marks.where(c, "chapel"), c -> person(c, "odo", "Odo", "odo",
                     Marks.spot(c.plan(c.homeland().home()), "chapel", "seat").orElseThrow(), "sit", Rest.SIT)));
@@ -138,6 +156,30 @@ public final class Cast {
         Function<Campaign, Spot> spot = c -> Marks.spot(c.plan(town.equals("town") ? c.homeland().town() : c.homeland().home()), building, kind).orElseThrow();
         return new Part(id, c -> !any(h -> h.value("companion:" + id) > 0 || h.value("governs:" + id) > 0), c -> Marks.point(spot.apply(c)),
                 c -> person(c, id, Campaign.rules().companions().get(id).name(), id, spot.apply(c), clip, rest));
+    }
+
+    /** A shard lies where whoever kept it fell. */
+    private static Part shard(String name, String quest, int stage, Sundered where) {
+        return new Part(name, c -> Crown.isWon(c, where) && any(h -> h.value("quest:" + quest) == stage), c -> Marks.point(Crown.end(c, where)),
+                c -> thing(c, Marks.point(Crown.end(c, where)), "crown_shard", name));
+    }
+
+    /** Where whoever holds the first castle sits; anywhere in its keep if there is no such thing. */
+    private static Vec3 highChair(Campaign c) {
+        SitePlan plan = c.plan(c.homeland().castle());
+        return Marks.spot(plan, "keep", "throne").or(() -> Marks.spot(plan, "great_hall", "throne")).or(() -> Marks.spot(plan, "great_hall", "seat")).map(Marks::point).orElseGet(() -> Marks.where(c, "keep"));
+    }
+
+    /** Her papers are safe, and so is she, until somebody thinks otherwise. */
+    private static HumanoidNpc archivist(Campaign c) {
+        Spot at = Crown.beside(Crown.end(c, Sundered.ARCHIVE), 0, 2);
+        HumanoidNpc npc = stand(c, "vesper", VESPER, Footing.on(c.level(), at), at.yaw());
+        npc.setOpen(true);
+        npc.setPermanentlyInvulnerable(true);
+        npc.give(new Crown.Archivist(), null);
+        npc.setHomeTo(new BlockPos(at.x(), at.y(), at.z()), 12);
+        c.level().addFreshEntity(npc);
+        return npc;
     }
 
     static Keepsake thing(Campaign c, Vec3 at, String item, String topic) {

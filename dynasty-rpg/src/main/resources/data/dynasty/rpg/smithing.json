@@ -36,6 +36,8 @@
     "foremans_word": {"item": "dynasty:mail_helmet", "grade": "superb", "title": "Foreman's Word", "text": "'Nobody goes up until the seam is out.' It is scratched on the inside of the rim, over and over."},
     "mothers_tooth": {"item": "dynasty:spear", "grade": "masterwork", "title": "Mother's Tooth", "text": "A troll sheds one tooth in a hundred years. This one was not shed."},
     "held_breath": {"item": "dynasty:hunting_bow", "grade": "masterwork", "title": "Held Breath", "text": "Strung with something that hums when nobody speaks. Whoever draws it stops hearing their own heart."},
-    "vigil": {"item": "dynasty:arming_sword", "grade": "masterwork", "title": "Vigil", "text": "The brothers carried it through the crypt every night for three hundred years, and never once drew it."}
+    "vigil": {"item": "dynasty:arming_sword", "grade": "masterwork", "title": "Vigil", "text": "The brothers carried it through the crypt every night for three hundred years, and never once drew it."},
+    "last_watch": {"item": "dynasty:heater_shield", "grade": "masterwork", "title": "The Last Watch", "text": "Somebody leaned on this for a hundred years, outside a door that nobody came to. There is a dent in it just the size of a forehead."},
+    "last_edict": {"item": "dynasty:imperial_sword", "grade": "masterwork", "title": "The Last Edict", "text": "Ismere Vesper signed the end of the Imperium and then used this to cut the seal. The signature is on the blade as well."}
   }
 }

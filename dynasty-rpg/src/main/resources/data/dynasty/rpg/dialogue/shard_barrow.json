@@ -1,0 +1,7 @@
+{
+  "greetings": [["", "look"]],
+  "nodes": {
+    "look": {"say": "There is a blue stone in the king's crown that no smith of his ever cut. He was buried with it because nobody could get it off him. It comes away now like a loose tooth.", "answers": [{"say": "[Take the shard]", "do": ["set shard_barrow", "renown 8", "event take:shard_barrow", "cue shard_won", "vanish"], "to": "taken"}, {"say": "[Leave it for now]", "to": "end"}]},
+    "taken": {"say": "For a heartbeat you are rowing. The sea is very calm, and you know every man on the benches by name.", "answers": [{"say": "[Go]", "to": "end"}]}
+  }
+}

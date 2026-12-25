@@ -84,7 +84,8 @@ public record Smithing(Map<Grade, Step> steps, Map<String, Piece> pieces, Map<St
         pieces = Collections.unmodifiableMap(pieces);
         storied = Collections.unmodifiableMap(storied);
         for (Grade g : Grade.values()) {
-            if (g != Grade.PLAIN && !steps.containsKey(g)) {
+            // What comes after a Masterwork is not a smith's business.
+            if (g != Grade.PLAIN && g.compareTo(Grade.MASTERWORK) <= 0 && !steps.containsKey(g)) {
                 throw new IllegalArgumentException("No smith knows how to make anything " + g.key());
             }
         }

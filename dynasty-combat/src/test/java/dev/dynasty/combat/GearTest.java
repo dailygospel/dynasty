@@ -61,7 +61,9 @@ class GearTest {
         }
         assertEquals(Optional.empty(), Grade.MASTERWORK.next());
         assertEquals(Grade.PLAIN, Grade.of(-3));
-        assertEquals(Grade.MASTERWORK, Grade.of(99));
+        assertEquals(Optional.empty(), Grade.CROWNFORGED.next(), "nobody makes it any better than that");
+        assertEquals(Grade.CROWNFORGED, Grade.of(99));
+        CONTENT.weapons().values().stream().filter(w -> w.damage().total() > 0).forEach(w -> assertTrue(Grade.CROWNFORGED.make(w).damage().total() > Grade.MASTERWORK.make(w).damage().total(), w.id()));
     }
 
     @Test

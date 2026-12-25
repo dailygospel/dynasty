@@ -3,6 +3,7 @@ package dev.dynasty.mod;
 import dev.dynasty.mod.band.BandCommands;
 import dev.dynasty.mod.band.Bands;
 import dev.dynasty.mod.band.Raid;
+import dev.dynasty.mod.band.Rifts;
 import dev.dynasty.mod.band.Thieves;
 import dev.dynasty.mod.block.DynastyBlocks;
 import dev.dynasty.mod.campaign.CampaignManager;
@@ -67,6 +68,7 @@ public final class DynastyMod implements ModInitializer {
         Thieves.register();
         Worksites.register();
         Raid.register();
+        Rifts.register();
         DelveDirector.register();
         VaultDirector.register();
         Stones.register();
