@@ -1,0 +1,131 @@
+package dev.dynasty.mod.stage;
+
+import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.mod.campaign.CampaignManager;
+import dev.dynasty.mod.gametest.ContinentGameTests;
+import dev.dynasty.mod.people.Footing;
+import dev.dynasty.rpg.story.Scenes;
+import dev.dynasty.strategy.worldgen.SettlementSite;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeSet;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+/** What the stories of the peoples need of the world. */
+public final class SceneGameTests {
+    private static final int ROOM = 14;
+
+    /** Every place of the stories of those who live in this land (the one of the tests is small) is somewhere, has a name, and no two stories share one. */
+    @GameTest(maxTicks = 400, environment = "dynasty-gametest:alone")
+    public void everyPlaceIsSomewhere(GameTestHelper helper) {
+        Campaign c = CampaignManager.campaign();
+        Map<String, String> names = Scenery.names(c);
+        List<String> wrong = new ArrayList<>();
+        Map<String, String> taken = new HashMap<>();
+        int all = 0;
+        for (Scenes.Place p : Campaign.rules().scenes().places().values()) {
+            if (!isHome(c, p)) {
+                if (Scenery.has(c, p.id())) {
+                    wrong.add(p.id() + " is in a land without its people");
+                }
+                continue;
+            }
+            all++;
+            Vec3 at = Scenery.has(c, p.id()) ? Scenery.where(c, p.id()) : null;
+            if (at == null) {
+                wrong.add(p.id() + " is nowhere");
+                continue;
+            }
+            if (names.getOrDefault(p.id(), "").isBlank()) {
+                wrong.add(p.id() + " has no name");
+            }
+            if (p.kind() != Scenes.Kind.INDOORS) {
+                String other = taken.put(BlockPos.containing(at).toShortString(), p.id());
+                if (other != null) {
+                    wrong.add(p.id() + " is where " + other + " is");
+                }
+            }
+        }
+        for (Scenes.Fight f : Campaign.rules().scenes().fights().values()) {
+            if (isHome(c, Campaign.rules().scenes().place(f.at())) && Scenery.where(c, f.id()) == null) {
+                wrong.add("nobody can fight for " + f.id());
+            }
+        }
+        helper.assertTrue(all > 10 && wrong.isEmpty(), all + " places: " + String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Whether the people a place belongs to live in this land. */
+    private static boolean isHome(Campaign c, Scenes.Place p) {
+        Scenes.Place of = p;
+        while (!of.near().isEmpty()) {
+            of = Campaign.rules().scenes().places().get(of.near());
+        }
+        String culture = of.culture();
+        return c.sim().state().settlements().values().stream().anyMatch(s -> !s.ruined() && s.culture().path().equals(culture));
+    }
+
+    /** Whatever stands in the open can be built on real ground, and one can still stand in the middle of it. */
+    @GameTest(maxTicks = 2000, environment = "dynasty-gametest:alone")
+    public void everySetCanBeBuilt(GameTestHelper helper) {
+        ServerLevel level = ContinentGameTests.level(helper, "continent");
+        Campaign c = CampaignManager.campaign();
+        SettlementSite home = c.sim().map().site(c.homeland().home());
+        List<String> wrong = new ArrayList<>();
+        int n = 0;
+        TreeSet<String> sets = new TreeSet<>();
+        Campaign.rules().scenes().places().values().stream().filter(p -> p.kind() == Scenes.Kind.OPEN).forEach(p -> sets.add(p.set()));
+        for (String kind : sets) {
+            BlockPos at = null;
+            for (int r = 180; at == null; r += 40) {
+                double a = 0.9 * n;
+                BlockPos b = new BlockPos((int) (home.x() + r * Math.cos(a)), 0, (int) (home.z() + r * Math.sin(a)));
+                level.getChunk(b);
+                BlockPos g = Footing.ground(level, b.getX(), b.getZ());
+                at = c.planAt(b, 30) == null && level.getFluidState(g.below()).isEmpty() ? g : null;
+            }
+            n++;
+            for (int dx = -ROOM; dx <= ROOM; dx += 7) {
+                for (int dz = -ROOM; dz <= ROOM; dz += 7) {
+                    level.getChunk(at.offset(dx, 0, dz));
+                }
+            }
+            Map<BlockPos, BlockState> before = new HashMap<>();
+            BlockPos.betweenClosed(at.offset(-ROOM, -4, -ROOM), at.offset(ROOM, 10, ROOM)).forEach(b -> before.put(b.immutable(), level.getBlockState(b)));
+            Sets.build(level, at, kind);
+            long laid = before.entrySet().stream().filter(e -> level.getBlockState(e.getKey()) != e.getValue() && !level.getBlockState(e.getKey()).isAir()).count();
+            if (laid < 12) {
+                wrong.add("a " + kind + " has only " + laid + " blocks");
+            }
+            if (kind.equals("beacon")) {
+                int cold = fires(level, before);
+                Sets.kindle(level, at);
+                int lit = fires(level, before);
+                Sets.douse(level, at);
+                if (cold != 0 || lit == 0 || fires(level, before) != 0) {
+                    wrong.add("a beacon burns with " + cold + " fires before, " + lit + " when lit and " + fires(level, before) + " after");
+                }
+            }
+        }
+        helper.assertTrue(sets.size() >= 7 && wrong.isEmpty(), sets + ": " + String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    private static int fires(ServerLevel level, Map<BlockPos, BlockState> around) {
+        int out = 0;
+        for (BlockPos b : around.keySet()) {
+            BlockState s = level.getBlockState(b);
+            out += s.is(Blocks.FIRE) || s.is(Blocks.SOUL_FIRE) || s.hasProperty(CampfireBlock.LIT) && s.getValue(CampfireBlock.LIT) && s.getBlock() instanceof CampfireBlock ? 1 : 0;
+        }
+        return out;
+    }
+}

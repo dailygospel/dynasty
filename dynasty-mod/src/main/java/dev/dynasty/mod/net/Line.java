@@ -20,7 +20,7 @@ public record Line(String key, String text, List<String> args) {
     public static final Line NONE = new Line("", "", List.of());
 
     private static final String NESTED = "\u0001";
-    private static final Pattern GAP = Pattern.compile("\\{([a-z]+)}");
+    private static final Pattern GAP = Pattern.compile("\\{([a-z0-9_]+)}");
 
     /**
      * @param key key in the language file

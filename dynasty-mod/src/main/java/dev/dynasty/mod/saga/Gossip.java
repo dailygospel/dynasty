@@ -79,8 +79,8 @@ final class Gossip {
     static String money(long pence) {
         long crowns = pence / 100;
         long rest = pence % 100;
-        String line = rest == 0 ? "crowns" : crowns == 0 ? "pence" : "both";
-        return Line.of("dynasty.money." + line, line.equals("pence") ? rest : crowns, rest).nested();
+        String line = crowns == 0 ? rest == 1 ? "penny" : "pence" : rest != 0 ? "both" : crowns == 1 ? "crown" : "crowns";
+        return Line.of("dynasty.money." + line, crowns == 0 ? rest : crowns, rest).nested();
     }
 
     /** Every way of saying one thing. */

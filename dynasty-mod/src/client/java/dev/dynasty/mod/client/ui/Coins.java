@@ -14,8 +14,8 @@ public final class Coins {
     public static Component of(long pence) {
         long crowns = pence / 100;
         long rest = pence % 100;
-        return crowns == 0 ? Component.translatable("dynasty.money.pence", rest)
-                : rest == 0 ? Component.translatable("dynasty.money.crowns", crowns, rest) : Component.translatable("dynasty.money.both", crowns, rest);
+        return crowns == 0 ? Component.translatable(rest == 1 ? "dynasty.money.penny" : "dynasty.money.pence", rest)
+                : rest == 0 ? Component.translatable(crowns == 1 ? "dynasty.money.crown" : "dynasty.money.crowns", crowns, rest) : Component.translatable("dynasty.money.both", crowns, rest);
     }
 
     /**

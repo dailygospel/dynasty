@@ -218,8 +218,14 @@ public final class Scenery {
                 return e.position();
             }
             // Nobody walks through the rock to what lies at the end of a place.
-            return isDue(p) ? where(c, p.at().endsWith(Scenes.END) ? p.at().substring(0, p.at().length() - Scenes.END.length()) : p.at()) : null;
+            if (isDue(p)) {
+                return where(c, p.at().endsWith(Scenes.END) ? p.at().substring(0, p.at().length() - Scenes.END.length()) : p.at());
+            }
+            if (!rules().fights().containsKey(mark)) {
+                return null;
+            }
         }
+        // What is fought for and what is found there afterwards may have the same name.
         Scenes.Fight f = rules().fights().get(mark);
         if (f != null) {
             return Raid.is(mark) ? Raid.foremost().orElseGet(() -> where(c, f.at())) : where(c, f.at());
