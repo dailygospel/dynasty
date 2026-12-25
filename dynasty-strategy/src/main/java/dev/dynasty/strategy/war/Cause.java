@@ -13,7 +13,9 @@ public enum Cause {
     /** The defender has grown too great. */
     OVERGROWN,
     /** An ally was attacked. */
-    ALLIANCE;
+    ALLIANCE,
+    /** The defender was a vassal of the attacker until yesterday. */
+    REBELLION;
 
     /** @return name in language files */
     public String key() {

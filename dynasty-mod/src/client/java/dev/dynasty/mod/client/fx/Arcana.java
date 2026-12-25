@@ -129,8 +129,59 @@ final class Arcana {
             case STAR -> star(level, at, h, fx.size());
             case RUNE -> rune(at, h, fx.size());
             case BLOOD -> blood(who, at);
+            case BRAND -> brand(who, at, h, fx.size());
+            case INSCRIBE -> inscribe(who, at, h);
             default -> {
             }
+        }
+    }
+
+    /** What is worked into a weapon flares up on whoever it hit. */
+    private static void brand(Entity who, Vec3 at, Hues h, double k) {
+        double g = Spectacle.ground(at);
+        Motes.light(Cell.STAR, at).size(0.75 * k, 0.1).tint(0xFFFFFF, h.body()).roll(angle(), 0.12).strength(0.95, 0.02).life(5);
+        Motes.light(Cell.GLOW, at).with(who).size(0.7 * k, 1.05 * k).tint(h.body(), h.ember()).strength(0.6, 0.02).life(8);
+        if (h == Hues.FIRE) {
+            for (int i = Motes.share(4); i > 0; i--) {
+                double tall = some(0.22, 0.4) * k;
+                Motes.fire(Glow.Film.FLAME, at.add(ring(angle(), 0.28 * k, some(-0.6, 0.4) * k))).with(who).upright(1).size(tall, tall * 0.5).tint(h.body(), h.ember()).play(1.1, r().nextDouble())
+                        .after(r().nextInt(3)).strength(0.95, 0.05).life(14 + r().nextInt(10));
+            }
+        } else if (h == Hues.STORM) {
+            for (int i = 0; i < 2; i++) {
+                bolt(at.add(ball(0.55 * k)), at.add(ball(0.55 * k)), h, 0.022, i * 2, 0.3);
+            }
+        } else if (h == Hues.FROST) {
+            Motes.cloud(at).with(who).size(0.4 * k, 0.95 * k).ease(2).roll(angle(), 0.01).tint(0xE6F6FF, 0xC4E4FF).strength(0.4, 0.05).life(18);
+        } else if (who != null) {
+            // What it takes goes back to whoever struck.
+            Motes.light(Cell.RING, at).size(0.2, 0.9 * k).ease(2.4).tint(h.body(), h.ember()).strength(0.9, 0.05).life(9);
+        }
+        for (int i = Motes.share(12); i > 0; i--) {
+            Cell c = h == Hues.FROST ? Cell.SHARD : h == Hues.FIRE || h == Hues.STORM ? Cell.EMBER : Cell.MOTE;
+            Motes.light(c, at).fly(ball(some(0.08, 0.2)).add(0, 0.06, 0)).drag(0.9).lift(-0.014).floor(g).size(c == Cell.SHARD ? 0.08 : 0.04, 0.01).streak(c == Cell.EMBER ? 0.8 : 0)
+                    .roll(angle(), 0.2).tint(h.core(), h.body()).strength(1, 0.03).life(10 + r().nextInt(14));
+        }
+    }
+
+    /** Signs run together around somebody, close in on what they hold, and it flashes. */
+    private static void inscribe(Entity who, Vec3 at, Hues h) {
+        Vec3 floor = at.add(0, 0.04, 0);
+        for (int i = 0; i < 3; i++) {
+            Motes.light(Cell.SIGNS, floor.add(0, 0.5 * i, 0)).with(who).flat().after(i * 6).size(2.2 - 0.3 * i, 0.5).ease(1.6).roll(angle(), i % 2 == 0 ? 0.05 : -0.05).tint(h.core(), h.ember())
+                    .strength(0.95, 0.4).life(24);
+        }
+        Vec3 heart = at.add(0, 1.15, 0);
+        for (int i = Motes.share(60); i > 0; i--) {
+            Motes.light(i % 5 == 0 ? Cell.STAR : Cell.MOTE, at.add(ring(angle(), some(1.2, 2.2), some(0.1, 2.2)))).pull(heart, 0.012, 0.012).drag(0.93).after(r().nextInt(12))
+                    .size(i % 5 == 0 ? 0.12 : 0.05, 0.01).roll(angle(), 0.08).tint(h.core(), h.body()).strength(0.95, 0.2).life(18 + r().nextInt(8));
+        }
+        Motes.light(Cell.STAR, heart).with(who).after(24).size(1.5, 0.2).tint(0xFFFFFF, h.body()).roll(0, 0.06).strength(isOwnEye(who) ? 0.4 : 1, 0.02).life(12);
+        Motes.light(Cell.SURGE, floor).with(who).flat().after(24).size(0.3, 3).ease(2.4).roll(angle(), 0).tint(h.core(), h.ember()).strength(0.8, 0.03).life(20);
+        Motes.light(Cell.GLOW, floor).with(who).flat().after(22).size(1.4, 2.4).tint(h.body(), h.ember()).strength(0.6, 0.05).life(36);
+        for (int i = Motes.share(30); i > 0; i--) {
+            Motes.light(Cell.EMBER, heart).after(24).fly(ball(some(0.06, 0.2)).add(0, 0.05, 0)).drag(0.92).lift(-0.004).size(0.04, 0.01).streak(0.6).tint(h.core(), h.ember()).strength(1, 0.03)
+                    .life(20 + r().nextInt(20));
         }
     }
 

@@ -11,6 +11,7 @@ import dev.dynasty.combat.Swing;
 import dev.dynasty.combat.WeaponClass;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.rpg.character.Boon;
+import dev.dynasty.rpg.character.Sheet;
 import dev.dynasty.rpg.character.Skill;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import dev.dynasty.combat.mounted.Impact;
@@ -80,7 +81,7 @@ public final class Combatant {
     public void tick() {
         fighter.equip(Kit.loadout(body));
         if (body instanceof ServerPlayer p && Heroes.of(p) instanceof Hero hero && hero.isMade()) {
-            fighter.prowess(hero.prowess(fighter.loadout().weapon().type()).burdened(Kit.effort(body)));
+            fighter.prowess(hero.prowess(fighter.loadout().weapon().type()).burdened(effort(hero.sheet(), body)));
         }
         fighter.run(body instanceof Player p && runs(p));
         fighter.tick();
@@ -98,6 +99,15 @@ public final class Combatant {
             mend(p);
         }
         tell();
+    }
+
+    /**
+     * @param sheet who somebody is
+     * @param body their body
+     * @return how much more every move costs them in what they wear; whoever knows how a harness should sit carries it more lightly
+     */
+    public static double effort(Sheet sheet, LivingEntity body) {
+        return 1 + (Kit.effort(body) - 1) * (1 - sheet.boon(Campaign.rules(), Boon.LIGHT));
     }
 
     /**

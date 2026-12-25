@@ -15,7 +15,7 @@ import dev.dynasty.strategy.war.Toll;
 public sealed interface StrategicCommand permits StrategicCommand.SetTaxPolicy, StrategicCommand.TransferHolding, StrategicCommand.Buy, StrategicCommand.Sell,
         StrategicCommand.Spend, StrategicCommand.Reward, StrategicCommand.PaySword, StrategicCommand.SwearFealty, StrategicCommand.ChangeFealty,
         StrategicCommand.GrantFief, StrategicCommand.DrawIncome, StrategicCommand.FillChest, StrategicCommand.StrikeOutlaws, StrategicCommand.StrikeParty,
-        StrategicCommand.Provoke, StrategicCommand.HoldBattle, StrategicCommand.ConcludeBattle, StrategicCommand.Counsel, HoldingCommand {
+        StrategicCommand.Provoke, StrategicCommand.HoldBattle, StrategicCommand.ConcludeBattle, StrategicCommand.Counsel, HoldingCommand, CrownCommand {
     /**
      * Sets a holding's taxes.
      *

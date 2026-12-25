@@ -40,5 +40,6 @@ public final class ShieldItem extends Item {
         lines.accept(Component.translatable("dynasty.shield").withStyle(ChatFormatting.GRAY));
         lines.accept(Make.line(stack));
         lines.accept(Component.translatable("dynasty.shield.stability", Math.round(guard(stack).stability() * 100)).withStyle(ChatFormatting.DARK_AQUA));
+        Enchanted.lines(stack, lines);
     }
 }

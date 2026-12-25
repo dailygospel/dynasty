@@ -34,6 +34,8 @@ public enum Motive {
     DISTANCE,
     /** Somebody at court has spoken for it. */
     COUNSEL,
+    /** The laws one would live under. */
+    LAW,
     /** What honour demands of a ruler who has some. */
     HONOUR,
     /** What it asks of everybody: sons, silver, or marching for somebody else's quarrel. */

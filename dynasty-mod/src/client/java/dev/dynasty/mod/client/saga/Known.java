@@ -36,6 +36,7 @@ public final class Known {
     private static Topics.@Nullable Court court;
     private static final Topics.Crowns NOBODY = new Topics.Crowns(-1, false, 0, List.of());
     private static Topics.Crowns crowns = NOBODY;
+    private static Topics.Throne throne = Topics.Throne.NONE;
     private static Topics.Reach reach = Topics.Reach.NOTHING;
     private static Topics.Battle battle = Topics.Battle.NONE;
     private static float mana;
@@ -63,6 +64,7 @@ public final class Known {
         realm = new Topics.Realm(List.of(), Map.of(), List.of(), List.of());
         court = null;
         crowns = NOBODY;
+        throne = Topics.Throne.NONE;
         battle = Topics.Battle.NONE;
         reach = Topics.Reach.NOTHING;
         mana = 0;
@@ -83,6 +85,7 @@ public final class Known {
                 case "realm" -> realm = read(n, Topics.Realm.class);
                 case "court" -> court = read(n, Topics.Court.class);
                 case "crowns" -> crowns = read(n, Topics.Crowns.class);
+                case "throne" -> throne = read(n, Topics.Throne.class);
                 case "battle" -> battle = read(n, Topics.Battle.class);
                 case "aftermath" -> BattleHud.show(read(n, Topics.Aftermath.class));
                 case "notice" -> Notices.add(read(n, Topics.Notice.class));
@@ -166,6 +169,11 @@ public final class Known {
     /** @return how the crowns get on */
     public static Topics.Crowns crowns() {
         return crowns;
+    }
+
+    /** @return the player's own crown; {@link Topics.Throne#NONE} if they wear none */
+    public static Topics.Throne throne() {
+        return throne;
     }
 
     /** @return the battle the player takes part in; {@link Topics.Battle#NONE} if none */

@@ -317,7 +317,7 @@ Everybody sets out with a sumpter, a packhorse: faster than running and never ou
 | **Restoration** | Healing, light, purification | Mend, Radiant Burst, Cleanse Blight |
 | **Alteration** | Body/matter manipulation | Stoneflesh, Leap, Earthshape (moves blocks) |
 | **Conjuration** | Summons and bound weapons | Bound Blade, Summon Wolf Spirit, Raise Thrall |
-| **Enchanting** | Imbuing items and places | Weapon/armour enchantments, enchanted buildings |
+| **Enchanting** | Imbuing items and places | Thirteen enchantments for Masterwork weapons, shields, armour and helmets, laid at a magister's table; enchanted buildings |
 
 ### 7.3 Spell Mechanics
 
@@ -456,7 +456,9 @@ Casus belli → declaration → campaigns → war weariness accumulates → peac
 - **Influence**: political currency spent on calling armies, proposing laws, and diplomatic actions.
 - **Council**: at Sovereign tier, the player's vassals vote on laws and war; ignoring them costs loyalty.
 
-**As built (M8)**: the book has a page for the crowns: who they are, how they feel about each other, what they have sealed, and what your own crown would say to each proposal, with every reason. A vassal can spend influence to speak for one of them. Alliance, pact, trade, tribute, war and peace are in; marriage, vassalage and defection follow in M9.
+**As built (M8)**: the book has a page for the crowns: who they are, how they feel about each other, what they have sealed, and what your own crown would say to each proposal, with every reason. A vassal can spend influence to speak for one of them. Alliance, pact, trade, tribute, war and peace are in.
+
+**As built (M9)**: whoever holds a castle or a town, has renown 400 and 150 influence can ask their steward for a crown. Lords who like them follow, and the old crown comes to take its land back. A sovereign's page has laws (four subjects, two answers each), the council's votes, the lords and what they hold, land to give away and envoys that wait for an answer. Lords of other crowns can be talked into changing sides, whole crowns can be asked for homage, and a lord who thinks well of you may agree to a marriage.
 
 ---
 

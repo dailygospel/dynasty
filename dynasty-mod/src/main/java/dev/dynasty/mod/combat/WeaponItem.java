@@ -67,5 +67,6 @@ public final class WeaponItem extends Item {
             lines.accept(Component.translatable("dynasty.weapon.reach", String.format(Locale.ROOT, "%.1f", weapon.reach() + 0.7))
                     .withStyle(ChatFormatting.DARK_GRAY));
         }
+        Enchanted.lines(stack, lines);
     }
 }

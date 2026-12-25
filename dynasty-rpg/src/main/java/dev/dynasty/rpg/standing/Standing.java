@@ -20,6 +20,7 @@ public final class Standing {
     private int crown = -1;
     private int clan = -1;
     private boolean seated;
+    private boolean crowned;
     private long since;
     private int merit;
     private final Map<Integer, Integer> regard = new TreeMap<>();
@@ -104,7 +105,17 @@ public final class Standing {
         seated = now;
     }
 
-    /** @return whether the player has sworn fealty */
+    /** @return whether they wear a crown of their own */
+    public boolean isCrowned() {
+        return crowned;
+    }
+
+    /** @param now whether they wear a crown of their own */
+    public void reign(boolean now) {
+        crowned = now;
+    }
+
+    /** @return whether the player has sworn fealty, or did before they took a crown: they have a house of their own */
     public boolean isSworn() {
         return clan >= 0;
     }
@@ -167,6 +178,20 @@ public final class Standing {
         }
         crown = kingdom;
         clan = house;
+        since = today;
+        merit = 0;
+    }
+
+    /**
+     * Takes back an oath, and puts on a crown.
+     *
+     * @param kingdom the new realm
+     * @param today day
+     */
+    public void rebel(int kingdom, long today) {
+        honour(-PERJURY);
+        crown = kingdom;
+        crowned = true;
         since = today;
         merit = 0;
     }

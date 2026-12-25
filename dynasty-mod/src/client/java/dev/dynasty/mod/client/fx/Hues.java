@@ -30,6 +30,8 @@ public record Hues(int core, int body, int ember) {
     public static final Hues SPIRIT = new Hues(0xE4FFF6, 0x74EACA, 0x1A7484);
     /** The dead who are called back. */
     public static final Hues GRAVE = new Hues(0xEAFFD2, 0x9EDC6A, 0x2E5E34);
+    /** What drinks blood. */
+    public static final Hues BLOOD = new Hues(0xFFE0DC, 0xE84A54, 0x7A0E22);
     /** A mirror. */
     public static final Hues SILVER = new Hues(0xFFFFFF, 0xD2DEF2, 0x7C86BC);
 
@@ -49,7 +51,17 @@ public record Hues(int core, int body, int ember) {
             case "stoneflesh", "earthshape" -> STONE;
             case "leap" -> WIND;
             case "bound_blade", "wolf_spirit" -> SPIRIT;
-            case "thrall" -> GRAVE;
+            case "thrall", "briar", "evergreen" -> GRAVE;
+            case "emberbrand" -> FIRE;
+            case "rimebrand" -> FROST;
+            case "stormbrand" -> STORM;
+            case "thirst" -> BLOOD;
+            case "clear_edge" -> SPIRIT;
+            case "aegis" -> WARD;
+            case "ironbound" -> STONE;
+            case "featherweave" -> WIND;
+            case "hearthlight" -> LIGHT;
+            case "clear_mind" -> SILVER;
             default -> LEY;
         };
     }

@@ -29,5 +29,9 @@
   "pact_sealed": "The {0} and the {1} swear to leave each other alone.",
   "trade_agreed": "The {0} and the {1} open their gates to each other's merchants.",
   "tribute_agreed": "The {0} pays the {1} to stay on its own side of the border.",
-  "ally_joined": "The {0} keeps its word to the {1} and marches against the {2}."
+  "ally_joined": "The {0} keeps its word to the {1} and marches against the {2}.",
+  "law_made": "{0} has a new law: {1}.",
+  "law_repealed": "{0} goes back to old custom. No more of {1}.",
+  "lord_wed": "{0} of House {1} weds {2} of House {3}.",
+  "homage_done": "{0} bends the knee. {1} is its liege."
 }

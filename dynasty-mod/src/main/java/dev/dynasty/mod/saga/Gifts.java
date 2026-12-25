@@ -3,11 +3,15 @@ package dev.dynasty.mod.saga;
 import dev.dynasty.combat.Blow;
 import dev.dynasty.combat.Damage;
 import dev.dynasty.combat.DamageType;
+import dev.dynasty.combat.Grade;
 import dev.dynasty.combat.Outcome;
+import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.combat.BoundBlade;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.DynastySounds;
+import dev.dynasty.mod.combat.Enchanted;
+import dev.dynasty.mod.combat.Make;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.magic.AuraState;
 import dev.dynasty.mod.magic.Auras;
@@ -19,12 +23,17 @@ import dev.dynasty.rpg.character.Boon;
 import dev.dynasty.rpg.character.Moment;
 import dev.dynasty.rpg.character.Skill;
 import dev.dynasty.rpg.magic.Spell;
+import java.util.Comparator;
+import java.util.List;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 
 /** What a player's perks do in the middle of a fight. The numbers are in {@code perks.json}, and what follows from numbers alone is in the sheet. */
@@ -47,7 +56,18 @@ public final class Gifts {
     /** Ticks within which a second leap follows the first. */
     private static final int SPRING = 80;
 
+    /** Blocks within which a stormbrand leaps on, and to how many. */
+    private static final double SPREAD = 5;
+    private static final int LEAPS = 2;
+    /** Ticks for which a rimebrand slows, and a ward raised by a shield stays. */
+    private static final int COLD = 30;
+    private static final int SHIELDED = 160;
+    /** Ticks between two looks at what somebody wears. */
+    private static final int SLOWLY = 20;
+    private static final Identifier STRIDE = DynastyMod.id("enchanted_stride");
+
     private final Hero hero;
+    private double strode;
     private int quaked;
     private int defied = -SPENT;
     private int leapt = -AIRBORNE;
@@ -61,12 +81,16 @@ public final class Gifts {
         this.hero = hero;
     }
 
-    private double boon(Boon b) {
-        return hero.sheet().boon(Campaign.rules(), b);
+    /**
+     * @param b kind of gift
+     * @return how much of it they have, by practice and by what they wear
+     */
+    double boon(Boon b) {
+        return hero.sheet().boon(Campaign.rules(), b) + Enchanted.boon(me(), b);
     }
 
     private double boon(Boon b, Skill s) {
-        return hero.sheet().boon(Campaign.rules(), b, s);
+        return hero.sheet().boon(Campaign.rules(), b, s) + Enchanted.boon(me(), b);
     }
 
     private ServerPlayer me() {
@@ -100,6 +124,9 @@ public final class Gifts {
         }
         if (!blow.missile() && BoundBlade.is(p.getMainHandItem())) {
             more *= bound;
+        }
+        if (Make.of(p.getMainHandItem()) != Grade.PLAIN) {
+            more *= 1 + boon(Boon.TEMPER);
         }
         return new Blow(blow.damage().scaled(more), blow.poiseDamage() * (1 + boon(Boon.IMPACT, skill)), blow.guardDamage(), blow.heavy(), blow.missile(), blow.angle());
     }
@@ -154,10 +181,49 @@ public final class Gifts {
             Magic.show(level, new SpellFx(SpellFx.Kind.LAND, "earthshape", -1, at, (float) SHAKEN));
             Magic.sound(level, at, DynastySounds.SLAM, 0.7F);
         }
+        brand(level, victim, points);
         if (!blow.missile() && BoundBlade.is(p.getMainHandItem())) {
             mana(boon(Boon.SOUL));
             p.heal((float) (points * boon(Boon.DRAIN) / Combat.POINTS));
             hero.practise(Skill.CONJURATION, 0.4);
+        }
+    }
+
+    /** What is worked into the weapon does its part. */
+    private void brand(ServerLevel level, LivingEntity victim, double points) {
+        ServerPlayer p = me();
+        List<Enchanted.Mark> marks = Enchanted.blade(p);
+        if (marks.isEmpty()) {
+            return;
+        }
+        Vec3 at = victim.getBoundingBox().getCenter();
+        for (Enchanted.Mark m : marks) {
+            Magic.show(level, new SpellFx(SpellFx.Kind.BRAND, m.id(), victim.getId(), at, victim.getBbHeight() / 1.8F));
+        }
+        Magic.sound(level, at, switch (marks.getLast().id()) {
+            case "emberbrand" -> DynastySounds.BRAND_FIRE;
+            case "rimebrand" -> DynastySounds.BRAND_FROST;
+            case "stormbrand" -> DynastySounds.BRAND_STORM;
+            default -> DynastySounds.BRAND_LIGHT;
+        }, 0.7F);
+        mana(boon(Boon.INSIGHT));
+        p.heal((float) (points * boon(Boon.THIRST) / Combat.POINTS));
+        double storm = points * boon(Boon.STORM);
+        if (storm > 0) {
+            p.level().getEntitiesOfClass(LivingEntity.class, victim.getBoundingBox().inflate(SPREAD), e -> e != victim && Sorcery.isFoe(p, e)).stream()
+                    .sorted(Comparator.comparingDouble(victim::distanceToSqr)).limit(LEAPS).forEach(e -> {
+                        Magic.show(level, new SpellFx(SpellFx.Kind.ARC, "stormbrand", victim.getId(), e.getBoundingBox().getCenter(), 0.6F));
+                        Combat.wound(level, e, p, DamageType.ARCANE, storm);
+                    });
+        }
+        if (victim.isAlive() && boon(Boon.EMBER) > 0) {
+            Combat.wound(level, victim, p, DamageType.FIRE, boon(Boon.EMBER));
+        }
+        if (victim.isAlive() && boon(Boon.RIME) > 0) {
+            Combat.wound(level, victim, p, DamageType.FROST, boon(Boon.RIME));
+            if (!Auras.on(victim).isClear()) {
+                victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, COLD, 1, false, false), p);
+            }
         }
     }
 
@@ -214,6 +280,11 @@ public final class Gifts {
         }
         if (o.result() == Outcome.Result.PERFECT_BLOCK) {
             p.heal((float) (boon(Boon.GUARDIAN) / Combat.POINTS));
+            double aegis = boon(Boon.AEGIS);
+            if (aegis > 0) {
+                Auras.on(p).thicken(aegis, aegis, SHIELDED);
+                Magic.show(level, new SpellFx(SpellFx.Kind.WRAP, "ward", p.getId(), p.position(), 1));
+            }
             double loud = boon(Boon.CLAMOUR);
             if (loud > 0) {
                 Vec3 mid = p.getBoundingBox().getCenter();
@@ -274,7 +345,7 @@ public final class Gifts {
         if (spell.shape() == Spell.Shape.LEAP && boon(Boon.SPRING) > 0 && me().tickCount - leapt < SPRING && !sprung) {
             return 0;
         }
-        return spell.cost(hero.sheet(), Campaign.rules());
+        return spell.cost(hero.sheet(), Campaign.rules()) * Math.max(LEAST, 1 - boon(Boon.CLARITY));
     }
 
     /**
@@ -306,9 +377,32 @@ public final class Gifts {
         return airborne || me().tickCount - leapt < AIRBORNE && !sprung || boon(Boon.FEATHER) > 0;
     }
 
+    /** What gear does by itself. */
+    private void settle(ServerPlayer p) {
+        double renewal = boon(Boon.RENEWAL);
+        if (renewal > 0 && Auras.on(p).ward() < renewal && !hero.isInDanger()) {
+            Auras.on(p).thicken(renewal, renewal, SLOWLY * 30);
+        } else if (renewal > 0 && Auras.on(p).ward() > 0 && Auras.on(p).ward() <= renewal) {
+            // It lasts as long as the suit is worn.
+            Auras.on(p).ward(0, SLOWLY * 30);
+        }
+        double stride = boon(Boon.STRIDE);
+        var speed = p.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null && Math.abs(stride - strode) > 1e-6) {
+            strode = stride;
+            speed.removeModifier(STRIDE);
+            if (stride > 0) {
+                speed.addTransientModifier(new AttributeModifier(STRIDE, stride, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+            }
+        }
+    }
+
     /** Looks whether a leap has come to its end. */
     void tick() {
         ServerPlayer p = me();
+        if (p.tickCount % SLOWLY == 3) {
+            settle(p);
+        }
         int since = p.tickCount - leapt;
         if (airborne && since > 4 && (p.onGround() || p.isInWater())) {
             airborne = false;

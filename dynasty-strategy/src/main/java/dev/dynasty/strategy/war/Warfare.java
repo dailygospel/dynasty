@@ -6,9 +6,11 @@ import dev.dynasty.content.TroopKind;
 import dev.dynasty.core.id.DynastyId;
 import dev.dynasty.core.random.RandomStreams;
 import dev.dynasty.core.time.CampaignDate;
+import dev.dynasty.strategy.diplomacy.Envoy;
 import dev.dynasty.strategy.diplomacy.Proposal;
 import dev.dynasty.strategy.diplomacy.Statecraft;
 import dev.dynasty.strategy.diplomacy.Treaty;
+import dev.dynasty.strategy.holding.Law;
 import dev.dynasty.strategy.id.ClanId;
 import dev.dynasty.strategy.id.KingdomId;
 import dev.dynasty.strategy.id.LordId;
@@ -64,6 +66,8 @@ public final class Warfare {
     public static final int TRUCE = 24;
     /** What it is worth to whoever is ahead that the other one pays. */
     private static final double SWEETENED = 0.3;
+    /** What a crown that is played would do of its own accord. */
+    private static final double NEVER = -99;
     /** Score from which on the loser pays tribute. */
     private static final int CRUSHING = 4;
     /** Hours of the day at which battles begin. */
@@ -75,6 +79,7 @@ public final class Warfare {
     private final GameContent content;
     private final Resolver resolver;
     private final Statecraft statecraft;
+    private final Map<String, Law> laws;
     private final Sieges sieges;
 
     /**
@@ -82,8 +87,10 @@ public final class Warfare {
      * @param map continent
      * @param streams campaign randomness
      * @param statecraft how crowns decide
+     * @param laws laws of realms, by id
      */
-    public Warfare(GameContent content, ContinentMap map, RandomStreams streams, Statecraft statecraft) {
+    public Warfare(GameContent content, ContinentMap map, RandomStreams streams, Statecraft statecraft, Map<String, Law> laws) {
+        this.laws = laws;
         this.content = content;
         this.map = map;
         this.streams = streams;
@@ -117,7 +124,13 @@ public final class Warfare {
                     state.end(p);
                 }
             } else if (state.day() - w.begun() > LONGEST || tired(state, w)) {
-                peace(state, w, tick);
+                KingdomId played = state.isPlayed(w.attacker()) ? w.attacker() : state.isPlayed(w.defender()) ? w.defender() : null;
+                if (played == null || w.cause() == Cause.ALLIANCE) {
+                    peace(state, w, tick);
+                } else if (state.envoys().stream().noneMatch(e -> e.from().equals(w.other(played)) && e.to().equals(played))) {
+                    // Whoever plays makes their own peace.
+                    state.send(new Envoy(w.other(played), played, Proposal.PEACE, state.day() + Envoy.PATIENCE));
+                }
             } else if (hosts(state, w).isEmpty()) {
                 if (state.day() >= w.next()) {
                     raise(state, w, tick);
@@ -135,9 +148,10 @@ public final class Warfare {
                 && w.involves(state.hosts().get(b.defender()).crown()))) {
             return false;
         }
-        double a = statecraft.weigh(state, w.attacker(), w.defender(), Proposal.PEACE).utility();
-        double d = statecraft.weigh(state, w.defender(), w.attacker(), Proposal.PEACE).utility();
+        double a = state.isPlayed(w.attacker()) ? 0 : statecraft.weigh(state, w.attacker(), w.defender(), Proposal.PEACE).utility();
+        double d = state.isPlayed(w.defender()) ? 0 : statecraft.weigh(state, w.defender(), w.attacker(), Proposal.PEACE).utility();
         int score = w.score(w.attacker());
+        // Only the other side matters where one is played; it still has to be ready to pay for it.
         return a + (score > 0 ? SWEETENED : 0) >= 0 && d + (score < 0 ? SWEETENED : 0) >= 0 && streams.stream("war/peace/" + w.pair().a().value() + "/" + w.pair().b().value(), state.day()).nextInt(3) == 0;
     }
 
@@ -159,8 +173,8 @@ public final class Warfare {
                 continue;
             }
             if (first) {
-                double a = Statecraft.temper(state, p.a());
-                double b = Statecraft.temper(state, p.b());
+                double a = state.isPlayed(p.a()) ? NEVER : Statecraft.temper(state, p.a());
+                double b = state.isPlayed(p.b()) ? NEVER : Statecraft.temper(state, p.b());
                 boolean home = state.kingdoms().get(p.a()).culture().equals(HOME) || state.kingdoms().get(p.b()).culture().equals(HOME);
                 double score = state.relations().getOrDefault(p, 0.0) - (home ? 1000 : 0);
                 if (score < worst) {
@@ -169,8 +183,8 @@ public final class Warfare {
                     attacker = a > b || a == b && turn ? p.a() : p.b();
                 }
             } else if (chosen == null && open < Math.max(1, state.standingKingdoms().size() / 3)) {
-                double a = statecraft.weigh(state, p.a(), p.b(), Proposal.WAR).utility();
-                double b = statecraft.weigh(state, p.b(), p.a(), Proposal.WAR).utility();
+                double a = state.isPlayed(p.a()) ? NEVER : statecraft.weigh(state, p.a(), p.b(), Proposal.WAR).utility();
+                double b = state.isPlayed(p.b()) ? NEVER : statecraft.weigh(state, p.b(), p.a(), Proposal.WAR).utility();
                 double will = Math.max(a, b);
                 if (will > -0.6 && dice < 0.004 + Math.max(0, will + 0.6) * 0.05) {
                     chosen = p;
@@ -262,7 +276,7 @@ public final class Warfare {
      * @return whether it did; not if it is at war already or has no neighbour with time for one
      */
     public boolean provoke(WorldState state, KingdomId crown) {
-        if (busy(state, crown)) {
+        if (busy(state, crown) || state.isPlayed(crown)) {
             return false;
         }
         KingdomId other = statecraft.around(state, crown).stream().filter(k -> !busy(state, k)).findFirst().orElse(null);
@@ -271,6 +285,34 @@ public final class Warfare {
         }
         declare(state, KingdomPair.of(crown, other), Statecraft.temper(state, crown) > Statecraft.temper(state, other) ? crown : other);
         return true;
+    }
+
+    /**
+     * A crown takes up arms against vassals who have left it, whatever else it is doing.
+     *
+     * @param state world
+     * @param crown the crown they left
+     * @param rebels their new realm
+     */
+    public void rebellion(WorldState state, KingdomId crown, KingdomId rebels) {
+        begin(state, KingdomPair.of(crown, rebels), crown, Cause.REBELLION, 3);
+        record(state, ChronicleKind.WAR_DECLARED, name(state, crown), name(state, rebels));
+    }
+
+    /**
+     * A war is over because one side has bent the knee, or is gone.
+     *
+     * @param state world
+     * @param gone realm that is no more
+     * @param tick now
+     */
+    public void bury(WorldState state, KingdomId gone, long tick) {
+        for (War o : List.copyOf(state.wars().values())) {
+            if (o.involves(gone)) {
+                recall(state, o, tick);
+                state.end(o.pair());
+            }
+        }
     }
 
     private static boolean busy(WorldState state, KingdomId k) {
@@ -469,7 +511,8 @@ public final class Warfare {
         for (Settlement s : state.holdings(clan.id())) {
             militia += s.militia();
         }
-        int folk = Math.clamp(10 + militia * 2L / 5, 10, 44);
+        double law = state.laws(clan.kingdom()).values().stream().mapToDouble(l -> laws.get(l).levy()).reduce(1, (x, y) -> x * y);
+        int folk = (int) Math.round(Math.clamp(10 + militia * 2L / 5, 10, 44) * law);
         return Roster.share(trained, household + (ruler ? 12 : 0)).plus(Roster.share(called, folk));
     }
 

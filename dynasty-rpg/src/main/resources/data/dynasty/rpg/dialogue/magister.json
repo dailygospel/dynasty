@@ -1,0 +1,101 @@
+{
+ "greetings": [
+  [
+   "flag:met_magister",
+   "again"
+  ],
+  [
+   "",
+   "hello"
+  ]
+ ],
+ "nodes": {
+  "hello": {
+   "say": "Don't lean on the table. It is older than the town and in a worse temper. I am the magister here. I measure the ley, I mend the ward-lamps, and I sell paper to people who will hurt themselves with it.",
+   "do": [
+    "set met_magister"
+   ],
+   "gesture": "talk",
+   "answers": [
+    {
+     "say": "Can you teach me anything?",
+     "to": "teach"
+    },
+    {
+     "say": "Can you lay magic on what I carry?",
+     "to": "table"
+    },
+    {
+     "say": "What do you measure?",
+     "to": "ley"
+    },
+    {
+     "say": "I'll leave you to it.",
+     "to": "end"
+    }
+   ]
+  },
+  "again": {
+   "say": "Mind the glass. What is it?",
+   "answers": [
+    {
+     "say": "Can you teach me anything?",
+     "to": "teach"
+    },
+    {
+     "say": "Can you lay magic on what I carry?",
+     "to": "table"
+    },
+    {
+     "say": "What does the ley say?",
+     "to": "ley"
+    },
+    {
+     "say": "Another time.",
+     "to": "end"
+    }
+   ]
+  },
+  "ley": {
+   "say": "It runs under the hills like water under ice. Where it comes near the surface the crystals grow, lords build towers, and sheep behave strangely. I write down how much of it there is. Lately the numbers do not add up.",
+   "answers": [
+    {
+     "say": "Can you teach me anything?",
+     "to": "teach"
+    },
+    {
+     "say": "Can you lay magic on what I carry?",
+     "to": "table"
+    },
+    {
+     "say": "I see.",
+     "to": "end"
+    }
+   ]
+  },
+  "teach": {
+   "say": "Tomes. The reading is free, the paper is not, and what you do with it is between you and the thatch.",
+   "do": [
+    "shop tomes"
+   ],
+   "answers": [
+    {
+     "say": "Let me see.",
+     "to": "end"
+    }
+   ]
+  },
+  "table": {
+   "say": "On a Masterwork, yes. Lesser steel cracks. It takes ley crystals, a steady hand and somebody whose name I can write into the register. If your hand is not steady yet, there are lamps to be mended.",
+   "do": [
+    "enchant"
+   ],
+   "answers": [
+    {
+     "say": "Show me the table.",
+     "to": "end"
+    }
+   ]
+  }
+ }
+}

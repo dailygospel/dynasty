@@ -24,6 +24,7 @@ final class Migrations {
         MigrationRegistry r = new MigrationRegistry();
         r.register(new Step("war", 1, Migrations::sieges));
         r.register(new Step("diplomacy", 1, Migrations::treaties));
+        r.register(new Step("diplomacy", 2, Migrations::laws));
         return r;
     }
 
@@ -45,6 +46,12 @@ final class Migrations {
     private static void treaties(JsonObject o) {
         o.add("treaties", new JsonArray());
         o.add("weariness", new JsonArray());
+    }
+
+    /** Before anybody could wear a crown, crowns made no laws and answered envoys at once. */
+    private static void laws(JsonObject o) {
+        o.add("laws", new JsonArray());
+        o.add("envoys", new JsonArray());
     }
 
     private static void each(JsonObject o, String list, Consumer<JsonObject> change) {

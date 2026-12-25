@@ -12,6 +12,7 @@ import dev.dynasty.mod.client.combat.Onlookers;
 import dev.dynasty.mod.client.mount.Canter;
 import dev.dynasty.mod.client.fx.Glow;
 import dev.dynasty.mod.combat.Combat;
+import dev.dynasty.mod.combat.Enchanted;
 import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import java.util.ArrayList;
@@ -28,6 +29,8 @@ import org.joml.Vector3f;
 public final class Trail {
     /** Seconds the gleam lasts behind the blade. */
     private static final double TAIL = 0.17;
+    /** The same behind an enchanted blade. */
+    private static final double LONG = 0.27;
     private static final int STEPS = 20;
     private static final double AFTER = 0.08;
 
@@ -100,7 +103,9 @@ public final class Trail {
     private static void draw(Onlooker o, float partial, Clip clip, PoseStack stack, SubmitNodeCollector out, Blade blade, float strength) {
         Move move = o.move();
         double now = o.seconds(partial);
-        double from = Math.max(now - TAIL, move.activeStart() / (double) Move.TICKS - 0.03);
+        var marks = Enchanted.blade(o.body());
+        double tail = marks.isEmpty() ? TAIL : LONG;
+        double from = Math.max(now - tail, move.activeStart() / (double) Move.TICKS - 0.03);
         double to = Math.min(now, move.activeEnd() / (double) Move.TICKS + 0.02);
         if (to <= from || now > to + AFTER) {
             return;
@@ -110,13 +115,16 @@ public final class Trail {
         for (int i = 0; i <= STEPS; i++) {
             double t = Mth.lerp(i / (double) STEPS, from, to);
             edges.add(blade.at(clip.sample(t, new Pose())));
-            float fresh = (float) Math.clamp(1 - (now - t) / (TAIL + AFTER), 0, 1);
+            float fresh = (float) Math.clamp(1 - (now - t) / (tail + AFTER), 0, 1);
             glow.add(fresh * fresh * strength * (move.heavy() ? 1.5F : 1));
         }
-        int tint = move.heavy() ? 0xFFD9A0 : 0xDCE8FF;
-        double head = Math.max(to - from, 1e-3) / TAIL;
+        // An enchanted blade burns in the air in its own colour.
+        int tint = !marks.isEmpty() ? deep(marks.getLast().enchantment().colour()) : move.heavy() ? 0xFFD9A0 : 0xDCE8FF;
+        double head = Math.max(to - from, 1e-3) / tail;
         out.submitCustomGeometry(stack, Glow.CUT, (pose, buffer) -> {
-            for (int i = 0; i < STEPS; i++) {
+            // Light only ever adds to what is behind it, so a colour has to be laid twice to hold its own against the sky.
+            for (int k = 0; k < STEPS * (marks.isEmpty() ? 1 : 2); k++) {
+                int i = k % STEPS;
                 Edge a = edges.get(i);
                 Edge b = edges.get(i + 1);
                 float ga = glow.get(i);
@@ -129,6 +137,14 @@ public final class Trail {
                 vertex(buffer, pose, a.tip, tint, ga, ua, 0);
             }
         });
+    }
+
+    /** The same colour with less white in it. */
+    private static int deep(int rgb) {
+        int r = rgb >> 16 & 255;
+        int g = rgb >> 8 & 255;
+        int b = rgb & 255;
+        return r * r / 255 << 16 | g * g / 255 << 8 | b * b / 255;
     }
 
     private static void vertex(VertexConsumer buffer, PoseStack.Pose pose, Vector3f p, int rgb, float alpha, float u, float v) {

@@ -70,6 +70,7 @@ public final class Chimes {
             case "quest" -> play(DynastySounds.UI_QUEST, 1, 0.8F);
             case "done", "triumph" -> play(DynastySounds.UI_DONE, 1, 0.8F);
             case "forged" -> forged();
+            case "enchanted" -> play(DynastySounds.UI_SPELL, 1.1F, 0.6F);
             case "level", "perk" -> play(DynastySounds.UI_LEVEL, 1, 0.8F);
             case "place" -> play(DynastySounds.UI_PLACE, 1, 0.7F);
             case "spell" -> play(DynastySounds.UI_SPELL, 1, 0.8F);
@@ -80,6 +81,8 @@ public final class Chimes {
             case "approve", "favour" -> play(DynastySounds.UI_WARM, 1, 0.6F);
             case "disapprove", "slight", "honour_lost" -> play(DynastySounds.UI_COLD, 1, 0.6F);
             case "meal_bread", "meal_roast", "meal_stew", "meal_pie", "meal_feast" -> play(DynastySounds.UI_WARM, 0.92F, 0.6F);
+            case "throne", "law" -> play(DynastySounds.UI_PLACE, 1, 0.8F);
+            case "wedding" -> play(DynastySounds.UI_DONE, 1, 0.8F);
             case "crown" -> play(DynastySounds.UI_PLACE, 1.12F, 0.7F);
             default -> play(DynastySounds.UI_NOTE, 1, 0.5F);
         }

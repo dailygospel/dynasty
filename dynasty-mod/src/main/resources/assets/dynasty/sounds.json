@@ -1113,5 +1113,55 @@
       "dynasty:magic/impact.call_2",
       "dynasty:magic/impact.call_3"
     ]
+  },
+  "magic.inscribe": {
+    "subtitle": "subtitles.dynasty.magic.inscribe",
+    "sounds": [
+      "dynasty:magic/inscribe_1"
+    ]
+  },
+  "magic.brand.fire": {
+    "subtitle": "subtitles.dynasty.magic.brand.fire",
+    "sounds": [
+      "dynasty:magic/brand.fire_1",
+      "dynasty:magic/brand.fire_2",
+      "dynasty:magic/brand.fire_3"
+    ]
+  },
+  "magic.brand.frost": {
+    "subtitle": "subtitles.dynasty.magic.brand.frost",
+    "sounds": [
+      "dynasty:magic/brand.frost_1",
+      "dynasty:magic/brand.frost_2",
+      "dynasty:magic/brand.frost_3"
+    ]
+  },
+  "magic.brand.storm": {
+    "subtitle": "subtitles.dynasty.magic.brand.storm",
+    "sounds": [
+      "dynasty:magic/brand.storm_1",
+      "dynasty:magic/brand.storm_2",
+      "dynasty:magic/brand.storm_3"
+    ]
+  },
+  "magic.brand.light": {
+    "subtitle": "subtitles.dynasty.magic.brand.light",
+    "sounds": [
+      "dynasty:magic/brand.light_1",
+      "dynasty:magic/brand.light_2",
+      "dynasty:magic/brand.light_3"
+    ]
+  },
+  "ui.crown": {
+    "subtitle": "subtitles.dynasty.ui.crown",
+    "sounds": [
+      "dynasty:ui/crown_1"
+    ]
+  },
+  "ui.wedding": {
+    "subtitle": "subtitles.dynasty.ui.wedding",
+    "sounds": [
+      "dynasty:ui/wedding_1"
+    ]
   }
 }

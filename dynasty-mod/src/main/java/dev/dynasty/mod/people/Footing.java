@@ -13,6 +13,9 @@ import net.minecraft.world.phys.Vec3;
 
 /** Where feet can stand, and whether anybody is looking. */
 public final class Footing {
+    /** How far down {@link #on} looks for something to stand on: a tower and the crag beneath it. */
+    private static final int DEPTH = 128;
+
     private Footing() {
     }
 
@@ -79,17 +82,27 @@ public final class Footing {
     /**
      * @param level level
      * @param s a spot
-     * @return the point somebody there stands on, which may be a slab or a carpet
+     * @return the point somebody there stands on, which may be a slab or a carpet; where the floor is gone, whatever is left beneath it
      */
     public static Vec3 on(ServerLevel level, Spot s) {
         BlockPos p = new BlockPos(s.x(), s.y(), s.z());
+        for (int drop = 0; drop < DEPTH && empty(level, p.below(drop)); drop++) {
+            if (!empty(level, p.below(drop + 1))) {
+                p = p.below(drop);
+                break;
+            }
+        }
         double up = 0;
         var shape = level.getBlockState(p).getCollisionShape(level, p);
         if (!shape.isEmpty()) {
             double top = shape.max(net.minecraft.core.Direction.Axis.Y);
             up = top <= 0.6 ? top : 0;
         }
-        return new Vec3(s.x() + 0.5, s.y() + up, s.z() + 0.5);
+        return new Vec3(s.x() + 0.5, p.getY() + up, s.z() + 0.5);
+    }
+
+    private static boolean empty(ServerLevel level, BlockPos p) {
+        return level.getBlockState(p).getCollisionShape(level, p).isEmpty() && level.getFluidState(p).isEmpty();
     }
 
     /**

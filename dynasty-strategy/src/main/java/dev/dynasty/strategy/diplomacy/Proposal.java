@@ -13,7 +13,9 @@ public enum Proposal {
     /** Leave each other alone. */
     PACT(15),
     /** Open the gates to each other's merchants. */
-    TRADE(10);
+    TRADE(10),
+    /** Take the other as one's liege, land and all. Only a crown that is played asks for that. */
+    HOMAGE(60);
 
     private final int influence;
 

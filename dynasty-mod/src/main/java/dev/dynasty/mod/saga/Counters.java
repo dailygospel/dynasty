@@ -15,6 +15,7 @@ import dev.dynasty.mod.people.Townsfolk;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.work.Worksites;
 import dev.dynasty.rpg.chronicle.Chronicle;
+import dev.dynasty.rpg.character.Skill;
 import dev.dynasty.rpg.company.Follower;
 import dev.dynasty.rpg.company.Mount;
 import dev.dynasty.rpg.company.Troop;
@@ -90,6 +91,12 @@ final class Counters {
         }
     }
 
+    static void enchant(Hero hero) {
+        if (open(hero, "enchant", "") != null) {
+            show(hero);
+        }
+    }
+
     static void hire(Hero hero) {
         if (open(hero, "hire", "") != null) {
             show(hero);
@@ -158,7 +165,15 @@ final class Counters {
                     }
                 }
             }
-            case "forge" -> rows.addAll(Forge.rows(hero, d.town));
+            case "forge" -> {
+                rows.addAll(Forge.rows(hero, d.town));
+                rows.addAll(Crafts.toils(hero, Skill.SMITHING, d.town));
+            }
+            case "enchant" -> {
+                // Everybody can mend lamps; the rest is for a few.
+                rows.addAll(Crafts.toils(hero, Skill.ENCHANTING, d.town));
+                rows.addAll(Crafts.enchantments(hero, d.town));
+            }
             case "hire" -> {
                 for (Troop t : Campaign.rules().troops(s.culture().toString())) {
                     String no = refusal(hero, s, t);
@@ -175,7 +190,7 @@ final class Counters {
             }
         }
         Topics.tell(hero.player(), new Topics.Counter(d.kind.equals("shop") ? "shop/" + d.shop : d.kind, Line.of("dynasty.counter." + d.kind
-                + (d.kind.equals("forge") && Ledger.hasSmithy(hero, d.town) ? ".own" : d.shop.isEmpty() ? "" : "." + d.shop), s.name()), rows));
+                + (d.kind.equals("forge") && Ledger.hasSmithy(hero, d.town) || d.kind.equals("enchant") && Ledger.hasTower(hero, d.town) ? ".own" : d.shop.isEmpty() ? "" : "." + d.shop), s.name()), rows));
     }
 
     /** The best armour is not for everybody who can pay for it. */
@@ -340,8 +355,20 @@ final class Counters {
     }
 
     static void better(Hero hero, String what) {
-        if (at(hero, "forge") && Forge.better(hero, what, hero.desk().town)) {
-            hero.hear("forge:fine");
+        boolean forge = at(hero, "forge");
+        if (!forge && !at(hero, "enchant")) {
+            return;
+        }
+        SettlementId town = hero.desk().town;
+        if (what.startsWith(Crafts.TOIL)) {
+            if (Crafts.toil(hero, what.substring(Crafts.TOIL.length()), forge ? Skill.SMITHING : Skill.ENCHANTING, town)) {
+                show(hero);
+                hero.sync();
+            }
+        } else if (forge ? Forge.better(hero, what, town) : what.startsWith(Crafts.LAY) && Crafts.lay(hero, what.substring(Crafts.LAY.length()), town)) {
+            if (forge) {
+                hero.hear("forge:fine");
+            }
             show(hero);
             hero.sync();
         }

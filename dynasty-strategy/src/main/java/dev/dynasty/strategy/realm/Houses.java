@@ -267,7 +267,8 @@ public final class Houses {
     void grantToNewHouse(KingdomId kid, SplittableRandom rng) {
         Kingdom k = state.kingdoms().get(kid);
         List<Settlement> land = new ArrayList<>(state.holdings(k.rulingClan()));
-        if (land.size() < 4) {
+        // Whoever plays gives their land away themselves.
+        if (land.size() < 4 || state.isPlayed(kid)) {
             return;
         }
         land.removeIf(s -> s.id().equals(k.capital()));
@@ -278,7 +279,7 @@ public final class Houses {
         }
     }
 
-    private Clan raise(KingdomId kid, SplittableRandom rng) {
+    Clan raise(KingdomId kid, SplittableRandom rng) {
         Kingdom k = state.kingdoms().get(kid);
         Clan c = found(content.culture(k.culture()), kid, 40 + rng.nextInt(80), rng);
         record(ChronicleKind.CLAN_RAISED, c.name(), k.name());
@@ -423,9 +424,12 @@ public final class Houses {
 
     /**
      * @param k a kingdom
-     * @return the house of it that a new fief does most for; never one that is played, which has to ask
+     * @return the house of it that a new fief does most for; never one that is played, which has to ask, unless it wears the crown and gives the land out itself
      */
     public ClanId leastLanded(KingdomId k) {
+        if (state.isPlayed(k)) {
+            return state.kingdoms().get(k).rulingClan();
+        }
         return state.clansOf(k).stream().filter(c -> !c.player()).min(Comparator.comparingInt((Clan c) -> weight(state.holdings(c.id())))
                 .thenComparing(Clan::renown, Comparator.reverseOrder()).thenComparing(Clan::id)).orElseThrow().id();
     }

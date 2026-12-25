@@ -90,6 +90,11 @@ public final class Statecraft {
                     .put(Motive.TEMPER, -temper * 0.2).put(Motive.COMMON_FOE, foes(s, who, other) ? 0.4 : 0).put(Motive.WEARINESS, tired * 0.4)
                     .put(Motive.BUSY, fighting ? -5 : s.warsOf(who).isEmpty() ? 0 : 0.3)
                     .put(Motive.TREATY, bound(s, who, other, Treaty.Kind.PACT) || bound(s, who, other, Treaty.Kind.ALLIANCE) ? -5 : 0);
+            // It is the first who would bend the knee.
+            case HOMAGE -> out.put(Motive.BURDEN, -1.75).put(Motive.MIGHT, Math.clamp(-odds, -1, 2.2) * 0.8).put(Motive.FEELING, feeling * 0.013).put(Motive.TEMPER, -temper * 0.3)
+                    .put(Motive.WEARINESS, tired * 0.5).put(Motive.HONOUR, honest ? -0.15 : 0).put(Motive.SIEGE, s.sieges().keySet().stream().anyMatch(at -> s.kingdomOf(s.settlements().get(at)).equals(who)) ? 0.35 : 0)
+                    .put(Motive.BUSY, fighting ? -5 : s.warsOf(who).isEmpty() ? 0 : 0.35).put(Motive.DISTANCE, neighbours(s, who, other) ? 0 : -3)
+                    .put(Motive.TREATY, bound(s, who, other, Treaty.Kind.ALLIANCE) ? 0.25 : 0);
             case TRADE -> out.put(Motive.COIN, 0.35).put(Motive.FEELING, feeling * 0.015).put(Motive.TEMPER, -temper * 0.06)
                     .put(Motive.OVERGROWN, -Math.max(0, s.share(other) - GREAT) * 2).put(Motive.BUSY, fighting ? -5 : 0)
                     .put(Motive.DISTANCE, neighbours(s, who, other) ? 0 : -0.3).put(Motive.TREATY, bound(s, who, other, Treaty.Kind.TRADE) ? -5 : 0);

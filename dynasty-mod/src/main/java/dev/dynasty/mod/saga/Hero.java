@@ -183,7 +183,7 @@ public final class Hero implements Facts {
         if (isMade()) {
             double most = sheet().maxMana();
             if (saga.mana() < most && player.isAlive()) {
-                saga.mana(Math.min(most, saga.mana() + sheet().manaPerTick()));
+                saga.mana(Math.min(most, saga.mana() + sheet().manaPerTick() * (1 + gifts.boon(Boon.FOUNT))));
             }
             Meals.tick(this);
             if (!saga.rap().isLocked()) {
@@ -251,7 +251,7 @@ public final class Hero implements Facts {
 
     /** @return how many times as fast as usual wounds close out of danger */
     public double mending() {
-        return isMade() ? Math.max(1, Meals.now(this, Meal::mending)) + sheet().boon(Campaign.rules(), Boon.GRACE) : 1;
+        return isMade() ? Math.max(1, Meals.now(this, Meal::mending)) + gifts.boon(Boon.GRACE) : 1;
     }
 
     /** @return missing health, in points */
@@ -474,6 +474,8 @@ public final class Hero implements Facts {
             case "served" -> saga.standing().served(campaign.day());
             case "hired" -> saga.standing().isHired() ? 1 : 0;
             case "sworn" -> saga.standing().isSworn() ? 1 : 0;
+            case "crowned" -> saga.standing().isCrowned() ? 1 : 0;
+            case "throne" -> Throne.isReady(this) ? 1 : 0;
             case "governs" -> Ledger.governs(campaign, of).isPresent() ? 1 : 0;
             case "fiefs" -> Court.fiefs(this).size();
             case "chest" -> Court.own(this) == null ? 0 : Court.own(this).treasury();

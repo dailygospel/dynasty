@@ -4,6 +4,7 @@ import dev.dynasty.content.Trait;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.Topics;
 import dev.dynasty.mod.war.Heraldry;
+import dev.dynasty.rpg.standing.Moot;
 import dev.dynasty.rpg.standing.Standing;
 import dev.dynasty.strategy.diplomacy.Evaluation;
 import dev.dynasty.strategy.diplomacy.Proposal;
@@ -74,7 +75,7 @@ final class Council {
         boolean own = k.id().equals(mine);
         return new Topics.Crown(k.id().value(), k.name(), Heraldry.arms(s, k.id(), k.culture()), ruler.name(), trait(ruler), (int) Math.round(100 * s.share(k.id())), round(Statecraft.might(s, k.id())),
                 (int) Math.round(100 * s.weariness().getOrDefault(k.id(), 0.0)), own ? 100 : (int) Math.round(s.relations().getOrDefault(KingdomPair.of(mine, k.id()), 0.0)), bonds,
-                own ? List.of() : offers(sim, mine, k.id()));
+                own ? List.of() : offers(hero, sim, mine, k.id()));
     }
 
     /** How far a siege has come, as one would see it from a hill. */
@@ -97,9 +98,10 @@ final class Council {
         return known.stream().min(Comparator.naturalOrder()).map(t -> "dynasty.trait." + t.name().toLowerCase(Locale.ROOT)).orElse("");
     }
 
-    private static List<Topics.Offer> offers(Simulation sim, KingdomId mine, KingdomId other) {
+    private static List<Topics.Offer> offers(Hero hero, Simulation sim, KingdomId mine, KingdomId other) {
         StateView s = sim.state();
         War w = s.wars().get(KingdomPair.of(mine, other));
+        boolean crowned = Throne.own(hero) != null;
         List<Topics.Offer> out = new ArrayList<>();
         for (Proposal p : Proposal.values()) {
             boolean sealed = switch (p) {
@@ -109,18 +111,23 @@ final class Council {
                 default -> false;
             };
             // At war there is one thing to talk about; before it, everything else.
-            if (sealed || (w != null && w.open()) != (p == Proposal.PEACE)) {
+            boolean fits = p == Proposal.HOMAGE ? crowned && !s.isPlayed(other) : (w != null && w.open()) == (p == Proposal.PEACE);
+            if (sealed || !fits) {
                 continue;
             }
             Evaluation ours = sim.counselled(mine, other, p);
             Evaluation theirs = p == Proposal.WAR ? null : sim.statecraft().weigh(s, other, mine, p);
             List<Topics.Because> because = new ArrayList<>();
             ours.reasons().forEach(r -> because.add(because(true, p, r)));
+            if (crowned && p == Proposal.WAR) {
+                boolean eager = Throne.war(hero).carried();
+                because.add(new Topics.Because(true, "dynasty.motive.war.moot." + (eager ? "for" : "against"), eager ? 2 : -3));
+            }
             if (theirs != null) {
                 theirs.reasons().forEach(r -> because.add(because(false, p, r)));
             }
-            String no = p == Proposal.WAR && w != null ? "truce" : !ours.accepts() ? "ours" : theirs != null && !theirs.accepts() ? "theirs" : "";
-            out.add(new Topics.Offer(p.key(), p.influence(), no, because));
+            String no = p == Proposal.WAR && w != null ? "truce" : !crowned && !ours.accepts() ? "ours" : theirs != null && !theirs.accepts() ? "theirs" : "";
+            out.add(new Topics.Offer(p.key(), Throne.price(hero, p), no, because));
         }
         return out;
     }
@@ -141,9 +148,11 @@ final class Council {
         Standing st = hero.saga().standing();
         Proposal p = List.of(Proposal.values()).stream().filter(x -> x.key().equals(what)).findFirst().orElse(null);
         Kingdom them = hero.campaign().sim().state().kingdoms().get(new KingdomId(other));
-        if (p == null || them == null || !st.isSworn() || st.influence() < p.influence()) {
+        if (p == null || them == null || !st.isSworn() || st.influence() < Throne.price(hero, p)) {
             return;
         }
+        int price = Throne.price(hero, p);
+        Moot moot = p == Proposal.WAR && Throne.own(hero) != null ? Throne.war(hero) : null;
         CommandResult r = hero.campaign().sim().apply(new StrategicCommand.Counsel(new KingdomId(st.crown()), them.id(), p));
         if (r instanceof CommandResult.Rejected no) {
             String[] why = no.reason().split(":");
@@ -152,7 +161,10 @@ final class Council {
                             why[0].equals("ours") ? them.name() : hero.campaign().sim().state().kingdoms().get(new KingdomId(st.crown())).name()));
             return;
         }
-        st.influence(-p.influence());
+        st.influence(-price);
+        if (moot != null) {
+            Throne.heed(hero, moot);
+        }
         hero.notice(p == Proposal.WAR ? "battle" : "won", Line.of("dynasty.crowns.done." + p.key(), them.name()), Line.of("dynasty.crowns.done.text"));
         Warpath.spread(hero.campaign());
     }

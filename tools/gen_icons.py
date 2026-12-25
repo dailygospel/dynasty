@@ -436,6 +436,8 @@ MAGIC = {
     "bound_blade": lambda: stack((P().poly((29.6, 2.4), (28.4, 8.6), (13.4, 22.4), (9.6, 18.6), (23.4, 3.6)), MINT), (P().line(2.6, (6.4, 15.6), (16.4, 25.6)), LEY), (P().line(2.6, (10, 22), (4.4, 27.6)), WHITE)),
     "wolf_spirit": lambda: stack((wolf_head(P()), MINT), (P().poly((10.4, 22), (16, 13), (21.6, 22), (18, 25), (16, 28.6), (14, 25)), WHITE), (P().oval(10.4, 15.4, 2, 1.6).oval(21.6, 15.4, 2, 1.6), LEY), (P().oval(16, 27, 2, 1.6), DARK)),
     "thrall": lambda: stack((halo(13.4, 2.2, -200, 20), MOSS), *skull(16, 16, 1.0, MOSS)),
+    "smithing": lambda: stack((P().poly((2, 14), (9, 13), (27, 13), (27, 18), (20, 20.4), (20, 24), (25, 29), (9, 29), (13, 24), (13, 20)), STEEL), (P().box(13.6, 1, 16.4, 12, 0.8).turn(42), WOOD), (P().box(17, 1.6, 27, 7.4, 1).turn(42), GOLD)),
+    "enchanting": lambda: stack((P().poly((29.6, 2.4), (28, 8.6), (14.4, 21), (11, 17.6), (23.4, 4)), STEEL), (P().line(2.6, (7.4, 14.6), (17.4, 24.6)), GOLD), (P().line(2.6, (11, 21), (5, 27)), HIDE), (P().poly(*star(9, 8, 7, 2, 4)), LEY), (P().poly(*star(25, 24, 5.4, 1.6, 4)), LEY)),
     "bleeding": lambda: stack((drop(P(), 12, 21, 1.7), BLOOD), (drop(P(), 24, 14, 1.0), BLOOD)),
     "bare": lambda: stack((shield(), ASH), (P().line(2, (18, 2), (13, 11), (19, 16), (13, 24), (16, 30)), BLOOD)),
 }
@@ -508,7 +510,54 @@ BOONS = {
     # ---- conjuration
     "soul": lambda: stack((P().poly((27, 1), (31, 5), (14, 22), (10, 18)), MINT), (P().line(2.4, (7, 16), (16, 25)).line(2.4, (10, 22), (4, 28)), GOLD), (drop(P(), 25, 24, 1.2), LEY)),
     "drain": lambda: stack((P().poly((27, 1), (31, 5), (14, 22), (10, 18)), MINT), (P().line(2.4, (7, 16), (16, 25)).line(2.4, (10, 22), (4, 28)), GOLD), (drop(P(), 25, 24, 1.2), BLOOD)),
+    # ---- anvil and table
+    "sparing": lambda: stack((P().poly((3, 21), (8, 14), (24, 14), (29, 21), (26, 28), (6, 28)), STEEL), (P().box(12, 3.4, 22, 6.6, 0.8), LEAF)),
+    "bargain": lambda: stack((P().oval(12, 20, 9), GOLD), (P().line(3, (19, 6), (29, 6)), LEAF), (P().oval(12, 20, 4.6), WOOD)),
+    "hours": lambda: stack((P().oval(16, 16, 13.4), GOLD), (P().oval(16, 16, 10.4), WHITE), (P().line(2.2, (16, 16), (16, 8.6)).line(2.2, (16, 16), (21.4, 19)), DARK)),
+    "yield": lambda: stack((P().oval(11, 12, 8.4), GOLD), (P().oval(21, 20, 8.8), GOLD), (P().box(19.6, 15.6, 22.4, 24.4).box(16.6, 18.6, 25.4, 21.4), LIGHT)),
+    "trust": lambda: stack((P().box(5, 4, 27, 25, 1), BREAD), (P().line(1.5, (9, 10), (23, 10)).line(1.5, (9, 14.4), (18, 14.4)), WOOD), (P().oval(21, 23, 6), WAX), (P().poly(*star(21, 23, 4, 1.7, 5)), LIGHT)),
+    "temper": lambda: stack(*sword(45), (rays(8, 2.6, 7.4, 1.8, 24, 8), FIRE)),
+    "light": lambda: stack((smooth(P().poly((6, 5), (12, 3.4), (16, 7), (20, 3.4), (26, 5), (28, 13), (24, 14), (23.6, 24), (8.4, 24), (8, 14), (4, 13))), STEEL), (P().poly(*leaf(8, 31, 20, -30)), WHITE)),
+    "potency": lambda: stack((P().poly((16, 1), (24, 11), (16, 31), (8, 11)), LEY), (P().poly((16, 1), (19, 11), (16, 31), (13, 11)), WHITE), (arrow(P(), 27, 20, 27, 5, 2.4, 6), LIGHT)),
+    "twofold": lambda: stack((P().poly((10, 3), (16, 11), (10, 28), (4, 11)), LEY), (P().poly((22, 6), (28, 14), (22, 31), (16, 14)), MINT)),
+    "fount": lambda: stack((P().arc(10, 13, 6.4, 180, 360, 2.6).arc(22, 13, 6.4, 180, 360, 2.6).box(14.6, 9, 17.4, 23), LEY), (P().poly((3, 22), (29, 22), (24, 30), (8, 30)), STEEL)),
+    "clarity": lambda: stack((smooth(P().poly((2, 16), (9, 9), (16, 7), (23, 9), (30, 16), (23, 23), (16, 25), (9, 23)), 3), WHITE), (P().poly(*star(16, 16, 8, 2.6, 4)), LEY)),
     "parting": lambda: stack((rays(9, 6, 15.4, 2.6), MINT), (wisps((16, 16, 5)), WHITE)),
+}
+
+
+
+def gem(metal, *more):
+    """An enchantment: a cut stone in a gold setting, with its sign on it."""
+    return stack((P().poly((10, 1), (22, 1), (31, 10), (31, 22), (22, 31), (10, 31), (1, 22), (1, 10)), GOLD),
+                 (P().poly((11, 3.6), (21, 3.6), (28.4, 11), (28.4, 21), (21, 28.4), (11, 28.4), (3.6, 21), (3.6, 11)), metal), *more)
+
+
+NIGHT = ((10, 12, 30), (30, 34, 70), (70, 80, 130))
+ENCHANTMENTS = {
+    "emberbrand": lambda: gem(NIGHT, (smooth(P().poly(*flame(16, 25.6, 0.8))), FIRE), (smooth(P().poly(*flame(16, 25.4, 0.4))), LIGHT)),
+    "rimebrand": lambda: gem(NIGHT, (P().poly(*star(16, 16, 11, 2.2, 6)), ICE), (P().oval(16, 16, 2.4), WHITE)),
+    "stormbrand": lambda: gem(NIGHT, (zigzag(P(), 16, 16, 0.86), STORM)),
+    "thirst": lambda: gem(NIGHT, (drop(P(), 16, 18.6, 1.35), BLOOD), (P().oval(13.6, 19.6, 1.3, 2.2), ((150, 40, 40), (250, 150, 130), (255, 220, 210)))),
+    "clear_edge": lambda: gem(NIGHT, (P().poly((24.6, 6), (24, 10), (14, 20), (11.6, 17.6), (21, 7)), MINT), (P().line(2, (9, 15.4), (16, 22.4)).line(2, (12, 19.4), (8, 23.6)), WHITE)),
+    "briar": lambda: gem(NIGHT, (P().arc(16, 16, 7.6, 0, 360, 2.2), MOSS), (rays(8, 7.4, 12, 2.2), MOSS)),
+    "aegis": lambda: gem(NIGHT, (P().poly((8, 8), (16, 6), (24, 8), (23.4, 16.6), (16, 25.4), (8.6, 16.6)), AQUA), (P().poly(*star(16, 14.6, 5.4, 1.6, 4)), WHITE)),
+    "ironbound": lambda: gem(NIGHT, (P().box(7, 10, 25, 22, 1), STEEL), (P().oval(9.6, 12.6, 1).oval(22.4, 12.6, 1).oval(9.6, 19.4, 1).oval(22.4, 19.4, 1).box(14.6, 10, 17.4, 22), GOLD)),
+    "featherweave": lambda: gem(NIGHT, (P().poly(*leaf(9, 24, 20, -48)), WINDY), (P().line(1, (7.4, 25.6), (20, 12)), WHITE)),
+    "evergreen": lambda: gem(NIGHT, (P().poly((16, 5), (23, 15), (9, 15)).poly((16, 10), (25, 22), (7, 22)), LEAF), (P().box(14.6, 22, 17.4, 26), WOOD)),
+    "hearthlight": lambda: gem(NIGHT, (P().poly((7, 16), (16, 7), (25, 16)).box(9.4, 16, 22.6, 25), WOOD), (smooth(P().poly(*flame(16, 24.6, 0.42))), FIRE)),
+    "wellspring": lambda: gem(NIGHT, (drop(P(), 16, 14, 0.9), LEY), (P().arc(16, 20, 8, 20, 160, 2).arc(16, 20, 4.4, 20, 160, 1.8), AQUA)),
+    "clear_mind": lambda: gem(NIGHT, (smooth(P().poly((5, 16), (11, 10.4), (16, 9), (21, 10.4), (27, 16), (21, 21.6), (16, 23), (11, 21.6)), 3), WHITE), (P().oval(16, 16, 4), LEY), (P().oval(16, 16, 1.7), DARK)),
+}
+TOILS = {
+    "nails": lambda: stack((P().poly((5, 4), (13, 4), (13, 7), (10.4, 7), (9, 28), (7.6, 7), (5, 7)).poly((18, 8), (27, 8), (27, 11), (24, 11), (22.5, 30), (21, 11), (18, 11)), STEEL)),
+    "weapons": lambda: stack(*sword(45), *sword(-45)),
+    "armour": lambda: stack((smooth(P().poly((6, 5), (12, 3.4), (16, 7), (20, 3.4), (26, 5), (29, 14), (24, 15), (23.6, 28), (8.4, 28), (8, 15), (3, 14))), STEEL), (P().line(1.4, (16, 9), (16, 27)), GOLD)),
+    "tools": lambda: stack((P().box(14.6, 9, 17.4, 30, 1).turn(38), WOOD), (P().poly((8, 5), (24, 5), (24, 11.6), (13, 11.6), (8, 8)).turn(38), STEEL)),
+    "lamps": lambda: stack((P().arc(16, 7, 4, 180, 360, 1.8), GOLD), (P().poly((8, 11), (12, 6.6), (20, 6.6), (24, 11)).box(8, 26, 24, 29.4, 0.8), GOLD), (P().box(9.4, 11, 22.6, 26), LEY), (P().poly(*star(16, 18.4, 6, 1.8, 4)), WHITE)),
+    "charms": lambda: stack((P().arc(16, 8, 9, -190, 10, 1.6), HIDE), (P().oval(16, 20, 9.4), GOLD), (P().oval(16, 20, 6.4), DARK), (P().poly(*star(16, 20, 5.8, 1.8, 6)), AQUA)),
+    "wardstones": lambda: stack((P().poly((8, 30), (6, 9), (12, 2), (21, 3), (26, 10), (24, 30)), ASH), (P().line(2, (16, 8), (16, 24)).line(2, (16, 10), (21, 14.4), (16, 17.6)).line(2, (16, 17.6), (11, 22)), AQUA)),
+    "enchanted_goods": lambda: stack((P().poly((8, 4), (24, 4), (22, 15), (18, 18), (18, 25), (23, 29), (9, 29), (14, 25), (14, 18), (10, 15)), GOLD), (P().poly(*star(16, 10, 5.4, 1.8, 4)), LEY), (P().poly(*star(27, 20, 4.4, 1.4, 4)), WHITE)),
 }
 
 
@@ -586,6 +635,20 @@ EMBLEMS = {
                           (P().poly((10.4, 22), (16, 13), (21.6, 22), (18, 25), (16, 28.6), (14, 25)), WHITE), (P().oval(10.4, 15.4, 1.8, 1.4).oval(21.6, 15.4, 1.8, 1.4), LIGHT), (P().oval(16, 27, 2, 1.6), ((10, 8, 8), (26, 22, 22), (50, 44, 44)))),
     "letter": lambda: stack((P().box(2.6, 7, 29.4, 26, 1), WHITE), (P().line(1.3, (3.6, 8.4), (16, 18), (28.4, 8.4)), WOOD), (P().oval(16, 18, 4.4), WAX)),
     "lantern": lambda: stack((P().arc(16, 8, 4.4, 180, 360, 1.8), STEEL), (P().poly((9, 11.4), (12, 6.6), (20, 6.6), (23, 11.4)).box(8, 26, 24, 29.4, 0.8), STEEL), (P().box(9.6, 11.4, 22.4, 26), FIRE), (P().oval(16, 19.6, 3, 4.6), LIGHT), (P().box(9, 11.4, 10.8, 26).box(21.2, 11.4, 23, 26), STEEL)),
+    # ---- a crown of one's own
+    "throne": lambda: stack((P().box(8, 3, 24, 22, 1.4).box(5, 17, 9, 29, 0.8).box(23, 17, 27, 29, 0.8), GOLD), (P().box(10.6, 7, 21.4, 19, 1).box(7, 19, 25, 24, 1), WAX), (P().poly(*star(16, 2.6, 3.4, 1.4, 4)), WHITE)),
+    "law": lambda: stack((P().box(6, 6, 24, 27, 1), BREAD), (P().oval(6, 8, 3, 3.4).oval(24, 27, 3, 3), BREAD), (P().line(1.4, (10, 12), (20, 12)).line(1.4, (10, 16), (20, 16)), WOOD), (P().oval(22, 21, 4.6), WAX)),
+    "wedding": lambda: stack((P().arc(11.4, 19, 7, 0, 360, 3), GOLD), (P().arc(20.6, 19, 7, 0, 360, 3), STEEL), (P().poly(*star(16, 6.4, 5, 1.7, 4)), LIGHT)),
+    "accept": lambda: stack((P().line(4.4, (5, 17), (12.4, 25), (27, 7)), LEAF)),
+    "refuse": lambda: stack((P().line(4.4, (8, 8), (24, 24)).line(4.4, (24, 8), (8, 24)), WAX)),
+    "law_serfdom": lambda: stack((P().arc(16, 8, 5, 0, 360, 3), STEEL), (P().line(1.6, (6, 30), (6, 15)).line(1.6, (26, 30), (26, 15)).line(1.6, (16, 30), (16, 14)), BREAD), (P().poly(*leaf(6, 18, 9, -90)).poly(*leaf(16, 17, 9, -90)).poly(*leaf(26, 18, 9, -90)), BREAD)),
+    "law_free_towns": lambda: stack((P().box(3, 13, 12, 29, 0.8).box(20, 13, 29, 29, 0.8).box(11, 8, 21, 29, 0.8), STEEL), (P().poly((2, 13), (7.5, 6), (13, 13)).poly((19, 13), (24.5, 6), (30, 13)).poly((10, 8), (16, 1), (22, 8)), WAX), (P().box(13.4, 19, 18.6, 29, 2), GOLD)),
+    "law_great_levy": lambda: stack((men([(6, 25), (13, 25), (20, 25), (27, 25)], 2.8), GOLD), (P().line(1.6, (6, 20), (6, 3)).line(1.6, (13, 20), (13, 3)).line(1.6, (20, 20), (20, 3)).line(1.6, (27, 20), (27, 3)), STEEL)),
+    "law_sworn_shields": lambda: stack((shield(), GOLD), *sword(0, 0.8, 0.8)),
+    "law_iron_hand": lambda: stack((P().box(8, 17, 24, 30, 1.6), STEEL), (P().box(7, 7, 11, 18, 1.6).box(12, 5, 16, 18, 1.6).box(17, 5, 21, 18, 1.6).box(22, 8, 26, 18, 1.6), STEEL), (P().box(8, 23, 24, 25.4), WAX)),
+    "law_old_rights": lambda: stack((P().box(14.8, 4, 17.2, 27).box(9, 26, 23, 29, 1).box(4, 6.4, 28, 8.6, 0.6), GOLD), (P().poly((1.6, 19), (10.4, 19), (8.4, 23), (3.6, 23)).poly((21.6, 19), (30.4, 19), (28.4, 23), (23.6, 23)), GOLD), (P().line(1, (6, 8), (2.6, 19)).line(1, (6, 8), (9.4, 19)).line(1, (26, 8), (22.6, 19)).line(1, (26, 8), (29.4, 19)), STEEL)),
+    "law_crown_tolls": lambda: stack((P().box(3, 6, 8, 30, 0.8), STEEL), (P().box(6, 11, 31, 15, 0.8), WAX), (P().box(12, 11, 16, 15).box(21, 11, 25, 15), WHITE), (P().oval(20, 24, 5), GOLD)),
+    "law_open_roads": lambda: stack((P().poly((13, 4), (19, 4), (29, 29), (3, 29)), BREAD), (P().box(15.2, 6, 16.8, 10).box(15, 13, 17, 18).box(14.6, 22, 17.4, 28), WOOD), (P().poly(*star(25, 8, 5, 1.7, 4)), GOLD)),
     "contract": lambda: stack((P().box(7, 5, 25, 27, 1), BREAD), (P().oval(16, 19, 5), WAX), (P().line(1.4, (10.4, 10), (21.6, 10)), WOOD)),
     "camp": lambda: stack((P().poly((16, 6), (28, 27), (4, 27)), HIDE), (P().poly((16, 14), (20.4, 27), (11.6, 27)), ((22, 12, 8), (44, 26, 16), (70, 44, 28)))),
     "vault": lambda: stack((P().oval(16, 16, 12.6), ASH), (P().poly((9.4, 22), (11, 11.4), (13.6, 8.6), (18.4, 8.6), (21, 11.4), (22.6, 22)).oval(16, 23.4, 2), LEY)),
@@ -611,6 +674,8 @@ EMBLEMS = {
     "mend": lambda: stack((P().poly(*star(16, 16, 14.6, 4.4, 4)), LIGHT), (P().box(14, 9, 18, 23, 1).box(9, 14, 23, 18, 1), GOLD)),
     **MAGIC,
     **{f"boon/{name}": draw for name, draw in BOONS.items()},
+    **{f"enchantment/{name}": draw for name, draw in ENCHANTMENTS.items()},
+    **{f"toil/{name}": draw for name, draw in TOILS.items()},
     # ---- goods
     "grain": lambda: stack((P().line(1.4, (16, 30), (16, 8)), BREAD), (np_ears(), BREAD)),
     "cheese": lambda: stack((P().poly((3, 21), (24, 8), (29, 14), (29, 25), (3, 27)), CHEESE), (P().oval(12, 22.6, 2.2, 1.8).oval(21, 19.6, 2.6, 2.2).oval(25, 13, 1.4), ((120, 74, 10), (170, 116, 26), (214, 160, 52)))),

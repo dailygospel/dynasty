@@ -219,7 +219,14 @@ public final class Spectacle {
                 Feel.shake(fx.size() * 2);
             }
             case RISE -> rise(at, fx.size());
-            case OATH -> oath(who, at);
+            case OATH -> {
+                oath(who, at);
+                if (fx.spell().equals("crown")) {
+                    crowning(who, at);
+                } else if (fx.spell().equals("wedding")) {
+                    petals(at);
+                }
+            }
             default -> Arcana.show(level, fx);
         }
     }
@@ -413,6 +420,42 @@ public final class Spectacle {
             Motes.light(star ? Cell.STAR : Cell.MOTE, floor.add(Math.cos(a) * d, 2.2 + 1.6 * r().nextDouble(), Math.sin(a) * d)).fly(0, -0.022 - 0.014 * r().nextDouble(), 0).shake(0.0025)
                     .drag(0.995).floor(g).after(Vow.ANSWER + 2 + r().nextInt(56)).size(star ? 0.1 : 0.06, star ? 0.03 : 0.03).roll(angle(), 0.04).tint(h.core(), h.ember())
                     .strength(0.95, 0.2).life(56 + r().nextInt(46));
+        }
+    }
+
+    /** Points of light gather over the head, sink on to it as a ring, and burst into a crown of rays. */
+    private static void crowning(Entity who, Vec3 at) {
+        Hues h = Hues.LIGHT;
+        double brow = who == null ? at.y + 1.9 : who.getEyeY() + 0.34;
+        boolean own = who == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson();
+        // From inside it stands before the eyes instead of around them.
+        double wide = own ? 1.5 : 0.36;
+        int n = 24;
+        for (int i = 0; i < n; i++) {
+            double a = i * Math.TAU / n;
+            Vec3 on = new Vec3(at.x + Math.cos(a) * wide, brow + 1.1, at.z + Math.sin(a) * wide);
+            Motes.light(i % 4 == 0 ? Cell.STAR : Cell.MOTE, on).fly(0, -1.1 / Vow.BLADE, 0).size(i % 4 == 0 ? 0.16 : 0.07, 0.07).roll(a, 0.03).tint(h.core(), h.body()).strength(0.2, 1).life(Vow.BLADE);
+            Vec3 rest = new Vec3(on.x, brow, on.z);
+            Motes.light(i % 4 == 0 ? Cell.STAR : Cell.MOTE, rest).after(Vow.BLADE).size(i % 4 == 0 ? 0.13 : 0.06, 0.05).roll(a, 0.02).tint(h.core(), h.body()).strength(1, 0.5).life(Vow.ANSWER - Vow.BLADE + 40);
+            if (i % 4 == 0) {
+                Motes.light(Cell.GLOW, rest.add(0, 0.5, 0)).upright(6).after(Vow.ANSWER).size(0.06, 0.22).ease(2).tint(h.core(), h.ember()).strength(0.7, 0.05).life(60);
+            }
+            for (int k = Motes.share(4); k > 0; k--) {
+                Motes.light(Cell.EMBER, rest).fly(Math.cos(a) * 0.1 * r().nextDouble(), 0.08 + 0.1 * r().nextDouble(), Math.sin(a) * 0.1 * r().nextDouble()).drag(0.95).lift(-0.004)
+                        .after(Vow.ANSWER + r().nextInt(6)).size(0.05, 0.01).tint(h.core(), h.ember()).strength(1, 0.05).life(34 + r().nextInt(26));
+            }
+        }
+    }
+
+    /** Petals come down over a wedding. */
+    private static void petals(Vec3 at) {
+        double g = ground(at.add(0, 0.3, 0));
+        for (int i = Motes.share(260); i > 0; i--) {
+            double a = angle();
+            double d = 0.4 + 3.6 * Math.sqrt(r().nextDouble());
+            int colour = i % 3 == 0 ? 0xFFF6EE : i % 3 == 1 ? 0xF2B8B0 : 0xE08C94;
+            Motes.cloud(new Vec3(at.x + Math.cos(a) * d, g + 2.6 + 1.6 * r().nextDouble(), at.z + Math.sin(a) * d)).fly(ball(0.012).add(0, -0.03, 0)).shake(0.006).drag(0.99).floor(g + 0.03)
+                    .after(Vow.BLADE + r().nextInt(90)).size(0.05 + 0.03 * r().nextDouble(), 0.05).roll(angle(), 0.12).tint(colour, colour).strength(1, 0.7).life(90 + r().nextInt(60));
         }
     }
 

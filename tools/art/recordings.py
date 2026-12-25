@@ -413,7 +413,31 @@ def impact_call(r, i):
     return hall(mix((tune(cut(342204, [0.1, 0.8, 0.15][i % 3], 0.5, 0.2), [0.85, 0.95, 0.75][i % 3]), 0.6), (swell(choir(0.9, [0.75, 0.84, 0.67][i % 3]), 0.2), 0.35), (tune(off(SWOOSH, i), 0.7), 0.4)), 1.2, 0.3)
 
 
-MAGIC = {"fizzle": (fizzle, 3, 0.45, "Spell fizzles"),
+def inscribe(r, i):
+    """Three taps of a small hammer, each answered by glass, and then the steel begins to sing."""
+    taps = [(tune(off(RING, k), 1.6 + 0.2 * k), 0.4, 0.34 * k) for k in range(3)] + [(glitter([0.2, 4.9, 8.7][k], 0.7, 1.2), 0.3, 0.05 + 0.34 * k) for k in range(3)]
+    return hall(mix(*taps, (swell(choir(2.6, 1), 0.35), 0.65, 0.7), (swell(tune(cut(421829, 0.0, 1.8, 0.8), 1.5), 0.3), 0.5, 0.8), (boom(1.6), 0.5, 1.05), (glitter(13.8, 1.8), 0.4, 1.0)), 2.6, 0.4)
+
+
+def brand_fire(r, i):
+    return mix((off(FLAME, i), 0.7), (tune(cut(442827, 0, 0.3, 0.15), [1.4, 1.55, 1.3][i % 3]), 0.4))
+
+
+def brand_frost(r, i):
+    return mix((tune(cut(507466, 0.24, 0.24), [1.4, 1.25, 1.55][i % 3]), 0.6), (glitter([0.2, 4.9, 8.7][i % 3], 0.35, 1.6), 0.35))
+
+
+def brand_storm(r, i):
+    return mix((spark(i, 0.3, [1.3, 1.5, 1.2][i % 3]), 0.8), (tune(cut(136542, 0.1, 0.25, 0.12), 1.6), 0.4))
+
+
+def brand_light(r, i):
+    return mix((glitter([0.2, 4.9, 13.8][i % 3], 0.5, 1.2), 0.6), (swell(choir(0.5, [1.12, 1, 1.26][i % 3]), 0.2), 0.4))
+
+
+MAGIC = {"inscribe": (inscribe, 1, 0.8, "Steel begins to sing"), "brand.fire": (brand_fire, 3, 0.45, "Emberbrand flares"), "brand.frost": (brand_frost, 3, 0.4, "Rimebrand crackles"),
+         "brand.storm": (brand_storm, 3, 0.45, "Stormbrand sparks"), "brand.light": (brand_light, 3, 0.3, "Enchanted steel hums"),
+         "fizzle": (fizzle, 3, 0.45, "Spell fizzles"),
          "gather.fire": (gather_fire, 3, 0.5, "Fire gathers"), "gather.frost": (gather_frost, 3, 0.45, "Frost gathers"), "gather.light": (gather_light, 3, 0.4, "Light gathers"), "gather.bell": (gather_bell, 3, 0.6, "Bronze hums"),
          "cast.fire": (cast_fire, 3, 0.8, "Firebolt flies"), "cast.frost": (cast_frost, 3, 0.7, "Frost lance flies"), "cast.light": (cast_light, 3, 0.55, "Wounds close"), "cast.bell": (cast_bell, 3, 0.88, "Bronze rings"),
          "impact.fire": (impact_fire, 4, 0.95, "Fire bursts"), "impact.frost": (impact_frost, 4, 0.88, "Ice shatters"), "impact.light": (impact_light, 3, 0.5, "Light settles"), "impact.bell": (impact_bell, 3, 0.9, "Force strikes"),
@@ -664,6 +688,20 @@ def oath(r, i):
                     (swell(choir(5.2), 0.45), 0.75, 1.5), (drum(0.9), 0.6, 2.6), (tune(cut(218354, 0.16, 3.2, 0.8), 0.9766), 0.55, 2.6), (glitter(4.9, 2.4), 0.13, 2.9), (rumble(1, 5), 0.2)), 3.4, 0.4)
 
 
+def coronation(r, i):
+    """Three bells peal, gold comes to rest on a brow, and horns and a hall full of people answer in E major."""
+    bells = [(great_bell(by, 6), k, at) for by, k, at in ((0.763, 0.5, 0.0), (0.9612, 0.34, 0.55), (1.1428, 0.3, 1.0), (0.763, 0.4, 2.6), (0.9612, 0.3, 3.2), (1.1428, 0.26, 3.8), (0.763, 0.3, 4.6))]
+    people = [(swell(tune(cut(764267, at, 3.4, 0.6, tight=False), by), 0.3), k, to) for at, by, k, to in ((0.4, 1.0, 0.42, 2.9), (4.2, 0.94, 0.36, 3.4))]
+    return hall(mix(*bells, *people, (tune(off(RING, 1), 0.62), 0.2, 1.1), (glitter(4.9, 1.6), 0.2, 1.15), (drum(0.7), 0.9, 2.6), (drum(0.9), 0.6, 3.1), (drum(0.7), 0.7, 3.6), (horn(0.21, 5.2, 1.042), 0.6, 2.6),
+                    (horn(0.21, 4.4, 1.561), 0.5, 3.1), (horn(0.21, 3.6, 2.084), 0.3, 3.7), (swell(choir(5.6), 0.4), 0.7, 2.2), (rumble(1, 6), 0.2)), 3.6, 0.4)
+
+
+def wedding(r, i):
+    """Two small bells chase each other over a warm choir."""
+    peal = [(great_bell([1.526, 1.9224, 2.2856, 1.9224][n % 4], 3), 0.24 + 0.05 * (n % 2), 0.36 * n) for n in range(12)]
+    return hall(mix(*peal, (swell(choir(6), 0.4), 0.7, 0.5), (tune(cut(218354, 0.16, 3.2, 0.8), 0.9766), 0.6, 2.6), (glitter(4.9, 2.4), 0.2, 2.5), (horn(0.21, 4.4, 1.042), 0.2, 2.7)), 3.2, 0.4)
+
+
 def won(r, i):
     """Two notes up, and a cup set down on the table: agreed."""
     low, high = [(B4, E5), (G4, B4)][i % 2]
@@ -692,7 +730,7 @@ def cold(r, i):
 
 UI = {"click": (click, 3, 0.45, ""), "tick": (tick, 3, 0.25, ""), "wheel": (wheel, 2, 0.4, ""), "refuse": (refuse, 2, 0.45, ""), "begin": (begin, 1, 0.82, ""), "quest": (quest, 1, 0.65, ""), "done": (done, 1, 0.68, ""),
       "level": (level_up, 1, 0.68, ""), "place": (place, 1, 0.6, ""), "spell": (spell, 1, 0.65, ""), "lost": (lost, 1, 0.62, ""), "note": (note, 3, 0.4, ""),
-      "oath": (oath, 1, 0.8, "An oath is sworn"), "won": (won, 2, 0.55, ""), "unmoved": (unmoved, 2, 0.5, ""), "warm": (warm, 2, 0.45, ""), "cold": (cold, 2, 0.45, "")}
+      "oath": (oath, 1, 0.8, "An oath is sworn"), "crown": (coronation, 1, 0.85, "A crown is put on"), "wedding": (wedding, 1, 0.7, "Bells ring for a wedding"), "won": (won, 2, 0.55, ""), "unmoved": (unmoved, 2, 0.5, ""), "warm": (warm, 2, 0.45, ""), "cold": (cold, 2, 0.45, "")}
 
 
 # ---- a day's work

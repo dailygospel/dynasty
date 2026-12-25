@@ -225,7 +225,7 @@ public final class Townsfolk {
         String dialogue = switch (r.role()) {
             case "commoner" -> "villager";
             case "reeve" -> home ? "maud" : "reeve";
-            case "magister" -> town ? "corvane" : "villager";
+            case "magister" -> town ? "corvane" : "magister";
             default -> r.role();
         };
         Line name = name(c, plan, r);

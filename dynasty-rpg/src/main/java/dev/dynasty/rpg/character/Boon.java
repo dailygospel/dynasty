@@ -128,5 +128,49 @@ public enum Boon {
     /** Share of the harm by a bound blade that heals its bearer. */
     DRAIN,
     /** Points of harm to everybody around when something that was called goes back. */
-    PARTING
+    PARTING,
+
+    // At the anvil and at the enchanter's table.
+
+    /** Pieces of metal, or crystals, that a piece of work takes less, though it always takes one. */
+    SPARING,
+    /** The work costs this much less. */
+    BARGAIN,
+    /** Further pieces of work a day. */
+    HOURS,
+    /** Chance that a piece of work brings twice the pay. */
+    YIELD,
+    /** Ranks that a smith gives somebody on credit. */
+    TRUST,
+    /** More harm with weapons of Fine make or better. */
+    TEMPER,
+    /** Armour weighs less. */
+    LIGHT,
+    /** Enchantments become stronger. */
+    POTENCY,
+    /** Further enchantments that a piece can hold. */
+    TWOFOLD,
+    /** Mana returns faster. */
+    FOUNT,
+    /** Every spell costs less mana. */
+    CLARITY,
+
+    // What only enchanted gear gives.
+
+    /** Points of fire that every hit adds. */
+    EMBER,
+    /** Points of frost that every hit adds, along with cold that slows. */
+    RIME,
+    /** Share of the harm of a hit that leaps on to others. */
+    STORM,
+    /** Share of the harm of a hit that heals whoever dealt it. */
+    THIRST,
+    /** Points of mana regained by every hit. */
+    INSIGHT,
+    /** Points of a ward that a perfect block raises. */
+    AEGIS,
+    /** Points of a ward that comes by itself out of danger. */
+    RENEWAL,
+    /** Faster on foot. */
+    STRIDE
 }

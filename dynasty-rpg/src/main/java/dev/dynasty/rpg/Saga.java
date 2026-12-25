@@ -2,6 +2,7 @@ package dev.dynasty.rpg;
 
 import dev.dynasty.rpg.character.Meal;
 import dev.dynasty.rpg.character.Sheet;
+import dev.dynasty.rpg.character.Skill;
 import dev.dynasty.rpg.chronicle.Chronicle;
 import dev.dynasty.rpg.company.Company;
 import dev.dynasty.rpg.company.Mount;
@@ -46,6 +47,9 @@ public final class Saga {
     private String meal;
     private long mealEnds;
     private final Rap rap = new Rap();
+    /** Pieces of work done with one's own hands on {@link #toilDay}, by skill. */
+    private final Map<String, Integer> toiled = new TreeMap<>();
+    private long toilDay = -1;
 
     /** @return the wanderer; empty until the player has made one */
     public Optional<Sheet> sheet() {
@@ -210,7 +214,7 @@ public final class Saga {
 
     /** @return what the world takes the player for */
     public Rank rank() {
-        return Rank.of(sheet == null ? 0 : sheet.renown(), standing.isSworn(), standing.isSeated());
+        return Rank.of(sheet == null ? 0 : sheet.renown(), standing.isSworn(), standing.isSeated(), standing.isCrowned());
     }
 
     /**
@@ -248,6 +252,29 @@ public final class Saga {
     public void spend(String attempt, long today) {
         tried.values().removeIf(d -> today - d >= PATIENCE);
         tried.put(attempt, today);
+    }
+
+    /**
+     * @param skill smithing or enchanting
+     * @param today day
+     * @return pieces of work of that kind they have done today
+     */
+    public int toiled(Skill skill, long today) {
+        return toilDay == today ? toiled.getOrDefault(skill.key(), 0) : 0;
+    }
+
+    /**
+     * Notes a piece of work done.
+     *
+     * @param skill smithing or enchanting
+     * @param today day
+     */
+    public void toil(Skill skill, long today) {
+        if (toilDay != today) {
+            toilDay = today;
+            toiled.clear();
+        }
+        toiled.merge(skill.key(), 1, Integer::sum);
     }
 
     /** @return what the player has seen, done and put away */

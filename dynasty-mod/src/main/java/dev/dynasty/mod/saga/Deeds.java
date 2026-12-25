@@ -16,6 +16,7 @@ import dev.dynasty.rpg.company.CompanionProfile;
 import dev.dynasty.rpg.story.Deed;
 import dev.dynasty.strategy.sim.StrategicCommand;
 import dev.dynasty.terrain.SitePlan;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.world.clock.WorldClocks;
@@ -76,7 +77,8 @@ final class Deeds {
             case "holding" -> later(talk, () -> Ledger.open(hero, null));
             case "recall" -> later(talk, () -> Ledger.recall(hero, d.args().get(0)));
             case "discharge" -> Court.discharge(hero);
-            case "relation", "gift", "errand", "enlist", "swear" -> {
+            case "crown" -> Throne.crown(hero);
+            case "relation", "gift", "errand", "enlist", "swear", "woo", "wed" -> {
                 if (talk != null && talk.lord() != null) {
                     court(hero, d, talk);
                 }
@@ -110,6 +112,7 @@ final class Deeds {
             case "trade" -> later(talk, () -> Counters.market(hero));
             case "shop" -> later(talk, () -> Counters.shop(hero, d.args().get(0)));
             case "forge" -> later(talk, () -> Counters.forge(hero));
+            case "enchant" -> later(talk, () -> Counters.enchant(hero));
             case "hire" -> later(talk, () -> Counters.hire(hero));
             case "board" -> later(talk, () -> Counters.board(hero));
             case "room" -> Beds.rent(hero);
@@ -145,9 +148,9 @@ final class Deeds {
             });
             case "fine", "jail", "resist", "pardon", "serve", "breakout", "pawn" -> Law.perform(hero, d.verb());
             case "cue" -> {
-                if (d.args().get(0).equals("oath")) {
-                    // The conversation falls silent for this one, and the company cheers once it is over.
-                    Cues.play(hero, "oath", talk == null ? null : talk.who());
+                if (List.of("oath", "crown", "wedding").contains(d.args().get(0))) {
+                    // The conversation falls silent for these, and the company cheers once it is over.
+                    Cues.play(hero, d.args().get(0), talk == null ? null : talk.who());
                     later(talk, () -> hero.company().hail());
                 } else {
                     later(talk, () -> Cues.play(hero, d.args().get(0), talk == null ? null : talk.who()));
@@ -164,6 +167,8 @@ final class Deeds {
             case "gift" -> Court.gift(hero, talk.lord(), d.number(0));
             case "errand" -> Court.accept(hero, talk.lord());
             case "enlist" -> Court.enlist(hero, talk.lord());
+            case "woo" -> Throne.woo(hero, talk.lord());
+            case "wed" -> Throne.wed(hero, talk.lord());
             default -> Court.swear(hero, talk.lord());
         }
     }

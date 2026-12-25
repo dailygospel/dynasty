@@ -288,7 +288,7 @@ public final class ScreensTour implements FabricClientGameTest {
     }
 
     private void counters() {
-        List<String> open = new ArrayList<>(List.of("trade", "forge", "hire", "board"));
+        List<String> open = new ArrayList<>(List.of("trade", "forge", "enchant", "hire", "board"));
         open.addAll(context.computeOnClient(m -> Campaign.rules().shops().keySet().stream().map(s -> "shop " + s).toList()));
         for (String deed : open) {
             deed(deed);
@@ -425,6 +425,27 @@ public final class ScreensTour implements FabricClientGameTest {
         }
     }
 
+    /** A crown of one's own: the least there can be to it, and more than fits. */
+    private void throne(int tabs) {
+        List<String> laws = List.of("soil serfdom free_towns", "arms great_levy sworn_shields", "justice iron_hand old_rights", "roads crown_tolls open_roads");
+        for (int many : new int[] {0, 9}) {
+            Map<String, List<Topics.Bill>> code = new java.util.LinkedHashMap<>();
+            List<Topics.Voice> voices = IntStream.range(0, many).mapToObj(i -> new Topics.Voice(LORD, i % 2 == 0, 1 + i)).toList();
+            for (String l : laws) {
+                String[] w = l.split(" ");
+                code.put(w[0], List.of(new Topics.Bill(w[1], many > 0, 80, false, Map.of("harvest", 0.12, "loyalty", -6.0, "levy", 0.35), voices), new Topics.Bill(w[2], false, 40, true, Map.of("dues", -0.1), voices)));
+            }
+            List<Topics.Vassal> vassals = IntStream.range(0, many).mapToObj(i -> new Topics.Vassal(i, "Wolframsberg", LORD, 100 - 25 * i, i % 3 == 0 ? List.of() : List.of(TOWN, "Ulfsgard"))).toList();
+            List<Topics.Guest> envoys = IntStream.range(0, many / 3).mapToObj(i -> new Topics.Guest(i, CROWN, List.of("ostrane", "sarith", "druhmar").get(i), List.of("peace", "alliance", "trade").get(i), 6 - i)).toList();
+            hear(new Topics.Throne(CROWN, "vaelmark_cadet", 3 + many, many * 123_456L, many == 0 ? "" : LORD, code, vassals, envoys, many == 0 ? List.of() : List.of(new Topics.Land(1, TOWN, "dynasty.zone.village"))));
+            show("book-throne-laws-" + many, () -> new Book(Book.Page.REALM));
+            // The first of them takes what is in the coffers, and every envoy has two; then come laws and lords.
+            press(tabs + 2 + 2 * context.computeOnClient(m -> (int) Guide.widgets(m.gui.screen(), Area.class).stream().filter(a -> a.getMessage().getString().equals("Agree")).count()));
+            look("book-throne-lords-" + many, 1);
+        }
+        hear(Topics.Throne.NONE);
+    }
+
     private void book() {
         for (Book.Page p : Book.Page.values()) {
             if (p == Book.Page.REALM || p == Book.Page.CROWNS) {
@@ -465,6 +486,7 @@ public final class ScreensTour implements FabricClientGameTest {
             show("book-belongings-" + lords, () -> new Book(Book.Page.BELONGINGS));
         }
         crowns(tabs);
+        throne(tabs);
         context.setScreen(() -> null);
     }
 

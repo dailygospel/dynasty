@@ -104,6 +104,8 @@ final class Court {
             case "crown:town" -> seat(hero, house(hero, id).kingdom(), SettlementType.TOWN).isPresent() ? 1 : 0;
             case "crown:land" -> land(hero, house(hero, id).kingdom()).isPresent() ? 1 : 0;
             case "work:lord" -> Counters.due(hero, house(hero, id)).size();
+            case "lord:match" -> Throne.match(hero, id) != null ? 1 : 0;
+            case "lord:willing" -> Throne.isWilling(hero, id) ? 1 : 0;
             case "lord:met" -> hero.saga().standing().acquaintances().containsKey(id.value()) ? 1 : 0;
             case "lord:road" -> world(hero).parties().get(id) instanceof Party p && p.marching() ? 1 : 0;
             case "lord:errand" -> errand(hero, id).filter(w -> free(hero, w)).isPresent() ? 1 : 0;
@@ -132,6 +134,7 @@ final class Court {
         m.put("fief", land.isEmpty() ? Line.of("dynasty.fief.promised").nested() : land.stream().map(Settlement::name).collect(Collectors.joining(", ")));
         m.put("chest", Gossip.money(own == null ? 0 : own.treasury()));
         m.put("retainer", Gossip.money(Standing.retainer(hero.saga().company().soldiers())));
+        m.put("friends", Throne.friendsSay(hero).nested());
         if (st.crown() >= 0) {
             m.put("liege", s.kingdoms().get(new KingdomId(st.crown())).name());
         }
@@ -149,6 +152,9 @@ final class Court {
         String self = trait(lord(hero, id));
         String mood = Opinion.mood(opinion(hero, id)).name().toLowerCase(Locale.ROOT);
         m.put("greeting", Line.of("dynasty.lord.greeting." + self + "." + mood, m.get("player")).nested());
+        m.put("stance", Throne.stance(hero, id).nested());
+        Lord match = Throne.match(hero, id);
+        m.put("match", match == null ? "" : match.name());
         m.put("nature", Line.of("dynasty.lord.nature." + self).nested());
         Optional<Contract> w = errand(hero, id);
         m.put("errand", (w.isEmpty() ? Line.of("dynasty.lord.errand.none") : hero.saga().took(w.get().id()) ? Line.of("dynasty.lord.errand.taken")
@@ -221,6 +227,9 @@ final class Court {
         Standing s = hero.saga().standing();
         Kingdom k = world(hero).kingdoms().get(house(hero, id).kingdom());
         ClanId house;
+        if (s.isCrowned()) {
+            return;
+        }
         if (s.isSworn()) {
             house = new ClanId(s.clan());
             if (!sim.apply(new StrategicCommand.ChangeFealty(house, k.id())).accepted()) {
@@ -283,6 +292,7 @@ final class Court {
     private static void seated(Hero hero) {
         Rank before = hero.saga().rank();
         hero.saga().standing().seat(fiefs(hero).stream().anyMatch(s -> s.type() != SettlementType.VILLAGE));
+        hero.saga().standing().reign(Throne.own(hero) != null);
         Rank now = hero.saga().rank();
         if (now.compareTo(before) > 0) {
             hero.notice("triumph", Line.of("dynasty.rank." + now.key()), Line.of("dynasty.notice.rank.text", now.soldiers()));
@@ -368,9 +378,10 @@ final class Court {
                 hero.notice("lost", Line.of("dynasty.notice.no_pay"), Line.NONE);
             }
         }
-        if (hero.saga().flags().contains(PROMISED)) {
+        if (hero.saga().flags().contains(PROMISED) && !s.isCrowned()) {
             fief(hero);
         }
+        Throne.daily(hero);
     }
 
     // ---- what the player may know about it

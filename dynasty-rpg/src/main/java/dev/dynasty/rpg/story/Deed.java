@@ -25,6 +25,8 @@ public record Deed(String verb, List<String> args) {
             Map.entry("tax", 1),
             // ruling: a castle or a town of one's own, and its books
             Map.entry("seat", 1), Map.entry("holding", 0), Map.entry("recall", 1),
+            // a crown of one's own: putting it on, winning lords over, and a wedding
+            Map.entry("crown", 0), Map.entry("woo", 0), Map.entry("wed", 0),
             // war: beside a marshal, and at the head of some of their people
             Map.entry("muster", 0), Map.entry("horn", 0), Map.entry("speech", 1), Map.entry("command", 1),
             // with the watch: pay it, go along, run for it, be let off; sit it out or break out; and selling silver
@@ -32,7 +34,7 @@ public record Deed(String verb, List<String> args) {
             // work from a board: it is done, given up for something else, a prisoner is free, one waits for the night, or speaks of other things
             Map.entry("fulfil", 0), Map.entry("forfeit", 0), Map.entry("free", 0), Map.entry("dusk", 0), Map.entry("aside", 0),
             // what the world does next
-            Map.entry("trade", 0), Map.entry("shop", 1), Map.entry("forge", 0), Map.entry("hire", 0), Map.entry("board", 0), Map.entry("room", 0), Map.entry("rest", 0), Map.entry("heal", 0), Map.entry("fight", 0),
+            Map.entry("trade", 0), Map.entry("shop", 1), Map.entry("forge", 0), Map.entry("enchant", 0), Map.entry("hire", 0), Map.entry("board", 0), Map.entry("room", 0), Map.entry("rest", 0), Map.entry("heal", 0), Map.entry("fight", 0),
             Map.entry("vanish", 0), Map.entry("collect", 0), Map.entry("cue", 1));
 
     /** Checks the verb and the number of arguments. */

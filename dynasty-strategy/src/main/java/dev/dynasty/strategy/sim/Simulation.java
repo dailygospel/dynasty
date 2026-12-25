@@ -7,7 +7,9 @@ import dev.dynasty.core.random.RandomStreams;
 import dev.dynasty.core.time.CampaignDate;
 import dev.dynasty.core.time.GameClock;
 import dev.dynasty.core.time.MutableGameClock;
+import dev.dynasty.strategy.diplomacy.Allegiance;
 import dev.dynasty.strategy.diplomacy.Embassies;
+import dev.dynasty.strategy.diplomacy.Envoy;
 import dev.dynasty.strategy.diplomacy.Evaluation;
 import dev.dynasty.strategy.diplomacy.Motive;
 import dev.dynasty.strategy.diplomacy.Proposal;
@@ -18,16 +20,19 @@ import dev.dynasty.strategy.economy.GoodVector;
 import dev.dynasty.strategy.economy.Market;
 import dev.dynasty.strategy.economy.Prices;
 import dev.dynasty.strategy.holding.HoldingRules;
+import dev.dynasty.strategy.holding.Law;
 import dev.dynasty.strategy.holding.Stewardship;
 import dev.dynasty.strategy.id.KingdomId;
 import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.realm.ChronicleEntry;
+import dev.dynasty.strategy.realm.ChronicleKind;
 import dev.dynasty.strategy.realm.Clan;
 import dev.dynasty.strategy.realm.Houses;
 import dev.dynasty.strategy.realm.Kingdom;
 import dev.dynasty.strategy.realm.KingdomPair;
 import dev.dynasty.strategy.realm.Secession;
 import dev.dynasty.strategy.realm.Settlement;
+import dev.dynasty.strategy.realm.Sovereignty;
 import dev.dynasty.strategy.realm.StateView;
 import dev.dynasty.strategy.realm.WorldState;
 import dev.dynasty.strategy.travel.OutlawBand;
@@ -64,6 +69,8 @@ public final class Simulation implements StrategicWorld {
     private final Embassies embassies;
     private final Warfare warfare;
     private final Secession secession;
+    private final Allegiance allegiance;
+    private final Sovereignty sovereignty;
     private final Stewardship stewardship;
     private final GameContent content;
     private final RandomStreams streams;
@@ -90,7 +97,9 @@ public final class Simulation implements StrategicWorld {
         this.wayfaring = new Wayfaring(map, streams);
         this.statecraft = new Statecraft(map);
         this.embassies = new Embassies(statecraft, streams);
-        this.warfare = new Warfare(content, map, streams, statecraft);
+        this.warfare = new Warfare(content, map, streams, statecraft, stewardship.rules().laws());
+        this.allegiance = new Allegiance(map, stewardship.rules());
+        this.sovereignty = new Sovereignty(content, state, houses);
         this.secession = new Secession(content, state, houses, map.roads(), map.settings().kingdomCount() + 1);
         this.content = content;
         this.events = events;
@@ -143,6 +152,11 @@ public final class Simulation implements StrategicWorld {
     /** @return how crowns make up their minds */
     public Statecraft statecraft() {
         return statecraft;
+    }
+
+    /** @return how lords think about whom they serve */
+    public Allegiance allegiance() {
+        return allegiance;
     }
 
     /**
@@ -240,7 +254,8 @@ public final class Simulation implements StrategicWorld {
             case StrategicCommand.ChangeFealty c -> {
                 Clan clan = state.clans().get(c.clan());
                 Kingdom k = state.kingdoms().get(c.kingdom());
-                if (clan == null || !clan.player() || k == null || k.fallen() || clan.kingdom().equals(k.id())) {
+                if (clan == null || !clan.player() || k == null || k.fallen() || clan.kingdom().equals(k.id())
+                        || state.kingdoms().get(clan.kingdom()).rulingClan().equals(clan.id())) {
                     yield new CommandResult.Rejected("No oath to change");
                 }
                 houses.defect(clan.id(), k.id());
@@ -273,6 +288,7 @@ public final class Simulation implements StrategicWorld {
                 balance(c.pence());
                 yield new CommandResult.Accepted();
             }
+            case CrownCommand c -> crown(c);
             case HoldingCommand c -> {
                 String no = stewardship.apply(state, c, clock.tick());
                 yield no.isEmpty() ? new CommandResult.Accepted() : new CommandResult.Rejected(no);
@@ -323,8 +339,13 @@ public final class Simulation implements StrategicWorld {
         if (us == null || us.fallen() || them == null || them.fallen() || us.id().equals(them.id())) {
             return new CommandResult.Rejected("No such crown");
         }
+        // Whoever wears the crown needs nobody's leave.
+        boolean played = state.isPlayed(us.id());
+        if (c.proposal() == Proposal.HOMAGE && (!played || state.isPlayed(them.id()))) {
+            return new CommandResult.Rejected("No such proposal");
+        }
         Evaluation ours = counselled(us.id(), them.id(), c.proposal());
-        if (!ours.accepts()) {
+        if (!played && !ours.accepts()) {
             return new CommandResult.Rejected("ours:" + against(ours));
         }
         if (c.proposal() != Proposal.WAR) {
@@ -336,6 +357,10 @@ public final class Simulation implements StrategicWorld {
         boolean done = switch (c.proposal()) {
             case WAR -> warfare.declare(state, us.id(), them.id());
             case PEACE -> warfare.settle(state, KingdomPair.of(us.id(), them.id()), clock.tick());
+            case HOMAGE -> {
+                kneel(them.id(), us.id());
+                yield true;
+            }
             case ALLIANCE, PACT, TRADE -> {
                 embassies.seal(state, us.id(), them.id(), c.proposal());
                 yield true;
@@ -343,6 +368,87 @@ public final class Simulation implements StrategicWorld {
         };
         publish();
         return done ? new CommandResult.Accepted() : new CommandResult.Rejected("ours:" + Motive.BUSY.key());
+    }
+
+    /** One crown takes another as its liege: its houses keep their land, and its wars are over. */
+    private void kneel(KingdomId who, KingdomId liege) {
+        Kingdom k = state.kingdoms().get(who);
+        houses.annex(who, liege);
+        warfare.bury(state, who, clock.tick());
+        state.record(new ChronicleEntry(state.day(), ChronicleKind.HOMAGE_DONE, List.of(k.name(), state.kingdoms().get(liege).name())));
+    }
+
+    private CommandResult crown(CrownCommand command) {
+        String no = switch (command) {
+            case CrownCommand.Declare c -> {
+                String why = Sovereignty.refusal(state, c.clan());
+                if (!why.isEmpty()) {
+                    yield why;
+                }
+                KingdomId old = state.clans().get(c.clan()).kingdom();
+                Kingdom k = sovereignty.declare(c.clan(), c.followers(), streams.stream("realm/independence", clock.tick()));
+                warfare.rebellion(state, old, k.id());
+                yield "";
+            }
+            case CrownCommand.Enact c -> {
+                Law law = stewardship.rules().laws().get(c.law().isEmpty() ? state.laws(c.kingdom()).getOrDefault(c.subject(), "") : c.law());
+                if (law == null || !law.subject().equals(c.subject()) || !reigns(c.kingdom()) || state.laws(c.kingdom()).getOrDefault(c.subject(), "").equals(c.law())) {
+                    yield "No such law";
+                }
+                sovereignty.enact(c.kingdom(), c.subject(), c.law(), law.title());
+                yield "";
+            }
+            case CrownCommand.Answer c -> answer(c);
+            case CrownCommand.Realign c -> {
+                if (!Sovereignty.canRealign(state, c.clan(), c.to())) {
+                    yield "They cannot leave";
+                }
+                sovereignty.realign(c.clan(), c.to());
+                yield "";
+            }
+            case CrownCommand.RaiseHouse c -> {
+                Settlement s = state.settlements().get(c.at());
+                if (s == null || s.ruined() || !state.clans().get(s.owner()).player() || !reigns(state.kingdomOf(s)) || !state.kingdoms().get(state.kingdomOf(s)).rulingClan().equals(s.owner())
+                        || state.kingdoms().get(state.kingdomOf(s)).capital().equals(s.id()) || state.sieges().containsKey(s.id())) {
+                    yield "That is not yours to give";
+                }
+                sovereignty.raise(s.id(), streams.stream("realm/raised", clock.tick()));
+                yield "";
+            }
+            case CrownCommand.Wed c -> {
+                if (!Sovereignty.canWed(state, c.clan(), c.spouse())) {
+                    yield "There will be no wedding";
+                }
+                sovereignty.wed(c.clan(), c.spouse());
+                yield "";
+            }
+        };
+        publish();
+        return no.isEmpty() ? new CommandResult.Accepted() : new CommandResult.Rejected(no);
+    }
+
+    private boolean reigns(KingdomId k) {
+        return state.kingdoms().containsKey(k) && !state.kingdoms().get(k).fallen() && state.isPlayed(k);
+    }
+
+    private String answer(CrownCommand.Answer c) {
+        Envoy e = state.envoys().stream().filter(x -> x.from().equals(c.from()) && x.to().equals(c.to()) && x.what() == c.what()).findFirst().orElse(null);
+        if (e == null) {
+            return "Nobody waits for that";
+        }
+        if (c.yes()) {
+            if (c.what() == Proposal.PEACE) {
+                if (!warfare.settle(state, KingdomPair.of(c.from(), c.to()), clock.tick())) {
+                    return "A battle is about to be fought";
+                }
+            } else {
+                embassies.seal(state, c.from(), c.to(), c.what());
+            }
+        } else {
+            state.changeRelation(KingdomPair.of(c.from(), c.to()), -3);
+        }
+        state.dismiss(e);
+        return "";
     }
 
     private static String against(Evaluation e) {

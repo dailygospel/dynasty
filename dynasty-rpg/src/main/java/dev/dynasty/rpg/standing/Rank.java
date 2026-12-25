@@ -9,7 +9,9 @@ public enum Rank {
     /** Head of a house that has sworn fealty. */
     VASSAL(200, 12),
     /** Holds a castle or a town, with walls to man and streets to mend. */
-    LORD(300, 16);
+    LORD(300, 16),
+    /** Wears a crown of their own, and bends the knee to nobody. */
+    SOVEREIGN(400, 24);
 
     private final int renown;
     private final int soldiers;
@@ -21,7 +23,7 @@ public enum Rank {
 
     /**
      * @return renown at which the world grants it; a vassal may also be made earlier, by an oath somebody speaks for, and
-     *     nobody is a lord before a crown gives them a castle or a town
+     *     nobody is a lord before a crown gives them a castle or a town, nor a sovereign before they take a crown themselves
      */
     public int renown() {
         return renown;
@@ -36,10 +38,11 @@ public enum Rank {
      * @param renown fame
      * @param sworn whether they have sworn fealty
      * @param seated whether they hold a castle or a town
+     * @param crowned whether they wear a crown
      * @return the rank that makes
      */
-    public static Rank of(int renown, boolean sworn, boolean seated) {
-        return sworn && seated ? LORD : sworn ? VASSAL : renown >= SELLSWORD.renown ? SELLSWORD : WANDERER;
+    public static Rank of(int renown, boolean sworn, boolean seated, boolean crowned) {
+        return crowned ? SOVEREIGN : sworn && seated ? LORD : sworn ? VASSAL : renown >= SELLSWORD.renown ? SELLSWORD : WANDERER;
     }
 
     /** @return name in the language file */
