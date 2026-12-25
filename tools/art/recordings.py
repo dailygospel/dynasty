@@ -413,7 +413,31 @@ def impact_call(r, i):
     return hall(mix((tune(cut(342204, [0.1, 0.8, 0.15][i % 3], 0.5, 0.2), [0.85, 0.95, 0.75][i % 3]), 0.6), (swell(choir(0.9, [0.75, 0.84, 0.67][i % 3]), 0.2), 0.35), (tune(off(SWOOSH, i), 0.7), 0.4)), 1.2, 0.3)
 
 
-MAGIC = {"fizzle": (fizzle, 3, 0.45, "Spell fizzles"),
+def inscribe(r, i):
+    """Three taps of a small hammer, each answered by glass, and then the steel begins to sing."""
+    taps = [(tune(off(RING, k), 1.6 + 0.2 * k), 0.4, 0.34 * k) for k in range(3)] + [(glitter([0.2, 4.9, 8.7][k], 0.7, 1.2), 0.3, 0.05 + 0.34 * k) for k in range(3)]
+    return hall(mix(*taps, (swell(choir(2.6, 1), 0.35), 0.65, 0.7), (swell(tune(cut(421829, 0.0, 1.8, 0.8), 1.5), 0.3), 0.5, 0.8), (boom(1.6), 0.5, 1.05), (glitter(13.8, 1.8), 0.4, 1.0)), 2.6, 0.4)
+
+
+def brand_fire(r, i):
+    return mix((off(FLAME, i), 0.7), (tune(cut(442827, 0, 0.3, 0.15), [1.4, 1.55, 1.3][i % 3]), 0.4))
+
+
+def brand_frost(r, i):
+    return mix((tune(cut(507466, 0.24, 0.24), [1.4, 1.25, 1.55][i % 3]), 0.6), (glitter([0.2, 4.9, 8.7][i % 3], 0.35, 1.6), 0.35))
+
+
+def brand_storm(r, i):
+    return mix((spark(i, 0.3, [1.3, 1.5, 1.2][i % 3]), 0.8), (tune(cut(136542, 0.1, 0.25, 0.12), 1.6), 0.4))
+
+
+def brand_light(r, i):
+    return mix((glitter([0.2, 4.9, 13.8][i % 3], 0.5, 1.2), 0.6), (swell(choir(0.5, [1.12, 1, 1.26][i % 3]), 0.2), 0.4))
+
+
+MAGIC = {"inscribe": (inscribe, 1, 0.8, "Steel begins to sing"), "brand.fire": (brand_fire, 3, 0.45, "Emberbrand flares"), "brand.frost": (brand_frost, 3, 0.4, "Rimebrand crackles"),
+         "brand.storm": (brand_storm, 3, 0.45, "Stormbrand sparks"), "brand.light": (brand_light, 3, 0.3, "Enchanted steel hums"),
+         "fizzle": (fizzle, 3, 0.45, "Spell fizzles"),
          "gather.fire": (gather_fire, 3, 0.5, "Fire gathers"), "gather.frost": (gather_frost, 3, 0.45, "Frost gathers"), "gather.light": (gather_light, 3, 0.4, "Light gathers"), "gather.bell": (gather_bell, 3, 0.6, "Bronze hums"),
          "cast.fire": (cast_fire, 3, 0.8, "Firebolt flies"), "cast.frost": (cast_frost, 3, 0.7, "Frost lance flies"), "cast.light": (cast_light, 3, 0.55, "Wounds close"), "cast.bell": (cast_bell, 3, 0.88, "Bronze rings"),
          "impact.fire": (impact_fire, 4, 0.95, "Fire bursts"), "impact.frost": (impact_frost, 4, 0.88, "Ice shatters"), "impact.light": (impact_light, 3, 0.5, "Light settles"), "impact.bell": (impact_bell, 3, 0.9, "Force strikes"),

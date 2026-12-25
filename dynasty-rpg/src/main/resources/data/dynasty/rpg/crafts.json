@@ -1,0 +1,27 @@
+{
+  "enchantments": {
+    "emberbrand": {"place": "weapon", "title": "Emberbrand", "text": "Every hit burns for {amount} more harm.", "needs": 25, "crystals": 2, "price": 1.0, "boons": {"ember": 7}, "colour": "#FF8A2B"},
+    "rimebrand": {"place": "weapon", "title": "Rimebrand", "text": "Every hit freezes for {amount} more harm and slows whoever it meets.", "needs": 25, "crystals": 2, "price": 1.0, "boons": {"rime": 5}, "colour": "#8FD8FF"},
+    "thirst": {"place": "weapon", "title": "Thirst", "text": "{amount} of the harm you do comes back to you as health.", "needs": 75, "crystals": 3, "price": 1.4, "boons": {"thirst": 0.05}, "colour": "#E0485A"},
+    "clear_edge": {"place": "weapon", "title": "Clear Edge", "text": "Every hit gives back {amount} mana.", "needs": 75, "crystals": 3, "price": 1.2, "boons": {"insight": 2}, "colour": "#74EACA"},
+    "stormbrand": {"place": "weapon", "title": "Stormbrand", "text": "{amount} of the harm of every hit leaps on to two enemies nearby.", "needs": 150, "crystals": 4, "price": 1.8, "boons": {"storm": 0.25}, "colour": "#A896FF"},
+    "briar": {"place": "shield", "title": "Briar", "text": "Whoever strikes you up close while you guard takes {amount} harm.", "needs": 25, "crystals": 2, "price": 1.0, "boons": {"thorns": 12}, "colour": "#9EDC6A"},
+    "aegis": {"place": "shield", "title": "Aegis", "text": "A perfect block raises a ward that takes {amount} harm.", "needs": 100, "crystals": 3, "price": 1.6, "boons": {"aegis": 18}, "colour": "#62DCEC"},
+    "ironbound": {"place": "suit", "title": "Ironbound", "text": "You take {amount} less harm.", "needs": 50, "crystals": 3, "price": 1.0, "boons": {"hardy": 0.06}, "colour": "#D8A862"},
+    "featherweave": {"place": "suit", "title": "Featherweave", "text": "You run {amount} faster, and no fall hurts you.", "needs": 50, "crystals": 3, "price": 1.0, "boons": {"stride": 0.06, "feather": 1}, "colour": "#AEEFC8"},
+    "evergreen": {"place": "suit", "title": "Evergreen", "text": "Out of danger a ward grows around you that takes {amount} harm.", "needs": 125, "crystals": 4, "price": 1.6, "boons": {"renewal": 25}, "colour": "#62DCEC"},
+    "hearthlight": {"place": "helmet", "title": "Hearthlight", "text": "Out of danger your wounds close {amount} faster.", "needs": 25, "crystals": 2, "price": 1.0, "boons": {"grace": 0.5}, "colour": "#FFE28A"},
+    "wellspring": {"place": "helmet", "title": "Wellspring", "text": "Your mana returns {amount} faster.", "needs": 50, "crystals": 3, "price": 1.2, "boons": {"fount": 0.3}, "colour": "#54A8F0"},
+    "clear_mind": {"place": "helmet", "title": "Clear Mind", "text": "Every spell costs you {amount} less mana.", "needs": 125, "crystals": 4, "price": 1.6, "boons": {"clarity": 0.08}, "colour": "#D2DEF2"}
+  },
+  "toils": {
+    "nails": {"skill": "smithing", "needs": 0, "teaches": 14, "pay": 45},
+    "tools": {"skill": "smithing", "needs": 25, "teaches": 26, "takes": {"iron_ore": 1, "timber": 1}, "gives": "tools"},
+    "weapons": {"skill": "smithing", "needs": 75, "teaches": 48, "takes": {"iron_ore": 2, "timber": 1}, "gives": "weapons"},
+    "armour": {"skill": "smithing", "needs": 150, "teaches": 90, "takes": {"iron_ore": 4, "leather": 1}, "gives": "armour"},
+    "lamps": {"skill": "enchanting", "needs": 0, "teaches": 14, "pay": 55},
+    "charms": {"skill": "enchanting", "needs": 40, "teaches": 30, "pay": 160},
+    "wardstones": {"skill": "enchanting", "needs": 90, "teaches": 52, "pay": 320},
+    "enchanted_goods": {"skill": "enchanting", "needs": 150, "teaches": 95, "takes": {"ley_crystal": 2, "tools": 1}, "gives": "enchanted_goods"}
+  }
+}

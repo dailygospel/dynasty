@@ -371,6 +371,17 @@ Spell definition (data):
 
 ---
 
+### Enchanting and work with one's own hands
+
+**As built.** `data/dynasty/rpg/crafts.json` holds both; `Enchantment` and `Toil` in `dynasty-rpg` are the rules, `Crafts` the two workshops, `Enchanted` what is noted on a piece and `Gifts` what it does.
+
+- **An enchantment** gives whoever holds or wears the piece *boons*, the same numbers a perk gives, times its power. Power is 1 at the skill it needs, grows by 1 with every 200 points beyond and by the perk Archenchanter. The piece keeps the power it was laid with. A piece holds one, or two with Written Twice; the oldest gives way.
+- **It takes** a Masterwork (`Make`), the rank of a lord, ley crystals and a price in proportion to the piece's worth. Few markets ever see a crystal, so the magister sells what is missing out of a drawer, dearer than the market.
+- **It only works where it belongs**: a sword in the left hand gives nothing.
+- **A toil** is a piece of work at the anvil (Smithing) or at the table (Enchanting). Three of each kind a day. Services pay a wage; goods are bought and sold on the town's real market, and whoever owns the workshop keeps half of the gain unless that is the player.
+- **To add an enchantment**, write it into `crafts.json`, give it an emblem in `tools/gen_icons.py` (`ENCHANTMENTS`), its light in `Hues.of`, and two lines in the language file. If it needs a new boon, `Gifts` is the place that acts on it.
+- Whatever changes what a move costs must go through `Combatant.effort`, because the player's own game foretells its fighter with the same sum.
+
 ## 15. NPC Physical AI (P)
 
 - DYNASTY humanoid entity base `HumanoidNpc` with: equipment, `CharacterSheet` reference, faction, combat brain.

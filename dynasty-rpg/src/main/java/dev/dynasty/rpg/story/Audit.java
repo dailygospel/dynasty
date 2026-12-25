@@ -38,7 +38,7 @@ public final class Audit {
     private static final Set<String> GESTURES = Set.of("", "talk");
     private static final Pattern GAP = Pattern.compile("\\{([^}]*)}");
     /** What people do for anybody who asks, whatever else is going on. */
-    private static final Set<String> SERVICES = Set.of("shop", "board", "trade", "forge", "rest", "hire", "heal", "tithe", "tax", "pawn");
+    private static final Set<String> SERVICES = Set.of("shop", "board", "trade", "forge", "enchant", "rest", "hire", "heal", "tithe", "tax", "pawn");
     /** What is said along with one of these is not said again: the story moves on, or the pay is gone. */
     private static final Set<String> PASSING = Set.of("event", "collect");
     /** What fits on the screen. */

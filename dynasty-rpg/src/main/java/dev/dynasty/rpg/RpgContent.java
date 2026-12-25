@@ -27,9 +27,11 @@ import dev.dynasty.rpg.story.Gamble;
 import dev.dynasty.rpg.story.Lead;
 import dev.dynasty.rpg.story.Quest;
 import dev.dynasty.rpg.work.Contract;
+import dev.dynasty.rpg.work.Enchantment;
 import dev.dynasty.rpg.work.Smithing;
 import dev.dynasty.rpg.work.Tale;
 import dev.dynasty.rpg.work.Tales;
+import dev.dynasty.rpg.work.Toil;
 import dev.dynasty.rpg.work.Ware;
 import dev.dynasty.strategy.economy.TaxPolicy;
 import java.io.IOException;
@@ -67,13 +69,15 @@ import java.util.Set;
  * @param loot what people keep in barrels and chests
  * @param horses names for horses
  * @param tales what notices are about
+ * @param enchantments what can be worked into Masterwork gear, by id
+ * @param toils work for one's own hands, by id, the simplest first
  */
 public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> perks, Map<String, Spell> spells, Map<String, Troop> troops,
                          Map<String, CompanionProfile> companions, Map<String, Quest> quests, Map<String, Dialogue> dialogues,
                          Map<String, List<Ware>> shops, Smithing smithing, Map<String, Lead> leads, Map<String, Integer> goods, Map<String, Meal> meals, Loot loot, List<String> horses,
-                         Tales tales) {
+                         Tales tales, Map<String, Enchantment> enchantments, Map<String, Toil> toils) {
     private static final String ROOT = "/data/dynasty/rpg/";
-    private static final List<String> TALKS = List.of("arrest", "brannoc", "cael", "captain", "captive", "cell", "corvane", "esmeray", "evander", "found", "grain", "guard", "hob", "innkeeper", "isolde", "journal", "letter", "lord", "marshal", "maud", "merchant",
+    private static final List<String> TALKS = List.of("arrest", "brannoc", "cael", "captain", "captive", "cell", "corvane", "esmeray", "evander", "found", "grain", "guard", "hob", "innkeeper", "isolde", "journal", "letter", "lord", "magister", "marshal", "maud", "merchant",
             "odo", "prelate", "priest", "reeve", "roll", "rook", "seal", "shard", "smith", "soldier", "steward", "tome", "trooper", "vane",
             "villager", "wanted", "watch");
 
@@ -156,7 +160,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
             }
         }
         RpgContent all = new RpgContent(backgrounds, perks, spells, troops, companions, quests, dialogues, shops, smithing(file("smithing.json")), leads, goods, meals, loot(file("loot.json")),
-                List.copyOf(strings(file("horses.json"), "names")), tales(file("work.json")));
+                List.copyOf(strings(file("horses.json"), "names")), tales(file("work.json")), enchantments(file("crafts.json")), toils(file("crafts.json")));
         all.check();
         return all;
     }
@@ -174,6 +178,8 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
         leads = Collections.unmodifiableMap(leads);
         goods = Collections.unmodifiableMap(goods);
         meals = Collections.unmodifiableMap(meals);
+        enchantments = Collections.unmodifiableMap(enchantments);
+        toils = Collections.unmodifiableMap(toils);
     }
 
     /**
@@ -293,6 +299,32 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
             storied.put(e.getKey(), new Smithing.Storied(text(s, "item"), named(Grade.class, text(s, "grade")), text(s, "title"), text(s, "text")));
         });
         return new Smithing(steps, pieces, storied);
+    }
+
+    private static Map<String, Enchantment> enchantments(JsonObject o) {
+        Map<String, Enchantment> out = new LinkedHashMap<>();
+        o.getAsJsonObject("enchantments").entrySet().forEach(e -> {
+            JsonObject x = e.getValue().getAsJsonObject();
+            Map<Boon, Double> boons = new LinkedHashMap<>();
+            x.getAsJsonObject("boons").entrySet().forEach(b -> boons.put(named(Boon.class, b.getKey()), b.getValue().getAsDouble()));
+            out.put(e.getKey(), new Enchantment(e.getKey(), named(Enchantment.Place.class, text(x, "place")), text(x, "title"), text(x, "text"), (int) num(x, "needs"),
+                    (int) num(x, "crystals"), num(x, "price"), boons, Integer.parseInt(text(x, "colour").substring(1), 16)));
+        });
+        return out;
+    }
+
+    private static Map<String, Toil> toils(JsonObject o) {
+        Map<String, Toil> out = new LinkedHashMap<>();
+        o.getAsJsonObject("toils").entrySet().forEach(e -> {
+            JsonObject x = e.getValue().getAsJsonObject();
+            Map<String, Integer> takes = new LinkedHashMap<>();
+            if (x.has("takes")) {
+                x.getAsJsonObject("takes").entrySet().forEach(t -> takes.put(t.getKey(), t.getValue().getAsInt()));
+            }
+            out.put(e.getKey(), new Toil(e.getKey(), named(Skill.class, text(x, "skill")), (int) num(x, "needs"), num(x, "teaches"), takes,
+                    x.has("gives") ? text(x, "gives") : "", x.has("pay") ? (long) num(x, "pay") : 0));
+        });
+        return out;
     }
 
     private static Loot loot(JsonObject o) {

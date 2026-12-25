@@ -149,7 +149,7 @@ public final class OwnFight {
             tell(FightIntent.Wish.RELEASE);
         }
         fighter.equip(Kit.loadout(player));
-        Known.sheet().ifPresent(s -> fighter.prowess(s.prowess(Campaign.rules(), Hero.skill(fighter.loadout().weapon().type())).burdened(Kit.effort(player))
+        Known.sheet().ifPresent(s -> fighter.prowess(s.prowess(Campaign.rules(), Hero.skill(fighter.loadout().weapon().type())).burdened(Combatant.effort(s, player))
                 .nourished(Known.saga().meal(Campaign.rules(), player.level().getGameTime()).map(Meal::stamina).orElse(0.0))));
         fighter.run(Combatant.runs(player));
         fighter.tick();

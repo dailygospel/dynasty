@@ -90,5 +90,6 @@ public final class ArmourItem extends Item {
         if (burden > 0) {
             lines.accept(Component.translatable("dynasty.armour.burden", burden).withStyle(ChatFormatting.DARK_GRAY));
         }
+        Enchanted.lines(stack, lines);
     }
 }

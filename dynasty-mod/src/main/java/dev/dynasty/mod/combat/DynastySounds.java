@@ -131,6 +131,16 @@ public final class DynastySounds {
     public static final SoundEvent UI_WARM = sound("ui.warm");
     /** A friend thinks worse of one. */
     public static final SoundEvent UI_COLD = sound("ui.cold");
+    /** An enchantment is laid. */
+    public static final SoundEvent INSCRIBE = sound("magic.inscribe");
+    /** What a weapon is enchanted with flares up. */
+    public static final SoundEvent BRAND_FIRE = sound("magic.brand.fire");
+    /** The same, in frost. */
+    public static final SoundEvent BRAND_FROST = sound("magic.brand.frost");
+    /** The same, in lightning. */
+    public static final SoundEvent BRAND_STORM = sound("magic.brand.storm");
+    /** The same, for whatever only shines. */
+    public static final SoundEvent BRAND_LIGHT = sound("magic.brand.light");
     /** A smith's hammer comes down. */
     public static final SoundEvent HAMMER = sound("life.hammer");
     /** A hoe bites. */

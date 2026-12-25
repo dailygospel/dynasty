@@ -1,6 +1,7 @@
 package dev.dynasty.mod.client.fx;
 
 import dev.dynasty.mod.client.fx.Glow.Cell;
+import dev.dynasty.mod.combat.Enchanted;
 import dev.dynasty.mod.magic.AuraState;
 import dev.dynasty.mod.magic.AuraState.Mark;
 import java.util.HashMap;
@@ -62,7 +63,26 @@ public final class Halos {
         return s != null && s.state.has(mark);
     }
 
+    /** A weapon with magic in it sheds a little of its light on whoever stands around with it. */
+    private static void shine(LivingEntity who) {
+        var marks = Enchanted.blade(who);
+        if (marks.isEmpty() || who.isInvisible()) {
+            return;
+        }
+        Hues h = Hues.of(marks.getLast().id());
+        double a = Math.toRadians(who.yBodyRot);
+        // Beside the right hip, where a blade hangs or is carried.
+        boolean own = who == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson();
+        Vec3 look = who.getLookAngle();
+        Vec3 hand = own ? who.getEyePosition().add(look.scale(0.95)).add(-Math.cos(a) * 0.42, 0.1 - 0.35 * Motes.random().nextDouble(), -Math.sin(a) * 0.42) : who.position().add(-Math.cos(a) * 0.42 - Math.sin(a) * 0.35, 0.75 + 0.5 * Motes.random().nextDouble(), -Math.sin(a) * 0.42 + Math.cos(a) * 0.35);
+        if (Motes.share(own ? 0.4 : 0.9) > 0) {
+            Motes.light(h == Hues.FROST ? Cell.FLAKE : h.isHot() || h == Hues.STORM ? Cell.EMBER : Cell.MOTE, hand.add(Spectacle.ball(own ? 0.08 : 0.16))).fly(0, h == Hues.FROST ? -0.012 : 0.014, 0).drag(0.97).size(h == Hues.FROST ? own ? 0.03 : 0.08 : own ? 0.018 : 0.05, 0.01)
+                    .roll(Spectacle.angle(), 0.05).tint(h.core(), h.body()).strength(0.9, 0.2).life(18);
+        }
+    }
+
     static void tick(ClientLevel level) {
+        level.players().forEach(Halos::shine);
         SEEN.values().removeIf(s -> {
             if (!(level.getEntity(s.state.entity()) instanceof LivingEntity who)) {
                 return ++s.missing > PATIENCE;

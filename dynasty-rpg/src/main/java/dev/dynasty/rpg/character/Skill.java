@@ -19,7 +19,11 @@ public enum Skill {
     /** Changing what is there: skin, earth, one's own weight. */
     ALTERATION(Attribute.INTELLECT),
     /** Calling what is not there. */
-    CONJURATION(Attribute.INTELLECT);
+    CONJURATION(Attribute.INTELLECT),
+    /** Making gear better, and making what a town needs. */
+    SMITHING(Attribute.MIGHT),
+    /** Working magic into steel for good. */
+    ENCHANTING(Attribute.INTELLECT);
 
     /** Highest a skill can reach. */
     public static final double MOST = 300;

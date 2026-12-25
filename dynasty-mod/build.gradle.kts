@@ -82,4 +82,6 @@ val deleteGameTestWorld by tasks.registering(Delete::class) {
 tasks.named<JavaExec>("runGameTest") {
     maxHeapSize = "6g"
     dependsOn(deleteGameTestWorld)
+    // Some of the tests measure how long a tick takes, so nothing else may keep the machine busy.
+    rootProject.allprojects.forEach { mustRunAfter(it.tasks.withType<Test>()) }
 }

@@ -169,6 +169,16 @@ public final class Ledger {
         return e != null && hero.holds(at) && e.has("smithy");
     }
 
+    /**
+     * @param hero who
+     * @param at a settlement
+     * @return whether they had a mage tower put up there, and it is in order
+     */
+    public static boolean hasTower(Hero hero, SettlementId at) {
+        Estate e = hero.campaign().sim().state().estates().get(at);
+        return e != null && hero.holds(at) && e.has("mage_tower");
+    }
+
     private static boolean inOwnSmithy(Hero hero, BlockPos at) {
         return hero.campaign().sim().state().estates().values().stream().filter(e -> hero.holds(e.settlement()))
                 .flatMap(e -> e.buildings().stream()).anyMatch(b -> b.stands() && b.function().equals("smithy") && b.box().has(at.getX(), at.getY(), at.getZ()));
