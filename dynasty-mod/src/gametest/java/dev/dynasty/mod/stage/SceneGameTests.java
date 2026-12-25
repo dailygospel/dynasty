@@ -47,6 +47,9 @@ public final class SceneGameTests {
                 wrong.add(p.id() + " is nowhere");
                 continue;
             }
+            if (p.kind() == Scenes.Kind.INDOORS && !Scenery.hasRoom(c, p)) {
+                wrong.add(p.id() + " has none of " + p.spots() + " in " + names.get(p.id()));
+            }
             if (names.getOrDefault(p.id(), "").isBlank()) {
                 wrong.add(p.id() + " has no name");
             }

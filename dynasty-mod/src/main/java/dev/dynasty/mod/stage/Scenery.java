@@ -190,7 +190,8 @@ public final class Scenery {
             List<Spot> all = new ArrayList<>();
             for (SitePlan.Piece piece : plan.pieces()) {
                 String id = piece.blueprint().id();
-                if (id.substring(id.indexOf('/') + 1).startsWith(x[0])) {
+                // People, sort of settlement, building.
+                if (id.substring(id.lastIndexOf('/') + 1).startsWith(x[0])) {
                     piece.blueprint().anchors().stream().filter(a -> a.kind().equals(x[1])).forEach(a -> all.add(piece.spot(a)));
                 }
             }
@@ -199,6 +200,15 @@ public final class Scenery {
             }
         }
         return null;
+    }
+
+    /**
+     * @param c campaign
+     * @param p a place inside a house
+     * @return whether the settlement it was given has the room that its story speaks of, not only some floor to stand on
+     */
+    static boolean hasRoom(Campaign c, Scenes.Place p) {
+        return wanted(c.plan(new SettlementId(number(c, p))), p.spots()) != null;
     }
 
     private static Spot indoors(SitePlan plan, Scenes.Place p) {
