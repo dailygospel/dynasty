@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 class TrailsTest {
@@ -47,10 +48,26 @@ class TrailsTest {
     }
 
     @Test
+    void nobodyWearsATrailBesideARoad() {
+        LandModel land = Worlds.land(3);
+        Trails t = Trails.find(land);
+        int beside = 0;
+        int all = 0;
+        for (Trails.Trail way : t.all()) {
+            for (int i = 1; i < way.x().length; i++) {
+                all++;
+                beside += way.road()[i] && way.road()[i - 1] ? 1 : 0;
+            }
+        }
+        assertTrue(beside > 0 && beside < all / 2, beside + " of " + all + " steps are beside a road");
+    }
+
+    @Test
     void whatNobodyUsesIsNotWorn() {
         Trails t = Trails.find(Worlds.land(3));
         Trails.Trail way = t.all().getFirst();
-        int m = way.x().length / 2;
+        // Open country, away from any road.
+        int m = IntStream.range(8, way.x().length - 8).filter(i -> IntStream.rangeClosed(i - 8, i + 8).noneMatch(j -> way.road()[j])).findFirst().orElseThrow();
         int cx = Math.floorDiv((int) way.x()[m], 16);
         int cz = Math.floorDiv((int) way.z()[m], 16);
         double[] use = new double[t.all().size()];

@@ -37,8 +37,9 @@ public final class Trails {
      * @param to the settlement it ends at; -1 if it ends at a road
      * @param x its course
      * @param z its course
+     * @param road where it runs along a road, so that everybody walks on that and nothing beside it is worn
      */
-    public record Trail(String id, Kind kind, int from, int to, double[] x, double[] z) {
+    public record Trail(String id, Kind kind, int from, int to, double[] x, double[] z, boolean[] road) {
         /** @return how long it is, in blocks */
         public double length() {
             double out = 0;
@@ -58,6 +59,9 @@ public final class Trails {
     private static final double HIDDEN = 420;
     private static final double[][] STEPS = {{1, 0, 1}, {-1, 0, 1}, {0, 1, 1}, {0, -1, 1}, {1, 1, 1.4142}, {1, -1, 1.4142}, {-1, 1, 1.4142}, {-1, -1, 1.4142}};
 
+    /** Where a road is looked for around somebody who would rather have solid ground under their feet. */
+    private static final int[][] ALONG = {{0, 0}, {6, 0}, {-6, 0}, {0, 6}, {0, -6}, {4, 4}, {4, -4}, {-4, 4}, {-4, -4}, {10, 0}, {-10, 0}, {0, 10}, {0, -10}};
+
     /** Half the width of a trail in full use. */
     private static final double HALF = 1.15;
     private static final int REACH = 4;
@@ -71,6 +75,9 @@ public final class Trails {
         for (int t = 0; t < all.size(); t++) {
             Trail way = all.get(t);
             for (int i = 1; i < way.x.length; i++) {
+                if (way.road[i] && way.road[i - 1]) {
+                    continue;
+                }
                 int x0 = chunk(Math.min(way.x[i], way.x[i - 1]) - REACH);
                 int x1 = chunk(Math.max(way.x[i], way.x[i - 1]) + REACH);
                 int z0 = chunk(Math.min(way.z[i], way.z[i - 1]) - REACH);
@@ -102,7 +109,7 @@ public final class Trails {
                 if (seen.add((long) a.id().value() << 32 | b.id().value()) && land.byRoad(a.id().value(), b.id().value()) > WORTH * dist(a, b)) {
                     double[][] way = way(land, a.x(), a.z(), (x, z) -> Math.hypot(x - b.x(), z - b.z()), b.x(), b.z(), dist(a, b) * 1.7);
                     if (way != null) {
-                        out.add(trail("s/" + a.id().value() + "/" + b.id().value(), Kind.SHORTCUT, a.id().value(), b.id().value(), way));
+                        out.add(trail(land, "s/" + a.id().value() + "/" + b.id().value(), Kind.SHORTCUT, a.id().value(), b.id().value(), way));
                     }
                 }
             });
@@ -127,7 +134,7 @@ public final class Trails {
         }
         double[][] way = way(land, x, z, (a, b) -> Math.hypot(a - road[0], b - road[1]), road[0], road[1], HIDDEN * 1.8);
         if (way != null) {
-            out.add(trail(id, kind, from, -1, way));
+            out.add(trail(land, id, kind, from, -1, way));
         }
     }
 
@@ -230,8 +237,16 @@ public final class Trails {
         return new double[][] {out.stream().mapToDouble(p -> p[0]).toArray(), out.stream().mapToDouble(p -> p[1]).toArray()};
     }
 
-    private static Trail trail(String id, Kind kind, int from, int to, double[][] way) {
-        return new Trail(id, kind, from, to, way[0], way[1]);
+    private static Trail trail(LandModel land, String id, Kind kind, int from, int to, double[][] way) {
+        boolean[] road = new boolean[way[0].length];
+        for (int i = 0; i < road.length; i++) {
+            int x = (int) Math.floor(way[0][i]);
+            int z = (int) Math.floor(way[1][i]);
+            for (int[] at : ALONG) {
+                road[i] |= land.lie(x + at[0], z + at[1])[2] != 0;
+            }
+        }
+        return new Trail(id, kind, from, to, way[0], way[1], road);
     }
 
     private static int chunk(double at) {

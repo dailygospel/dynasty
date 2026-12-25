@@ -649,8 +649,37 @@ public final class WandererTour implements FabricClientGameTest {
                     context.waitTicks(40);
                     shoot(name + (high > 9 ? "-above" : ""));
                 }
+                lit(name, way[0]);
                 Guide.onServer(context, (server, player) -> player.setGameMode(GameType.SURVIVAL));
             }
+        }
+    }
+
+    /** Whether a trail under the open sky is as bright as the meadow beside it, once light has had time to come in. */
+    private void lit(String name, Vec2 at) {
+        int dark = -1;
+        int first = -1;
+        int ticks = 0;
+        for (; ticks < 1200 && dark != 0; ticks += 40) {
+            dark = context.computeOnClient(m -> {
+                int n = 0;
+                for (int dx = -14; dx <= 14; dx++) {
+                    for (int dz = -14; dz <= 14; dz++) {
+                        int x = (int) Math.floor(at.x) + dx;
+                        int z = (int) Math.floor(at.y) + dz;
+                        BlockPos b = new BlockPos(x, m.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) - 1, z);
+                        n += m.level.getBlockState(b).is(net.minecraft.world.level.block.Blocks.DIRT_PATH) && m.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, b) < 14 ? 1 : 0;
+                    }
+                }
+                return n;
+            });
+            first = first < 0 ? dark : first;
+            context.waitTicks(40);
+        }
+        System.out.printf("[tour] %s: %d dark blocks at first, %d after %d ticks%n", name, first, dark, ticks);
+        if (dark > 0) {
+            shoot(name + "-dark");
+            throw new AssertionError(name + " stays dark in " + dark + " places");
         }
     }
 

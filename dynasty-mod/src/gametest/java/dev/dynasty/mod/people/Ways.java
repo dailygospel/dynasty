@@ -34,7 +34,7 @@ public final class Ways {
                 for (int j = i; j <= i + LONG; j++) {
                     int x = (int) Math.floor(way.x()[j]);
                     int z = (int) Math.floor(way.z()[j]);
-                    free &= w.wild(x >> 4, z >> 4).get((z & 15) << 4 | x & 15);
+                    free &= !way.road()[j] && w.wild(x >> 4, z >> 4).get((z & 15) << 4 | x & 15);
                 }
                 if (free) {
                     out.add(new Vec2[] {new Vec2((float) way.x()[i], (float) way.z()[i]), new Vec2((float) way.x()[i + LONG], (float) way.z()[i + LONG])});
