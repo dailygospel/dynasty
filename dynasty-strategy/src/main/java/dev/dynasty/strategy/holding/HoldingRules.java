@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import dev.dynasty.content.GameContent;
 import dev.dynasty.content.Trait;
 import dev.dynasty.core.id.DynastyId;
+import dev.dynasty.strategy.magic.Rite;
 import dev.dynasty.strategy.worldgen.SettlementType;
 import java.io.IOException;
 import java.io.InputStream;
@@ -29,8 +30,10 @@ import java.util.TreeMap;
  * @param policies terms by policy
  * @param matters what can happen, by id
  * @param laws laws a crown can make, by id, in the order they are shown
+ * @param rites rituals a crown can hold, by id, in the order they are shown
  */
-public record HoldingRules(Map<String, BuildingType> buildings, Map<Policy, PolicyTerms> policies, Map<String, MatterKind> matters, Map<String, Law> laws) {
+public record HoldingRules(Map<String, BuildingType> buildings, Map<Policy, PolicyTerms> policies, Map<String, MatterKind> matters, Map<String, Law> laws,
+                           Map<String, Rite> rites) {
     private static final String ROOT = "/data/dynasty/strategy/";
 
     /** Defensive copies that keep the order. */
@@ -39,6 +42,7 @@ public record HoldingRules(Map<String, BuildingType> buildings, Map<Policy, Poli
         policies = Collections.unmodifiableMap(new EnumMap<>(policies));
         matters = Collections.unmodifiableMap(new TreeMap<>(matters));
         laws = Collections.unmodifiableMap(new LinkedHashMap<>(laws));
+        rites = Collections.unmodifiableMap(new LinkedHashMap<>(rites));
     }
 
     /**
@@ -56,7 +60,7 @@ public record HoldingRules(Map<String, BuildingType> buildings, Map<Policy, Poli
      * @return the rules
      */
     public static HoldingRules loadBundled(GameContent content) {
-        return read(file("holdings.json"), file("matters.json"), file("laws.json"), content);
+        return read(file("holdings.json"), file("matters.json"), file("laws.json"), file("rituals.json"), content);
     }
 
     private static JsonObject file(String name) {
@@ -71,10 +75,11 @@ public record HoldingRules(Map<String, BuildingType> buildings, Map<Policy, Poli
      * @param holdings content of {@code holdings.json}
      * @param matters content of {@code matters.json}
      * @param laws content of {@code laws.json}
+     * @param rituals content of {@code rituals.json}
      * @param content goods the rules may name
      * @return the rules
      */
-    public static HoldingRules read(JsonObject holdings, JsonObject matters, JsonObject laws, GameContent content) {
+    public static HoldingRules read(JsonObject holdings, JsonObject matters, JsonObject laws, JsonObject rituals, GameContent content) {
         Map<String, BuildingType> buildings = new LinkedHashMap<>();
         holdings.getAsJsonObject("buildings").entrySet().forEach(e -> buildings.put(e.getKey(), building(e.getKey(), e.getValue().getAsJsonObject(), content)));
         Map<Policy, PolicyTerms> policies = new EnumMap<>(Policy.class);
@@ -87,7 +92,14 @@ public record HoldingRules(Map<String, BuildingType> buildings, Map<Policy, Poli
         matters.entrySet().forEach(e -> all.put(e.getKey(), matter(e.getKey(), e.getValue().getAsJsonObject(), content)));
         Map<String, Law> code = new LinkedHashMap<>();
         laws.entrySet().forEach(s -> s.getValue().getAsJsonObject().entrySet().forEach(e -> code.put(e.getKey(), law(e.getKey(), s.getKey(), e.getValue().getAsJsonObject()))));
-        return new HoldingRules(buildings, policies, all, code);
+        Map<String, Rite> rites = new LinkedHashMap<>();
+        rituals.entrySet().forEach(e -> rites.put(e.getKey(), rite(e.getKey(), e.getValue().getAsJsonObject())));
+        return new HoldingRules(buildings, policies, all, code, rites);
+    }
+
+    private static Rite rite(String id, JsonObject o) {
+        return new Rite(id, o.get("title").getAsString(), (int) number(o, "aether", 0), (int) number(o, "influence", 0), (int) number(o, "gathers", 0), (int) number(o, "lasts", 0),
+                o.has("curse") && o.get("curse").getAsBoolean(), o.has("wards") && o.get("wards").getAsBoolean(), boons(o));
     }
 
     private static Law law(String id, String subject, JsonObject o) {

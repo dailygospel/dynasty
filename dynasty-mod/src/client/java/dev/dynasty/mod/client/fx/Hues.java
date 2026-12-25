@@ -46,7 +46,9 @@ public record Hues(int core, int body, int ember) {
             case "mend", "cleanse", "radiant_burst" -> LIGHT;
             case "chain_lightning" -> STORM;
             case "starfall" -> STAR;
-            case "ward", "runic_trap" -> WARD;
+            case "ward", "runic_trap", "rite_ward" -> WARD;
+            case "rite_bounty" -> LIGHT;
+            case "rite_blight" -> GRAVE;
             case "mirror" -> SILVER;
             case "stoneflesh", "earthshape" -> STONE;
             case "leap" -> WIND;

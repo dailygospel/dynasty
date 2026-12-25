@@ -127,6 +127,10 @@ public final class DynastySounds {
     public static final SoundEvent CROWN = sound("ui.crown");
     /** Two houses become one. */
     public static final SoundEvent WEDDING = sound("ui.wedding");
+    /** Magisters begin a ritual, or have finished one. */
+    public static final SoundEvent RITE = sound("ui.rite");
+    /** A mage tower at work. */
+    public static final SoundEvent BEACON = sound("magic.beacon");
     /** Somebody was convinced. */
     public static final SoundEvent UI_WON = sound("ui.won");
     /** Somebody was not. */

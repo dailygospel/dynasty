@@ -14,7 +14,9 @@ import dev.dynasty.strategy.diplomacy.Envoy;
 import dev.dynasty.strategy.diplomacy.Treaty;
 import dev.dynasty.strategy.economy.MoneySupply;
 import dev.dynasty.strategy.holding.Estate;
+import dev.dynasty.strategy.id.ClanId;
 import dev.dynasty.strategy.id.KingdomId;
+import dev.dynasty.strategy.magic.Ritual;
 import dev.dynasty.strategy.realm.ChronicleEntry;
 import dev.dynasty.strategy.realm.Clan;
 import dev.dynasty.strategy.realm.Kingdom;
@@ -52,6 +54,7 @@ public final class CampaignSaves {
     private final SectionCodec<Diplomacy> diplomacy;
     private final SectionCodec<Chronicle> chronicle;
     private final SectionCodec<Travel> travel;
+    private final SectionCodec<Magic> magic;
     private final SectionCodec<Wars> war;
     private final SectionCodec<Holdings> holdings;
     private final List<SectionCodec<?>> extras;
@@ -90,6 +93,12 @@ public final class CampaignSaves {
     }
 
     record Holdings(List<Estate> estates) {
+    }
+
+    record Magic(List<Reserve> aether, List<Ritual> rituals) {
+    }
+
+    record Reserve(ClanId clan, double aether) {
     }
 
     /**
@@ -150,7 +159,8 @@ public final class CampaignSaves {
         holdings = new RecordCodec<>("holdings", 1, Holdings.class, gson, () -> new Holdings(List.of()));
         this.extras = List.copyOf(extras);
         persistence = new CampaignPersistence(store, Migrations.registry(), gameVersion);
-        List.of(clock, continent, realms, lords, settlements, economy, diplomacy, chronicle, travel, war, holdings).forEach(persistence::register);
+        magic = new RecordCodec<>("magic", 1, Magic.class, gson, () -> new Magic(List.of(), List.of()));
+        List.of(clock, continent, realms, lords, settlements, economy, diplomacy, chronicle, travel, war, holdings, magic).forEach(persistence::register);
         extras.forEach(persistence::register);
     }
 
@@ -185,6 +195,7 @@ public final class CampaignSaves {
                 List.copyOf(s.treaties()), s.weariness().entrySet().stream().map(e -> new Weariness(e.getKey(), e.getValue())).toList(),
                 s.laws().entrySet().stream().flatMap(e -> e.getValue().entrySet().stream().map(l -> new Statute(e.getKey(), l.getKey(), l.getValue()))).toList(), List.copyOf(s.envoys())));
         out.put(chronicle.sectionId(), new Chronicle(List.copyOf(s.chronicle())));
+        out.put(magic.sectionId(), new Magic(s.aether().entrySet().stream().map(e -> new Reserve(e.getKey(), e.getValue())).toList(), List.copyOf(s.rituals())));
         out.put(travel.sectionId(), new Travel(List.copyOf(s.parties().values()), List.copyOf(s.outlaws().values())));
         out.put(war.sectionId(), new Wars(List.copyOf(s.wars().values()), List.copyOf(s.hosts().values()), List.copyOf(s.battles().values()),
                 List.copyOf(s.aftermaths()), s.raised(), List.copyOf(s.sieges().values()), List.copyOf(s.scars().values())));
@@ -239,6 +250,8 @@ public final class CampaignSaves {
         c.get(diplomacy).envoys().forEach(s::send);
         s.setMoney(c.get(economy));
         s.recordAll(c.get(chronicle).entries());
+        c.get(magic).aether().forEach(r -> s.keepAether(r.clan(), r.aether()));
+        c.get(magic).rituals().forEach(s::hold);
         c.get(travel).parties().forEach(s::put);
         c.get(travel).outlaws().forEach(s::put);
         c.get(war).wars().forEach(s::put);

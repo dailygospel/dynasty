@@ -1,0 +1,5 @@
+{
+  "ward": {"title": "Ward the Border", "aether": 60, "influence": 30, "gathers": 2, "lasts": 28, "wards": true, "boons": {"security": 14, "loyalty": 3}},
+  "bounty": {"title": "Bountiful Season", "aether": 70, "influence": 25, "gathers": 3, "lasts": 28, "boons": {"harvest": 0.25, "prosperity": 4, "loyalty": 4}},
+  "blight": {"title": "The Blight", "aether": 90, "influence": 45, "gathers": 3, "lasts": 21, "curse": true, "boons": {"harvest": -0.45, "prosperity": -8, "loyalty": -10}}
+}

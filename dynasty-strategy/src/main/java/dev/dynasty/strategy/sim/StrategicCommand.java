@@ -12,7 +12,7 @@ import dev.dynasty.strategy.war.Toll;
 /**
  * A request to change the strategic world. Commands are the only way code outside the simulation can change it.
  */
-public sealed interface StrategicCommand permits StrategicCommand.SetTaxPolicy, StrategicCommand.TransferHolding, StrategicCommand.Buy, StrategicCommand.Sell,
+public sealed interface StrategicCommand permits StrategicCommand.ShiftAether, StrategicCommand.SetTaxPolicy, StrategicCommand.TransferHolding, StrategicCommand.Buy, StrategicCommand.Sell,
         StrategicCommand.Spend, StrategicCommand.Reward, StrategicCommand.PaySword, StrategicCommand.SwearFealty, StrategicCommand.ChangeFealty,
         StrategicCommand.GrantFief, StrategicCommand.DrawIncome, StrategicCommand.FillChest, StrategicCommand.StrikeOutlaws, StrategicCommand.StrikeParty,
         StrategicCommand.Provoke, StrategicCommand.HoldBattle, StrategicCommand.ConcludeBattle, StrategicCommand.Counsel, HoldingCommand, CrownCommand {
@@ -184,5 +184,14 @@ public sealed interface StrategicCommand permits StrategicCommand.SetTaxPolicy, 
      * @param proposal what
      */
     record Counsel(KingdomId kingdom, KingdomId other, Proposal proposal) implements StrategicCommand {
+    }
+
+    /**
+     * A house that is played comes by aether, or uses it up at a table of its own. What finds no room in its jars is lost.
+     *
+     * @param clan house
+     * @param amount how much there is to be more of, or less if negative
+     */
+    record ShiftAether(ClanId clan, double amount) implements StrategicCommand {
     }
 }

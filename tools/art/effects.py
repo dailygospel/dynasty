@@ -276,6 +276,16 @@ def cut():
     return im
 
 
+def dimmed(name, sheet):
+    """A copy for shader packs. They reckon light as it is in nature, where a glow of half the strength is a fifth as bright,
+    and draw it many times brighter than ours: without this, the faintest haze is a solid disc. Glow.java does the rest."""
+    a = np.asarray(sheet, float) / 255
+    a[..., :3] *= a[..., 3:4] ** 0.3
+    folder = OUT / "textures/fx"
+    Image.fromarray((a * 255 + 0.5).astype(np.uint8), "RGBA").save(folder / f"{name}_dimmed.png")
+    (folder / f"{name}_dimmed.png.mcmeta").write_text((folder / f"{name}.png.mcmeta").read_text())
+
+
 def plan():
     """One face of a block that is only planned: a faint pane with a bright rim."""
     n = 32
@@ -288,8 +298,8 @@ def plan():
 
 
 if __name__ == "__main__":
-    magic()
-    cut()
+    dimmed("magic", magic())
+    dimmed("cut", cut())
     plan()
     save("spark", [spark(i) for i in range(4)])
     save("splinter", [splinter(i) for i in range(3)])

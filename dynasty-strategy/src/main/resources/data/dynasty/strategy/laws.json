@@ -14,5 +14,9 @@
   "roads": {
     "crown_tolls": {"title": "Crown tolls", "boons": {"dues": 0.12, "prosperity": -3}, "likes": {"greedy": 1, "cautious": 0.4, "ambitious": 0.3, "generous": -0.7, "scholarly": -0.6}},
     "open_roads": {"title": "Open roads", "boons": {"prosperity": 4, "craft": 0.05, "dues": -0.06, "security": -1}, "likes": {"scholarly": 0.9, "generous": 0.8, "patient": 0.3, "greedy": -0.8, "cautious": -0.7}}
+  },
+  "magic": {
+    "licensed_craft": {"title": "Licensed craft", "boons": {"aether": 0.6, "security": 2, "dues": 0.03}, "likes": {"cautious": 0.7, "scholarly": 0.5, "greedy": 0.4, "honourable": 0.3, "wrathful": -0.4, "ambitious": -0.2}},
+    "witch_hunts": {"title": "Fires for witches", "boons": {"security": 6, "loyalty": 3, "aether": -4, "craft": -0.06}, "likes": {"cruel": 1, "wrathful": 0.6, "cautious": 0.3, "scholarly": -1.2, "generous": -0.7, "honourable": -0.4}}
   }
 }

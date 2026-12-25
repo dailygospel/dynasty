@@ -20,7 +20,8 @@ PARTIAL = ("_stairs", "_slab", "_fence", "_fence_gate", "_wall", "_pane", "_bars
            "_pressure_plate", "_sign", "_leaves", "_banner", "torch", "lantern", "chain", "candle", "_pot", "_shelf")
 LOOSE = {"air", "ladder", "water", "campfire", "bell", "anvil", "grindstone", "stonecutter", "lectern", "chest", "brewing_stand", "cauldron",
          "water_cauldron", "vine", "short_grass", "scaffolding", "hopper", "composter", "bush", "cobweb", "lightning_rod", "wheat", "snow",
-         "decorated_pot", "skeleton_skull", "poppy", "dandelion", "sweet_berry_bush", "cornflower", "allium", "oxeye_daisy", "enchanting_table"}
+         "decorated_pot", "skeleton_skull", "poppy", "dandelion", "sweet_berry_bush", "cornflower", "allium", "oxeye_daisy", "enchanting_table",
+         "dynasty:ley_sconce", "dynasty:ley_crystal"}
 
 # Full blocks that fences and walls refuse all the same.
 UNJOINED = {"pumpkin", "melon", "carved_pumpkin", "jack_o_lantern", "barrier"}

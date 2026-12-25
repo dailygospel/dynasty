@@ -82,6 +82,7 @@ public final class Chimes {
             case "disapprove", "slight", "honour_lost" -> play(DynastySounds.UI_COLD, 1, 0.6F);
             case "meal_bread", "meal_roast", "meal_stew", "meal_pie", "meal_feast" -> play(DynastySounds.UI_WARM, 0.92F, 0.6F);
             case "throne", "law" -> play(DynastySounds.UI_PLACE, 1, 0.8F);
+            case "rite" -> play(DynastySounds.UI_SPELL, 0.84F, 0.7F);
             case "wedding" -> play(DynastySounds.UI_DONE, 1, 0.8F);
             case "crown" -> play(DynastySounds.UI_PLACE, 1.12F, 0.7F);
             default -> play(DynastySounds.UI_NOTE, 1, 0.5F);

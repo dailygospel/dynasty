@@ -21,6 +21,8 @@ ALIAS = {"grass_block": "grass_block_top", "hay_block": "hay_block_side", "campf
 
 @lru_cache(None)
 def colour(block):
+    if block == "dynasty:ley_crystal":
+        return 90, 210, 230
     if block == "water":
         return 60, 100, 190
     if block.startswith("dynasty:"):

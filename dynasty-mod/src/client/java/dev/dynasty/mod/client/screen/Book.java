@@ -137,7 +137,10 @@ public final class Book extends Screen {
                 seenCrowns = Known.crowns();
                 crowns.place(left, top, wide, tall, this::rebuildWidgets).forEach(this::addRenderableWidget);
             }
-            case MAP -> Atlas.open(minecraft);
+            case MAP -> {
+                Atlas.open(minecraft);
+                addRenderableWidget(Atlas.crystal(left + wide - 8, top + 8));
+            }
             case GUIDE -> guide();
         }
     }

@@ -19,7 +19,9 @@ public enum Boon {
     /** Soldiers it can keep besides the usual garrison. */
     GARRISON,
     /** People it has room for besides the usual number. */
-    ROOM;
+    ROOM,
+    /** Aether it gives a day besides what the land gives. */
+    AETHER;
 
     /** @return name in data and language files */
     public String key() {

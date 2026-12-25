@@ -346,6 +346,8 @@ BUILDINGS = {
     "tower": lambda: stack((tower(P(), 10, 9, 12, 20), STEEL), (P().box(14.6, 14, 17.4, 19.6, 1).box(13.6, 23, 18.4, 29, 1.6), DOOR), (P().box(15.4, 0.6, 16.6, 8), WOOD), (P().poly((16.4, 0.6), (24, 2.6), (16.4, 5)), WAX)),
     "barracks": lambda: stack(*house(STEEL, WOOD, door=False), *[(hung(p), m) for p, m in sword(45, 1.0, 0.7)], *[(hung(p), m) for p, m in sword(-45, 1.0, 0.7)]),
     "stable": lambda: stack((P().arc(16, 15, 10, 130, 410, 5), STEEL), (P().oval(7.4, 11, 0.9).oval(9.6, 6.6, 0.9).oval(24.6, 11, 0.9).oval(22.4, 6.6, 0.9).oval(7.4, 17.4, 0.9).oval(24.6, 17.4, 0.9), DOOR)),
+    "mage_tower": lambda: stack((P().poly((10, 14), (22, 14), (23.4, 30), (8.6, 30)), STEEL), (P().poly((6, 11), (16, -1), (26, 11)), CLOTH), (P().box(9, 11, 23, 15, 0.6), STEEL), (P().poly((16, 9.6), (19.4, 14.6), (16, 21), (12.6, 14.6)), LEY),
+                                (P().box(14, 24, 18, 30, 1.4), DOOR)),
     "guild": lambda: stack((P().line(1.8, (16, 5), (16, 27)).box(9, 26, 23, 29, 1), GOLD), (P().line(1.8, (4, 9), (28, 9)), GOLD), (P().line(0.8, (6, 9), (2.6, 19)).line(0.8, (6, 9), (9.4, 19)).line(0.8, (26, 9), (22.6, 19)).line(0.8, (26, 9), (29.4, 19)), WHITE),
                            (P().poly((1.4, 18.6), (10.6, 18.6), (8.4, 22.6), (3.6, 22.6)).poly((21.4, 18.6), (30.6, 18.6), (28.4, 22.6), (23.6, 22.6)), GOLD), (P().oval(16, 5, 2.4), WAX)),
 }
@@ -649,6 +651,16 @@ EMBLEMS = {
     "law_old_rights": lambda: stack((P().box(14.8, 4, 17.2, 27).box(9, 26, 23, 29, 1).box(4, 6.4, 28, 8.6, 0.6), GOLD), (P().poly((1.6, 19), (10.4, 19), (8.4, 23), (3.6, 23)).poly((21.6, 19), (30.4, 19), (28.4, 23), (23.6, 23)), GOLD), (P().line(1, (6, 8), (2.6, 19)).line(1, (6, 8), (9.4, 19)).line(1, (26, 8), (22.6, 19)).line(1, (26, 8), (29.4, 19)), STEEL)),
     "law_crown_tolls": lambda: stack((P().box(3, 6, 8, 30, 0.8), STEEL), (P().box(6, 11, 31, 15, 0.8), WAX), (P().box(12, 11, 16, 15).box(21, 11, 25, 15), WHITE), (P().oval(20, 24, 5), GOLD)),
     "law_open_roads": lambda: stack((P().poly((13, 4), (19, 4), (29, 29), (3, 29)), BREAD), (P().box(15.2, 6, 16.8, 10).box(15, 13, 17, 18).box(14.6, 22, 17.4, 28), WOOD), (P().poly(*star(25, 8, 5, 1.7, 4)), GOLD)),
+    "law_licensed_craft": lambda: stack((P().box(5, 4, 23, 27, 1), BREAD), (P().line(1.3, (9, 9), (19, 9)).line(1.3, (9, 13), (19, 13)), WOOD), (P().poly(*star(21, 21, 9, 3, 4)), LEY)),
+    "law_witch_hunts": lambda: stack((P().line(3, (4, 29), (28, 23)).line(3, (4, 23), (28, 29)), WOOD), (smooth(P().poly(*flame(16, 25, 0.9))), FIRE), (P().box(15, 6, 17, 24, 0.6), WOOD)),
+    # ---- magic of a whole realm
+    "aether": lambda: stack((P().poly((16, 1), (24, 11), (16, 31), (8, 11)), LEY), (P().poly((16, 4), (19.6, 11), (16, 17), (12.4, 11)), WHITE)),
+    "rite": lambda: stack((P().arc(16, 16, 13, 0, 360, 2.4), LEY), (P().poly(*star(16, 16, 11, 3.4, 4)), LEY), (P().oval(16, 16, 2.6), WHITE)),
+    "rite_ward": lambda: stack((shield(), ICE), (P().poly(*star(16, 14.6, 8, 2.4, 4)), WHITE)),
+    "rite_bounty": lambda: stack((P().poly(*star(16, 9, 8.6, 3.6, 8)), GOLD), (P().line(1.6, (9, 30), (9, 19)).line(1.6, (16, 30), (16, 18)).line(1.6, (23, 30), (23, 19)), BREAD),
+                                 (P().poly(*leaf(9, 27, 11, -110)).poly(*leaf(16, 27, 12, -90)).poly(*leaf(23, 27, 11, -70)), BREAD)),
+    "rite_blight": lambda: stack((P().line(1.6, (9, 30), (12, 16)).line(1.6, (20, 30), (17, 14)), WOOD), (P().poly(*leaf(12, 17, 11, 160)).poly(*leaf(17, 15, 11, 24)).poly(*leaf(18, 23, 9, 40)), ASH),
+                                 (P().oval(16, 8, 5.4, 4.6).box(13, 10, 19, 14.6, 0.8), WHITE), (P().oval(13.8, 8, 1.5).oval(18.2, 8, 1.5), DOOR)),
     "contract": lambda: stack((P().box(7, 5, 25, 27, 1), BREAD), (P().oval(16, 19, 5), WAX), (P().line(1.4, (10.4, 10), (21.6, 10)), WOOD)),
     "camp": lambda: stack((P().poly((16, 6), (28, 27), (4, 27)), HIDE), (P().poly((16, 14), (20.4, 27), (11.6, 27)), ((22, 12, 8), (44, 26, 16), (70, 44, 28)))),
     "vault": lambda: stack((P().oval(16, 16, 12.6), ASH), (P().poly((9.4, 22), (11, 11.4), (13.6, 8.6), (18.4, 8.6), (21, 11.4), (22.6, 22)).oval(16, 23.4, 2), LEY)),
@@ -695,6 +707,7 @@ EMBLEMS = {
     "weapons": lambda: stack((P().line(1.8, (8, 30), (8, 8)).line(1.8, (24, 30), (24, 8)), WOOD), (P().poly((8, 0.8), (11, 8), (8, 11), (5, 8)).poly((24, 0.8), (27, 8), (24, 11), (21, 8)), STEEL), *sword(0, 1.2, 0.8)),
     # ---- what a building or an order changes
     "boon_prosperity": lambda: stack((P().box(3, 20, 9, 29, 0.8).box(12.6, 14, 18.6, 29, 0.8).box(22.2, 7, 28.2, 29, 0.8), GOLD)),
+    "boon_aether": lambda: stack((P().poly((16, 1), (24, 11), (16, 31), (8, 11)), LEY), (P().poly((16, 4), (19.6, 11), (16, 17), (12.4, 11)), WHITE)),
     "boon_loyalty": lambda: stack((heart(), WAX)),
     "boon_security": lambda: stack((shield(), STEEL)),
     "boon_harvest": lambda: stack((P().line(1.4, (16, 30), (16, 8)), BREAD), (np_ears(), BREAD)),

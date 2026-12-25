@@ -6,6 +6,7 @@ import dev.dynasty.strategy.id.KingdomId;
 import dev.dynasty.strategy.id.LordId;
 import dev.dynasty.strategy.id.SettlementId;
 import java.util.List;
+import java.util.Optional;
 
 /** What somebody who plays does with a crown, or to get one. */
 public sealed interface CrownCommand extends StrategicCommand {
@@ -59,6 +60,16 @@ public sealed interface CrownCommand extends StrategicCommand {
      * @param at the holding
      */
     record RaiseHouse(SettlementId at) implements CrownCommand {
+    }
+
+    /**
+     * A crown that is played has its magisters hold a ritual.
+     *
+     * @param kingdom crown
+     * @param rite which
+     * @param at a holding in the land to be cursed, if it is a curse
+     */
+    record Invoke(KingdomId kingdom, String rite, Optional<SettlementId> at) implements CrownCommand {
     }
 
     /**

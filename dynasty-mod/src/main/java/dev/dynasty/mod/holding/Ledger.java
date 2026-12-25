@@ -99,6 +99,7 @@ public final class Ledger {
             Builders.clear();
             Inspector.clear();
             Keepers.clear();
+            Beacons.clear();
             Draft.forget();
         });
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, entity) -> touched(pos));
@@ -134,6 +135,7 @@ public final class Ledger {
         Inspector.tick(c, c.level(), now);
         if (now % PEOPLE == 0) {
             Keepers.tick(c);
+            Beacons.tick(c, now);
             for (Hero h : Heroes.all()) {
                 if (h.isMade()) {
                     news(h);

@@ -427,7 +427,7 @@ public final class ScreensTour implements FabricClientGameTest {
 
     /** A crown of one's own: the least there can be to it, and more than fits. */
     private void throne(int tabs) {
-        List<String> laws = List.of("soil serfdom free_towns", "arms great_levy sworn_shields", "justice iron_hand old_rights", "roads crown_tolls open_roads");
+        List<String> laws = List.of("soil serfdom free_towns", "arms great_levy sworn_shields", "justice iron_hand old_rights", "roads crown_tolls open_roads", "magic licensed_craft witch_hunts");
         for (int many : new int[] {0, 9}) {
             Map<String, List<Topics.Bill>> code = new java.util.LinkedHashMap<>();
             List<Topics.Voice> voices = IntStream.range(0, many).mapToObj(i -> new Topics.Voice(LORD, i % 2 == 0, 1 + i)).toList();
@@ -437,13 +437,23 @@ public final class ScreensTour implements FabricClientGameTest {
             }
             List<Topics.Vassal> vassals = IntStream.range(0, many).mapToObj(i -> new Topics.Vassal(i, "Wolframsberg", LORD, 100 - 25 * i, i % 3 == 0 ? List.of() : List.of(TOWN, "Ulfsgard"))).toList();
             List<Topics.Guest> envoys = IntStream.range(0, many / 3).mapToObj(i -> new Topics.Guest(i, CROWN, List.of("ostrane", "sarith", "druhmar").get(i), List.of("peace", "alliance", "trade").get(i), 6 - i)).toList();
-            hear(new Topics.Throne(CROWN, "vaelmark_cadet", 3 + many, many * 123_456L, many == 0 ? "" : LORD, code, vassals, envoys, many == 0 ? List.of() : List.of(new Topics.Land(1, TOWN, "dynasty.zone.village"))));
+            hear(new Topics.Throne(CROWN, "vaelmark_cadet", 3 + many, many * 123_456L, many == 0 ? "" : LORD, code, vassals, envoys, many == 0 ? List.of() : List.of(new Topics.Land(1, TOWN, "dynasty.zone.village")), arcane(many)));
             show("book-throne-laws-" + many, () -> new Book(Book.Page.REALM));
             // The first of them takes what is in the coffers, and every envoy has two; then come laws and lords.
             press(tabs + 2 + 2 * context.computeOnClient(m -> (int) Guide.widgets(m.gui.screen(), Area.class).stream().filter(a -> a.getMessage().getString().equals("Agree")).count()));
             look("book-throne-lords-" + many, 1);
+            context.runOnClient(m -> Guide.widgets(m.gui.screen(), Area.class).stream().filter(a -> a.getMessage().equals(Component.translatable("dynasty.throne.magic"))).findFirst().orElseThrow().onPress(null));
+            look("book-throne-magic-" + many, 1);
         }
         hear(Topics.Throne.NONE);
+    }
+
+    /** Nothing to hold a ritual with, or one that is held and a curse to be aimed. */
+    private static Topics.Arcane arcane(int many) {
+        List<Topics.Ritual> all = List.of(new Topics.Ritual("ward", 60, 30, 2, 28, false, many == 0 ? "" : "gathers", 2, many == 0 ? "tower" : "", Map.of("security", 15.0)),
+                new Topics.Ritual("bounty", 70, 25, 3, 28, false, "", 1, many == 0 ? "tower" : "busy", Map.of("harvest", 0.35)),
+                new Topics.Ritual("blight", 90, 45, 3, 21, true, "", 1, many == 0 ? "tower" : "", Map.of("harvest", -0.5, "loyalty", -8.0)));
+        return new Topics.Arcane(many * 14.4, 40 + 60 * many, many * 1.7, all, many == 0 ? List.of() : List.of(new Topics.Land(1, TOWN, CROWN), new Topics.Land(2, "Ulfsgard", CROWN)));
     }
 
     private void book() {

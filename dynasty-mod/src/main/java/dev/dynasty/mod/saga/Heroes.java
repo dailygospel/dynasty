@@ -270,8 +270,14 @@ public final class Heroes {
             case ACCEPT -> Counters.accept(h, w.what());
             case ABANDON -> Counters.abandon(h, w.what());
             case DONE -> h.desk(null);
-            case COUNSEL -> Council.speak(h, w.what(), w.count());
-            case THRONE -> Throne.order(h, w.what());
+            case COUNSEL -> {
+                Council.speak(h, w.what(), w.count());
+                h.presence().answer();
+            }
+            case THRONE -> {
+                Throne.order(h, w.what());
+                h.presence().answer();
+            }
             case RULE -> {
                 Ledger.order(h, w.what());
                 // Most orders are questions about a plot, and change nothing about the player.

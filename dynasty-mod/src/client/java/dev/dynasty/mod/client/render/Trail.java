@@ -121,7 +121,7 @@ public final class Trail {
         // An enchanted blade burns in the air in its own colour.
         int tint = !marks.isEmpty() ? deep(marks.getLast().enchantment().colour()) : move.heavy() ? 0xFFD9A0 : 0xDCE8FF;
         double head = Math.max(to - from, 1e-3) / tail;
-        out.submitCustomGeometry(stack, Glow.CUT, (pose, buffer) -> {
+        out.submitCustomGeometry(stack, Glow.cut(), (pose, buffer) -> {
             // Light only ever adds to what is behind it, so a colour has to be laid twice to hold its own against the sky.
             for (int k = 0; k < STEPS * (marks.isEmpty() ? 1 : 2); k++) {
                 int i = k % STEPS;
@@ -149,6 +149,6 @@ public final class Trail {
 
     private static void vertex(VertexConsumer buffer, PoseStack.Pose pose, Vector3f p, int rgb, float alpha, float u, float v) {
         buffer.addVertex(pose, p.x, p.y, p.z).setUv(Math.clamp(u, 0.01F, 0.99F), Mth.lerp(v, 0.02F, 0.98F))
-                .setColor(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, Math.clamp((int) (alpha * 255), 0, 255));
+                .setColor(Glow.dimmed(Math.clamp((int) (alpha * 255), 0, 255) << 24 | rgb & 0xFFFFFF));
     }
 }

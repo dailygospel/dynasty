@@ -62,6 +62,7 @@ final class Keepers {
             "mill", new Trade("commoner", "villager", "grindstone", "work_counter", true),
             "farm", new Trade("commoner", "villager", "hay", "work_sweep", true),
             "stable", new Trade("commoner", "villager", "hay", "work_sweep", true),
+            "mage_tower", new Trade("magister", "magister", "lectern", "", true),
             "guild", new Trade("merchant", "merchant", "lectern", "", true),
             "barracks", new Trade("guard", "guard", "barrel", "arms_crossed", false));
 

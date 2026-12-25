@@ -179,10 +179,41 @@ public final class Topics {
      * @param vassals houses that serve it, best friends first
      * @param envoys who waits for an answer
      * @param gifts land of the player's that they could give away
+     * @param arcane aether and rituals
      */
-    public record Throne(String realm, String arms, int land, long coffers, String spouse, Map<String, List<Bill>> laws, List<Vassal> vassals, List<Guest> envoys, List<Land> gifts) {
+    public record Throne(String realm, String arms, int land, long coffers, String spouse, Map<String, List<Bill>> laws, List<Vassal> vassals, List<Guest> envoys, List<Land> gifts,
+                         Arcane arcane) {
         /** No crown. */
-        public static final Throne NONE = new Throne("", "", 0, 0, "", Map.of(), List.of(), List.of(), List.of());
+        public static final Throne NONE = new Throne("", "", 0, 0, "", Map.of(), List.of(), List.of(), List.of(), new Arcane(0, 0, 0, List.of(), List.of()));
+    }
+
+    /**
+     * What a crown has to do with magic.
+     *
+     * @param aether how much there is
+     * @param room how much there could be
+     * @param flow how much comes in a day
+     * @param rituals all there are
+     * @param fields parts of enemy land that could be cursed; the kind of each is the crown it belongs to
+     */
+    public record Arcane(double aether, int room, double flow, List<Ritual> rituals, List<Land> fields) {
+    }
+
+    /**
+     * A ritual the magisters know.
+     *
+     * @param id which
+     * @param aether what it burns
+     * @param influence what it takes at court
+     * @param gathers days until it works
+     * @param lasts days it works
+     * @param curse whether it is meant for an enemy
+     * @param stage {@code gathers} or {@code works} if it is being held; empty if not
+     * @param days days left of that stage
+     * @param no why it cannot be held now; empty if it can
+     * @param boons what it changes, by name
+     */
+    public record Ritual(String id, int aether, int influence, int gathers, int lasts, boolean curse, String stage, int days, String no, Map<String, Double> boons) {
     }
 
     /**

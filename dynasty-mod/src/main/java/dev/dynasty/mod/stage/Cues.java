@@ -51,6 +51,11 @@ public final class Cues {
                 Magic.sound(hero.campaign().level(), p.position(), crown ? DynastySounds.CROWN : DynastySounds.WEDDING, 1.3F);
                 Topics.tell(p, new Topics.Scene(cue));
             }
+            case "rite_ward", "rite_bounty", "rite_blight" -> {
+                ServerPlayer p = hero.player();
+                Magic.show(hero.campaign().level(), new SpellFx(SpellFx.Kind.OATH, cue, p.getId(), p.position(), 1));
+                Magic.sound(hero.campaign().level(), p.position(), DynastySounds.RITE, 1.2F);
+            }
             case "raid" -> Raid.begin(hero);
             case "tome_read" -> VaultDirector.read(hero.campaign());
             default -> throw new IllegalArgumentException("Nobody knows the cue '" + cue + "'");

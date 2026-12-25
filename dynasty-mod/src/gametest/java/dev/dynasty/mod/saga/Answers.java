@@ -38,6 +38,14 @@ public final class Answers {
         return h.saga().contracts().contains(w);
     }
 
+    /** The short way to a crown, with a castle behind it. */
+    public static void enthrone(Hero h) {
+        var c = h.campaign();
+        Court.swear(h, c.sim().state().clans().get(c.settlement(c.homeland().castle()).owner()).head());
+        Court.seat(h, "castle");
+        Throne.crown(h);
+    }
+
     /** Lays an enchantment on what the player holds or wears. */
     public static boolean lay(Hero h, String id, dev.dynasty.strategy.id.SettlementId town) {
         return Crafts.lay(h, id, town);

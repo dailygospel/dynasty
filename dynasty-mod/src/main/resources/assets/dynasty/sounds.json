@@ -1163,5 +1163,18 @@
     "sounds": [
       "dynasty:ui/wedding_1"
     ]
+  },
+  "magic.beacon": {
+    "subtitle": "subtitles.dynasty.magic.beacon",
+    "sounds": [
+      "dynasty:magic/beacon_1",
+      "dynasty:magic/beacon_2"
+    ]
+  },
+  "ui.rite": {
+    "subtitle": "subtitles.dynasty.ui.rite",
+    "sounds": [
+      "dynasty:ui/rite_1"
+    ]
   }
 }

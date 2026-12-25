@@ -1,5 +1,6 @@
 package dev.dynasty.mod.holding;
 
+import dev.dynasty.mod.block.DynastyBlocks;
 import dev.dynasty.strategy.holding.Survey;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -85,7 +86,8 @@ final class Fittings {
             case LadderBlock b -> "ladder";
             case AbstractCauldronBlock b -> "cauldron";
             default -> s.is(BlockTags.WOOL) ? "cloth" : s.is(Blocks.HAY_BLOCK) ? "hay" : s.is(Blocks.WATER) ? "water"
-                    : s.is(Blocks.BOOKSHELF) || s.is(Blocks.CHISELED_BOOKSHELF) ? "books" : "";
+                    : s.is(Blocks.BOOKSHELF) || s.is(Blocks.CHISELED_BOOKSHELF) ? "books"
+                    : s.is(DynastyBlocks.LEY_CRYSTAL) || s.is(DynastyBlocks.LEY_SCONCE) || s.is(Blocks.AMETHYST_BLOCK) ? "ley" : "";
         };
     }
 }

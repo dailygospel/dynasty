@@ -335,6 +335,8 @@ Everybody sets out with a sumpter, a packhorse: faster than running and never ou
 - **Realm rituals** (Sovereign tier): costly, slow, powerful — e.g. *Ward the Border* (raid resistance), *Bountiful Season* (food), *Blight Curse* on an enemy region.
 - **Magic law**: realms can license, restrict or ban magic; affects mage-order relations.
 
+**As built (M9)**: aether, mage towers, the three rituals and two laws on magic belong to houses and crowns that are played. Battle-mages and mage orders wait for the faction questlines of M10.
+
 ---
 
 ## 8. NPCs and Companions
