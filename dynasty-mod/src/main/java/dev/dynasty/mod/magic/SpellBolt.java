@@ -114,6 +114,8 @@ public final class SpellBolt extends Projectile {
             if (isRemoved()) {
                 return;
             }
+            // It may have been turned back.
+            v = getDeltaMovement();
             flown += v.length();
             if (flown > rules.range() * reach) {
                 discard();
@@ -153,7 +155,11 @@ public final class SpellBolt extends Projectile {
         }
         if (o.result() == Outcome.Result.PERFECT_BLOCK) {
             // Turned back the way it came, and it now belongs to whoever turned it.
-            setDeltaMovement(getDeltaMovement().scale(-0.8));
+            double speed = getDeltaMovement().length();
+            boolean mirrored = Auras.on(victim).has(AuraState.Mark.MIRROR) && getOwner() != null && getOwner().isAlive();
+            // A mirror finds whoever sent it; a shield only throws it off.
+            setDeltaMovement(mirrored ? getOwner().getBoundingBox().getCenter().subtract(hit.getLocation()).normalize().scale(speed) : getDeltaMovement().scale(-0.8));
+            setPos(hit.getLocation());
             turn(getDeltaMovement().normalize());
             setOwner(victim);
             met.clear();

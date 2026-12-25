@@ -7,7 +7,7 @@
   "mixins": ["dynasty-gametest.mixins.json"],
   "entrypoints": {
     "main": ["dev.dynasty.mod.gametest.QuietNights"],
-    "fabric-gametest": ["dev.dynasty.mod.gametest.ContinentGameTests", "dev.dynasty.mod.gametest.FlawGameTests", "dev.dynasty.mod.gametest.CombatGameTests", "dev.dynasty.mod.gametest.WandererGameTests", "dev.dynasty.mod.gametest.FollowGameTests", "dev.dynasty.mod.gametest.LawGameTests", "dev.dynasty.mod.gametest.CompanyGameTests", "dev.dynasty.mod.gametest.GearGameTests", "dev.dynasty.mod.gametest.ChapterGameTests",
+    "fabric-gametest": ["dev.dynasty.mod.gametest.ContinentGameTests", "dev.dynasty.mod.gametest.FlawGameTests", "dev.dynasty.mod.gametest.CombatGameTests", "dev.dynasty.mod.gametest.WandererGameTests", "dev.dynasty.mod.gametest.MagicGameTests", "dev.dynasty.mod.gametest.FollowGameTests", "dev.dynasty.mod.gametest.LawGameTests", "dev.dynasty.mod.gametest.CompanyGameTests", "dev.dynasty.mod.gametest.GearGameTests", "dev.dynasty.mod.gametest.ChapterGameTests",
       "dev.dynasty.mod.gametest.BattleGameTests", "dev.dynasty.mod.crime.CrimeGameTests", "dev.dynasty.mod.saga.BedGameTests", "dev.dynasty.mod.saga.CouncilGameTests", "dev.dynasty.mod.war.EncampmentGameTests", "dev.dynasty.mod.war.MarchGameTests", "dev.dynasty.mod.war.SiegeGameTests",
       "dev.dynasty.mod.holding.HoldingGameTests", "dev.dynasty.mod.gametest.WorkGameTests"],
     "fabric-client-gametest": ["dev.dynasty.mod.gametest.CombatTour", "dev.dynasty.mod.gametest.BattleTour", "dev.dynasty.mod.gametest.SiegeTour", "dev.dynasty.mod.gametest.ResumeCampaign", "dev.dynasty.mod.gametest.CampaignTour", "dev.dynasty.mod.gametest.WandererTour", "dev.dynasty.mod.gametest.FlawTour", "dev.dynasty.mod.gametest.TownTour", "dev.dynasty.mod.gametest.ScreensTour"]
