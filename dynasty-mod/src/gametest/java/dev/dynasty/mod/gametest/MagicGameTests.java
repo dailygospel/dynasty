@@ -1,5 +1,8 @@
 package dev.dynasty.mod.gametest;
 
+import dev.dynasty.mod.magic.SpellBolt;
+import java.util.HashSet;
+import java.util.ArrayList;
 import dev.dynasty.combat.Blow;
 import dev.dynasty.combat.Damage;
 import dev.dynasty.combat.DamageType;
@@ -133,6 +136,34 @@ public final class MagicGameTests {
         helper.assertTrue(first < 0.01 && left < ward, "a blow went through the ward: " + first);
         helper.assertTrue(end <= 0 && second > 1 && second < 60, "the ward did not break: " + end + " left, " + second + " came through");
         helper.succeed();
+    }
+
+    /** Whoever knows a spell uses it on an enemy who is still far away: the dead of the vaults, companions, and the mages of the college. */
+    @GameTest(maxTicks = 420)
+    public void whoeverKnowsSpellsCastsThem(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        List<Runnable> checks = new ArrayList<>();
+        List<HumanoidNpc> all = new ArrayList<>();
+        for (String role : List.of("drowned_acolyte", "ash_acolyte", "idris", "dace", "ysolt", "lantern_adept", "lantern_magus")) {
+            Vec3 at = CombatGameTests.place(level);
+            HumanoidNpc mage = CombatGameTests.person(level, role, at);
+            HumanoidNpc foe = CombatGameTests.person(level, role.endsWith("acolyte") ? "guard" : "cutthroat", at.add(0, 0, 13));
+            foe.setNoAi(true);
+            foe.setHealth(foe.getMaxHealth());
+            foe.toughen(20);
+            all.addAll(List.of(mage, foe));
+            mage.setTarget(foe);
+            Set<Integer> bolts = new HashSet<>();
+            for (int t = 5; t < 400; t += 3) {
+                helper.runAfterDelay(t, () -> level.getEntitiesOfClass(SpellBolt.class, mage.getBoundingBox().inflate(24), b -> b.getOwner() == mage).forEach(b -> bolts.add(b.getId())));
+            }
+            checks.add(() -> helper.assertTrue(bolts.size() >= 3, "a " + role + " has cast " + bolts.size() + " spells in twenty seconds"));
+        }
+        helper.runAfterDelay(405, () -> {
+            all.forEach(HumanoidNpc::discard);
+            checks.forEach(Runnable::run);
+            helper.succeed();
+        });
     }
 
     /** What flies at a mirror flies back at whoever sent it. */

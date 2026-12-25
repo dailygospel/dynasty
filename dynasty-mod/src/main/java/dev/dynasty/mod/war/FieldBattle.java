@@ -164,6 +164,8 @@ public final class FieldBattle implements Field.World {
     private final ServerLevel level;
     private final int id;
     private final Muster[] musters;
+    /** Whether mages of the college march with the hosts. */
+    private final boolean mages = Muster.hiresMages();
     private final Field field;
     private final Terrain ground;
     private final RandomGenerator random = RandomGenerator.of("L64X128MixRandom");
@@ -259,7 +261,7 @@ public final class FieldBattle implements Field.World {
         TroopKind kind = assault == null || !counts.rides() ? counts : counts.tier() > 2 ? TroopKind.GUARDSMAN : TroopKind.FOOTMAN;
         String name = kind.rides() ? Captain.HORSE : kind.shoots() ? Captain.BOWS : Captain.FOOT;
         Group g = field.force(side).group(name);
-        return join(side, musters[side].troop(kind).role(), counts, g != null ? g : new Group(side, name, kind.rides() ? Arm.HORSE : kind.shoots() ? Arm.BOW : Arm.FOOT), null);
+        return join(side, musters[side].role(kind, mages, random), counts, g != null ? g : new Group(side, name, kind.rides() ? Arm.HORSE : kind.shoots() ? Arm.BOW : Arm.FOOT), null);
     }
 
     private HumanoidNpc captain(int side, int n) {
@@ -291,6 +293,12 @@ public final class FieldBattle implements Field.World {
         npc.setRanks(side + 1);
         // Where both sides dress alike, everybody binds the colour of their own around themselves.
         npc.wear(musters[side].arms(), musters[0].culture().equals(musters[1].culture()));
+    }
+
+    /** @return who stands for somebody in the world; null if nobody does any more */
+    LivingEntity body(Soldier s) {
+        LivingEntity npc = bodies.get(s);
+        return npc != null ? npc : players.entrySet().stream().filter(e -> e.getValue().soldier == s).map(e -> (LivingEntity) e.getKey()).findFirst().orElse(null);
     }
 
     /** Decides where somebody will appear. */

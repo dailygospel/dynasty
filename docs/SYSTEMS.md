@@ -100,6 +100,8 @@ Each stage gets its own named RNG stream so adding a stage doesn't reshuffle ear
 - `Settling` sweeps the snow off streets, courts and roads.
 - A `Look` says what a building is made of: stone, timber, infill, roof and cloth. `looks.json` (written by `tools/structures/looks.py`) lists what each people builds with. `LookProcessor` swaps the blocks of a template as it is placed, so one drawing serves all six peoples.
 - `placement_modifier_type` `dynasty:wild_land` keeps trees and boulders off roads, fields and plots. Ore veins replace plain stone only, and no masonry uses plain stone, so ore never shows in a wall.
+- **Places under the land** (`Delve`): a door in the wilds, stairs, and rooms one behind the other down to whoever lives there. Six kinds, each with its own rooms, dwellers, great one and light: vault, barrow, mine, lair, well and crypt. Four tiers decide how much its dwellers can take and what lies in its strongbox (`Depth`). `vault/DelveDirector` wakes the rooms as somebody comes near, runs the riddles and the halls that must be held, and keeps with the campaign what is done; `Perils` throws what the great ones throw, and everything shows where it will strike before it does. A delve in which somebody has made a home in an older save is left alone.
+- **Worn trails** (M7.5): `Trails` works out, beside the running game, where people would walk without a road: between neighbours whose road goes the long way round, from hideouts to the road, and to the doors of cleared delves. `people/WornGround` keeps how much each is used, which changes once a day with peace, outlaws and cleared delves, so a trail comes and goes where nobody is near. Real feet and hooves wear single columns; a chunk keeps its own wear (attachment `dynasty:worn`) and heals by the days gone by when it is seen again. Only ground that belongs to nobody wears: no road, field, water or settlement, and nothing somebody has dug, laid or tilled. The original block is remembered and comes back.
 - No vanilla structures. No vanilla monsters, patrols, traders or phantoms: DYNASTY brings its own dangers.
 - Custom `BiomeSource` mapping region climate → DYNASTY biomes.
 - **Invariant**: worldgen reads only immutable map data → safe on worldgen worker threads.
@@ -381,6 +383,10 @@ Spell definition (data):
 
 ---
 
+### Mages who are not players (M10)
+
+A role lists the `spells` it knows. `magic/Repertoire` decides when somebody throws one: at an enemy in plain sight, 4.5 to 30 blocks away, with a pause of two to four seconds; the great ones, who have other things to throw, take three times as long. `FightGoal` and `BattleGoal` keep a mage at a distance and still while a spell is shaped; closer than that they fight with their staff. In a battle bolts between soldiers do half their harm, like arrows, and mages hold them back when their group is told to hold its fire. Once the Lantern College lends out its mages (flag `college_open`), some stand among the archers of every host.
+
 ### Magic of a whole realm (M9)
 
 **As built.** `strategy/magic/Arcana` has the rules, `strategy/rituals.json` the rituals, `saga/Rites` turns them into orders and news, and `holding/Beacons` lights the tower.
@@ -428,6 +434,8 @@ Spell definition (data):
 
 **As built (M5)**: four companions, each with a quest, likes and dislikes (`rpg/companions.json`): Isolde, Brannoc, Esmeray and Evander. An answer can carry a `mood` such as honesty or greed, and every companion who is there thinks better or worse of the player for it. One who is devoted fights with 15% more health; one who has had enough leaves. Thirty kinds of soldier, five for each of the six cultures (`rpg/troops.json`), rise in rank for coin once they have fought enough.
 
+**As built (M10)**: twelve companions. Six more come from the six peoples, one each, and two with the mages: Maelis, Sigrun, Idris, Wren, Cassian, Dace, Ysolt and Decimus. Each belongs to a story of their people or their order and joins in the course of it. The Lantern College lends out its own mages: troops with an `order` are hired from that order (deed `enrol`), never from a settlement.
+
 An answer can also be a gamble (`Gamble`): flattery, reason, honesty or threat, with the chance shown, which depends on the player's gifts and the lord's traits. Whoever was not convinced will not hear the same attempt again for 5 days. Lords ask for errands of their own (`Errands`), drawn from what ails their land.
 
 An oath (`cue oath`) is played while the conversation is still open: the client's `Vow` keeps the words back for six seconds, lowers the eyes to those of somebody kneeling and tells `Spectacle` and `Curtain` when the blade touches and when the hall answers, at the same ticks as in the recording. A key or a click goes on at once.
@@ -456,6 +464,8 @@ An oath (`cue oath`) is played while the conversation is still open: the client'
 ```
 
 **As built (M4)**: `rpg/quests.json`. A stage has goals, a goal waits for an event such as `take:journal` or `slay:prelate` and says where the compass points. `band/Thieves`, `band/Raid`, `stage/Sparring` and `vault/Stones` put the people of the first stories where they belong while somebody is near and needs them, take them away again, and send the events. Stages are saved by their id, so new ones can be put between old ones. Contracts are drawn from the simulation, see below.
+
+**As built (M10)**: 32 quests. `rpg/scenes.json` says what a story needs of the world, without code: `places` (a spot indoors in a settlement of a people, open ground near one, or a delve of a kind), `parts` (who stands there or what lies there, and when) and `fights` (waves, who fights beside the player, what is said). `stage/Scenery` finds each place once per campaign, remembers it as a mark and finds another if it is lost; `Sets` builds what stands in the open; `Raid` runs the fights and `Duellist` the duels that end on a knee. Texts name a place by its id in braces. `vault/Crown` places the parts of the crown, and `band/Rifts` runs the crisis of the last act.
 
 - Quest engine subscribes to events; objectives are pluggable `ObjectiveType`s.
 - Quest state persisted per instance; quest definitions are versioned so in-progress quests survive content updates (stage ids are stable keys).

@@ -534,6 +534,11 @@ public final class WornGround {
         return ((h ^ h >>> 29) & 0xffff) / 65536.0;
     }
 
+    /** @return the ground of the campaign being played; null if there is none */
+    static WornGround now() {
+        return current;
+    }
+
     /** @return the ways of this land; null as long as they are still being looked for */
     Trails trails() {
         return trails;

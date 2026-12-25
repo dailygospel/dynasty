@@ -3,12 +3,15 @@ package dev.dynasty.mod.war;
 import dev.dynasty.content.TroopKind;
 import dev.dynasty.core.id.DynastyId;
 import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.mod.saga.Hero;
+import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.rpg.company.Troop;
 import dev.dynasty.strategy.id.LordId;
 import dev.dynasty.strategy.war.Resolver;
 import dev.dynasty.strategy.war.Roster;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.random.RandomGenerator;
 
 /**
  * One side of a battle before anybody has a body.
@@ -54,8 +57,31 @@ public record Muster(String title, String culture, String arms, int skill, doubl
      * @return what this side has for it
      */
     public Troop troop(TroopKind kind) {
-        return Campaign.rules().troops().values().stream().filter(t -> t.kind() == kind && t.culture().equals("dynasty:" + culture)).findFirst()
+        return Campaign.rules().troops().values().stream().filter(t -> t.kind() == kind && t.order().isEmpty() && t.culture().equals("dynasty:" + culture)).findFirst()
                 .orElseThrow(() -> new IllegalStateException("The " + culture + " have no " + kind));
+    }
+
+    /** @return whether the college lends its mages to whoever pays, because a player has told it to */
+    static boolean hiresMages() {
+        for (Hero h : Heroes.all()) {
+            if (h.isMade() && h.saga().flags().contains("college_open")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @param kind a kind of soldier
+     * @param mages whether there are mages to be had
+     * @param random dice
+     * @return who stands there for it: somebody of the people whose host it is, or now and then a mage among the archers
+     */
+    String role(TroopKind kind, boolean mages, RandomGenerator random) {
+        if (mages && !kind.rides() && kind.shoots() && random.nextInt(kind.tier() > 2 ? 4 : 9) == 0) {
+            return Campaign.rules().order("lantern").stream().filter(t -> t.kind() == kind).findFirst().orElseGet(() -> troop(kind)).role();
+        }
+        return troop(kind).role();
     }
 
     /**

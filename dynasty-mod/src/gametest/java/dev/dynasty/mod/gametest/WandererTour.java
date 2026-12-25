@@ -52,6 +52,8 @@ import dev.dynasty.mod.magic.Magic;
 import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.net.Wish;
 import dev.dynasty.mod.people.Footing;
+import dev.dynasty.mod.people.Ways;
+import dev.dynasty.terrain.Trails;
 import dev.dynasty.mod.people.Retinue;
 import dev.dynasty.mod.people.Townsfolk;
 import dev.dynasty.mod.saga.Hero;
@@ -119,6 +121,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -200,6 +203,7 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("throne", this::throne);
         chapter("arcane", this::arcane);
         chapter("herd", this::herd);
+        chapter("trails", this::trails);
         chapter("crown", this::crown);
         chapter("stories", this::stories);
         if (System.getProperty("dynasty.chapters", "").contains("reel")) {
@@ -619,6 +623,37 @@ public final class WandererTour implements FabricClientGameTest {
     }
 
     /** Wild horses roam the steppe and nobody else's do. One is fed until it trusts, ridden until it gives in, and the old one waits in a stable. */
+    /** Where there is no road, but people go all the same. */
+    private void trails() {
+        for (Trails.Kind kind : new Trails.Kind[] {Trails.Kind.SHORTCUT, Trails.Kind.HIDEOUT}) {
+            AtomicReference<List<Vec2[]>> found = new AtomicReference<>();
+            for (int i = 0; i < 60 && found.get() == null; i++) {
+                Guide.onServer(context, (server, player) -> found.set(Ways.open(kind, 3)));
+                context.waitTicks(20);
+            }
+            if (found.get() == null || found.get().isEmpty()) {
+                throw new AssertionError("Nobody has worn a way of the kind " + kind + ": " + found.get());
+            }
+            int n = 0;
+            for (Vec2[] way : found.get()) {
+                String name = "m10-trail-" + kind.name().toLowerCase(java.util.Locale.ROOT) + "-" + ++n;
+                Guide.onServer(context, (server, player) -> player.setGameMode(GameType.SPECTATOR));
+                go(new Vec3(way[0].x, 160, way[0].y), 0);
+                context.waitTicks(160);
+                for (int high : new int[] {2, 16}) {
+                    Guide.onServer(context, (server, player) -> {
+                        BlockPos from = Footing.ground(server.overworld(), (int) Math.floor(way[0].x), (int) Math.floor(way[0].y));
+                        BlockPos to = Footing.ground(server.overworld(), (int) Math.floor(way[1].x), (int) Math.floor(way[1].y));
+                        turn(player, Vec3.atBottomCenterOf(from).add(0, high, 0), Vec3.atBottomCenterOf(to));
+                    });
+                    context.waitTicks(40);
+                    shoot(name + (high > 9 ? "-above" : ""));
+                }
+                Guide.onServer(context, (server, player) -> player.setGameMode(GameType.SURVIVAL));
+            }
+        }
+    }
+
     private void herd() {
         AtomicReference<Vec3> herd = new AtomicReference<>();
         // Herds are where they are, so one looks in a few places.

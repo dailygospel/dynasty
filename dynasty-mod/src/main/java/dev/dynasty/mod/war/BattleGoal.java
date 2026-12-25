@@ -7,12 +7,14 @@ import dev.dynasty.combat.battle.Order;
 import dev.dynasty.combat.battle.Soldier;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.magic.Repertoire;
 import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.terrain.people.Stop.Rest;
 import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.block.DoorBlock;
@@ -46,10 +48,14 @@ final class BattleGoal extends Goal {
     private final Detour detour = new Detour();
     /** Whether they are on a ladder. */
     private boolean hangs;
+    /** What they can throw; null for nearly everybody. */
+    private final Repertoire magic;
+    private boolean clear;
 
     BattleGoal(HumanoidNpc self, Service service) {
         this.self = self;
         this.service = service;
+        this.magic = Repertoire.of(self);
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.TARGET));
     }
 
@@ -94,6 +100,10 @@ final class BattleGoal extends Goal {
         if (self.isAggressive() != fights) {
             self.setAggressive(fights);
         }
+        if (magic != null && conjure(s)) {
+            stay();
+            return;
+        }
         Fighter f = s.fighter();
         if (f.act() != Act.STAGGER && f.act() != Act.REEL) {
             float limit = f.isCutting() ? CUTTING_TURN : TURN;
@@ -120,6 +130,29 @@ final class BattleGoal extends Goal {
         } else {
             walk(m, v, next);
         }
+    }
+
+    /** Mages stay where they are and throw what they know at whoever comes; only at arm's length do they fight like others. */
+    private boolean conjure(Soldier s) {
+        LivingEntity foe = s.foe() == null || !s.steady() || s.group() != null && !s.group().fire() ? null : service.battle().body(s.foe());
+        if (foe == null) {
+            return magic.isShaping();
+        }
+        double dx = foe.getX() - self.getX();
+        double dz = foe.getZ() - self.getZ();
+        double d = Math.hypot(dx, dz);
+        if ((self.tickCount + self.getId()) % 5 == 0) {
+            clear = d < Repertoire.FAR && self.hasLineOfSight(foe);
+        }
+        magic.tick(d, clear);
+        if (!magic.isShaping() && (d < Repertoire.NEAR || d > Repertoire.STAND || !clear)) {
+            return false;
+        }
+        float yaw = HumanoidNpc.turn(self.getYRot(), (float) Math.toDegrees(Math.atan2(-dx, dz)), TURN);
+        self.setYRot(yaw);
+        self.setYHeadRot(yaw);
+        self.setXRot(HumanoidNpc.turn(self.getXRot(), (float) -Math.toDegrees(Math.atan2(foe.getEyeY() - 0.5 - self.getEyeY(), d)), TURN));
+        return true;
     }
 
     /** A ladder holds them, and takes them where it goes. */
