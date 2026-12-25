@@ -9,8 +9,6 @@ import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.people.Retinue;
 import dev.dynasty.mod.saga.Hero;
 import dev.dynasty.mod.saga.Heroes;
-import dev.dynasty.rpg.character.Boon;
-import dev.dynasty.rpg.character.Skill;
 import dev.dynasty.rpg.magic.Spell;
 import java.util.HashMap;
 import java.util.Map;
@@ -23,10 +21,12 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
-/** Turns gestures into fire, frost and closed wounds. */
+/** Turns gestures into spells; what those do that throw nothing is up to {@link Sorcery}. */
 public final class Magic {
     /** The blow of a bell that runs along the ground; not a spell anybody could learn. */
     public static final String WAVE = "wave";
+    /** What a spell teaches that nobody needed, as a share of what it teaches in a fight. */
+    private static final double IDLE = 0.2;
     private static final Map<String, Casting> CASTINGS = new HashMap<>();
 
     private Magic() {
@@ -35,6 +35,7 @@ public final class Magic {
     /** Registers payloads. */
     public static void register() {
         PayloadTypeRegistry.clientboundPlay().register(SpellFx.TYPE, SpellFx.CODEC);
+        Auras.register();
     }
 
     /**
@@ -64,42 +65,51 @@ public final class Magic {
             return;
         }
         Spell spell = Campaign.rules().spells().get(id);
-        Hero hero = caster instanceof ServerPlayer p ? Heroes.of(p) : null;
-        if (hero != null && !hero.spend(spell)) {
-            sound(level, caster.position(), DynastySounds.FIZZLE, 0.7F);
-            return;
-        }
-        double power = hero == null ? caster instanceof HumanoidNpc npc && npc.role().size() > 1.2 ? 0.8 : 0.55 : spell.power(hero.sheet());
         Vec3 look = caster.getLookAngle();
         Vec3 side = look.cross(new Vec3(0, 1, 0)).normalize();
         // The left hand casts; the right one holds the weapon.
         Vec3 hand = caster.getEyePosition().add(look.scale(0.7)).subtract(side.scale(0.22)).subtract(0, 0.22, 0);
-        show(level, new SpellFx(SpellFx.Kind.RELEASE, id, caster.getId(), hand, 1));
-        sound(level, hand, DynastySounds.cast(id), 1);
-        spell.bolt().ifPresent(b -> {
-            SpellBolt bolt = SpellBolt.cast(level, caster, spell, hand, power);
-            level.addFreshEntity(bolt);
-        });
-        if (spell.heal() > 0) {
-            double points = spell.heal() * power;
+        if (caster instanceof ServerPlayer p) {
+            release(level, Heroes.of(p), spell, hand);
+            return;
+        }
+        double power = caster instanceof HumanoidNpc npc && npc.role().size() > 1.2 ? 0.8 : 0.55;
+        leave(level, caster, id, hand);
+        if (spell.shape() == Spell.Shape.BOLT) {
+            level.addFreshEntity(SpellBolt.cast(level, caster, spell, hand, power, 1));
+        } else if (spell.shape() == Spell.Shape.MEND) {
+            double points = spell.measure("heal") * power;
             if (caster instanceof HumanoidNpc npc && npc.purpose() instanceof Retinue.Comrade c) {
                 // A healer in the company looks after whoever needs it most.
                 c.hero().company().worst(12).ifPresent(w -> mend(level, w, points, id));
-                return;
-            }
-            mend(level, caster, points, id);
-            if (hero != null) {
-                hero.practise(Skill.RESTORATION, 0.6 + Math.min(1.4, hero.wounds() / 40));
-                Combat.of(caster).fighter().refresh(hero.sheet().boon(Campaign.rules(), Boon.SECOND_WIND));
-                double share = hero.sheet().boon(Campaign.rules(), Boon.COMMUNION);
-                if (share > 0) {
-                    hero.company().near(12).forEach(f -> mend(level, f, points * share, id));
-                }
+            } else {
+                mend(level, caster, points, id);
             }
         }
     }
 
-    private static void mend(ServerLevel level, LivingEntity who, double points, String id) {
+    private static void release(ServerLevel level, Hero hero, Spell spell, Vec3 hand) {
+        if (hero == null || !hero.isMade()) {
+            return;
+        }
+        Sorcery.Work work = hero.canAfford(spell) ? Sorcery.prepare(level, hero, spell, hand) : null;
+        if (work == null || !hero.spend(spell)) {
+            sound(level, hero.player().position(), DynastySounds.FIZZLE, 0.7F);
+            return;
+        }
+        leave(level, hero.player(), spell.id(), hand);
+        double learnt = work.run(hero.gifts().power(spell));
+        if (learnt > 0) {
+            hero.practise(spell.school(), learnt * (spell.shape().isIdle() && !hero.isInDanger() ? IDLE : 1));
+        }
+    }
+
+    private static void leave(ServerLevel level, LivingEntity caster, String id, Vec3 hand) {
+        show(level, new SpellFx(SpellFx.Kind.RELEASE, id, caster.getId(), hand, 1));
+        sound(level, hand, DynastySounds.cast(id), 1);
+    }
+
+    static void mend(ServerLevel level, LivingEntity who, double points, String id) {
         who.heal((float) (points / Combat.POINTS));
         who.clearFire();
         show(level, new SpellFx(SpellFx.Kind.HEAL, id, who.getId(), who.position(), 1));

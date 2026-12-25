@@ -76,6 +76,10 @@ public final class DynastyBlocks {
     public static final Block RUNGS = alone("rungs", Rungs::new,
             BlockBehaviour.Properties.of().noOcclusion().strength(-1, 3_600_000).noLootTable().noTerrainParticles().randomTicks().sound(BlockSoundSets.LADDER));
 
+    /** What a wall of earth is made of that somebody has called out of the ground. */
+    public static final Block CONJURED_STONE = alone("conjured_stone", ConjuredStone::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.DIRT).strength(6, 30).noLootTable().randomTicks().sound(BlockSoundSets.PACKED_MUD));
+
     private DynastyBlocks() {
     }
 

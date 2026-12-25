@@ -287,7 +287,7 @@ public final class Heroes {
             return;
         }
         Spell s = Campaign.rules().spells().get(h.sheet().wheel().get(slot));
-        if (s == null || h.saga().mana() < s.mana()) {
+        if (s == null || h.saga().mana() < h.gifts().cost(s)) {
             return;
         }
         Casting c = Magic.casting(s.id());
@@ -303,8 +303,9 @@ public final class Heroes {
      * @param victim at whom
      * @param blow the blow
      * @param o what came of it
+     * @param school discipline of the spell it was; null for a weapon
      */
-    public static void struck(LivingEntity attacker, LivingEntity victim, Blow blow, Outcome o) {
+    public static void struck(LivingEntity attacker, LivingEntity victim, Blow blow, Outcome o, Skill school) {
         if (CampaignManager.campaign() == null) {
             return;
         }
@@ -312,11 +313,7 @@ public final class Heroes {
         if (attacker instanceof ServerPlayer p && of(p).isMade() && victim instanceof LivingEntity && !(victim instanceof ServerPlayer)
                 && o.result() == Outcome.Result.HIT && o.health() > 0) {
             WeaponClass type = Combat.of(p).fighter().loadout().weapon().type();
-            boolean spell = switch (blow.damage().mainType()) {
-                case FIRE, FROST, ARCANE -> true;
-                default -> false;
-            };
-            if (!spell && (type != WeaponClass.BOW) != blow.missile()) {
+            if (school == null && (type != WeaponClass.BOW) != blow.missile()) {
                 of(p).practise(Hero.skill(type), blow.heavy() ? 1.5 : 1);
             }
         }

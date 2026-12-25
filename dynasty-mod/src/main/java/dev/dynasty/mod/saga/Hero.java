@@ -13,6 +13,7 @@ import dev.dynasty.mod.people.Retinue;
 import dev.dynasty.mod.people.Townsfolk;
 import dev.dynasty.rpg.Saga;
 import dev.dynasty.rpg.Sagas;
+import dev.dynasty.rpg.character.Boon;
 import dev.dynasty.rpg.character.Attribute;
 import dev.dynasty.rpg.character.Creation;
 import dev.dynasty.rpg.character.Meal;
@@ -66,6 +67,7 @@ public final class Hero implements Facts {
     private final Warpath warpath;
     private final Stable stable;
     private final Belongings belongings;
+    private final Gifts gifts;
     /** What people have told them lately, the latest last. */
     private final Set<String> heard = new LinkedHashSet<>();
     private Talk talk;
@@ -82,6 +84,7 @@ public final class Hero implements Facts {
         this.warpath = new Warpath(this);
         this.stable = new Stable(this);
         this.belongings = new Belongings(this);
+        this.gifts = new Gifts(this);
         saga.sheet().ifPresent(s -> s.settle(Campaign.rules()));
     }
 
@@ -108,6 +111,11 @@ public final class Hero implements Facts {
     /** @return the bodies of their company */
     public Retinue company() {
         return retinue;
+    }
+
+    /** @return what their perks do in a fight */
+    public Gifts gifts() {
+        return gifts;
     }
 
     /** @return whether there is a character yet */
@@ -183,6 +191,7 @@ public final class Hero implements Facts {
             Law.tick(this);
             stable.tick();
             belongings.tick();
+            gifts.tick();
             if (player.tickCount % LOOK == 7) {
                 warpath.look();
             }
@@ -237,12 +246,26 @@ public final class Hero implements Facts {
 
     /** @return how many times as fast as usual wounds close out of danger */
     public double mending() {
-        return isMade() ? Math.max(1, Meals.now(this, Meal::mending)) : 1;
+        return isMade() ? Math.max(1, Meals.now(this, Meal::mending)) + sheet().boon(Campaign.rules(), Boon.GRACE) : 1;
     }
 
     /** @return missing health, in points */
     public double wounds() {
         return (player.getMaxHealth() - player.getHealth()) * Combat.POINTS;
+    }
+
+    /**
+     * @param spell which
+     * @return whether there is mana enough for it
+     */
+    public boolean canAfford(Spell spell) {
+        return saga.mana() >= gifts.cost(spell);
+    }
+
+    /** @return whether an enemy is near, or was a moment ago */
+    public boolean isInDanger() {
+        return player.tickCount - player.getLastHurtByMobTimestamp() < 200 || !player.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, player.getBoundingBox().inflate(20),
+                m -> m.getTarget() != null && dev.dynasty.mod.magic.Sorcery.isFoe(player, m)).isEmpty();
     }
 
     /**
@@ -252,10 +275,11 @@ public final class Hero implements Facts {
      * @return whether there was mana enough
      */
     public boolean spend(Spell spell) {
-        if (!isMade() || saga.mana() < spell.mana()) {
+        double cost = isMade() ? gifts.cost(spell) : Double.MAX_VALUE;
+        if (saga.mana() < cost) {
             return false;
         }
-        saga.mana(saga.mana() - spell.mana());
+        saga.mana(saga.mana() - cost);
         return true;
     }
 

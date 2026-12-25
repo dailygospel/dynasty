@@ -1,5 +1,6 @@
 package dev.dynasty.mod.entity;
 
+import dev.dynasty.combat.Role;
 import dev.dynasty.strategy.id.LordId;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -77,6 +78,14 @@ public interface Purpose {
     /** @return how hard their blows land, 1 for in earnest */
     default double restraint() {
         return 1;
+    }
+
+    /**
+     * @param who the person
+     * @return whose side they are on
+     */
+    default Role.Side side(HumanoidNpc who) {
+        return who.role().side();
     }
 
     /** @return which lord of the realm this is; null for everybody else */

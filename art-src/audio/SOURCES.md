@@ -9,7 +9,7 @@ The instrument library is not kept here: Debian and Ubuntu ship it as `musescore
 
 ## Recordings
 
-All from [Freesound](https://freesound.org), each published by its author under Creative Commons 0 1.0 as read on the sound's own page on 2026-12-22 and 2026-12-23.
+All from [Freesound](https://freesound.org), each published by its author under Creative Commons 0 1.0 as read on the sound's own page on 2026-12-22, 2026-12-23 and 2026-12-25.
 `recordings/<number>.ogg` is Freesound's high-quality preview of the sound; the longest are cut short.
 
 | Sound | Title | Author |
@@ -26,10 +26,12 @@ All from [Freesound](https://freesound.org), each published by its author under 
 | [82027](https://freesound.org/s/82027/) | Body Fall Over.wav | raubana |
 | [107589](https://freesound.org/s/107589/) | unsheath_sword.wav | Qat |
 | [124544](https://freesound.org/s/124544/) | underwater explosion.wav | cubix |
+| [136542](https://freesound.org/s/136542/) | ELECTRIC_ZAP_001.wav | JoelAudio |
 | [147913](https://freesound.org/s/147913/) | Large bell ringing | flarn2006 |
 | [155934](https://freesound.org/s/155934/) | Rocks Crumbling from room or cave | ALLANZ10D |
 | [159498](https://freesound.org/s/159498/) | sfx-horse-steps-1.wav | davilca |
 | [159725](https://freesound.org/s/159725/) | Fire Magic Spell Sound Effect | qubodup |
+| [160421](https://freesound.org/s/160421/) | Electrical Shock (Zap).wav | BigKahuna360 |
 | [170779](https://freesound.org/s/170779/) | OneHmm-question.wav | esperar |
 | [170781](https://freesound.org/s/170781/) | Hmm Ahh.wav | esperar |
 | [174629](https://freesound.org/s/174629/) | Coins | altfuture |
@@ -51,6 +53,7 @@ All from [Freesound](https://freesound.org), each published by its author under 
 | [218524](https://freesound.org/s/218524/) | Movie Swell 2 | jordivburgel |
 | [220200](https://freesound.org/s/220200/) | Basic Click Wooden | GameAudio |
 | [235725](https://freesound.org/s/235725/) | Water splash.wav | speedygonzo |
+| [249818](https://freesound.org/s/249818/) | Magic Shield.wav | spookymodem |
 | [256475](https://freesound.org/s/256475/) | Book Page Turn | Kodack |
 | [263595](https://freesound.org/s/263595/) | swoosh.wav | PorkMuncher |
 | [263913](https://freesound.org/s/263913/) | Ice 2 | JarredGibb |
@@ -66,6 +69,7 @@ All from [Freesound](https://freesound.org), each published by its author under 
 | [335976](https://freesound.org/s/335976/) | metal-gate-slam | newagesoup |
 | [336004](https://freesound.org/s/336004/) | Sharp Explosion 3 (of 5) | Rudmer_Rotteveel |
 | [336888](https://freesound.org/s/336888/) | Gate-Heavy-OpenClose-WAV.wav | Omnisis |
+| [342204](https://freesound.org/s/342204/) | Beast Snarling | Christopherderp |
 | [345456](https://freesound.org/s/345456/) | Male_Death_04 | Artmasterrich |
 | [353907](https://freesound.org/s/353907/) | Shovel_dirt.wav | dr19 |
 | [366671](https://freesound.org/s/366671/) | Monster growl.mp3 | cylon8472 |
@@ -82,6 +86,7 @@ All from [Freesound](https://freesound.org), each published by its author under 
 | [395373](https://freesound.org/s/395373/) | Sword stab 2 | ihitokage |
 | [396801](https://freesound.org/s/396801/) | Male Death 4 | scorpion67890 |
 | [397169](https://freesound.org/s/397169/) | Sword hits | ihitokage |
+| [398274](https://freesound.org/s/398274/) | Electricity | FlashTrauma |
 | [399588](https://freesound.org/s/399588/) | Clothes Movement | WolffVisuals |
 | [408141](https://freesound.org/s/408141/) | Cinematic Low Pitch Impact | Jofae |
 | [417994](https://freesound.org/s/417994/) | Body fall.wav | DylanTheFish |
@@ -111,6 +116,7 @@ All from [Freesound](https://freesound.org), each published by its author under 
 | [470084](https://freesound.org/s/470084/) | Underwater Deep Impact | Sheyvan |
 | [473601](https://freesound.org/s/473601/) | war_horn.wav | CZghost |
 | [474651](https://freesound.org/s/474651/) | Voice_Male_Attack_Mono.wav | Nox_Sound |
+| [475094](https://freesound.org/s/475094/) | thunder3.ogg | Josh74000MC |
 | [475135](https://freesound.org/s/475135/) | FX - Swoosh - Low Pitch | bolkmar |
 | [475483](https://freesound.org/s/475483/) | Horse(snort)_3.wav | o_ciz |
 | [479673](https://freesound.org/s/479673/) | R13-01-Scared Horse.wav | craigsmith |
@@ -173,6 +179,7 @@ All from [Freesound](https://freesound.org), each published by its author under 
 | [723913](https://freesound.org/s/723913/) | Forest birds - ambient seamless loop | Magnesus |
 | [732161](https://freesound.org/s/732161/) | Clothing Movement | LewisEmmott5 |
 | [738784](https://freesound.org/s/738784/) | Heavy Stone Scraping, Being Dragged | CheatinSloth |
+| [743262](https://freesound.org/s/743262/) | Stone Sliding | qubodup |
 | [760636](https://freesound.org/s/760636/) | Metal_Sword_Parry_Impact_Hit_4 | chungkury |
 | [764267](https://freesound.org/s/764267/) | CRWDBatl_Crowd Yells Charge, Continues_ShaneVincent_GSC24_SpacedOmni-MK012.wav | ShangusBurger |
 | [770035](https://freesound.org/s/770035/) | Sword - Unsheathe | Vrymaa |

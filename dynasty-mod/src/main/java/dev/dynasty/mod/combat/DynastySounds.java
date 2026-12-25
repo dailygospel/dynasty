@@ -254,7 +254,12 @@ public final class DynastySounds {
         return switch (spell) {
             case "firebolt" -> "fire";
             case "frost_lance" -> "frost";
-            case "mend" -> "light";
+            case "mend", "cleanse", "radiant_burst" -> "light";
+            case "chain_lightning" -> "storm";
+            case "starfall" -> "star";
+            case "ward", "runic_trap", "mirror" -> "ward";
+            case "stoneflesh", "leap", "earthshape" -> "stone";
+            case "bound_blade", "wolf_spirit", "thrall" -> "call";
             default -> "bell";
         };
     }
@@ -272,7 +277,7 @@ public final class DynastySounds {
         for (String piece : List.of("title", "road", "fields", "hearth", "night", "vault", "battle", "prelate")) {
             sound("music." + piece);
         }
-        for (String kind : List.of("fire", "frost", "light", "bell")) {
+        for (String kind : List.of("fire", "frost", "light", "bell", "storm", "star", "ward", "stone", "call")) {
             sound("magic.gather." + kind);
             sound("magic.cast." + kind);
             sound("magic.impact." + kind);

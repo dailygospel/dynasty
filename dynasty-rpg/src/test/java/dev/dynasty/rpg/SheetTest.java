@@ -9,9 +9,11 @@ import dev.dynasty.combat.Prowess;
 import dev.dynasty.rpg.character.Appearance;
 import dev.dynasty.rpg.character.Attribute;
 import dev.dynasty.rpg.character.Creation;
+import dev.dynasty.rpg.character.Moment;
 import dev.dynasty.rpg.character.Perk;
 import dev.dynasty.rpg.character.Sheet;
 import dev.dynasty.rpg.character.Skill;
+import dev.dynasty.rpg.magic.Spell;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -63,7 +65,7 @@ class SheetTest {
     void skillsGrowByUseAndAnHourOfFightingReachesAPerk() {
         Sheet s = squire();
         int uses = 0;
-        while (s.get(Skill.ONE_HANDED) < Skill.FIRST_NODE) {
+        while (s.get(Skill.ONE_HANDED) < Skill.NODE) {
             s.practise(Skill.ONE_HANDED, 1);
             uses++;
         }
@@ -141,18 +143,99 @@ class SheetTest {
         Sheet s = squire();
         List<Perk> choice = RULES.perks(Skill.ONE_HANDED);
         assertFalse(s.take(choice.get(0)));
-        while (s.get(Skill.ONE_HANDED) < Skill.FIRST_NODE) {
+        while (s.get(Skill.ONE_HANDED) < Skill.NODE) {
             s.practise(Skill.ONE_HANDED, 5);
         }
         assertTrue(s.take(choice.get(0)));
         assertFalse(s.take(choice.get(0)));
         assertFalse(s.take(choice.get(1)), "the second waits for 50");
         assertEquals(0.6, s.prowess(RULES, Skill.ONE_HANDED).riposte(), 1e-9);
-        while (s.get(Skill.ONE_HANDED) < Skill.SECOND_NODE) {
+        while (s.get(Skill.ONE_HANDED) < 2 * Skill.NODE) {
             s.practise(Skill.ONE_HANDED, 50);
         }
         assertTrue(s.take(choice.get(1)));
         assertTrue(s.level() > 1);
+    }
+
+    private static void train(Sheet s, Skill skill, int to) {
+        while (s.get(skill) < to) {
+            s.practise(skill, 20);
+        }
+    }
+
+    @Test
+    void everyPairOpensOnceTheOneBeforeItIsComplete() {
+        for (Skill skill : Skill.values()) {
+            Sheet s = squire();
+            List<Perk> tree = RULES.perks(skill);
+            assertEquals(Skill.PERKS, tree.size());
+            for (int n = 0; n < tree.size(); n++) {
+                assertEquals(0, s.open(skill));
+                train(s, skill, Skill.NODE * (n + 1));
+                assertEquals(1, s.open(skill), skill + " at " + s.get(skill));
+                int pair = n / 2;
+                List<Perk> now = tree.stream().filter(s::canTake).toList();
+                assertEquals(n % 2 == 0 ? 2 : 1, now.size());
+                assertTrue(now.stream().allMatch(p -> p.pair() == pair && s.opens(p) <= s.get(skill)));
+                // Whichever is taken first, the other follows.
+                assertTrue(s.take(now.getLast()));
+            }
+            assertEquals(Skill.PERKS, s.taken(skill));
+            assertEquals(Skill.MOST, s.get(skill));
+        }
+    }
+
+    @Test
+    void theMomentCountsForThoseWhoKnowHowToUseIt() {
+        Sheet s = squire();
+        Moment lone = new Moment(1, 1, true, Moment.ARM);
+        assertEquals(1, s.edge(RULES, Skill.ONE_HANDED, lone), 1e-9);
+        train(s, Skill.ONE_HANDED, 300);
+        RULES.perks(Skill.ONE_HANDED).forEach(p -> assertTrue(s.take(p)));
+        assertEquals(1 + 0.15 + 0.3 + 0.4, s.edge(RULES, Skill.ONE_HANDED, lone), 1e-9);
+        assertEquals(1, s.edge(RULES, Skill.ONE_HANDED, new Moment(3, 0.7, false, Moment.ARM)), 1e-9);
+        assertEquals(1.35, s.edge(RULES, Skill.ONE_HANDED, new Moment(3, 0.2, false, Moment.ARM)), 1e-9);
+        assertEquals(1, s.edge(RULES, Skill.ARCHERY, lone), 1e-9, "a gift counts for its own skill only");
+        train(s, Skill.TWO_HANDED, 75);
+        RULES.perks(Skill.TWO_HANDED).stream().limit(3).forEach(s::take);
+        assertEquals(1.4, s.edge(RULES, Skill.TWO_HANDED, new Moment(30, 0.7, false, Moment.ARM)), 1e-9);
+    }
+
+    @Test
+    void spellsGrowWithTheirDiscipline() {
+        Sheet s = squire();
+        Spell ward = RULES.spells().get("ward");
+        Spell star = RULES.spells().get("starfall");
+        double before = ward.power(s, RULES);
+        assertTrue(ward.isWithin(s));
+        assertFalse(star.isWithin(s));
+        train(s, Skill.WARDING, 300);
+        RULES.perks(Skill.WARDING).forEach(s::take);
+        assertTrue(ward.power(s, RULES) > 2.5 * before);
+        assertEquals(ward.mana() * 0.8, ward.cost(s, RULES), 1e-9);
+        assertEquals(1.5, ward.lasting(s, RULES), 1e-9);
+        assertEquals(star.mana(), star.cost(s, RULES), 1e-9);
+        assertThrows(IllegalArgumentException.class, () -> ward.measure("harm"));
+    }
+
+    @Test
+    void everyDisciplineCanBeTakenUpAndMastered() {
+        for (Skill school : List.of(Skill.EVOCATION, Skill.RESTORATION, Skill.WARDING, Skill.ALTERATION, Skill.CONJURATION)) {
+            List<Spell> all = RULES.spells().values().stream().filter(x -> x.school() == school).toList();
+            assertTrue(all.size() >= 3, school + " has " + all.size());
+            assertTrue(all.stream().anyMatch(x -> x.needs() == 0), "nobody can start with " + school);
+            assertTrue(all.stream().allMatch(x -> RULES.shops().get("tomes").stream().anyMatch(w -> w.spell().equals(x.id()))));
+        }
+    }
+
+    @Test
+    void whoeverSetOutBeforeThereWereNineSkillsCanLearnTheOthers() {
+        var tree = new com.google.gson.Gson().toJsonTree(squire()).getAsJsonObject();
+        tree.getAsJsonObject("skills").remove("WARDING");
+        Sheet old = new com.google.gson.Gson().fromJson(tree, Sheet.class);
+        assertEquals(Sheet.UNTRAINED, old.get(Skill.WARDING));
+        old.practise(Skill.WARDING, 50);
+        assertTrue(old.get(Skill.WARDING) > Sheet.UNTRAINED);
     }
 
     @Test
@@ -188,11 +271,11 @@ class SheetTest {
         s.learn("mend");
         s.arrange(0, "frost_lance");
         assertEquals("frost_lance", s.ready(), "it stays picked wherever it lies on the wheel");
-        for (String more : List.of("fourth", "fifth")) {
+        for (String more : List.of("fourth", "fifth", "sixth", "seventh", "eighth", "ninth")) {
             s.learn(more);
         }
-        s.arrange(0, "fifth");
-        assertEquals("fifth", s.ready(), "what takes its place is picked in its stead");
+        s.arrange(0, "ninth");
+        assertEquals("ninth", s.ready(), "what takes its place is picked in its stead");
         assertEquals("", squire().ready());
     }
 }

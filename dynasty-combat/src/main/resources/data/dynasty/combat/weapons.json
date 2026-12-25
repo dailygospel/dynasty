@@ -9,6 +9,22 @@
     "girth": 0.18,
     "moves": "unarmed"
   },
+  "bound_blade": {
+    "class": "one_handed",
+    "damage": {
+      "arcane": 21
+    },
+    "haft": 0.15,
+    "reach": 1.25,
+    "girth": 0.12,
+    "guard": {
+      "arc": 110,
+      "stability": 0.36,
+      "leak": 0.2,
+      "stops_arrows": false
+    },
+    "moves": "one_handed"
+  },
   "arming_sword": {
     "class": "one_handed",
     "damage": {

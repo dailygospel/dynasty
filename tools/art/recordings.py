@@ -341,10 +341,87 @@ def impact_bell(r, i):
     return hall(mix((fade(tune(cut(76405, 0.01, 1.8, 0.6), [0.8, 0.75, 0.86][i % 3]), 0.4, 0.05), 0.8), (boom(1.2), 0.9), (off(PUNCH, i), 0.5), (thump(0), 0.6)), 1.3, 0.28)
 
 
+def spark(i, seconds, by=1.0):
+    """A crackle of lightning, from a different place every time."""
+    return tune(cut(398274, [0.2, 1.1, 1.9, 2.5][i % 4], seconds * by, seconds * 0.3, tight=False), by)
+
+
+def stones(at, seconds, by=1.0):
+    return tune(cut(703247, at, seconds * by, seconds * 0.5, tight=False), by)
+
+
+def gather_storm(r, i):
+    return mix((swell(spark(i, 0.7, [1.2, 1.35, 1.1][i % 3])), 0.55), (swell(cut(160421, 0.35, 0.65, tight=False)), 0.35), (swell(band(cut(529244, 2 + i, 0.7, tight=False), 0, 220)), 0.5))
+
+
+def cast_storm(r, i):
+    return hall(mix((tune(cut(136542, 0, 0.55, 0.2), [1, 0.9, 1.12][i % 3]), 0.8), (tune(cut(475094, 0.05, 1.1, 0.6), [1.15, 1, 1.25][i % 3]), 0.75), (spark(i + 1, 0.5), 0.4, 0.04), (thump(0, 0.8), 0.5)), 1.4, 0.22, high=9000)
+
+
+def impact_storm(r, i):
+    return hall(mix((tune(cut(136542, 0.1, 0.5, 0.25), [1.3, 1.15, 1.45, 1.05][i % 4]), 0.8), (tune(cut(160421, 0.6 + 0.2 * i, 0.5, 0.3), 1.2), 0.5, 0.02), (thump(1), 0.6), (boom(0.9), 0.3)), 1.0, 0.2, high=9000)
+
+
+def gather_star(r, i):
+    return mix((swell(tune(cut(534702, [0.3, 0.9, 1.5][i % 3], 0.7, tight=False), 0.7), 0.9), 0.6), (swell(band(cut(529244, 3 + i, 1.0, tight=False), 0, 260), 0.9), 0.8), (swell(choir(1.0, [0.75, 0.84, 0.7][i % 3]), 0.9), 0.45))
+
+
+def cast_star(r, i):
+    """It is heard long before it lands: a roar that falls."""
+    fall = tune(cut(522705, 0.2, 1.5, 0.3, tight=False), [0.62, 0.56, 0.68][i % 3])
+    return hall(mix((swell(fall[:int(1.5 * RATE)], 0.92, 2.2), 0.9), (swell(tune(cut(534702, 0.4, 1.0, tight=False), 0.68), 0.93, 2.4), 0.6), (swell(glitter(4.9, 1.4, 0.8), 0.8), 0.3)), 1.4, 0.25)
+
+
+def impact_star(r, i):
+    blast = pick([(431174, 0, 0.9), (336004, 0, 0.6), (843249, 0, 0.8)], i)
+    return hall(mix((squash(tune(cut(*blast), [0.7, 0.62, 0.66][i % 3]), 2.0), 1.0), (cut(124544, 0.1, 2.0, 0.9), 0.7), (boom(2.0, 0.8), 0.9), (stones(0.0, 1.6), 0.5, 0.08), (tune(off(FLAME, i), 0.6), 0.6, 0.03), (embers(2.4, 5.8 + 3 * i), 0.4, 0.3)), 2.4, 0.3)
+
+
+def gather_ward(r, i):
+    return mix((swell(tune(cut(421829, 0.0, 1.0, 0.3, tight=False), [1.5, 1.68, 1.33][i % 3])), 0.6), (swell(cut(249818, 0.7, 0.8, tight=False)), 0.55), (swell(glitter(5.0, 0.8, 1.1)), 0.25))
+
+
+def cast_ward(r, i):
+    return hall(mix((tune(cut(249818, 1.0, 1.7, 0.8), [1, 1.12, 0.92][i % 3]), 0.8), (fade(tune(cut(421829, 0.0, 1.8, 0.8), [1.5, 1.68, 1.33][i % 3]), 0.6, 0.02), 0.55), (glitter([0.2, 4.9, 8.7][i % 3], 0.9, 1.2), 0.3), (thump(1, 0.8), 0.35)), 1.5, 0.3, high=8500)
+
+
+def impact_ward(r, i):
+    return hall(mix((tune(cut(249818, 2.9, 0.9, 0.5), [1.3, 1.15, 1.4][i % 3]), 0.7), (tune(cut(212698, 0.5, 0.55, 0.3), 1.2), 0.35), (thump(0), 0.8), (boom(1.1), 0.6), (glitter(8.7, 0.7, 1.4), 0.25, 0.05)), 1.3, 0.28, high=9000)
+
+
+def gather_stone(r, i):
+    return mix((swell(tune(cut(738784, [0.6, 1.6, 2.6][i % 3], 0.8, tight=False), 0.85)), 0.8), (swell(band(cut(529244, 2 + 2 * i, 0.8, tight=False), 0, 260)), 0.7))
+
+
+def cast_stone(r, i):
+    return hall(mix((tune(cut(743262, 0, 0.38, 0.1), [0.8, 0.9, 0.72][i % 3]), 0.6), (stones([0.0, 0.25, 0.1][i % 3], 0.8, 0.85), 0.7, 0.05), (cut(155934, [0.4, 1.4, 2.4][i % 3], 1.1, 0.6, tight=False), 0.45, 0.1), (thump(0, 0.8), 0.9), (boom(1.0), 0.4)), 0.9, 0.18)
+
+
+def impact_stone(r, i):
+    return hall(mix((stones([0.0, 0.2, 0.4][i % 3], 0.8), 0.7), (tune(cut(431019, 0, 0.3, 0.1), [0.8, 0.7, 0.9][i % 3]), 0.6), (thump(0, 0.8), 0.9), (cut(155934, 0.8 + i, 1.0, 0.6, tight=False), 0.35, 0.1)), 0.9, 0.18)
+
+
+def gather_call(r, i):
+    return mix((swell(choir(1.0, [0.6, 0.67, 0.56][i % 3])), 0.7), (swell(tune(cut(421829, 0.0, 1.0, 0.3, tight=False), 0.75)), 0.4), (swell(band(cut(529244, 4 + i, 1.0, tight=False), 0, 200)), 0.5))
+
+
+def cast_call(r, i):
+    return hall(mix((swell(choir(1.6, [0.67, 0.75, 0.6][i % 3]), 0.2), 0.6), (tune(cut(342204, 0.1, 0.9, 0.4), [0.7, 0.62, 0.78][i % 3]), 0.35, 0.05), (tune(off(SWOOSH, i), 0.55), 0.6), (boom(1.3), 0.45), (glitter(13.8, 0.9, 0.8), 0.25)), 2.0, 0.38)
+
+
+def impact_call(r, i):
+    return hall(mix((tune(cut(342204, [0.1, 0.8, 0.15][i % 3], 0.5, 0.2), [0.85, 0.95, 0.75][i % 3]), 0.6), (swell(choir(0.9, [0.75, 0.84, 0.67][i % 3]), 0.2), 0.35), (tune(off(SWOOSH, i), 0.7), 0.4)), 1.2, 0.3)
+
+
 MAGIC = {"fizzle": (fizzle, 3, 0.45, "Spell fizzles"),
          "gather.fire": (gather_fire, 3, 0.5, "Fire gathers"), "gather.frost": (gather_frost, 3, 0.45, "Frost gathers"), "gather.light": (gather_light, 3, 0.4, "Light gathers"), "gather.bell": (gather_bell, 3, 0.6, "Bronze hums"),
          "cast.fire": (cast_fire, 3, 0.8, "Firebolt flies"), "cast.frost": (cast_frost, 3, 0.7, "Frost lance flies"), "cast.light": (cast_light, 3, 0.55, "Wounds close"), "cast.bell": (cast_bell, 3, 0.88, "Bronze rings"),
-         "impact.fire": (impact_fire, 4, 0.95, "Fire bursts"), "impact.frost": (impact_frost, 4, 0.88, "Ice shatters"), "impact.light": (impact_light, 3, 0.5, "Light settles"), "impact.bell": (impact_bell, 3, 0.9, "Force strikes")}
+         "impact.fire": (impact_fire, 4, 0.95, "Fire bursts"), "impact.frost": (impact_frost, 4, 0.88, "Ice shatters"), "impact.light": (impact_light, 3, 0.5, "Light settles"), "impact.bell": (impact_bell, 3, 0.9, "Force strikes"),
+         "gather.storm": (gather_storm, 3, 0.45, "Lightning gathers"), "cast.storm": (cast_storm, 3, 0.9, "Lightning strikes"), "impact.storm": (impact_storm, 4, 0.75, "Lightning leaps"),
+         "gather.star": (gather_star, 3, 0.55, "The sky hums"), "cast.star": (cast_star, 3, 0.75, "A star falls"), "impact.star": (impact_star, 3, 0.98, "A star strikes"),
+         "gather.ward": (gather_ward, 3, 0.4, "Signs gather"), "cast.ward": (cast_ward, 3, 0.6, "A ward closes"), "impact.ward": (impact_ward, 3, 0.85, "A rune bursts"),
+         "gather.stone": (gather_stone, 3, 0.5, "Stone stirs"), "cast.stone": (cast_stone, 3, 0.8, "Stone moves"), "impact.stone": (impact_stone, 3, 0.8, "Stone strikes"),
+         "gather.call": (gather_call, 3, 0.45, "Something listens"), "cast.call": (cast_call, 3, 0.65, "Something answers"), "impact.call": (impact_call, 3, 0.55, "A spirit snarls")}
 
 
 # ---- the vault

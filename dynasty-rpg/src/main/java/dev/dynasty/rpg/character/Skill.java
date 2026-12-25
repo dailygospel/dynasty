@@ -13,14 +13,20 @@ public enum Skill {
     /** Raw elemental force. */
     EVOCATION(Attribute.INTELLECT),
     /** Mending flesh. */
-    RESTORATION(Attribute.WILL);
+    RESTORATION(Attribute.WILL),
+    /** Holding harm off. */
+    WARDING(Attribute.WILL),
+    /** Changing what is there: skin, earth, one's own weight. */
+    ALTERATION(Attribute.INTELLECT),
+    /** Calling what is not there. */
+    CONJURATION(Attribute.INTELLECT);
 
     /** Highest a skill can reach. */
     public static final double MOST = 300;
-    /** First perk: one of two. */
-    public static final int FIRST_NODE = 25;
-    /** Second perk: whichever was passed over. */
-    public static final int SECOND_NODE = 50;
+    /** Points between two perks. The first of a pair is a choice between two, the second is whichever was passed over. */
+    public static final int NODE = 25;
+    /** Perks every skill has to offer. */
+    public static final int PERKS = 12;
 
     private final Attribute governor;
 
