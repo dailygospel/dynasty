@@ -13,6 +13,7 @@ The code was read, all tests were run twice, and the parts that no milestone had
 | Half a building stayed after it was pulled down | Blocks in chunks that were not loaded were skipped | `HoldingGameTests` |
 | A firebolt against a house burned those inside, and made its caster a criminal | The burst did not ask for walls | `WandererGameTests.fireDoesNotBurstThroughWalls` |
 | A lord with no castle to give did not say so: the choice was missing | Only towns had an answer for that | `WandererTour`, chapter `rule`, seed 7 |
+| After a theft some guards never let go: they stood where they had spoken to the thief, even once the fine was paid, and at the next theft they spoke from too far away to be heard, three times, and then drew | Minecraft asks half of all creatures on even ticks only and the other half on odd ones; the guards looked every tenth tick of their own | `LawGameTests.guardsLetGoOfWhoHasPaid`, which fails without the change; `WandererTour`, chapter `theft` with companions, three failures before and none after |
 | Three pages of the guide lacked their last lines | Longer texts, and a check that had not been run since | `WandererTour`, chapter `guide` |
 | War horns were 4 to 8 dB louder than everything round them | Levels of the recordings | Measured; not heard |
 | Rarely, a crash while leaving a campaign | Minecraft counts creatures while the player is taken out of its list | Reading Minecraft's code; it could not be provoked |
