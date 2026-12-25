@@ -51,7 +51,7 @@
     "oath_ring": {"when": "quest:ring = 1", "at": "vael_barrow/end", "item": "silver_ring", "talk": "oath_ring"},
     "ketil": {"when": "quest:shieldwall = 1", "at": "vael_moor", "role": "vaelmark_oathsworn", "name": "Ketil Hallvard", "talk": "ketil", "title": "tenth_shield", "tough": 1.9},
     "idris": {"when": "", "at": "sar_inn", "role": "idris", "name": "Idris Qasem", "talk": "idris", "clip": "sit", "sits": true},
-    "coin_smithy": {"when": "quest:shortweight = 1", "at": "sar_smithy", "item": "penny", "talk": "coin_smithy", "right": 1, "back": 1},
+    "coin_smithy": {"when": "quest:shortweight = 1", "at": "sar_smithy", "item": "penny", "talk": "coin_smithy", "right": 1, "back": -2},
     "coin_church": {"when": "quest:shortweight = 1", "at": "sar_church", "item": "penny", "talk": "coin_church", "right": 1},
     "coin_exchange": {"when": "quest:shortweight = 1", "at": "sar_exchange", "item": "penny", "talk": "coin_exchange", "right": 1},
     "mint_die": {"when": "quest:mint = 1", "at": "sar_vault/end", "item": "coin_die", "talk": "mint_die"},
