@@ -65,7 +65,11 @@ public record SpellFx(Kind kind, String spell, int entity, Vec3 at, float size) 
         /** A rune bursts. */
         RUNE,
         /** A wound opens. */
-        BLOOD
+        BLOOD,
+        /** What is worked into a weapon flares up where it hits. */
+        BRAND,
+        /** An enchantment is laid on a piece of gear. */
+        INSCRIBE
     }
 
     /** Payload type. */

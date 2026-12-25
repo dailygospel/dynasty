@@ -37,4 +37,19 @@ public final class Answers {
     public static boolean has(Hero h, Contract w) {
         return h.saga().contracts().contains(w);
     }
+
+    /** Lays an enchantment on what the player holds or wears. */
+    public static boolean lay(Hero h, String id, dev.dynasty.strategy.id.SettlementId town) {
+        return Crafts.lay(h, id, town);
+    }
+
+    /** What the magister's table shows. */
+    public static List<dev.dynasty.mod.net.Topics.Row> enchantments(Hero h, dev.dynasty.strategy.id.SettlementId town) {
+        return Crafts.enchantments(h, town);
+    }
+
+    /** Does a piece of work at an anvil or a table. */
+    public static boolean toil(Hero h, String id, dev.dynasty.rpg.character.Skill skill, dev.dynasty.strategy.id.SettlementId town) {
+        return Crafts.toil(h, id, skill, town);
+    }
 }

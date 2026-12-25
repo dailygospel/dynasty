@@ -12,6 +12,9 @@ import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.holding.Ledger;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.Topics;
+import dev.dynasty.rpg.character.Boon;
+import dev.dynasty.rpg.character.Skill;
+import dev.dynasty.rpg.standing.Rank;
 import dev.dynasty.rpg.work.Smithing;
 import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.sim.StrategicCommand;
@@ -33,6 +36,10 @@ public final class Forge {
     private static final String SLOT = "slot:";
     /** Share of the usual price in a smithy of one's own. */
     private static final double OWN = 0.6;
+    /** Share of the price that a master saves by doing half of the work themselves. */
+    private static final double HELP = 0.3;
+    /** How much practice it is to make something Fine, Superb and a Masterwork, for each piece of metal in it. */
+    private static final double[] TEACHES = {0, 20, 90, 120};
     /** What is worn and held comes first: helmet, suit, shield; then everything in the bags. */
     private static final int[] ORDER = IntStream.concat(IntStream.of(39, 38, Inventory.SLOT_OFFHAND), IntStream.range(0, Inventory.INVENTORY_SIZE)).toArray();
 
@@ -63,7 +70,7 @@ public final class Forge {
 
     // ---- the counter
 
-    private static Line name(ItemStack stack) {
+    static Line name(ItemStack stack) {
         if (Make.isStoried(stack) && stack.getItemName().getContents() instanceof TranslatableContents t) {
             return Line.fill(t.getKey(), t.getFallback() == null ? "" : t.getFallback(), Map.of());
         }
@@ -78,8 +85,13 @@ public final class Forge {
 
     /** What the next grade of a piece takes. Whoever has a smithy of their own pays for the work alone, and nothing is lost on the way to the anvil. */
     private static Optional<Smithing.Work> work(Hero hero, SettlementId town, ItemStack stack) {
-        Optional<Smithing.Work> w = Campaign.rules().smithing().work(id(stack), Make.of(stack));
-        return Ledger.hasSmithy(hero, town) ? w.map(x -> new Smithing.Work(x.to(), x.material(), Math.max(1, x.count() - 1), x.rank(), Math.round(x.price() * OWN))) : w;
+        boolean own = Ledger.hasSmithy(hero, town);
+        var rules = Campaign.rules();
+        int less = (own ? 1 : 0) + (int) hero.sheet().boon(rules, Boon.SPARING, Skill.SMITHING);
+        double share = (own ? OWN : 1) * (1 - hero.sheet().boon(rules, Boon.BARGAIN, Skill.SMITHING)) * (1 - HELP * hero.sheet().get(Skill.SMITHING) / Skill.MOST);
+        int trust = (int) hero.sheet().boon(rules, Boon.TRUST);
+        return rules.smithing().work(id(stack), Make.of(stack)).map(x -> new Smithing.Work(x.to(), x.material(), Math.max(1, x.count() - less),
+                Rank.values()[Math.max(0, x.rank().ordinal() - trust)], Math.round(x.price() * share)));
     }
 
     /** @return one row for each piece they carry that a smith can work on */
@@ -149,6 +161,7 @@ public final class Forge {
         hero.campaign().sim().apply(new StrategicCommand.Spend(town, price));
         Make.set(stack, w.to());
         bags.setChanged();
+        hero.practise(Skill.SMITHING, TEACHES[w.to().ordinal()] * w.count());
         hero.notice("forged", name(stack), Line.of("dynasty.notice.forged." + w.to().key()));
         return true;
     }

@@ -317,7 +317,7 @@ Everybody sets out with a sumpter, a packhorse: faster than running and never ou
 | **Restoration** | Healing, light, purification | Mend, Radiant Burst, Cleanse Blight |
 | **Alteration** | Body/matter manipulation | Stoneflesh, Leap, Earthshape (moves blocks) |
 | **Conjuration** | Summons and bound weapons | Bound Blade, Summon Wolf Spirit, Raise Thrall |
-| **Enchanting** | Imbuing items and places | Weapon/armour enchantments, enchanted buildings |
+| **Enchanting** | Imbuing items and places | Thirteen enchantments for Masterwork weapons, shields, armour and helmets, laid at a magister's table; enchanted buildings |
 
 ### 7.3 Spell Mechanics
 

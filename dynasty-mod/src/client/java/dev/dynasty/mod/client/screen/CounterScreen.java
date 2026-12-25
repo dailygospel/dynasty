@@ -114,8 +114,14 @@ public final class CounterScreen extends Screen {
         return isForge() ? minecraft.player.getInventory().getItem(Integer.parseInt(id.substring(id.indexOf(':') + 1))) : Hero.stack(id);
     }
 
+    /** Work with one's own hands, which stands on the same page as the smith's. */
+    private static boolean isToil(String id) {
+        return id.startsWith("toil:");
+    }
+
     private String verb() {
-        return switch (counter.kind()) {
+        return isToil(chosen) ? "toil" : switch (counter.kind()) {
+            case "enchant" -> "enchant";
             case "forge" -> "forge";
             case "hire" -> "hire";
             case "board" -> "accept";
@@ -184,7 +190,7 @@ public final class CounterScreen extends Screen {
             return;
         }
         Wish.Kind kind = switch (counter.kind()) {
-            case "forge" -> Wish.Kind.FORGE;
+            case "forge", "enchant" -> Wish.Kind.FORGE;
             case "hire" -> Wish.Kind.HIRE;
             case "board" -> Wish.Kind.ACCEPT;
             default -> Wish.Kind.SHOP;
@@ -228,7 +234,8 @@ public final class CounterScreen extends Screen {
             Skin.ink(g, Lettering.SMALL.of(h.looks()), x + 21, y + 14, Skin.FADED);
             Skin.right(g, p, x + w - 6, mid, ink, false);
         } else {
-            long cost = counter.kind().equals("board") ? r.sell() : r.buy();
+            boolean earns = counter.kind().equals("board") || isToil(r.id());
+            long cost = earns ? r.sell() : r.buy();
             Component p = cost == 0 ? Component.empty() : price(cost);
             int room = w - 30 - Skin.width(p);
             if (counter.kind().equals("hire")) {
@@ -243,7 +250,7 @@ public final class CounterScreen extends Screen {
             for (int i = 0; i < shown; i++) {
                 g.text(font, name.get(i), x + 21, mid - 5 * (shown - 1) + 10 * i, ink, false);
             }
-            Skin.right(g, p, x + w - 6, mid, counter.kind().equals("board") ? Skin.MOSS : ink, false);
+            Skin.right(g, p, x + w - 6, mid, earns ? Skin.MOSS : ink, false);
         }
     }
 
@@ -329,6 +336,10 @@ public final class CounterScreen extends Screen {
             Skin.emblem(g, "horse", x, y, size);
         } else if (id.startsWith("spell:")) {
             Skin.emblem(g, id.substring(6), x, y, size);
+        } else if (isToil(id)) {
+            Skin.emblem(g, "toil/" + id.substring(5), x, y, size);
+        } else if (id.startsWith("enchant:")) {
+            Skin.emblem(g, "enchantment/" + id.substring(8), x, y, size);
         } else if (counter.kind().startsWith("shop") || isForge()) {
             var pose = g.pose();
             pose.pushMatrix();
@@ -421,7 +432,12 @@ public final class CounterScreen extends Screen {
             h.draw(g, x, top + 48 + stall, w, Known.saga().horse().orElse(null));
             return;
         } else {
-            picture(g, r, x + w / 2 - 16, top + 36, 32);
+            // A long notice on a small screen takes the room of half its picture.
+            int most = top + tall - 56;
+            boolean brief = counter.kind().equals("board") && y + Skin.lines(r.title().show(), Lettering.BOLD, w).size() * Lettering.BOLD.line() + 3
+                    + Skin.lines(r.text().show(), Lettering.SMALL, w).size() * Lettering.SMALL.line() > most;
+            picture(g, r, x + w / 2 - (brief ? 8 : 16), top + 36, brief ? 16 : 32);
+            y -= brief ? 16 : 0;
         }
         for (var line : Skin.lines(r.title().show(), Lettering.BOLD, w)) {
             g.text(font, line, x + (w - font.width(line)) / 2, y, Skin.INK, false);

@@ -62,6 +62,7 @@ public final class DynastyItems {
     /** Registers everything. */
     public static void register() {
         Make.register();
+        Enchanted.register();
         BoundBlade.register();
         CombatContent content = Combat.content();
         content.weapons().forEach((id, w) -> {

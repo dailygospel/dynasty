@@ -288,7 +288,7 @@ public final class ScreensTour implements FabricClientGameTest {
     }
 
     private void counters() {
-        List<String> open = new ArrayList<>(List.of("trade", "forge", "hire", "board"));
+        List<String> open = new ArrayList<>(List.of("trade", "forge", "enchant", "hire", "board"));
         open.addAll(context.computeOnClient(m -> Campaign.rules().shops().keySet().stream().map(s -> "shop " + s).toList()));
         for (String deed : open) {
             deed(deed);

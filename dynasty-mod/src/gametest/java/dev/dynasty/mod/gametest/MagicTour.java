@@ -1,14 +1,20 @@
 package dev.dynasty.mod.gametest;
 
+import dev.dynasty.combat.Grade;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.client.combat.OwnFight;
+import dev.dynasty.mod.combat.DynastyItems;
+import dev.dynasty.mod.combat.Enchanted;
+import dev.dynasty.mod.combat.Make;
 import dev.dynasty.mod.entity.DynastyEntities;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.magic.Magic;
+import dev.dynasty.mod.magic.SpellFx;
 import dev.dynasty.mod.saga.Hero;
 import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.rpg.character.Skill;
 import dev.dynasty.rpg.magic.Spell;
+import dev.dynasty.rpg.work.Enchantment;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -18,6 +24,8 @@ import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -44,7 +52,6 @@ public final class MagicTour implements FabricClientGameTest {
         Guide.begin(context, "Six Disciplines");
         context.runOnClient(m -> {
             m.options.renderDistance().set(8);
-            m.gui.hud.toggle();
         });
         Guide.onServer(context, (s, p) -> {
             Guide.command(s, "time set " + (Boolean.getBoolean("tour.night") ? 18000 : 2500));
@@ -73,8 +80,51 @@ public final class MagicTour implements FabricClientGameTest {
                 cast(context, spell, true);
             }
         }
-        context.runOnClient(m -> m.gui.hud.toggle());
+        for (Enchantment e : Campaign.rules().enchantments().values()) {
+            if (e.place() == Enchantment.Place.WEAPON && (only.isEmpty() || List.of(only.split(",")).contains(e.id()))) {
+                strike(context, e);
+            }
+        }
         Guide.leave(context);
+    }
+
+    /** Lays an enchantment on a sword, looks at it from the front, and strikes somebody with it. */
+    private static void strike(ClientGameTestContext context, Enchantment e) {
+        Guide.onServer(context, (s, p) -> {
+            p.teleportTo(s.overworld(), field.x, GROUND, field.z, Set.of(), 0, 6, true);
+            ItemStack sword = Make.set(new ItemStack(DynastyItems.get("arming_sword")), Grade.MASTERWORK);
+            Enchanted.lay(sword, e.id(), 1.5, 1);
+            p.setItemSlot(EquipmentSlot.MAINHAND, sword);
+        });
+        context.runOnClient(m -> m.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        context.waitTicks(25);
+        shoot(context, e.id() + "-idle");
+        Guide.onServer(context, (s, p) -> Magic.show(s.overworld(), new SpellFx(SpellFx.Kind.INSCRIBE, e.id(), p.getId(), p.position(), 1)));
+        for (int i = 0; i < 4; i++) {
+            context.waitTicks(9);
+            shoot(context, e.id() + "-laid-" + i);
+        }
+        Guide.onServer(context, (s, p) -> {
+            for (int i = 0; i < 2; i++) {
+                HumanoidNpc n = DynastyEntities.person("brute").create(s.overworld(), EntitySpawnReason.COMMAND);
+                n.snapTo(field.x + i * 2.2, GROUND, field.z + 2 + i * 1.4, 180, 0);
+                n.setPersistenceRequired();
+                n.setNoAi(true);
+                s.overworld().addFreshEntity(n);
+            }
+        });
+        context.waitTicks(20);
+        for (CameraType camera : new CameraType[] {CameraType.THIRD_PERSON_BACK, CameraType.FIRST_PERSON}) {
+            context.runOnClient(m -> m.options.setCameraType(camera));
+            context.waitTicks(4);
+            context.getInput().pressKey(o -> o.keyAttack);
+            for (int i = 0; i < 7; i++) {
+                context.waitTicks(2);
+                shoot(context, e.id() + (camera == CameraType.FIRST_PERSON ? "-own-" : "-hit-") + i);
+            }
+            context.waitTicks(20);
+        }
+        Guide.onServer(context, (s, p) -> s.overworld().getEntitiesOfClass(Entity.class, new AABB(field, field).inflate(60), x -> x != p).forEach(Entity::discard));
     }
 
     private static void cast(ClientGameTestContext context, Spell spell, boolean own) {
