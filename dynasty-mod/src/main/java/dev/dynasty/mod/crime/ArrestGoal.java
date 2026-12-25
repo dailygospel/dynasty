@@ -32,6 +32,7 @@ public final class ArrestGoal extends Goal {
     private final HumanoidNpc self;
     private ServerPlayer thief;
     private int look;
+    private int again;
     private int repath;
     private int shut;
 
@@ -47,13 +48,19 @@ public final class ArrestGoal extends Goal {
             return false;
         }
         look = reducedTickDelay(10);
+        again = look;
         thief = Law.wanted(self);
         return thief != null;
     }
 
     @Override
     public boolean canContinueToUse() {
-        return thief != null && self.tickCount % 10 != 0 || (thief = Law.wanted(self)) != null;
+        // Counted here: Minecraft asks one half of all creatures on even ticks only and the other half on odd ones.
+        if (thief == null || --again <= 0) {
+            again = reducedTickDelay(10);
+            thief = Law.wanted(self);
+        }
+        return thief != null;
     }
 
     @Override
@@ -87,7 +94,7 @@ public final class ArrestGoal extends Goal {
         self.getLookControl().setLookAt(thief, 30, 30);
         double d = self.distanceTo(thief);
         shut = d < CALL && self.getNavigation().isDone() ? shut + 1 : Math.max(0, shut - 1);
-        if (d < REACH && self.getSensing().hasLineOfSight(thief) || shut > PATIENCE) {
+        if (d < REACH && self.getSensing().hasLineOfSight(thief) || d < CALL && shut > PATIENCE) {
             self.getNavigation().stop();
             Law.confront(self, thief);
         } else if (--repath <= 0) {

@@ -3,6 +3,7 @@ package dev.dynasty.mod.gametest;
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.campaign.CampaignManager;
+import dev.dynasty.mod.crime.ArrestGoal;
 import dev.dynasty.mod.crime.Stores;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.people.Footing;
@@ -164,6 +165,31 @@ public final class LawGameTests {
                     t.put((int) Math.floor(from.x + way.x * gone[0]), (int) Math.floor(from.z + way.z * gone[0]));
                 }
             });
+        });
+    }
+
+    /** Whoever has paid is left alone, by every guard: Minecraft asks half of them on even ticks only and the other half on odd ones. */
+    @GameTest(maxTicks = 4000, environment = "dynasty-gametest:followers")
+    public void guardsLetGoOfWhoHasPaid(GameTestHelper helper) {
+        ContinentGameTests.level(helper, "continent");
+        Thief t = new Thief(helper, place(SettlementType.VILLAGE, 2), 4);
+        t.run("a guard sees a thief", 900, t::steal, () -> {
+            HumanoidNpc guard = t.guards().stream().filter(g -> Law.wanted(g) != null).findFirst().orElseThrow();
+            List<ArrestGoal> after = List.of(new ArrestGoal(guard), new ArrestGoal(guard));
+            helper.assertTrue(after.stream().allMatch(ArrestGoal::canUse), "a guard does not go after a thief");
+            t.hero.perform(Deed.parse("pardon"));
+            int now = guard.tickCount;
+            for (int odd = 0; odd < 2; odd++) {
+                boolean on = true;
+                for (int i = 0; i < 20 && on; i++) {
+                    guard.tickCount = 1000 + 2 * i + odd;
+                    on = after.get(odd).canContinueToUse();
+                }
+                helper.assertTrue(!on, "a guard asked on " + (odd == 0 ? "even" : "odd") + " ticks never lets go");
+            }
+            guard.tickCount = now;
+            t.leave();
+            helper.succeed();
         });
     }
 
