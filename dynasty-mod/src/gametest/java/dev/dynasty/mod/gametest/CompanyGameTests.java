@@ -10,7 +10,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 
-/** Those who follow the player: forty-two kinds of soldier and four companions, in the flesh. */
+/** Those who follow the player: forty-four kinds of soldier and twelve companions, in the flesh. */
 public final class CompanyGameTests {
     /** Everybody who can be hired or asked along can be put into the world, armed and in good health. */
     @GameTest(maxTicks = 200)
@@ -26,7 +26,7 @@ public final class CompanyGameTests {
             people.add(n);
         }
         helper.runAfterDelay(20, () -> {
-            helper.assertTrue(people.size() == 46, people.size() + " kinds of people");
+            helper.assertTrue(people.size() == 56, people.size() + " kinds of people");
             for (int i = 0; i < people.size(); i++) {
                 HumanoidNpc n = people.get(i);
                 helper.assertTrue(n.isAlive() && n.role().id().equals(roles.get(i)), roles.get(i) + " is not there");

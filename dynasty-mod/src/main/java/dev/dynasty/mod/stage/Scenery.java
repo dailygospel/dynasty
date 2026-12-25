@@ -97,14 +97,25 @@ public final class Scenery {
         return p.kind() == Scenes.Kind.DELVE ? DelveDirector.isForsaken(c, at) : c.settlement(new SettlementId(at)).ruined();
     }
 
-    /** The settlement of that people nearest to where everything began, of the right sort if they have one, and not the one another part of the story has. */
+    /** The settlement of that people nearest to where everything began, of the right sort if they have one, with all the rooms their stories need there. */
     private static int settlement(Campaign c, Scenes.Place p) {
         SettlementSite home = c.sim().map().site(c.homeland().home());
         return c.sim().state().settlements().values().stream().filter(s -> !s.ruined() && s.culture().path().equals(p.culture()))
-                .min(Comparator.<Settlement>comparingInt(s -> s.type().name().equalsIgnoreCase(p.site()) ? 0 : 1).thenComparingDouble(s -> {
+                .min(Comparator.<Settlement>comparingInt(s -> s.type().name().equalsIgnoreCase(p.site()) ? 0 : 1).thenComparingInt(s -> lacks(c, p, s)).thenComparingDouble(s -> {
                     SettlementSite at = c.sim().map().site(s.id());
                     return Math.hypot(at.x() - home.x(), at.z() - home.z());
                 })).map(s -> s.id().value()).orElse(-1);
+    }
+
+    /** How many of the rooms that stories want in one place are not there. All places of one sort among one people are in the same settlement, so they are asked for together. */
+    private static int lacks(Campaign c, Scenes.Place p, Settlement s) {
+        SitePlan plan = c.plan(s.id());
+        return (int) rules().places().values().stream().filter(o -> isBeside(o, p) && wanted(plan, o.spots()) == null).count();
+    }
+
+    /** Whether a place is in the same settlement as another one, or is that place. */
+    private static boolean isBeside(Scenes.Place o, Scenes.Place p) {
+        return o.kind() == Scenes.Kind.INDOORS && o.culture().equals(p.culture()) && o.site().equals(p.site());
     }
 
     private static int delve(Campaign c, Scenes.Place p) {
@@ -163,7 +174,7 @@ public final class Scenery {
             return null;
         }
         return switch (p.kind()) {
-            case INDOORS -> indoors(c.plan(new SettlementId(number(c, p))), p.spots());
+            case INDOORS -> indoors(c.plan(new SettlementId(number(c, p))), p);
             case OPEN -> {
                 BlockPos b = Grounds.work(c, PLACE + p.id(), new SettlementId(number(c, rules().places().get(p.near()))));
                 yield new Spot(b.getX(), b.getY(), b.getZ(), 0);
@@ -172,7 +183,8 @@ public final class Scenery {
         };
     }
 
-    private static Spot indoors(SitePlan plan, List<String> wanted) {
+    /** The first of these spots that a settlement has; null if it has none of them. */
+    private static Spot wanted(SitePlan plan, List<String> wanted) {
         for (String w : wanted) {
             String[] x = w.split("/");
             List<Spot> all = new ArrayList<>();
@@ -186,13 +198,22 @@ public final class Scenery {
                 return all.get(Integer.parseInt(x[2]) % all.size());
             }
         }
-        // Every settlement has somewhere to stand.
+        return null;
+    }
+
+    private static Spot indoors(SitePlan plan, Scenes.Place p) {
+        Spot there = wanted(plan, p.spots());
+        if (there != null) {
+            return there;
+        }
+        // Every settlement has somewhere to stand, and what belongs into different houses does not lie in one.
+        List<Spot> floors = new ArrayList<>();
         for (SitePlan.Piece piece : plan.pieces()) {
-            for (Anchor a : piece.blueprint().anchors()) {
-                if (a.kind().equals("floor")) {
-                    return piece.spot(a);
-                }
-            }
+            piece.blueprint().anchors().stream().filter(a -> a.kind().equals("floor")).findFirst().ifPresent(a -> floors.add(piece.spot(a)));
+        }
+        if (!floors.isEmpty()) {
+            List<String> homeless = rules().places().values().stream().filter(o -> isBeside(o, p) && wanted(plan, o.spots()) == null).map(Scenes.Place::id).sorted().toList();
+            return floors.get(homeless.indexOf(p.id()) % floors.size());
         }
         SettlementSite s = plan.info().site();
         return new Spot(s.x(), s.groundY(), s.z(), 0);

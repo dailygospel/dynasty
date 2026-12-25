@@ -1,8 +1,8 @@
 package dev.dynasty.mod.stage;
 
+import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.campaign.CampaignManager;
-import dev.dynasty.mod.combat.DynastyItems;
 import dev.dynasty.mod.entity.DynastyEntities;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Keepsake;
@@ -206,7 +206,15 @@ public final class Cast {
     }
 
     static Keepsake thing(Campaign c, Vec3 at, String item, String topic) {
-        return Keepsake.lay(c.level(), at, null, item.contains(":") ? new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(item))) : new ItemStack(DynastyItems.get(item)), topic);
+        return Keepsake.lay(c.level(), at, null, prop(item), topic);
+    }
+
+    /**
+     * @param item name of an item; without a namespace it is one of ours, be it a weapon or a block
+     * @return one of it; empty if there is no such thing
+     */
+    static ItemStack prop(String item) {
+        return new ItemStack(BuiltInRegistries.ITEM.getValue(item.contains(":") ? Identifier.parse(item) : DynastyMod.id(item)));
     }
 
     private static HumanoidNpc hob(Campaign c) {

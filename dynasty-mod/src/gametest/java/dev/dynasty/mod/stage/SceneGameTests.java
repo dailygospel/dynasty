@@ -4,6 +4,7 @@ import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.gametest.ContinentGameTests;
 import dev.dynasty.mod.people.Footing;
+import dev.dynasty.rpg.story.Deed;
 import dev.dynasty.rpg.story.Scenes;
 import dev.dynasty.strategy.worldgen.SettlementSite;
 import java.util.ArrayList;
@@ -15,6 +16,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -48,11 +50,9 @@ public final class SceneGameTests {
             if (names.getOrDefault(p.id(), "").isBlank()) {
                 wrong.add(p.id() + " has no name");
             }
-            if (p.kind() != Scenes.Kind.INDOORS) {
-                String other = taken.put(BlockPos.containing(at).toShortString(), p.id());
-                if (other != null) {
-                    wrong.add(p.id() + " is where " + other + " is");
-                }
+            String other = taken.put(BlockPos.containing(at).toShortString(), p.id());
+            if (other != null) {
+                wrong.add(p.id() + " is where " + other + " is");
             }
         }
         for (Scenes.Fight f : Campaign.rules().scenes().fights().values()) {
@@ -61,6 +61,49 @@ public final class SceneGameTests {
             }
         }
         helper.assertTrue(all > 10 && wrong.isEmpty(), all + " places: " + String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** Everything that lies somewhere in a story and everything it hands out is something, and everybody in it can stand there. */
+    @GameTest(maxTicks = 400, environment = "dynasty-gametest:alone")
+    public void everyPropAndPlayerExists(GameTestHelper helper) {
+        Campaign c = CampaignManager.campaign();
+        List<String> wrong = new ArrayList<>();
+        Vec3 at = Vec3.atBottomCenterOf(Footing.ground(c.level(), 40, 40));
+        for (Scenes.Part p : Campaign.rules().scenes().parts().values()) {
+            try {
+                Entity e = p.role().isEmpty() ? Cast.thing(c, at, p.item(), p.talk()) : Cast.stand(c, p.role(), p.name(), at, 0);
+                if (p.role().isEmpty() && Cast.prop(p.item()).isEmpty()) {
+                    wrong.add(p.id() + " is nothing: " + p.item());
+                }
+                e.discard();
+            } catch (RuntimeException e) {
+                wrong.add(p.id() + ": " + e);
+            }
+            if (!Campaign.rules().dialogues().containsKey(p.talk())) {
+                wrong.add(p.id() + " has nothing to say, there is no " + p.talk());
+            }
+        }
+        for (Scenes.Fight f : Campaign.rules().scenes().fights().values()) {
+            for (Scenes.Comer who : java.util.stream.Stream.concat(f.waves().stream().flatMap(w -> w.who().stream()), f.beside().stream()).toList()) {
+                try {
+                    Cast.stand(c, who.role(), who.name(), at, 0).discard();
+                } catch (RuntimeException e) {
+                    wrong.add(f.id() + ": " + e);
+                }
+            }
+        }
+        List<Deed> deeds = new ArrayList<>();
+        Campaign.rules().dialogues().values().forEach(d -> d.nodes().values().forEach(n -> {
+            deeds.addAll(n.deeds());
+            n.choices().forEach(x -> deeds.addAll(x.deeds()));
+        }));
+        Campaign.rules().quests().values().forEach(q -> {
+            deeds.addAll(q.reward());
+            q.stages().forEach(s -> deeds.addAll(s.after()));
+        });
+        deeds.stream().filter(d -> d.verb().equals("give")).filter(d -> Cast.prop(d.args().getFirst()).isEmpty()).forEach(d -> wrong.add("nothing to give: " + d));
+        helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         helper.succeed();
     }
 
