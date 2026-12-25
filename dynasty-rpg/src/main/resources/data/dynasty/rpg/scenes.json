@@ -73,7 +73,7 @@
     "corin": {"when": "quest:sallow = 1", "at": "gra_camp", "role": "cutthroat", "name": "Corin", "talk": "corin", "right": -2, "back": 1},
     "pim": {"when": "quest:sallow = 1", "at": "gra_camp", "role": "archer", "name": "Pim", "talk": "pim", "right": 1, "back": 3},
     "tamsin": {"when": "quest:ash = 1 | flag:dace_stove", "at": "gra_village", "role": "commoner", "name": "Tamsin", "talk": "tamsin", "title": "miller", "woman": true, "clip": "work_counter"},
-    "ysolt_hall": {"when": "!quest:exam | quest:exam = 2", "at": "col_study", "role": "ysolt", "name": "Ysolt Venn", "talk": "ysolt"},
+    "ysolt_hall": {"when": "!quest:exam | quest:exam = 2", "at": "col_study", "role": "ysolt", "name": "Ysolt Venn", "talk": "ysolt", "clip": "sit", "sits": true},
     "ysolt": {"when": "quest:exam = 1", "at": "col_yard", "role": "ysolt", "name": "Ysolt Venn", "talk": "ysolt", "back": 4, "tough": 1.5},
     "provost": {"when": "", "at": "col_desk", "role": "provost", "name": "Anselm Cray", "talk": "provost"},
     "perrin": {"when": "quest:darklamp = 1", "at": "col_well/end", "role": "lantern_adept", "name": "Perrin Aske", "talk": "perrin", "title": "student", "clip": "sit", "sits": true, "right": 1},
