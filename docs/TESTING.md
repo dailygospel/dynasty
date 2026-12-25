@@ -101,6 +101,8 @@ The tour `screens` (`-Ddynasty.tour=screens`) opens every screen, every counter,
 
 The tour `battle` puts up what an army is made of and films it. `-Dtour.scenes=` picks from `stable` (horses of all peoples), `riders`, `ride`, `camp`, `field` (a battle from its lines to its end), `inside` (a battle as whoever fights in it sees it, and how the beaten leave), `afar` (the same soldiers in full and as the simple figures one sees from far away) and `pace` (what a frame costs on an empty field, before the horn and in the thick of the fight; `-Dtour.side=100` for more than fifty on each side). `-Dtour.sides=druhmar,grael` says who fights. `python3 tools/verify/pace.py dynasty-mod/build/run/clientGameTest` then says what the time went into, apart for the picture and for the shadows of a shader pack.
 
+The tour `magic` casts every spell on a green in the sky, seen from behind and through the caster's eyes, and takes pictures from the first gleam to the last ember. `-Dtour.scenes=ward,starfall` picks spells, `-Dtour.night=true` shows them in the dark. `MagicGameTests` holds what the spells and perks must do.
+
 The tour `siege` storms places of the generated continent and films it. `-Dtour.scenes=` picks from `works` (trebuchets batter a castle until its wall is down), `castle`, `town` and `breach`; `-Dtour.host=100` says how many storm, `-Dtour.every=160` how many ticks lie between two pictures. Without a graphics card one assault takes about ten minutes.
 
 `/dynasty siege 100` stages an assault on the nearest castle or town, `/dynasty siege 100 breached` one through a hole in its wall, and `/dynasty horn` starts it. `/dynasty siege works` sends trebuchets against it, and `/dynasty siege lift` ends all of it and mends the wall.

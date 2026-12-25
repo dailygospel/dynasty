@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "dynasty:block/conjured_stone"
+      },
+      {
+        "model": "dynasty:block/conjured_stone",
+        "y": 90
+      },
+      {
+        "model": "dynasty:block/conjured_stone",
+        "y": 180
+      },
+      {
+        "model": "dynasty:block/conjured_stone",
+        "y": 270
+      },
+      {
+        "model": "dynasty:block/conjured_stone_b"
+      },
+      {
+        "model": "dynasty:block/conjured_stone_b",
+        "y": 90
+      },
+      {
+        "model": "dynasty:block/conjured_stone_b",
+        "y": 180
+      },
+      {
+        "model": "dynasty:block/conjured_stone_b",
+        "y": 270
+      }
+    ]
+  }
+}

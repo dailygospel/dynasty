@@ -9,6 +9,10 @@ import dev.dynasty.combat.Outcome;
 import dev.dynasty.combat.Role;
 import dev.dynasty.combat.Swing;
 import dev.dynasty.combat.WeaponClass;
+import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.rpg.character.Boon;
+import dev.dynasty.rpg.character.Skill;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import dev.dynasty.combat.mounted.Impact;
 import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.combat.net.CombatFx;
@@ -51,6 +55,8 @@ public final class Combatant {
     private int calm;
     private float lastHealth;
     private boolean bared;
+    /** Tick of the last dash. */
+    private int dash = -1000;
 
     Combatant(LivingEntity body) {
         this.body = body;
@@ -60,6 +66,14 @@ public final class Combatant {
     /** @return its state in the fight */
     public Fighter fighter() {
         return fighter;
+    }
+
+    /**
+     * @param ticks a short while
+     * @return whether they have dashed within it
+     */
+    public boolean dashed(int ticks) {
+        return body.tickCount - dash <= ticks;
     }
 
     /** Lets a tick pass: moves the fight on, strikes whoever the blade meets, tells everybody who watches. */
@@ -114,6 +128,7 @@ public final class Combatant {
                 if (act == Act.CAST) {
                     sound(level, DynastySounds.gather(fighter.casting().id()), 0.8F, pitch);
                 } else if (act == Act.DODGE) {
+                    dash = body.tickCount;
                     sound(level, DynastySounds.DODGE, 0.7F, pitch);
                     if (body instanceof ServerPlayer p) {
                         Sparring.dodged(p);
@@ -195,12 +210,24 @@ public final class Combatant {
             if (slot < 0) {
                 return;
             }
-            p.getInventory().removeItem(slot, 1);
+            if (gift(Boon.FRUGAL) <= level.getRandom().nextFloat()) {
+                p.getInventory().removeItem(slot, 1);
+            }
         }
         if (!(body instanceof HumanoidNpc npc && npc.service() != null && npc.service().battle().loosed(npc))) {
             sound(level, DynastySounds.BOW_LOOSE, 0.9F, 0.9F + 0.2F * (float) l.power());
         }
         level.addFreshEntity(DynastyArrow.shoot(level, body, fighter.loadout().weapon(), l.power(), l.spread()));
+        if (gift(Boon.TWIN) > level.getRandom().nextFloat()) {
+            // It was on the string with the first, so nobody picks it up twice.
+            DynastyArrow twin = DynastyArrow.shoot(level, body, fighter.loadout().weapon(), l.power(), l.spread() + 1.6);
+            twin.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
+            level.addFreshEntity(twin);
+        }
+    }
+
+    private double gift(Boon boon) {
+        return body instanceof ServerPlayer p && Heroes.of(p) instanceof Hero h && h.isMade() ? h.sheet().boon(Campaign.rules(), boon, Skill.ARCHERY) : 0;
     }
 
     // ---- the blade

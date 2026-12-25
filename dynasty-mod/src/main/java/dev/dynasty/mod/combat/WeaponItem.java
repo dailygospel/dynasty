@@ -11,6 +11,9 @@ import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -40,6 +43,13 @@ public final class WeaponItem extends Item {
     }
 
     @Override
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, EquipmentSlot slot) {
+        if (BoundBlade.is(stack) && BoundBlade.left(stack, level.getGameTime()) <= 0) {
+            stack.setCount(0);
+        }
+    }
+
+    @Override
     public Component getName(ItemStack stack) {
         return Make.name(stack, super.getName(stack));
     }
@@ -49,7 +59,7 @@ public final class WeaponItem extends Item {
         Weapon weapon = weapon(stack);
         String type = weapon.type().name().toLowerCase(Locale.ROOT);
         lines.accept(Component.translatable("dynasty.weapon." + type).withStyle(ChatFormatting.GRAY));
-        lines.accept(Make.line(stack));
+        lines.accept(BoundBlade.is(stack) ? Component.translatable("dynasty.weapon.bound").withColor(0xA78BFF) : Make.line(stack));
         for (Map.Entry<DamageType, Double> e : weapon.damage().amounts().entrySet()) {
             lines.accept(Component.translatable("dynasty.damage." + e.getKey().key(), Math.round(e.getValue())).withStyle(ChatFormatting.DARK_AQUA));
         }

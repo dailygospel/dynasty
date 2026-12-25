@@ -41,7 +41,31 @@ public record SpellFx(Kind kind, String spell, int entity, Vec3 at, float size) 
         /** Somebody rises out of black water. */
         RISE,
         /** An oath is sworn. */
-        OATH
+        OATH,
+        /** Lightning leaps from whoever it names to the place. */
+        ARC,
+        /** A ring of light runs outwards. */
+        RADIANCE,
+        /** Something closes around somebody: a ward, a mirror, a stone skin. */
+        WRAP,
+        /** Everything bad is washed off somebody. */
+        CLEANSE,
+        /** Something comes when it is called. */
+        CALL,
+        /** It goes again. */
+        PART,
+        /** Somebody leaps. */
+        LEAP,
+        /** They land, or the ground shakes for another reason. */
+        LAND,
+        /** A wall rises. */
+        EARTH,
+        /** A star falls. */
+        STAR,
+        /** A rune bursts. */
+        RUNE,
+        /** A wound opens. */
+        BLOOD
     }
 
     /** Payload type. */

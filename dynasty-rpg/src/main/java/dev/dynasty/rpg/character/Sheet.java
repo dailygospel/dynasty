@@ -15,7 +15,7 @@ public final class Sheet {
     /** Value of a skill nobody ever taught them. */
     public static final int UNTRAINED = 8;
     /** Spells on the wheel. */
-    public static final int WHEEL = 4;
+    public static final int WHEEL = 8;
     /** Levels between two attribute points. */
     public static final int POINT_EVERY = 2;
     /** Beyond this level finished work counts no more than it did there, so that errands alone do not make a giant. */
@@ -82,7 +82,7 @@ public final class Sheet {
     public List<Growth> practise(Skill skill, double uses) {
         List<Growth> out = new ArrayList<>();
         double left = uses * (0.8 + 0.07 * get(skill.governor()));
-        double value = skills.get(skill);
+        double value = get(skill);
         while (left > 0 && value < Skill.MOST) {
             double next = Math.floor(value) + 1;
             // The whole point costs what it cost at its start, so many small steps come to the same as one great leap.
@@ -94,7 +94,7 @@ public final class Sheet {
             }
             left -= cost;
             value = next;
-            out.add(new Growth(skill, (int) next, next == Skill.FIRST_NODE || next == Skill.SECOND_NODE, gain(next)));
+            out.add(new Growth(skill, (int) next, next % Skill.NODE == 0, gain(next)));
         }
         skills.put(skill, Math.min(value, Skill.MOST));
         return out;
@@ -193,9 +193,32 @@ public final class Sheet {
         if (perks.contains(perk.id())) {
             return false;
         }
-        double value = skills.get(perk.skill());
-        long have = perks.stream().filter(p -> p.startsWith(perk.skill().key() + "/")).count();
-        return value >= (have == 0 ? Skill.FIRST_NODE : Skill.SECOND_NODE);
+        int have = taken(perk.skill());
+        return perk.pair() == have / 2 && get(perk.skill()) >= Skill.NODE * (have + 1);
+    }
+
+    /**
+     * @param perk a perk that was not taken yet
+     * @return value of its skill at which it can be taken, if the other of its pair is not taken first
+     */
+    public int opens(Perk perk) {
+        return Skill.NODE * (Math.max(taken(perk.skill()), 2 * perk.pair()) + 1);
+    }
+
+    /**
+     * @param skill skill
+     * @return perks taken from it
+     */
+    public int taken(Skill skill) {
+        return (int) perks.stream().filter(p -> p.startsWith(skill.key() + "/")).count();
+    }
+
+    /**
+     * @param skill skill
+     * @return perks it has earned that nobody has chosen yet
+     */
+    public int open(Skill skill) {
+        return Math.min(Skill.PERKS, (int) get(skill) / Skill.NODE) - taken(skill);
     }
 
     /**
@@ -288,6 +311,38 @@ public final class Sheet {
     }
 
     /**
+     * @param rules content
+     * @param boon kind of gift
+     * @param skill skill
+     * @return sum over the perks taken from that skill alone
+     */
+    public double boon(RpgContent rules, Boon boon, Skill skill) {
+        double sum = 0;
+        for (String p : perks) {
+            Perk perk = rules.perks().get(p);
+            sum += perk == null || perk.skill() != skill ? 0 : perk.boons().getOrDefault(boon, 0.0);
+        }
+        return sum;
+    }
+
+    /**
+     * How much harder a blow lands because of when and whom it strikes.
+     *
+     * @param rules content
+     * @param skill skill the weapon calls for
+     * @param m the moment
+     * @return multiplier for the harm it does
+     */
+    public double edge(RpgContent rules, Skill skill, Moment m) {
+        double more = boon(rules, Boon.CROWD, skill) * Math.min(Moment.CROWD, Math.max(0, m.foes() - 1));
+        more += m.foes() == 1 ? boon(rules, Boon.DUEL, skill) : 0;
+        more += m.left() >= 1 ? boon(rules, Boon.OPENER, skill) : m.left() <= Moment.FAILING ? boon(rules, Boon.EXECUTE, skill) : 0;
+        more += m.dashed() ? boon(rules, Boon.ONSLAUGHT, skill) : 0;
+        more += m.distance() >= Moment.FAR ? boon(rules, Boon.LONGSHOT, skill) : m.distance() <= Moment.NEAR ? boon(rules, Boon.POINT_BLANK, skill) : 0;
+        return 1 + more;
+    }
+
+    /**
      * How this person fights.
      *
      * @param rules content
@@ -298,7 +353,7 @@ public final class Sheet {
         double finesse = get(Attribute.FINESSE) - Attribute.ORDINARY;
         double trained = get(weapon) - UNTRAINED;
         double strength = weapon == Skill.ARCHERY ? finesse : get(Attribute.MIGHT) - Attribute.ORDINARY;
-        return new Prowess(1 + 0.04 * strength + 0.005 * trained, 1 + boon(rules, Boon.HEADLONG), 1 - 0.025 * finesse,
+        return new Prowess((1 + 0.04 * strength + 0.005 * trained) * (1 + boon(rules, Boon.MASTERY, weapon)), 1 + boon(rules, Boon.HEADLONG), (1 - 0.025 * finesse) * (1 - boon(rules, Boon.THRIFT, weapon)),
                 1 - boon(rules, Boon.FLOW), (1 - Math.min(0.3, 0.004 * (get(Skill.SHIELD) - UNTRAINED))) * (1 - boon(rules, Boon.BULWARK)),
                 1 + boon(rules, Boon.SUNDER), boon(rules, Boon.RIPOSTE), boon(rules, Boon.REBOUND),
                 1 + boon(rules, Boon.SWIFT_DRAW), (1 - Math.min(0.5, 0.006 * trained)) * (1 - boon(rules, Boon.STEADY)), 0);
@@ -337,7 +392,8 @@ public final class Sheet {
      * @return its value; the fraction is the way to the next point
      */
     public double get(Skill s) {
-        return skills.get(s);
+        // Saves from before there was such a skill do not know it.
+        return skills.getOrDefault(s, (double) UNTRAINED);
     }
 
     /** @return given name */

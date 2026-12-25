@@ -13,7 +13,14 @@ import dev.dynasty.mod.combat.net.FightIntent;
 import dev.dynasty.mod.combat.net.FighterState;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.mount.Warhorse;
+import dev.dynasty.mod.magic.AuraState;
+import dev.dynasty.mod.magic.Auras;
+import dev.dynasty.mod.magic.Magic;
+import dev.dynasty.mod.magic.SpellFx;
+import dev.dynasty.mod.magic.SpiritWolf;
+import dev.dynasty.mod.saga.Gifts;
 import dev.dynasty.mod.saga.Heroes;
+import dev.dynasty.rpg.character.Skill;
 import java.util.Map;
 import java.util.Set;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -80,7 +87,9 @@ public final class Combat {
         });
         AttackEntityCallback.EVENT.register((player, level, hand, target, hit) ->
                 ownRules(player, target) ? InteractionResult.FAIL : InteractionResult.PASS);
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((victim, source, amount) -> !(source.is(DamageTypeTags.IS_FALL) && Gifts.of(victim) instanceof Gifts g && g.isLight()));
         ServerLivingEntityEvents.ALLOW_DAMAGE.register(Combat::meetVanilla);
+        ServerLivingEntityEvents.ALLOW_DEATH.register((victim, source, amount) -> source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !(Gifts.of(victim) instanceof Gifts g) || !g.defies());
     }
 
     /**
@@ -137,7 +146,34 @@ public final class Combat {
      * @return what came of it
      */
     public static Outcome strike(LivingEntity victim, Blow blow, LivingEntity attacker, Entity cause, Vec3 at) {
+        return strike(victim, blow, attacker, cause, at, null);
+    }
+
+    /**
+     * Lets a blow or a spell reach somebody.
+     *
+     * @param victim who
+     * @param given the blow
+     * @param attacker who struck; may be null
+     * @param cause what touched the victim: the attacker, an arrow, or something they called
+     * @param at where
+     * @param school discipline of the spell; null for the blow of a weapon
+     * @return what came of it
+     */
+    public static Outcome strike(LivingEntity victim, Blow given, LivingEntity attacker, Entity cause, Vec3 at, Skill school) {
         ServerLevel level = (ServerLevel) victim.level();
+        Auras auras = Auras.on(victim);
+        if (cause instanceof Projectile && auras.has(AuraState.Mark.MIRROR)) {
+            Magic.show(level, new SpellFx(SpellFx.Kind.WARD, "mirror", victim.getId(), at, 1));
+            Magic.sound(level, at, DynastySounds.WARD, 1);
+            return new Outcome(Outcome.Result.PERFECT_BLOCK, 0, false);
+        }
+        Gifts gifts = Gifts.of(attacker);
+        Blow blow = gifts != null && school == null ? gifts.sharpen(victim, given, cause) : given;
+        if (auras.has(AuraState.Mark.STONE)) {
+            // Nobody staggers a rock.
+            blow = new Blow(blow.damage(), 0, blow.guardDamage(), blow.heavy(), blow.missile(), blow.angle());
+        }
         Outcome o = fights(victim) ? of(victim).fighter().receive(blow) : new Outcome(Outcome.Result.HIT, blow.damage().total(), false);
         if (o.result() == Outcome.Result.EVADED) {
             return o;
@@ -146,6 +182,9 @@ public final class Combat {
             // It cannot parry, and does not know what is happening; what it wears helps a little.
             o = new Outcome(Outcome.Result.HIT, Impact.HORSEFLESH * blow.damage().against(h.steed().armour()), false);
         }
+        boolean warded = auras.ward() > 0;
+        o = new Outcome(o.result(), Gifts.soften(victim, o.health(), at), o.staggered());
+        warded &= o.health() <= 0 && o.result() == Outcome.Result.HIT;
         DamageType type = blow.damage().mainType();
         var holder = level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE)
                 .getOrThrow(ResourceKey.create(Registries.DAMAGE_TYPE, DynastyMod.id(type.key())));
@@ -156,6 +195,16 @@ public final class Combat {
             victim.setLastHurtByMob(attacker);
         }
         push(victim, cause, blow, o, source);
+        if (gifts != null && (o.result() == Outcome.Result.HIT || o.result() == Outcome.Result.GUARD_BROKEN)) {
+            gifts.landed(victim, blow, o.health(), school);
+        }
+        if (Gifts.of(victim) instanceof Gifts own) {
+            own.met(attacker, blow, o);
+        }
+        if (warded) {
+            // The ward has been seen and heard already, and nothing else was touched.
+            return o;
+        }
         boolean shield = fights(victim) && of(victim).fighter().loadout().shield().isPresent();
         CombatFx.Kind kind = switch (o.result()) {
             case BLOCKED -> CombatFx.Kind.BLOCK;
@@ -175,7 +224,7 @@ public final class Combat {
         if (kind != CombatFx.Kind.SEAR) {
             level.playSound(null, at.x, at.y, at.z, sound, victim.getSoundSource(), 1, pitch);
         }
-        Heroes.struck(attacker, victim, blow, o);
+        Heroes.struck(attacker, victim, blow, o, school);
         return o;
     }
 
@@ -187,6 +236,12 @@ public final class Combat {
     public static boolean mayStrike(LivingEntity attacker, LivingEntity victim) {
         if (victim == attacker || !victim.isAlive() || victim.isSpectator() || victim.isPassengerOfSameVehicle(attacker)) {
             return false;
+        }
+        if (victim instanceof SpiritWolf w && w.getOwner() instanceof LivingEntity caller) {
+            return caller != attacker && mayStrike(attacker, caller);
+        }
+        if (attacker instanceof SpiritWolf w && w.getOwner() instanceof LivingEntity caller) {
+            return mayStrike(caller, victim);
         }
         if (attacker instanceof Player a) {
             if (victim instanceof Warhorse h) {
@@ -206,7 +261,20 @@ public final class Combat {
      * @param points points of harm
      */
     public static void wound(ServerLevel level, LivingEntity who, LivingEntity by, double points) {
-        var holder = level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(ResourceKey.create(Registries.DAMAGE_TYPE, DynastyMod.id(DamageType.PIERCE.key())));
+        wound(level, who, by, DamageType.PIERCE, points);
+    }
+
+    /**
+     * Harms somebody without a blow.
+     *
+     * @param level level
+     * @param who who is hurt
+     * @param by whom they have to thank for it; may be null
+     * @param type kind of harm
+     * @param points points of harm
+     */
+    public static void wound(ServerLevel level, LivingEntity who, LivingEntity by, DamageType type, double points) {
+        var holder = level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(ResourceKey.create(Registries.DAMAGE_TYPE, DynastyMod.id(type.key())));
         who.hurtServer(level, new DamageSource(holder, by, by), (float) (points / POINTS));
     }
 
@@ -275,7 +343,19 @@ public final class Combat {
         Outcome o = of(victim).fighter().receive(new Blow(new Damage(Map.of(DamageType.BLUNT, points)), points * 0.5, points * 1.4, false, missile,
                 angle(victim, from)));
         if (o.result() == Outcome.Result.HIT || o.result() == Outcome.Result.GUARD_BROKEN) {
-            return true;
+            Vec3 on = victim.getBoundingBox().getCenter();
+            if (Gifts.of(victim) instanceof Gifts own) {
+                own.met(attacker, new Blow(Damage.NONE, 0, 0, false, missile, 0), o);
+            }
+            double left = Gifts.soften(victim, points, on);
+            if (left == points) {
+                return true;
+            }
+            // Whatever the ward and the stone let through is a wound of our own making.
+            if (left > 0) {
+                wound((ServerLevel) victim.level(), victim, attacker, DamageType.BLUNT, left);
+            }
+            return false;
         }
         if (o.connected()) {
             ServerLevel level = (ServerLevel) victim.level();

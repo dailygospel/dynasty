@@ -349,6 +349,22 @@ Spell definition (data):
 
 **As built (M4)**: Firebolt, Frost Lance and Mend, in `rpg/spells.json`: school, mana, gesture, and a `bolt` or a `heal`. A cast is an act of the `Fighter` like a blow: it has a wind-up in which it can be broken, and leaves the left hand at the frame where the animation opens it. The server checks and pays; the client shows `SpellFx`. All light, frost and smoke is made of `Mote`s, drawn from one painted sheet (`tools/art/effects.py`), at most 400 for one spell.
 
+**As built (M9)**: sixteen spells in five schools, and a wheel of eight places.
+
+| School | Spells |
+|---|---|
+| Evocation | Firebolt, Frost Lance, Chain Lightning, Starfall |
+| Restoration | Mend, Cleanse, Radiant Burst |
+| Warding | Ward, Runic Trap, Mirror |
+| Alteration | Stoneflesh, Leap, Earthshape |
+| Conjuration | Bound Blade, Wolf Spirit, Raise Thrall |
+
+- `rpg/spells.json` gives each spell a shape (`Spell.Shape`) and its numbers; `magic/Sorcery` has one branch for each shape. `Spell.cost` and `Spell.power` fold in skill and perks.
+- What a spell leaves on somebody (a ward, a mirror, stone skin, laid bare, bleeding, called) is kept by `magic/Auras` and sent as `AuraState`; `client/fx/Halos` shows it, and the display draws a frame round the health bar and an emblem for each mark.
+- **Lasting things clean up after themselves.** Runes and falling stars are `SpellSign` entities, a raised wall is made of `ConjuredStone`, which remembers when to crumble, replaces only air and plants, and drops nothing. A bound blade belongs to the hand that called it and is gone from any other.
+- **Perks**: `rpg/perks.json`, twelve for each skill in six pairs. A pair opens once the one before it is complete; the first point spent on it is a choice, the second takes the other. `Sheet.boon` adds up what they give, `saga/Gifts` is where a fight asks for it.
+- A perfect block throws a bolt back. A mirror does it without a block, and at whoever cast it.
+
 - `SpellShape` and `SpellEffect` are registries; new spells are mostly data.
 - Terrain-affecting effects (Earthshape) go through a `WorldEditGuard` that respects protected zones (settlement buildings, quest structures).
 - Strategic magic (rituals) are `StrategicCommand`s with costs and durations.

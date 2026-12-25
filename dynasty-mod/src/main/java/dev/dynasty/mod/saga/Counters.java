@@ -152,8 +152,9 @@ final class Counters {
                     } else {
                         var spell = Campaign.rules().spells().get(w.spell());
                         rows.add(new Topics.Row("spell:" + w.spell(), Line.of("dynasty.shop.tome", "@dynasty.spell." + w.spell()),
-                                hero.sheet().spells().contains(w.spell()) ? Line.of("dynasty.shop.known") : Line.fill("dynasty.spell." + w.spell() + ".text", spell.text(), Map.of()), 1, price, 0, 100,
-                                !hero.sheet().spells().contains(w.spell())));
+                                hero.sheet().spells().contains(w.spell()) ? Line.of("dynasty.shop.known")
+                                        : !spell.isWithin(hero.sheet()) ? Line.of("dynasty.shop.skill", "@dynasty.skill." + spell.school().key(), spell.needs()) : Line.fill("dynasty.spell." + w.spell() + ".text", spell.text(), Map.of()), 1, price, 0, 100,
+                                !hero.sheet().spells().contains(w.spell()) && spell.isWithin(hero.sheet())));
                     }
                 }
             }
@@ -321,7 +322,7 @@ final class Counters {
                 continue;
             }
             boolean spell = !w.spell().isEmpty();
-            if (!(spell ? "spell:" + w.spell() : w.item()).equals(what) || spell && hero.sheet().spells().contains(w.spell())) {
+            if (!(spell ? "spell:" + w.spell() : w.item()).equals(what) || spell && (hero.sheet().spells().contains(w.spell()) || !Campaign.rules().spells().get(w.spell()).isWithin(hero.sheet()))) {
                 continue;
             }
             long price = charmed(hero, w.price());

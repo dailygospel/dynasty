@@ -442,6 +442,12 @@ public final class ScreensTour implements FabricClientGameTest {
         if (size == SIZES[0]) {
             stages();
         }
+        show("book-character", () -> new Book(Book.Page.CHARACTER));
+        for (Skill k : Skill.values()) {
+            press(tabs + k.ordinal());
+            look("book-skill-" + k.key(), 1);
+            Guide.press(context, "dynasty.book.skills");
+        }
         for (Lore l : Lore.values()) {
             context.runOnClient(m -> Lore.latest(l));
             show("book-guide-" + l.name().toLowerCase(Locale.ROOT), () -> new Book(Book.Page.GUIDE));
@@ -556,7 +562,7 @@ public final class ScreensTour implements FabricClientGameTest {
     private HumanoidNpc great;
 
     private void spells(String name) {
-        hold("key.dynasty.cast", () -> around(name, 4, Wheel::steer));
+        hold("key.dynasty.cast", () -> around(name, 8, Wheel::steer));
     }
 
     /** Holds a key for as long as something takes. */

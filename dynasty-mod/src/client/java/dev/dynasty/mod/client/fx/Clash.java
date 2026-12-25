@@ -287,7 +287,7 @@ public final class Clash {
     }
 
     /** Crumbs of whatever a block is made of. */
-    private static void chips(ClientLevel level, BlockPos pos, Vec3 at, Vec3 drift, int count) {
+    static void chips(ClientLevel level, BlockPos pos, Vec3 at, Vec3 drift, int count) {
         BlockState state = level.getBlockState(pos);
         if (state.getRenderShape() == RenderShape.INVISIBLE) {
             return;
@@ -300,7 +300,7 @@ public final class Clash {
     }
 
     /** Colours of the dust that rises from a block. */
-    private static int[] dust(ClientLevel level, BlockPos pos) {
+    static int[] dust(ClientLevel level, BlockPos pos) {
         int c = level == null ? 0 : level.getBlockState(pos).getMapColor(level, pos).col;
         if (c == MapColor.GRASS.col) {
             // What hangs over a trampled meadow is not green.

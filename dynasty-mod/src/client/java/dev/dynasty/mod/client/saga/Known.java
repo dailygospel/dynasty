@@ -40,6 +40,7 @@ public final class Known {
     private static Topics.Battle battle = Topics.Battle.NONE;
     private static float mana;
     private static float mostMana = 1;
+    private static List<String> free = List.of();
     private static boolean unmade;
 
     private Known() {
@@ -51,6 +52,7 @@ public final class Known {
         ClientPlayNetworking.registerGlobalReceiver(ManaState.TYPE, (m, context) -> {
             mana = m.now();
             mostMana = Math.max(1, m.most());
+            free = m.free();
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> forget());
     }
@@ -64,6 +66,7 @@ public final class Known {
         battle = Topics.Battle.NONE;
         reach = Topics.Reach.NOTHING;
         mana = 0;
+        free = List.of();
         unmade = false;
         Notices.clear();
         BattleHud.clear();
@@ -173,6 +176,14 @@ public final class Known {
     /** @return mana left */
     public static float mana() {
         return mana;
+    }
+
+    /**
+     * @param spell spell id
+     * @return whether it would cost nothing right now
+     */
+    public static boolean isFree(String spell) {
+        return free.contains(spell);
     }
 
     /** @return share of all mana that is left */

@@ -1216,7 +1216,7 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(2);
         context.getInput().holdKey(InputConstants.KEY_R);
         context.waitTicks(9);
-        context.getInput().moveCursor(60, 0);
+        context.getInput().moveCursor(45, -45);
         context.waitTicks(4);
         shoot("wheel");
         double before = standing(h -> (int) h.saga().mana());

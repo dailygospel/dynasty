@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegist
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.core.Registry;
 
@@ -29,6 +30,9 @@ public final class CombatRendering {
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, DynastyEntities.KEEPSAKE, KeepsakeRenderer::new);
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, DynastyEntities.BAGGAGE, BaggageRenderer::new);
         EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, DynastyEntities.SIEGE_ENGINE, SiegeEngineRenderer::new);
+        // A sign on the ground is nothing but light: see Arcana.
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, DynastyEntities.SIGN, NoopRenderer::new);
+        EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, DynastyEntities.SPIRIT_WOLF, SpiritWolfRenderer::new);
         Registry.register(BuiltInClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE, DynastyMod.id("draw"), BowDraw.CODEC);
         Registry.register(BuiltInClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE, DynastyMod.id("grade"), GradeLook.CODEC);
         LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, layers, context) -> {

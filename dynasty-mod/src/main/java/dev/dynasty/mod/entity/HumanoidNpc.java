@@ -13,6 +13,7 @@ import dev.dynasty.mod.combat.Make;
 import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.people.Retinue.Comrade;
+import dev.dynasty.mod.magic.Sorcery;
 import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.saga.Talks;
 import dev.dynasty.mod.war.Service;
@@ -384,9 +385,14 @@ public final class HumanoidNpc extends PathfinderMob {
         return purpose;
     }
 
+    /** @return whose side they are on; for most people that goes by their role */
+    public Side side() {
+        return purpose == null ? role.side() : purpose.side(this);
+    }
+
     /** @return whether it lives by robbing others */
     public boolean isOutlaw() {
-        return role.side() == Side.OUTLAW;
+        return side() == Side.OUTLAW;
     }
 
     /**
@@ -405,9 +411,9 @@ public final class HumanoidNpc extends PathfinderMob {
             return service.battle().isEnemy(service.side(), other);
         }
         if (other instanceof HumanoidNpc npc) {
-            return npc.service == null && npc.role.side() != role.side() && !purpose.truce(this, other) && !npc.purpose.truce(npc, this);
+            return npc.service == null && npc.side() != side() && !purpose.truce(this, other) && !npc.purpose.truce(npc, this);
         }
-        return other instanceof Player ? purpose.hostile(this, other) || role.side() != Side.CROWN && !purpose.truce(this, other) : other instanceof Enemy || Worksites.isBeast(other) || other == getLastHurtByMob();
+        return other instanceof Player ? purpose.hostile(this, other) || side() != Side.CROWN && !purpose.truce(this, other) : other instanceof Enemy || Worksites.isBeast(other) || other == getLastHurtByMob();
     }
 
     /**
@@ -418,7 +424,7 @@ public final class HumanoidNpc extends PathfinderMob {
      * @return whether it may
      */
     public boolean mayBeStruck(Player by) {
-        return !isPermanentlyInvulnerable() && (service != null ? service.battle().isEnemy(service.side(), by) : role.side() != Side.CROWN || purpose.hostile(this, by));
+        return !isPermanentlyInvulnerable() && (service != null ? service.battle().isEnemy(service.side(), by) : side() != Side.CROWN || purpose.hostile(this, by));
     }
 
     @Override
@@ -672,6 +678,7 @@ public final class HumanoidNpc extends PathfinderMob {
         if (level() instanceof ServerLevel) {
             LivingEntity by = source.getEntity() instanceof LivingEntity l ? l : null;
             Heroes.slain(this, by);
+            Sorcery.fell(this);
             purpose.fallen(this, by);
             if (service != null) {
                 service.battle().fallen(this, by);

@@ -3,6 +3,7 @@ package dev.dynasty.mod.client.screen;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.client.campaign.Atlas;
 import dev.dynasty.mod.client.hud.Hints;
+import dev.dynasty.mod.client.hud.Wheel;
 import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.client.saga.Lore;
 import dev.dynasty.mod.client.saga.Tales;
@@ -60,6 +61,8 @@ public final class Book extends Screen {
     private static final int TAB = 22;
     /** The least a tab with an emblem needs beside its name. */
     private static final int EMBLEM = 18;
+    /** Where the perks of a skill begin. */
+    private static final int PERKS = 42;
     /** What each tab is wider than its name. */
     private int margin;
 
@@ -68,6 +71,8 @@ public final class Book extends Screen {
     private final Holdings holdings = new Holdings();
     private final Crowns crowns = new Crowns();
     private int slot;
+    /** Skill whose perks are shown; null for the page of all skills. */
+    private Skill studied;
     private Object seen;
     private Object seenCourt;
     private Object seenCrowns;
@@ -132,6 +137,7 @@ public final class Book extends Screen {
     private void turn(Page p) {
         if (p != page) {
             page = p;
+            studied = null;
             Chimes.page();
             rebuildWidgets();
         }
@@ -179,24 +185,74 @@ public final class Book extends Screen {
                 addRenderableWidget(more);
             }
         }
-        RpgContent rules = Campaign.rules();
-        int sx = left + 14 + half + 14;
-        int w = wide - half - 42;
-        for (int i = 0; i < Skill.values().length; i++) {
-            Skill s = Skill.values()[i];
-            List<Perk> perks = rules.perks(s);
-            for (int n = 0; n < perks.size(); n++) {
-                Perk p = perks.get(n);
-                int need = n == 0 ? Skill.FIRST_NODE : Skill.SECOND_NODE;
-                Area a = new Area(sx + w - 44 + n * 22, top + 34 + i * 30, 20, 20, title(p), (g, area, lit) -> perk(g, area, p, lit), () -> Known.wish(Wish.Kind.PERK, p.id(), 1));
-                a.setTooltip(Tooltip.create(Lettering.BODY.of(Component.empty().append(title(p).copy().withColor(Skin.GOLD)).append("\n")
-                        .append(Component.translatableWithFallback("dynasty.perk." + p.id().replace('/', '.') + ".text", p.text())).append("\n")
-                        .append(Component.translatable(sheet().perks().contains(p.id()) ? "dynasty.book.perk.taken" : sheet().canTake(p) ? "dynasty.book.perk.take" : "dynasty.book.perk.needs", need)
-                                .withColor(Skin.DIM)))));
-                a.active = sheet().canTake(p);
-                addRenderableWidget(a);
+        if (studied == null) {
+            for (Skill k : Skill.values()) {
+                Area card = addRenderableWidget(new Area(skillX(k), skillY(k), skillWide(), skillTall() - 3, Component.translatable("dynasty.skill." + k.key()),
+                        (g, a, lit) -> skill(g, a, k, lit), () -> study(k)));
+                card.setTooltip(Tooltip.create(Lettering.BODY.key("dynasty.skill." + k.key() + ".text")));
+            }
+            return;
+        }
+        int sx = skillsX();
+        addRenderableWidget(new OakButton(sx + skillsWide() - 58, top + 10, 58, Component.translatable("dynasty.book.skills"), () -> study(null)));
+        int step = perkTall();
+        for (Perk p : Campaign.rules().perks(studied)) {
+            int column = perkColumn(p);
+            int w = (skillsWide() - 6) / 2;
+            Area a = new Area(sx + column * (w + 6), top + PERKS + p.pair() * step, w, step - 4, title(p), (g, area, lit) -> perk(g, area, p, lit),
+                    () -> Known.wish(Wish.Kind.PERK, p.id(), 1));
+            boolean taken = sheet().perks().contains(p.id());
+            a.setTooltip(Tooltip.create(Lettering.BODY.of(Component.empty().append(title(p).copy().withColor(Skin.GOLD)).append("\n")
+                    .append(Component.translatableWithFallback("dynasty.perk." + p.id().replace('/', '.') + ".text", p.text())).append("\n")
+                    .append(Component.translatable(taken ? "dynasty.book.perk.taken" : sheet().canTake(p) ? "dynasty.book.perk.take" : "dynasty.book.perk.needs", sheet().opens(p))
+                            .withColor(Skin.DIM)))));
+            a.active = sheet().canTake(p);
+            addRenderableWidget(a);
+        }
+    }
+
+    private void study(Skill skill) {
+        studied = skill;
+        Chimes.page();
+        rebuildWidgets();
+    }
+
+    /** The first of a pair stands on the left. */
+    private static int perkColumn(Perk p) {
+        for (Perk other : Campaign.rules().perks(p.skill())) {
+            if (other.pair() == p.pair()) {
+                return other == p ? 0 : 1;
             }
         }
+        return 0;
+    }
+
+    private int perkTall() {
+        return Math.min(33, (tall - PERKS - 8) / (Skill.PERKS / 2));
+    }
+
+    private int skillsX() {
+        return left + 14 + attributesWide() + 14;
+    }
+
+    private int skillsWide() {
+        return wide - attributesWide() - 42;
+    }
+
+    private int skillWide() {
+        return (skillsWide() - 6) / 2;
+    }
+
+    private int skillTall() {
+        return Math.min(38, (tall - 38) / ((Skill.values().length + 1) / 2));
+    }
+
+    private int skillX(Skill k) {
+        return skillsX() + k.ordinal() % 2 * (skillWide() + 6);
+    }
+
+    private int skillY(Skill k) {
+        return top + 28 + k.ordinal() / 2 * skillTall();
     }
 
     private int attributesWide() {
@@ -207,12 +263,52 @@ public final class Book extends Screen {
         return Component.translatableWithFallback("dynasty.perk." + p.id().replace('/', '.'), p.title());
     }
 
+    /** A skill on the page of all skills: how far it has come, and whether a perk waits. */
+    private static void skill(GuiGraphicsExtractor g, Area a, Skill k, boolean lit) {
+        int x = a.getX();
+        int y = a.getY();
+        int w = a.getWidth();
+        int open = sheet().open(k);
+        Skin.well(g, x, y, w, a.getHeight(), open > 0, lit);
+        int mid = y + (a.getHeight() - 16) / 2;
+        Skin.emblem(g, k.key(), x + 4, mid, 16);
+        double v = sheet().get(k);
+        int line = y + Math.max(3, a.getHeight() / 2 - 11);
+        Skin.right(g, Lettering.BOLD.plain(Integer.toString((int) v)), x + w - 6, line, Skin.INK, false);
+        Skin.ink(g, Skin.fit(Component.translatable("dynasty.skill." + k.key()), w - 46, Lettering.BOLD, Lettering.SMALL), x + 25, line, Skin.INK);
+        int bar = w - 31;
+        int by = line + 12;
+        g.fill(x + 25, by, x + 25 + bar, by + 3, 0x40A8752A);
+        g.fill(x + 25, by, x + 25 + (int) Math.round(bar * (v >= Skill.MOST ? 1 : v - Math.floor(v))), by + 3, 0xFFA8752A);
+        // One stud for every perk.
+        int taken = sheet().taken(k);
+        for (int i = 0; i < Skill.PERKS; i++) {
+            int px = x + 25 + i * bar / Skill.PERKS;
+            g.fill(px, by + 5, px + Math.max(2, bar / Skill.PERKS - 2), by + 7, i < taken ? 0xFF8D2C26 : i < taken + open ? 0xFFE0A83C : 0x40A8752A);
+        }
+    }
+
     private static void perk(GuiGraphicsExtractor g, Area a, Perk p, boolean lit) {
         boolean taken = sheet().perks().contains(p.id());
         boolean open = sheet().canTake(p);
-        g.fill(a.getX(), a.getY(), a.getX() + 20, a.getY() + 20, taken ? 0xFF5A2320 : open ? 0xFF6B4C30 : 0x40A8752A);
-        g.outline(a.getX(), a.getY(), 20, 20, taken || lit ? Skin.GOLD : open ? 0xFFB08A44 : 0x80A8752A);
-        Skin.emblem(g, "perk", a.getX() + 2, a.getY() + 2, 16, taken ? -1 : open ? 0xFFD8C8A0 : 0x60FFFFFF);
+        int x = a.getX();
+        int y = a.getY();
+        int w = a.getWidth();
+        int h = a.getHeight();
+        g.fill(x, y, x + w, y + h, taken ? 0xFF5A2320 : open ? lit ? 0xFF7E5A38 : 0xFF6B4C30 : 0x28A8752A);
+        g.outline(x, y, w, h, taken || lit ? Skin.GOLD : open ? 0xFFD0A050 : 0x70A8752A);
+        int in = y + (h - 16) / 2;
+        Skin.emblem(g, emblem(p), x + 4, in, 16, taken ? -1 : open ? 0xFFF0E0B8 : 0x70FFFFFF);
+        List<FormattedCharSequence> name = Skin.lines(title(p), Lettering.SMALL, w - 28);
+        int ty = y + (h - Math.min(2, name.size()) * 9) / 2 + 1;
+        for (int i = 0; i < Math.min(2, name.size()); i++) {
+            g.text(net.minecraft.client.Minecraft.getInstance().font, name.get(i), x + 24, ty + i * 9, taken || open ? Skin.PARCHMENT : Skin.FADED, taken || open);
+        }
+    }
+
+    /** @return emblem of what a perk changes first */
+    private static String emblem(Perk p) {
+        return "boon/" + p.boons().keySet().stream().min(java.util.Comparator.naturalOrder()).orElseThrow().name().toLowerCase(Locale.ROOT);
     }
 
     private void drawCharacter(GuiGraphicsExtractor g) {
@@ -242,75 +338,123 @@ public final class Book extends Screen {
         Skin.emblem(g, "level", x, y + 11, 13);
         Skin.ink(g, Lettering.SMALL.key("dynasty.book.renown", s.renown()), x + 17, y + 14, Skin.INK);
         int sx = x + half + 14;
-        int w = wide - half - 42;
         g.fill(sx - 8, top + 12, sx - 7, top + tall - 12, 0x60A8752A);
-        Skin.ink(g, Lettering.CAPTION.key("dynasty.book.skills"), sx, top + 14, Skin.FADED);
-        for (int i = 0; i < Skill.values().length; i++) {
-            Skill k = Skill.values()[i];
-            int sy = top + 30 + i * 30;
-            double v = s.get(k);
-            Skin.emblem(g, k.key(), sx, sy + 3, 22);
-            Skin.ink(g, Lettering.BOLD.key("dynasty.skill." + k.key()), sx + 28, sy + 4, Skin.INK);
-            Skin.right(g, Lettering.BOLD.plain(Integer.toString((int) v)), sx + w - 52, sy + 4, Skin.INK, false);
-            int bar = w - 80;
-            g.fill(sx + 28, sy + 18, sx + 28 + bar, sy + 22, 0x40A8752A);
-            g.fill(sx + 28, sy + 18, sx + 28 + (int) Math.round(bar * (v - Math.floor(v))), sy + 22, 0xFFA8752A);
+        if (studied == null) {
+            Skin.ink(g, Lettering.CAPTION.key("dynasty.book.skills"), sx, top + 14, Skin.FADED);
+            return;
+        }
+        Skin.emblem(g, studied.key(), sx, top + 9, 16);
+        Skin.ink(g, Lettering.TITLE.key("dynasty.skill." + studied.key()), sx + 21, top + 11, Skin.WAX);
+        int open = s.open(studied);
+        Component state = open > 0 ? Lettering.SMALL.key("dynasty.book.perk.open", open)
+                : s.taken(studied) >= Skill.PERKS ? Lettering.SMALL.key("dynasty.book.perk.all") : Lettering.SMALL.key("dynasty.book.perk.next", (int) s.get(studied), Skill.NODE * (s.taken(studied) + 1));
+        Skin.ink(g, state, sx, top + 28, open > 0 ? Skin.WAX : Skin.FADED);
+        // Threads between the pairs show the order in which they open.
+        int step = perkTall();
+        int across = sx + (skillsWide() - 6) / 2 + 2;
+        for (int pair = 0; pair < Skill.PERKS / 2; pair++) {
+            int y0 = top + PERKS + pair * step;
+            boolean whole = s.taken(studied) >= 2 * (pair + 1);
+            if (pair < Skill.PERKS / 2 - 1) {
+                g.fill(across, y0 + step / 2, across + 2, y0 + step / 2 + step, whole ? 0xFF8D2C26 : 0x60A8752A);
+            }
+            g.fill(across - 2, y0 + (step - 4) / 2, across + 4, y0 + (step - 4) / 2 + 2, s.taken(studied) > 2 * pair ? 0xFF8D2C26 : 0x60A8752A);
         }
     }
 
     // ---- spells
 
     private void spells() {
-        List<String> known = List.copyOf(sheet().spells());
-        int w = wide / 2 - 24;
-        for (int i = 0; i < known.size(); i++) {
-            Spell s = Campaign.rules().spells().get(known.get(i));
-            addRenderableWidget(new Area(left + 14, top + 34 + i * 46, w, 43, name(s), (g, a, lit) -> spell(g, a, s, lit), () -> Known.wish(Wish.Kind.ARRANGE, s.id(), slot)));
+        List<Skill> schools = schools();
+        for (int row = 0; row < schools.size(); row++) {
+            int column = 0;
+            Skill school = schools.get(row);
+            for (Spell s : Campaign.rules().spells().values().stream().filter(s -> s.school() == school).toList()) {
+                boolean known = sheet().spells().contains(s.id());
+                Area a = addRenderableWidget(new Area(left + 76 + column++ * 35, top + 34 + row * spellTall(), 33, 33, name(s), (g, area, lit) -> spell(g, area, s, lit),
+                        () -> Known.wish(Wish.Kind.ARRANGE, s.id(), slot)));
+                a.setTooltip(Tooltip.create(tip(s, known)));
+                a.active = known;
+            }
         }
-        int cx = left + wide * 3 / 4;
-        int cy = top + tall / 2 + 6;
         for (int i = 0; i < Sheet.WHEEL; i++) {
             int n = i;
-            int x = cx + (i == 1 ? 53 : i == 3 ? -53 : 0) - 20;
-            int y = cy + (i == 0 ? -53 : i == 2 ? 53 : 0) - 20;
-            addRenderableWidget(new Area(x, y, 40, 40, Component.translatable("dynasty.book.slot", i + 1), (g, a, lit) -> place(g, a, n, lit), () -> slot = n));
+            Area a = addRenderableWidget(new Area(wheelX() + Wheel.across(i) - 17, wheelY() + Wheel.down(i) - 17, 34, 34, Component.translatable("dynasty.book.slot", i + 1),
+                    (g, area, lit) -> place(g, area, n, lit), () -> slot = n));
+            List<String> wheel = sheet().wheel();
+            if (i < wheel.size() && Campaign.rules().spells().get(wheel.get(i)) instanceof Spell s) {
+                a.setTooltip(Tooltip.create(tip(s, true)));
+            }
         }
+    }
+
+    /** Every school that has spells, in the order of the skills. */
+    private static List<Skill> schools() {
+        return Arrays.stream(Skill.values()).filter(k -> Campaign.rules().spells().values().stream().anyMatch(s -> s.school() == k)).toList();
+    }
+
+    private int spellTall() {
+        return Math.min(39, (tall - 38) / schools().size());
+    }
+
+    private int wheelX() {
+        return left + wide * 3 / 4 + 2;
+    }
+
+    private int wheelY() {
+        return top + tall / 2 + 6;
+    }
+
+    private static Component tip(Spell s, boolean known) {
+        var text = Component.empty().append(name(s).copy().withColor(Skin.GOLD)).append("\n")
+                .append(Component.translatable("dynasty.hud.mana", (int) Math.round(s.cost(sheet(), Campaign.rules()))).withColor(0x9CCBF2)).append("\n")
+                .append(Component.translatableWithFallback("dynasty.spell." + s.id() + ".text", s.text()));
+        if (!known) {
+            text.append("\n").append((s.needs() > sheet().get(s.school()) ? Component.translatable("dynasty.book.spell.needs", Component.translatable("dynasty.skill." + s.school().key()), (int) s.needs())
+                    : Component.translatable("dynasty.book.spell.unknown")).withColor(Skin.DIM));
+        }
+        return Lettering.BODY.of(text);
     }
 
     private static Component name(Spell s) {
         return Component.translatableWithFallback("dynasty.spell." + s.id(), s.title());
     }
 
-    private void spell(GuiGraphicsExtractor g, Area a, Spell s, boolean lit) {
-        Skin.well(g, a.getX(), a.getY(), a.getWidth(), a.getHeight(), sheet().wheel().contains(s.id()), lit);
-        Skin.emblem(g, s.id(), a.getX() + 4, a.getY() + 7, 28);
-        Skin.ink(g, Lettering.BOLD.of(name(s)), a.getX() + 38, a.getY() + 3, Skin.INK);
-        Skin.right(g, Lettering.SMALL.key("dynasty.hud.mana", (int) s.mana()), a.getX() + a.getWidth() - 5, a.getY() + 4, 0xFF2C5A94, false);
-        Skin.paragraph(g, Component.translatableWithFallback("dynasty.spell." + s.id() + ".text", s.text()), Lettering.SMALL, a.getX() + 38, a.getY() + 14, a.getWidth() - 42, Skin.FADED, false);
+    private static void spell(GuiGraphicsExtractor g, Area a, Spell s, boolean lit) {
+        boolean known = sheet().spells().contains(s.id());
+        if (known) {
+            Skin.well(g, a.getX(), a.getY(), 33, 33, sheet().wheel().contains(s.id()), lit);
+        } else {
+            g.outline(a.getX(), a.getY(), 33, 33, 0x50A8752A);
+        }
+        Skin.emblem(g, s.id(), a.getX(), a.getY(), 33, known ? -1 : 0x48605040);
     }
 
     private void place(GuiGraphicsExtractor g, Area a, int n, boolean lit) {
         List<String> wheel = sheet().wheel();
         String id = n < wheel.size() ? wheel.get(n) : "";
         if (n == slot || lit) {
-            g.outline(a.getX(), a.getY(), 40, 40, n == slot ? Skin.GOLD : 0xFFB08A44);
+            g.outline(a.getX(), a.getY(), 34, 34, n == slot ? Skin.GOLD : 0xFFB08A44);
         }
         if (id.isEmpty()) {
-            Skin.emblem(g, "spell", a.getX() + 12, a.getY() + 12, 16, 0x50FFFFFF);
+            Skin.emblem(g, "spell", a.getX() + 9, a.getY() + 9, 16, 0x50FFFFFF);
         } else {
-            Skin.emblem(g, id, a.getX() + 4, a.getY() + 4, 32);
+            Skin.emblem(g, id, a.getX() + 1, a.getY() + 1, 32);
         }
     }
 
     private void drawSpells(GuiGraphicsExtractor g) {
         Skin.ink(g, Lettering.TITLE.key("dynasty.book.spells"), left + 14, top + 11, Skin.WAX);
-        int cx = left + wide * 3 / 4;
-        int cy = top + tall / 2 + 6;
-        Skin.sprite(g, "hud/wheel", cx - 80, cy - 80, 160, 160);
-        Skin.centred(g, Lettering.SMALL.key("dynasty.book.wheel"), cx, top + 13, Skin.FADED, false);
-        if (sheet().spells().isEmpty()) {
-            Skin.paragraph(g, Component.translatable("dynasty.book.no_spells"), Lettering.ITALIC, left + 16, top + 40, wide / 2 - 30, Skin.FADED, false);
+        List<Skill> schools = schools();
+        for (int row = 0; row < schools.size(); row++) {
+            Skill k = schools.get(row);
+            int y = top + 34 + row * spellTall();
+            Skin.emblem(g, k.key(), left + 14, y + 1, 16);
+            Skin.right(g, Lettering.BOLD.plain(Integer.toString((int) sheet().get(k))), left + 70, y + 5, Skin.INK, false);
+            Skin.ink(g, Lettering.SMALL.key("dynasty.skill." + k.key()), left + 14, y + 20, Skin.FADED);
         }
+        Skin.sprite(g, "hud/wheel", wheelX() - 80, wheelY() - 80, 160, 160);
+        Skin.centred(g, Lettering.SMALL.key(sheet().spells().isEmpty() ? "dynasty.book.no_spells.short" : "dynasty.book.wheel"), wheelX(), top + 13, Skin.FADED, false);
     }
 
     // ---- company

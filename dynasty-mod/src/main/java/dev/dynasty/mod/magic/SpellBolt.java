@@ -44,6 +44,7 @@ public final class SpellBolt extends Projectile {
 
     private final Set<Entity> met = new HashSet<>();
     private double power = 1;
+    private double reach = 1;
     private double flown;
 
     /**
@@ -55,11 +56,12 @@ public final class SpellBolt extends Projectile {
         setNoGravity(true);
     }
 
-    static SpellBolt cast(ServerLevel level, LivingEntity caster, Spell spell, Vec3 from, double power) {
+    static SpellBolt cast(ServerLevel level, LivingEntity caster, Spell spell, Vec3 from, double power, double reach) {
         SpellBolt b = new SpellBolt(DynastyEntities.BOLT, level);
         b.entityData.set(SPELL, spell.id());
         b.setOwner(caster);
         b.power = power;
+        b.reach = reach;
         b.setPos(from);
         // Hands are beside the eyes, so the bolt flies towards what the eyes look at: somebody, or else what stands behind.
         Vec3 look = caster.getLookAngle();
@@ -112,8 +114,10 @@ public final class SpellBolt extends Projectile {
             if (isRemoved()) {
                 return;
             }
+            // It may have been turned back.
+            v = getDeltaMovement();
             flown += v.length();
-            if (flown > rules.range()) {
+            if (flown > rules.range() * reach) {
                 discard();
                 return;
             }
@@ -151,7 +155,11 @@ public final class SpellBolt extends Projectile {
         }
         if (o.result() == Outcome.Result.PERFECT_BLOCK) {
             // Turned back the way it came, and it now belongs to whoever turned it.
-            setDeltaMovement(getDeltaMovement().scale(-0.8));
+            double speed = getDeltaMovement().length();
+            boolean mirrored = Auras.on(victim).has(AuraState.Mark.MIRROR) && getOwner() != null && getOwner().isAlive();
+            // A mirror finds whoever sent it; a shield only throws it off.
+            setDeltaMovement(mirrored ? getOwner().getBoundingBox().getCenter().subtract(hit.getLocation()).normalize().scale(speed) : getDeltaMovement().scale(-0.8));
+            setPos(hit.getLocation());
             turn(getDeltaMovement().normalize());
             setOwner(victim);
             met.clear();
@@ -174,17 +182,14 @@ public final class SpellBolt extends Projectile {
         double harm = rules.harm() * power * boost * share;
         Vec3 from = victim.position().subtract(getDeltaMovement());
         Outcome o = Combat.strike(victim, new Blow(new Damage(Map.of(rules.type(), harm)), rules.poise() * share, rules.guard() * share, false, true,
-                Combat.angle(victim, from)), caster, this, at);
-        if (o.result() == Outcome.Result.HIT || o.result() == Outcome.Result.GUARD_BROKEN) {
+                Combat.angle(victim, from)), caster, this, at, Skill.EVOCATION);
+        if ((o.result() == Outcome.Result.HIT || o.result() == Outcome.Result.GUARD_BROKEN) && !Auras.on(victim).isClear()) {
             if (rules.burning() > 0) {
                 victim.igniteForSeconds((float) (rules.burning() * (hero == null ? 1 : 1 + hero.sheet().boon(Campaign.rules(), Boon.KINDLING))));
             }
             if (rules.chill() > 0) {
-                victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, (int) (rules.chill() * 20), 2, false, false), caster);
+                victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, (int) (rules.chill() * 20 * (hero == null ? 1 : 1 + hero.sheet().boon(Campaign.rules(), Boon.CHILLING))), 2, false, false), caster);
                 victim.setTicksFrozen(Math.max(victim.getTicksFrozen(), (int) (rules.chill() * 40)));
-            }
-            if (hero != null) {
-                hero.practise(Skill.EVOCATION, share);
             }
         }
         return o;

@@ -12,7 +12,7 @@ import org.joml.Vector3f;
 /** One speck of light or smoke, or one ring on the ground: where it is, where it goes and how it fades. */
 public final class Mote {
     private enum Facing {
-        EYE, STREAK, FLAT, UPRIGHT
+        EYE, STREAK, FLAT, UPRIGHT, BEAM
     }
 
     final Cell cell;
@@ -49,6 +49,7 @@ public final class Mote {
     private float roll;
     private float spin;
     private float stretch;
+    private Vector3f along;
     private Facing facing = Facing.EYE;
     private int life = 20;
     private int age;
@@ -165,6 +166,19 @@ public final class Mote {
         return this;
     }
 
+    /** Lets it reach from where it is to another place; its size is then half its width. */
+    public Mote beam(Vec3 to) {
+        facing = Facing.BEAM;
+        along = new Vec3(to.x - x, to.y - y, to.z - z).scale(0.5).toVector3f();
+        x += along.x;
+        y += along.y;
+        z += along.z;
+        px = x;
+        py = y;
+        pz = z;
+        return this;
+    }
+
     /** Lays it on the ground. */
     public Mote flat() {
         facing = Facing.FLAT;
@@ -265,6 +279,14 @@ public final class Mote {
                 way.div(v);
                 right = new Vector3f(way).mul(s + v * stretch);
                 up = way.cross(c, new Vector3f());
+                if (up.lengthSquared() < 1e-6F) {
+                    return;
+                }
+                up.normalize(s);
+            }
+            case BEAM -> {
+                right = new Vector3f(along);
+                up = along.cross(c, new Vector3f());
                 if (up.lengthSquared() < 1e-6F) {
                     return;
                 }

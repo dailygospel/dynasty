@@ -358,6 +358,41 @@ def shape(name, textures, *elements, parent="minecraft:block/block"):
           "textures": {k: f"dynasty:block/{v}" for k, v in textures.items()}, "elements": list(elements)})
 
 
+def conjured():
+    """Bedrock torn out of the ground: slanted layers of stone and clay, in whose cracks the spell still glows."""
+    layers = [(118, 104, 88), (96, 84, 72), (138, 120, 96), (108, 96, 84), (150, 128, 98), (90, 80, 70)]
+    for n in range(2):
+        rng = random.Random(61 + n)
+        soft, coarse = grain(rng), grain(rng, 8)
+        im, vein = Image.new("RGB", (16, 16)), Image.new("RGBA", (16, 16))
+        bed = lambda x, y: int((y + 1.6 * coarse(x % 16, y % 16) + (x if n else 16 - x) * 0.25) // 2.7) % len(layers)
+        for y in range(16):
+            for x in range(16):
+                k = 1 + 0.09 * soft(x, y) + rng.uniform(-0.04, 0.04)
+                if bed(x, y) != bed(x, y - 1):
+                    k *= 1.16
+                elif bed(x, y) != bed(x, y + 1):
+                    k *= 0.72
+                im.putpixel((x, y), shade(layers[bed(x, y)], k))
+        x = 5 + 4 * n
+        for y in range(16):
+            if 2 <= y <= 13:
+                im.putpixel((x % 16, y), (70, 46, 24))
+                vein.putpixel((x % 16, y), (255, 206, 120, 235) if y % 4 else (255, 240, 196, 255))
+                if y in (5, 10):
+                    for i in range(1, 4):
+                        side = (x + i * (1 if y == 5 else -1)) % 16
+                        im.putpixel((side, y + i // 2), (70, 46, 24))
+                        vein.putpixel((side, y + i // 2), (232, 150, 62, 200 - 40 * i))
+            x += rng.choice((-1, 0, 1))
+        end = "_b" if n else ""
+        save("conjured_stone" + end, im)
+        save(f"conjured_stone{end}_glow", vein)
+        shape("conjured_stone" + end, {"all": "conjured_stone" + end, "glow": f"conjured_stone{end}_glow", "particle": "conjured_stone" + end}, box(0, 0, 0, 16, 16, 16, "#all"),
+              box(-0.01, -0.01, -0.01, 16.01, 16.01, 16.01, "#glow", True, "north south east west"))
+    write(A / "blockstates/conjured_stone.json", {"variants": {"": [{"model": f"dynasty:block/conjured_stone{end}", **({"y": y} if y else {})} for end in ("", "_b") for y in (0, 90, 180, 270)]}})
+
+
 def imperial_models():
     for n in ("imperial_bricks", "cracked_imperial_bricks", "mossy_imperial_bricks", "imperial_tiles", "imperial_relief", "bell_bronze"):
         cube(n)
@@ -484,7 +519,8 @@ def main():
         cube(name)
     imperial()
     imperial_models()
-    tags = {"minecraft/tags/block/mineable/hoe": ["thatch", "thatch_stairs", "thatch_slab"], "minecraft/tags/block/mineable/pickaxe": [*PLASTERS, *IMPERIAL],
+    conjured()
+    tags = {"minecraft/tags/block/mineable/hoe": ["thatch", "thatch_stairs", "thatch_slab"], "minecraft/tags/block/mineable/pickaxe": [*PLASTERS, *IMPERIAL, "conjured_stone"],
             "minecraft/tags/block/needs_diamond_tool": list(IMPERIAL),
             "minecraft/tags/block/stairs": ["thatch_stairs", "imperial_stairs"], "minecraft/tags/block/slabs": ["thatch_slab", "imperial_slab"]}
     for path, blocks in tags.items():

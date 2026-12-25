@@ -260,8 +260,8 @@ def ribbons():
         return value
 
     # Of the size at which they are shown: Wheel.SIZE and Orders.SIZE.
-    soft("hud/wheel", 160, 160, wheel(160, 4))
-    soft("hud/sector", 160, 160, sector(160, 45))
+    soft("hud/wheel", 160, 160, wheel(160, 8))
+    soft("hud/sector", 160, 160, sector(160, 22.5))
     soft("hud/orders", 208, 208, wheel(208, 10))
     soft("hud/order", 208, 208, sector(208, 18))
     soft("hud/mana", 176, 5, lambda x, y: (70 + 90 * (y < -0.3) - 24 * (y > 0.5), 140 + 70 * (y < -0.3) - 40 * (y > 0.5), 226 - 40 * (y > 0.5), 255))

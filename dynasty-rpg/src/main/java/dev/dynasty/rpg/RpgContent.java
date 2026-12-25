@@ -107,7 +107,10 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
             JsonObject o = e.getAsJsonObject();
             Map<Boon, Double> boons = new EnumMap<>(Boon.class);
             o.getAsJsonObject("boons").entrySet().forEach(b -> boons.put(named(Boon.class, b.getKey()), b.getValue().getAsDouble()));
-            perks.put(id, new Perk(id, named(Skill.class, id.substring(0, id.indexOf('/'))), text(o, "title"), text(o, "text"), boons));
+            Skill skill = named(Skill.class, id.substring(0, id.indexOf('/')));
+            // Two that follow each other in the file are a pair.
+            int before = (int) perks.values().stream().filter(p -> p.skill() == skill).count();
+            perks.put(id, new Perk(id, skill, before / 2, text(o, "title"), text(o, "text"), boons));
         });
         each("troops.json", (id, e) -> {
             JsonObject o = e.getAsJsonObject();
@@ -175,7 +178,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
 
     /**
      * @param skill skill
-     * @return the two perks it offers
+     * @return the perks it offers, pair after pair
      */
     public List<Perk> perks(Skill skill) {
         return perks.values().stream().filter(p -> p.skill() == skill).toList();
@@ -192,7 +195,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
     /** Deeds must name things that exist, and every goal must be reachable by some deed or by the world. */
     private void check() {
         for (Skill s : Skill.values()) {
-            require(perks(s).size() == 2, s.key() + " needs two perks to choose from");
+            require(perks(s).size() == Skill.PERKS, s.key() + " needs " + Skill.PERKS + " perks to choose from");
         }
         require(meals.values().stream().filter(m -> m.items().isEmpty()).count() == 1 && meals.values().iterator().next().items().isEmpty(),
                 "the first meal, and only that, stands for any food without a name");
@@ -265,8 +268,12 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
         JsonObject b = o.getAsJsonObject("bolt");
         Optional<Spell.Bolt> bolt = Optional.ofNullable(b).map(x -> new Spell.Bolt(named(DamageType.class, text(x, "type")), num(x, "harm"), num(x, "speed"),
                 num(x, "drop"), num(x, "range"), num(x, "burst"), num(x, "poise"), num(x, "guard"), (int) num(x, "pierce"), num(x, "burning"), num(x, "chill")));
-        return new Spell(id, text(o, "title"), text(o, "text"), named(Skill.class, text(o, "school")), num(o, "mana"), text(o, "gesture"),
-                num(o, "pace"), bolt, o.has("heal") ? num(o, "heal") : 0, Integer.parseInt(text(o, "colour").substring(1), 16));
+        Map<String, Double> measures = new HashMap<>();
+        if (o.has("measures")) {
+            o.getAsJsonObject("measures").entrySet().forEach(e -> measures.put(e.getKey(), e.getValue().getAsDouble()));
+        }
+        return new Spell(id, text(o, "title"), text(o, "text"), named(Skill.class, text(o, "school")), num(o, "mana"), (int) num(o, "needs"), text(o, "gesture"),
+                num(o, "pace"), named(Spell.Shape.class, text(o, "shape")), bolt, measures, Integer.parseInt(text(o, "colour").substring(1), 16));
     }
 
     private static Smithing smithing(JsonObject o) {

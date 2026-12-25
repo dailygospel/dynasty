@@ -4,6 +4,8 @@ import dev.dynasty.combat.Role;
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.magic.SpellBolt;
+import dev.dynasty.mod.magic.SpellSign;
+import dev.dynasty.mod.magic.SpiritWolf;
 import dev.dynasty.mod.mount.Horses;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -32,6 +34,12 @@ public final class DynastyEntities {
     /** A spell in flight. */
     public static final EntityType<SpellBolt> BOLT = register("spell_bolt",
             EntityType.Builder.<SpellBolt>of(SpellBolt::new, MobCategory.MISC).sized(0.3F, 0.3F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().noLootTable());
+    /** A sign that a spell has written on the ground. */
+    public static final EntityType<SpellSign> SIGN = register("spell_sign",
+            EntityType.Builder.<SpellSign>of(SpellSign::new, MobCategory.MISC).sized(0.5F, 0.1F).clientTrackingRange(6).updateInterval(20).noSave().noSummon().noLootTable());
+    /** A wolf that is not quite there. */
+    public static final EntityType<SpiritWolf> SPIRIT_WOLF = register("spirit_wolf",
+            EntityType.Builder.<SpiritWolf>of(SpiritWolf::new, MobCategory.MISC).sized(0.6F, 0.85F).eyeHeight(0.68F).clientTrackingRange(8).noSave().noLootTable());
     /** Something a story left lying there. */
     public static final EntityType<Keepsake> KEEPSAKE = register("keepsake",
             EntityType.Builder.<Keepsake>of(Keepsake::new, MobCategory.MISC).sized(0.7F, 0.7F).clientTrackingRange(6).updateInterval(2).noSave().noSummon().noLootTable());
@@ -48,6 +56,7 @@ public final class DynastyEntities {
 
     /** Registers one type per role. */
     public static void register() {
+        FabricDefaultAttributeRegistry.register(SPIRIT_WOLF, SpiritWolf.attributes());
         for (Role role : Combat.content().roles().values()) {
             float size = (float) role.size();
             float tall = size < GIANT ? Math.min(DOOR, 1.9F * size) : 1.9F * size;

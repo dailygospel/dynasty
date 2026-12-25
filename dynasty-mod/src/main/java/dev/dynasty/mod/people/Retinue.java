@@ -6,7 +6,10 @@ import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.entity.DynastyEntities;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Purpose;
+import dev.dynasty.combat.Role;
+import dev.dynasty.mod.magic.Auras;
 import dev.dynasty.mod.magic.Magic;
+import dev.dynasty.mod.magic.Sorcery;
 import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.saga.Hero;
@@ -65,6 +68,8 @@ public final class Retinue {
     private final Map<Integer, HumanoidNpc> here = new HashMap<>();
     private final Map<String, HumanoidNpc> guests = new HashMap<>();
     private final Map<Integer, Integer> down = new HashMap<>();
+    /** Whoever was called back from the dead, the latest last. */
+    private final List<HumanoidNpc> thralls = new ArrayList<>();
     /** Whether an enemy fell since the last cheer. */
     private boolean won;
     /** Checks since anybody last fought, and checks the cheer still lasts. */
@@ -164,6 +169,74 @@ public final class Retinue {
                 who.heal(0.4F);
             }
         }
+    }
+
+    /** Somebody who had fallen. They remember nothing, and fall for good when their time is over. */
+    private final class Thrall extends Comrade {
+        private int left;
+
+        Thrall(int ticks) {
+            super(hero);
+            this.left = ticks;
+        }
+
+        @Override
+        public Role.Side side(HumanoidNpc who) {
+            return Role.Side.CROWN;
+        }
+
+        @Override
+        public void tick(HumanoidNpc who) {
+            if (--left <= 0 || !hero.player().isAlive()) {
+                part(who);
+            }
+        }
+
+        @Override
+        public void fallen(HumanoidNpc who, LivingEntity by) {
+            part(who);
+        }
+    }
+
+    private void part(HumanoidNpc thrall) {
+        thralls.remove(thrall);
+        if (!thrall.isRemoved()) {
+            Sorcery.parted((ServerLevel) thrall.level(), thrall, hero.player());
+            thrall.discard();
+        }
+    }
+
+    /** @param most how many of those who were called back may stay; the first to come are the first to go */
+    public void release(int most) {
+        thralls.removeIf(HumanoidNpc::isRemoved);
+        while (thralls.size() > Math.max(0, most)) {
+            part(thralls.getFirst());
+        }
+    }
+
+    /**
+     * Calls somebody back who has fallen.
+     *
+     * @param level level
+     * @param role what they were
+     * @param look what they looked like
+     * @param at where they lie
+     * @param yaw where they looked
+     * @param share share of their health they have again
+     * @param ticks how long they stay
+     * @return the one who stands up
+     */
+    public HumanoidNpc raise(ServerLevel level, String role, int look, Vec3 at, float yaw, double share, int ticks) {
+        HumanoidNpc npc = DynastyEntities.person(role).create(level, EntitySpawnReason.EVENT);
+        npc.setLook(look);
+        npc.snapTo(at.x, at.y, at.z, yaw, 0);
+        npc.give(new Thrall(ticks), new FollowGoal(npc, hero.player(), trail, 6 + thralls.size(), () -> false));
+        npc.targets(2, new NearestAttackableTargetGoal<>(npc, LivingEntity.class, 8, true, false, (t, l) -> t.distanceTo(hero.player()) < TAKE_UP && Sorcery.isFoe(hero.player(), t)));
+        npc.toughen(share);
+        level.addFreshEntity(npc);
+        Auras.on(npc).called(ticks);
+        thralls.add(npc);
+        return npc;
     }
 
     private final class Guest extends Comrade {
@@ -431,6 +504,8 @@ public final class Retinue {
         guests.values().forEach(Warhorse::dismiss);
         here.clear();
         guests.clear();
+        thralls.forEach(HumanoidNpc::discard);
+        thralls.clear();
     }
 
     /** Heals everybody, after a night's rest. */

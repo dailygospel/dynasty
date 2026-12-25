@@ -269,6 +269,34 @@ CLIPS = {
         (1.1, dict(hips=(0, -3.6, 2.4))),
     ]),
 
+    # The palm sweeps across the body and holds the air there.
+    "cast_ward": cast(CASTER, 0.95, 0.5, [
+        (0.22, dict(hips=(0.4, -1.8, -1.2), hips_turn=(-16, 0, 0), chest=(-22, 6, 0), hand_l=(-3.5, 17, 7), grip_l=(-40, 30, -40), elbow_l=(1, -0.5, 0), hand_r=(-9, 15.5, 1), foot_l=(2.8, 1.5, 3, 4, 0))),
+        (0.5, dict(hips=(0, -2.2, 1.4), hips_turn=(14, 2, 0), chest=(16, 2, 0), hand_l=(7.5, 21.5, 12), grip_l=(10, 80, -90), elbow_l=(1, -0.4, -0.2), hand_r=(-9.5, 14.5, 0.5), foot_l=(2.8, 1.5, 4.8, 4, 0))),
+        (0.68, dict(hand_l=(7.8, 22, 12), chest=(17, 1, 0))),
+    ]),
+    # The fist goes up, and down to the ground.
+    "cast_slam": cast(CASTER, 1.25, 0.65, [
+        (0.34, dict(hips=(0, -0.8, -1.4), hips_turn=(16, -8, 0), chest=(14, -14, 0), look=(0, 4, 0), hand_l=(7, 30.5, -1), grip_l=(0, 0, -90), elbow_l=(1, 0.3, -0.2), hand_r=(-8.5, 17, 4), foot_l=(2.8, 2.4, 3, 6, -8))),
+        (0.5, dict(hand_l=(7, 31.2, -1.8))),
+        (0.65, dict(hips=(0, -6.2, 2.2), hips_turn=(-16, 26, 0), chest=(-14, 30, 0), look=(0, -16, 0), hand_l=(3, 5.5, 13), grip_l=(0, -60, -90), elbow_l=(1, 0, -0.4), hand_r=(-10.5, 13, -4), grip_r=(-20, 10, 0),
+                    foot_l=(3, 1.5, 7, 4, 0), foot_r=(-3.2, 2.4, -6, -26, 34))),
+        (0.88, dict(hips=(0, -6.3, 2.2), hand_l=(3, 5.2, 13))),
+    ]),
+    # An open hand is held out low, then drawn up, and something rises with it.
+    "cast_call": cast(CASTER, 1.45, 0.9, [
+        (0.35, dict(hips=(0, -2.6, 0.8), hips_turn=(-10, 10, 0), chest=(-8, 16, 0), look=(0, 0, 0), hand_l=(5, 11.5, 10.5), grip_l=(-40, -30, 180), elbow_l=(1, -0.4, 0), hand_r=(-9, 14, 1), foot_l=(2.8, 1.5, 4.4, 4, 0))),
+        (0.55, dict(hand_l=(5, 12.2, 11))),
+        (0.9, dict(hips=(0, -0.6, 0), hips_turn=(6, -4, 0), chest=(8, -10, 0), look=(0, -6, 0), hand_l=(7.5, 28, 9), grip_l=(-20, 50, 180), elbow_l=(1, -0.2, 0.2), hand_r=(-10, 15, -1))),
+        (1.12, dict(hand_l=(7.8, 28.6, 8.6))),
+    ]),
+    # Down, and off.
+    "cast_leap": cast(CASTER, 0.6, 0.25, [
+        (0.14, dict(hips=(0, -5, -0.6), hips_turn=(-6, 18, 0), chest=(0, 18, 0), look=(0, -8, 0), hand_l=(8.5, 12, -5), grip_l=(20, -30, -90), hand_r=(-9, 12.5, -4), grip_r=(-10, -20, 0))),
+        (0.25, dict(hips=(0, 0.6, 1.4), hips_turn=(-6, 6, 0), chest=(0, -6, 0), hand_l=(8, 27, 8), grip_l=(0, 60, -90), hand_r=(-9.5, 20, 4), foot_l=(2.6, 2.6, 2.6, 4, 24), foot_r=(-3, 3, -5, -20, 40))),
+        (0.4, dict(hips=(0, 0, 1), hand_l=(9.5, 23, 4), foot_l=(2.6, 4, 3.6, 4, 10), foot_r=(-3, 3.4, -4, -20, 30))),
+    ]),
+
     # ---- everyday life
     "carry_spear": breathe(UPRIGHT, 3.0, 0.2),
     "bear_standard": breathe(BEARING, 3.0, 0.2),

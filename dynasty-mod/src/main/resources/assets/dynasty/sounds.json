@@ -992,5 +992,126 @@
       "dynasty:war/collapse_1",
       "dynasty:war/collapse_2"
     ]
+  },
+  "magic.gather.storm": {
+    "subtitle": "subtitles.dynasty.magic.gather.storm",
+    "sounds": [
+      "dynasty:magic/gather.storm_1",
+      "dynasty:magic/gather.storm_2",
+      "dynasty:magic/gather.storm_3"
+    ]
+  },
+  "magic.cast.storm": {
+    "subtitle": "subtitles.dynasty.magic.cast.storm",
+    "sounds": [
+      "dynasty:magic/cast.storm_1",
+      "dynasty:magic/cast.storm_2",
+      "dynasty:magic/cast.storm_3"
+    ]
+  },
+  "magic.impact.storm": {
+    "subtitle": "subtitles.dynasty.magic.impact.storm",
+    "sounds": [
+      "dynasty:magic/impact.storm_1",
+      "dynasty:magic/impact.storm_2",
+      "dynasty:magic/impact.storm_3",
+      "dynasty:magic/impact.storm_4"
+    ]
+  },
+  "magic.gather.star": {
+    "subtitle": "subtitles.dynasty.magic.gather.star",
+    "sounds": [
+      "dynasty:magic/gather.star_1",
+      "dynasty:magic/gather.star_2",
+      "dynasty:magic/gather.star_3"
+    ]
+  },
+  "magic.cast.star": {
+    "subtitle": "subtitles.dynasty.magic.cast.star",
+    "sounds": [
+      "dynasty:magic/cast.star_1",
+      "dynasty:magic/cast.star_2",
+      "dynasty:magic/cast.star_3"
+    ]
+  },
+  "magic.impact.star": {
+    "subtitle": "subtitles.dynasty.magic.impact.star",
+    "sounds": [
+      "dynasty:magic/impact.star_1",
+      "dynasty:magic/impact.star_2",
+      "dynasty:magic/impact.star_3"
+    ]
+  },
+  "magic.gather.ward": {
+    "subtitle": "subtitles.dynasty.magic.gather.ward",
+    "sounds": [
+      "dynasty:magic/gather.ward_1",
+      "dynasty:magic/gather.ward_2",
+      "dynasty:magic/gather.ward_3"
+    ]
+  },
+  "magic.cast.ward": {
+    "subtitle": "subtitles.dynasty.magic.cast.ward",
+    "sounds": [
+      "dynasty:magic/cast.ward_1",
+      "dynasty:magic/cast.ward_2",
+      "dynasty:magic/cast.ward_3"
+    ]
+  },
+  "magic.impact.ward": {
+    "subtitle": "subtitles.dynasty.magic.impact.ward",
+    "sounds": [
+      "dynasty:magic/impact.ward_1",
+      "dynasty:magic/impact.ward_2",
+      "dynasty:magic/impact.ward_3"
+    ]
+  },
+  "magic.gather.stone": {
+    "subtitle": "subtitles.dynasty.magic.gather.stone",
+    "sounds": [
+      "dynasty:magic/gather.stone_1",
+      "dynasty:magic/gather.stone_2",
+      "dynasty:magic/gather.stone_3"
+    ]
+  },
+  "magic.cast.stone": {
+    "subtitle": "subtitles.dynasty.magic.cast.stone",
+    "sounds": [
+      "dynasty:magic/cast.stone_1",
+      "dynasty:magic/cast.stone_2",
+      "dynasty:magic/cast.stone_3"
+    ]
+  },
+  "magic.impact.stone": {
+    "subtitle": "subtitles.dynasty.magic.impact.stone",
+    "sounds": [
+      "dynasty:magic/impact.stone_1",
+      "dynasty:magic/impact.stone_2",
+      "dynasty:magic/impact.stone_3"
+    ]
+  },
+  "magic.gather.call": {
+    "subtitle": "subtitles.dynasty.magic.gather.call",
+    "sounds": [
+      "dynasty:magic/gather.call_1",
+      "dynasty:magic/gather.call_2",
+      "dynasty:magic/gather.call_3"
+    ]
+  },
+  "magic.cast.call": {
+    "subtitle": "subtitles.dynasty.magic.cast.call",
+    "sounds": [
+      "dynasty:magic/cast.call_1",
+      "dynasty:magic/cast.call_2",
+      "dynasty:magic/cast.call_3"
+    ]
+  },
+  "magic.impact.call": {
+    "subtitle": "subtitles.dynasty.magic.impact.call",
+    "sounds": [
+      "dynasty:magic/impact.call_1",
+      "dynasty:magic/impact.call_2",
+      "dynasty:magic/impact.call_3"
+    ]
   }
 }
