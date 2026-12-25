@@ -5,6 +5,7 @@
   "mixins": [
     "FoodPropertiesMixin",
     "MobAccessor",
+    "NaturalSpawnerMixin",
     "PlayerMixin",
     "TreeFeatureMixin"
   ],
