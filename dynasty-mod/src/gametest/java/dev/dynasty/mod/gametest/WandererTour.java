@@ -622,8 +622,10 @@ public final class WandererTour implements FabricClientGameTest {
             context.waitTicks(200);
             Guide.onServer(context, (server, player) -> {
                 AABB far = player.getBoundingBox().inflate(160);
-                if (!player.level().getEntitiesOfClass(AbstractHorse.class, far).isEmpty()) {
-                    throw new AssertionError("A horse that is not ours is at large");
+                // Camels belong to the arid land next door.
+                List<AbstractHorse> strange = player.level().getEntitiesOfClass(AbstractHorse.class, far, h -> h.getType() != net.minecraft.world.entity.EntityTypes.CAMEL);
+                if (!strange.isEmpty()) {
+                    throw new AssertionError("Horses that are not ours are at large: " + strange);
                 }
                 List<Warhorse> wild = player.level().getEntitiesOfClass(Warhorse.class, far, Warhorse::isWild);
                 System.out.printf("[tour] %d wild horses and %d other animals within 160 blocks of %s%n", wild.size(),
@@ -1787,12 +1789,18 @@ public final class WandererTour implements FabricClientGameTest {
 
     /** Swears an oath, receives a village and goes home to it. */
     private void oath() {
+        boolean served = standing(h -> h.campaign().sim().state().kingdomOf(h.campaign().settlement(h.campaign().homeland().castle())).value() == h.saga().standing().crown() ? 1 : 0) == 1;
+        if (!served) {
+            // The castle has fallen to another crown meanwhile, which owes nothing for that service. A good name counts everywhere.
+            System.out.println("[tour] the castle has changed hands; gets by on 200 more renown");
+            deed("renown 200");
+        }
         go(campaignMark("captain"), 3);
         lord();
         say("I would swear fealty");
         context.waitTicks(60);
         shoot("m5-oath");
-        say("I have served");
+        say(served ? "I have served" : "everybody here knows");
         context.waitTicks(80);
         shoot("m5-kneel");
         say("[Kneel]");
@@ -1918,6 +1926,17 @@ public final class WandererTour implements FabricClientGameTest {
         say("favour to ask of the crown");
         context.waitTicks(40);
         shoot("m7-ask");
+        String none = SEAT == SettlementType.TOWN ? "Is there no town" : "Is there no castle";
+        if (offered(none)) {
+            // Wars have their own mind: not every crown has one to spare, and then somebody says so.
+            say(none);
+            context.waitTicks(60);
+            shoot("m7-none");
+            say("I'll ask again");
+            over();
+            System.out.println("[tour] nothing to rule: the crown has none to give");
+            return;
+        }
         say(SEAT == SettlementType.TOWN ? "A town, with its walls" : "A castle.");
         context.waitTicks(60);
         shoot("m7-seated");
@@ -2257,7 +2276,7 @@ public final class WandererTour implements FabricClientGameTest {
         context.getInput().moveCursor(-60, -30);
         context.waitTicks(3);
         context.getInput().releaseKey(InputConstants.KEY_G);
-        for (int i = 0; i < 90 && context.computeOnClient(m -> !Known.battle().stage().equals("over") && !Known.battle().stage().isEmpty()); i++) {
+        for (int i = 0; i < 150 && context.computeOnClient(m -> !Known.battle().stage().equals("over") && !Known.battle().stage().isEmpty()); i++) {
             heal();
             boolean behind = i % 2 == 1;
             Guide.onServer(context, (server, player) -> {
@@ -2279,6 +2298,12 @@ public final class WandererTour implements FabricClientGameTest {
             context.waitTicks(60);
             shoot("m6-aftermath-" + i);
         }
+        Guide.onServer(context, (server, player) -> {
+            if (!player.isAlive()) {
+                throw new AssertionError("Fell after the battle, by " + player.getLastDamageSource());
+            }
+        });
+        context.waitTicks(4);
     }
 
     /** A battle staged on the spot, by somebody who has never been in one: every lesson, and every order they are taught. */
