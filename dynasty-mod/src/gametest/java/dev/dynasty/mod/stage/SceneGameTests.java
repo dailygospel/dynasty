@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -123,10 +124,12 @@ public final class SceneGameTests {
         helper.getLevel().setBlockAndUpdate(floor.above().east(), Blocks.BLAST_FURNACE.defaultBlockState());
         helper.getLevel().setBlockAndUpdate(floor.above().west(), Blocks.BLAST_FURNACE.defaultBlockState());
         helper.getLevel().setBlockAndUpdate(floor.above().north(), Blocks.BLAST_FURNACE.defaultBlockState());
-        Vec3 at = Scenery.clear(CampaignManager.campaign(), Vec3.atBottomCenterOf(floor.above()));
+        Vec3 at = Scenery.clear(CampaignManager.campaign(), Vec3.atBottomCenterOf(floor.above()), Set.of());
         helper.assertTrue(BlockPos.containing(at).equals(floor.above().south()), "it lies at " + at);
-        Vec3 there = Scenery.clear(CampaignManager.campaign(), at);
+        Vec3 there = Scenery.clear(CampaignManager.campaign(), at, Set.of());
         helper.assertTrue(there.equals(at), "moved without need to " + there);
+        Vec3 beside = Scenery.clear(CampaignManager.campaign(), at, Set.of(floor.above().south()));
+        helper.assertFalse(beside.equals(at), "it lies under somebody's boots");
         helper.succeed();
     }
 

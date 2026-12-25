@@ -28,6 +28,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -300,19 +302,32 @@ public final class Scenery {
         return out;
     }
 
-    /** Beside a place in a house there may be a wall or a furnace: the nearest spot on the same floor where a thing can be seen. */
-    static Vec3 clear(Campaign c, Vec3 at) {
+    /**
+     * Beside a place in a house there may be a wall or a furnace, or somebody at work: the nearest spot on the same floor where a thing can be seen and nobody stands on it.
+     *
+     * @param c campaign
+     * @param at where it should lie
+     * @param busy where people work and sit
+     * @return where it lies
+     */
+    static Vec3 clear(Campaign c, Vec3 at, Set<BlockPos> busy) {
         BlockPos b = BlockPos.containing(at);
-        return BlockPos.betweenClosedStream(b.offset(-2, 0, -2), b.offset(2, 0, 2)).map(BlockPos::immutable)
+        return BlockPos.betweenClosedStream(b.offset(-3, 0, -3), b.offset(3, 0, 3)).map(BlockPos::immutable).filter(x -> !busy.contains(x))
                 .filter(x -> c.level().getBlockState(x).getCollisionShape(c.level(), x).isEmpty() && c.level().getBlockState(x.below()).isFaceSturdy(c.level(), x.below(), Direction.UP))
                 .min(Comparator.comparingDouble(x -> x.distSqr(b))).filter(x -> !x.equals(b)).map(Vec3::atBottomCenterOf).orElse(at);
+    }
+
+    /** Where the people of a settlement are during the day. */
+    private static Set<BlockPos> busy(Campaign c, Scenes.Place p) {
+        return p.kind() != Scenes.Kind.INDOORS ? Set.of() : c.folk(c.plan(new SettlementId(number(c, p)))).stream().flatMap(r -> Stream.concat(r.work().stream(), r.leisure().stream()))
+                .map(s -> new BlockPos(s.spot().x(), s.spot().y(), s.spot().z())).collect(Collectors.toSet());
     }
 
     private static Entity enter(Campaign c, Scenes.Part p) {
         Vec3 at = where(c, p);
         if (p.role().isEmpty()) {
             boolean open = rules().place(p.at()).kind() == Scenes.Kind.OPEN;
-            return Cast.thing(c, open ? Vec3.atBottomCenterOf(Footing.ground(c.level(), (int) Math.floor(at.x), (int) Math.floor(at.z))) : clear(c, at), p.item(), p.talk());
+            return Cast.thing(c, open ? Vec3.atBottomCenterOf(Footing.ground(c.level(), (int) Math.floor(at.x), (int) Math.floor(at.z))) : clear(c, at, busy(c, rules().place(p.at()))), p.item(), p.talk());
         }
         Spot s = Crown.beside(spot(c, p.at()), p.right(), p.back());
         if (rules().place(p.at()).kind() == Scenes.Kind.OPEN) {

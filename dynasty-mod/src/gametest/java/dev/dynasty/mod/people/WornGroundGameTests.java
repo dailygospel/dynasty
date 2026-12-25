@@ -10,6 +10,7 @@ import dev.dynasty.terrain.Trails;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -111,20 +112,22 @@ public final class WornGroundGameTests {
     public void feetWearTheGround(GameTestHelper helper) {
         Campaign c = CampaignManager.campaign();
         WornGround w = ground(helper, c);
-        int t = first(w, Trails.Kind.SHORTCUT, c);
-        Trails.Trail way = w.trails().all().get(t);
         LevelChunk chunk = null;
         int o = -1;
-        for (LevelChunk k : chunks(helper, way, way.x().length / 3, way.x().length)) {
-            Block[] now = surface(k);
-            BitSet wild = w.wild(k.getPos().x(), k.getPos().z());
-            for (int i = 0; i < 256 && o < 0; i++) {
-                if (wild.get(i) && (now[i] == Blocks.GRASS_BLOCK || now[i] == Blocks.SNOW_BLOCK) && k.getBlockState(top(k, i).above()).isAir()) {
-                    chunk = k;
-                    o = i;
+        // Which way is taken depends on the wars of the day, and some lead through nothing but woods or sand.
+        for (Trails.Trail way : w.trails().all().stream().filter(t -> t.kind() == Trails.Kind.SHORTCUT).sorted(Comparator.comparingDouble(Trails.Trail::length)).limit(12).toList()) {
+            for (LevelChunk k : chunk == null ? chunks(helper, way, way.x().length / 3, way.x().length) : List.<LevelChunk>of()) {
+                Block[] now = surface(k);
+                BitSet wild = w.wild(k.getPos().x(), k.getPos().z());
+                for (int i = 0; i < 256 && o < 0; i++) {
+                    if (wild.get(i) && (now[i] == Blocks.GRASS_BLOCK || now[i] == Blocks.SNOW_BLOCK) && k.getBlockState(top(k, i).above()).isAir()) {
+                        chunk = k;
+                        o = i;
+                    }
                 }
             }
         }
+        helper.assertTrue(chunk != null, "no grass beside any way");
         // As it is when a chunk is loaded: whatever another test has left there is as old as it is.
         w.paint(chunk);
         BlockPos at = top(chunk, o);
