@@ -172,7 +172,8 @@ public final class SiegeGameTests {
                     int winner = b.field().winner();
                     Battles.drop(b);
                     helper.assertTrue(winner >= 0, "nobody won " + name);
-                    helper.assertTrue(b.fallen(0) + b.fallen(1) > 8, "they ran without a fight from " + name);
+                    // Those within may give up early once the wall is lost, but not before there has been a fight on it.
+                    helper.assertTrue(b.fallen(0) + b.fallen(1) > 3 && b.field().time() > 800, "they ran without a fight from " + name);
                     helper.assertTrue(most[1] + most[2] > 0, "nobody got into " + name + " or onto its walls");
                     AABB all = new AABB(k.x() - 70, k.base() - 20, k.z() - 70, k.x() + 70, k.base() + 60, k.z() + 70);
                     helper.assertTrue(level.getEntitiesOfClass(SiegeEngine.class, all).isEmpty(), "engines were left behind before " + name);
