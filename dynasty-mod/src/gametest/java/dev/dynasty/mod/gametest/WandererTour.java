@@ -177,15 +177,16 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("jobs", this::jobs);
         chapter("friends", this::friends);
         chapter("parade", this::parade);
+        // Before there is a holding: nobody is a thief in a village of their own.
+        chapter("meal", this::meal);
+        chapter("theft", this::theft);
+        chapter("lodging", this::lodging);
+        chapter("plunder", this::plunder);
         chapter("service", this::service);
         chapter("oath", this::oath);
         chapter("muster", this::muster);
         chapter("war", this::war);
         chapter("rule", this::rule);
-        chapter("meal", this::meal);
-        chapter("theft", this::theft);
-        chapter("lodging", this::lodging);
-        chapter("plunder", this::plunder);
         chapter("herd", this::herd);
         if (System.getProperty("dynasty.chapters", "").contains("reel")) {
             reel();
@@ -605,29 +606,38 @@ public final class WandererTour implements FabricClientGameTest {
 
     /** Wild horses roam the steppe and nobody else's do. One is fed until it trusts, ridden until it gives in, and the old one waits in a stable. */
     private void herd() {
-        AtomicReference<Vec3> steppe = new AtomicReference<>();
-        Guide.onServer(context, (server, player) -> {
-            var found = server.overworld().findClosestBiome3d(b -> b.is(DynastyMod.id("steppe")), player.blockPosition(), 6400, 64, 64);
-            BlockPos at = found.getFirst().offset(48, 0, 48);
-            server.overworld().getChunk(at);
-            steppe.set(Vec3.atBottomCenterOf(Footing.ground(server.overworld(), at.getX(), at.getZ())));
-        });
-        context.waitFor(m -> steppe.get() != null, 2400);
-        go(steppe.get(), 0);
-        context.waitTicks(200);
         AtomicReference<Vec3> herd = new AtomicReference<>();
-        Guide.onServer(context, (server, player) -> {
-            AABB far = player.getBoundingBox().inflate(160);
-            if (!player.level().getEntitiesOfClass(AbstractHorse.class, far).isEmpty()) {
-                throw new AssertionError("A horse that is not ours is at large");
-            }
-            List<Warhorse> wild = player.level().getEntitiesOfClass(Warhorse.class, far, Warhorse::isWild);
-            System.out.printf("[tour] %d wild horses within 160 blocks%n", wild.size());
-            Warhorse near = wild.stream().min(Comparator.comparingDouble(player::distanceToSqr)).orElseThrow(() -> new AssertionError("No wild horses on the steppe"));
-            herd.set(near.position());
-            player.setGameMode(GameType.SPECTATOR);
-        });
-        context.waitFor(m -> herd.get() != null, 100);
+        // Herds are where they are, so one looks in a few places.
+        for (int i = 0; i < 4 && herd.get() == null; i++) {
+            AtomicReference<Vec3> steppe = new AtomicReference<>();
+            int on = 48 + 224 * i;
+            Guide.onServer(context, (server, player) -> {
+                var found = server.overworld().findClosestBiome3d(b -> b.is(DynastyMod.id("steppe")), player.blockPosition().offset(on, 0, on), 6400, 64, 64);
+                BlockPos at = found.getFirst();
+                server.overworld().getChunk(at);
+                steppe.set(Vec3.atBottomCenterOf(Footing.ground(server.overworld(), at.getX(), at.getZ())));
+            });
+            context.waitFor(m -> steppe.get() != null, 2400);
+            go(steppe.get(), 0);
+            context.waitTicks(200);
+            Guide.onServer(context, (server, player) -> {
+                AABB far = player.getBoundingBox().inflate(160);
+                if (!player.level().getEntitiesOfClass(AbstractHorse.class, far).isEmpty()) {
+                    throw new AssertionError("A horse that is not ours is at large");
+                }
+                List<Warhorse> wild = player.level().getEntitiesOfClass(Warhorse.class, far, Warhorse::isWild);
+                System.out.printf("[tour] %d wild horses and %d other animals within 160 blocks of %s%n", wild.size(),
+                        player.level().getEntitiesOfClass(net.minecraft.world.entity.animal.Animal.class, far).size(), player.blockPosition().toShortString());
+                wild.stream().min(Comparator.comparingDouble(player::distanceToSqr)).ifPresent(near -> {
+                    herd.set(near.position());
+                    player.setGameMode(GameType.SPECTATOR);
+                });
+            });
+            context.waitTicks(4);
+        }
+        if (herd.get() == null) {
+            throw new AssertionError("No wild horses on the steppe");
+        }
         Guide.onServer(context, (server, player) -> {
             BlockPos g = Footing.ground(server.overworld(), (int) herd.get().x, (int) herd.get().z + 9);
             turn(player, Vec3.atBottomCenterOf(g).add(0, 4, 4), herd.get().add(0, 1, 0));
@@ -1501,8 +1511,7 @@ public final class WandererTour implements FabricClientGameTest {
         go(campaignMark("vane"), 9);
         context.waitTicks(80);
         shoot("den");
-        look(HumanoidNpc.class, n -> n.role().id().equals("vane"));
-        use();
+        talk(n -> n.role().id().equals("vane"));
         context.waitTicks(40);
         shoot("talk-vane");
         say("She has a question");
@@ -1538,6 +1547,7 @@ public final class WandererTour implements FabricClientGameTest {
         meet("brannoc", "I need somebody who can swing that axe", "For people who can't pay for help", "Welcome, Brannoc");
         go(campaignMark("corvane"), 4);
         meet("esmeray", "How|four thousand|I lost count", "I could use somebody who sees far", "Both. I go places", "Welcome, Esmeray");
+        go(seat("town/church"), 0);
         meet("evander", "What do I owe you|Why aren't you", "I could use a healer", "It isn't", "Welcome, Evander");
         for (String who : List.of("brannoc", "esmeray", "evander")) {
             // What a few weeks on the road together would have earned.
@@ -1804,6 +1814,11 @@ public final class WandererTour implements FabricClientGameTest {
         land();
     }
 
+    /** The names of the horses for sale on the open counter; treats for them lie there as well, but do not run out. */
+    private List<String> horses() {
+        return context.computeOnClient(m -> ((CounterScreen) m.gui.screen()).rows().stream().filter(r -> r.stock() > 0 && r.buy() > 0).map(r -> r.title().show().getString()).toList());
+    }
+
     /** Buys a horse and visits the camp in which the crown it serves gathers its host. */
     private void muster() {
         deed("coin 30000");
@@ -1817,18 +1832,18 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
         context.waitTicks(10);
         shoot("m6-stable");
-        int stalls = context.computeOnClient(m -> ((CounterScreen) m.gui.screen()).rows().size());
+        int stalls = horses().size();
         if (stalls < 3 || stalls > 5) {
             throw new AssertionError(stalls + " horses for sale");
         }
         // The dearest: they are sorted.
-        String wanted = context.computeOnClient(m -> ((CounterScreen) m.gui.screen()).rows().getLast().title().show().getString());
+        String wanted = horses().getLast();
         pick(wanted);
         shoot("m6-stable-dearest");
         Guide.press(context, "dynasty.counter.do.buy");
         context.waitTicks(20);
         require("the horse one chose is theirs", h -> h.saga().horse().filter(m -> m.name().equals(wanted)).isPresent());
-        if (context.computeOnClient(m -> ((CounterScreen) m.gui.screen()).rows().size()) != stalls - 1) {
+        if (horses().size() != stalls - 1) {
             throw new AssertionError("The horse is still for sale");
         }
         shoot("m6-stable-after");
@@ -2867,8 +2882,9 @@ public final class WandererTour implements FabricClientGameTest {
         grab();
         context.waitTicks(20);
         shoot("plunder-outlaws");
+        // Some of them turn on the company instead of the thief.
         AtomicReference<Boolean> angry = new AtomicReference<>(false);
-        Guide.onServer(context, (server, player) -> angry.set(campaign().marks().contains("rook_war") && player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(40), n -> n.isOutlaw() && n.getTarget() == player).size() > 1));
+        Guide.onServer(context, (server, player) -> angry.set(campaign().marks().contains("rook_war") && player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(40), n -> n.isOutlaw() && n.getTarget() != null).size() > 1));
         context.waitTicks(4);
         if (!angry.get()) {
             throw new AssertionError("The outlaws do not mind");
@@ -2884,7 +2900,13 @@ public final class WandererTour implements FabricClientGameTest {
             }
             context.waitTicks(15);
         }
-        throw new AssertionError("No guard ever came");
+        AtomicReference<String> watch = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> watch.set("at " + player.blockPosition().toShortString() + ", guards: " + player.level().getEntitiesOfClass(HumanoidNpc.class,
+                player.getBoundingBox().inflate(130), n -> n.purpose() instanceof Townsfolk.Neighbour b && b.isGuard()).stream()
+                .map(n -> n.blockPosition().toShortString() + " " + n.rest() + (n.getNavigation().getPath() == null ? " standing" : " walking to " + n.getNavigation().getPath().getTarget().toShortString()
+                        + (n.getNavigation().getPath().canReach() ? "" : " in vain"))).toList()));
+        context.waitTicks(4);
+        throw new AssertionError("No guard ever came; " + watch.get());
     }
 
     private static int owed(Hero h) {
@@ -2913,6 +2935,10 @@ public final class WandererTour implements FabricClientGameTest {
     /** Steals under somebody's nose. */
     private void caught() {
         for (int tries = 0; tries < 6 && standing(WandererTour::owed) == 0; tries++) {
+            if (context.computeOnClient(m -> m.gui.screen() != null)) {
+                // Behind the lid of the last one nothing else can be opened.
+                close();
+            }
             rummage(false, false);
             Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(60),
                     n -> n.purpose() instanceof Townsfolk.Neighbour b && !b.isGuard() && !n.role().id().equals("reeve")).stream().min(Comparator.comparingDouble(player::distanceToSqr)).ifPresent(n -> {
@@ -2925,6 +2951,7 @@ public final class WandererTour implements FabricClientGameTest {
             use();
             grab();
         }
+        require("somebody saw the thief", h -> owed(h) > 0);
     }
 
     /** Faces a barrel that still holds something, with or without anybody looking. */
@@ -3836,6 +3863,19 @@ public final class WandererTour implements FabricClientGameTest {
         // Client and server take turns in a test, so neither may wait for the other.
         AtomicReference<Vec3> at = new AtomicReference<>();
         Guide.onServer(context, (server, player) -> at.set(Marks.where(campaign(), mark)));
+        context.waitFor(m -> at.get() != null, 100);
+        return at.get();
+    }
+
+    /** The first seat in some building of the town; whoever waits in one only comes in once somebody is near. */
+    private Vec3 seat(String building) {
+        AtomicReference<Vec3> at = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            var plan = campaign().plan(campaign().homeland().town());
+            var piece = plan.pieces().stream().filter(p -> p.blueprint().id().contains(building)).findFirst().orElseThrow();
+            var spot = piece.spot(piece.blueprint().anchors().stream().filter(a -> a.kind().equals("seat")).findFirst().orElseThrow());
+            at.set(new Vec3(spot.x() + 0.5, spot.y(), spot.z() + 0.5));
+        });
         context.waitFor(m -> at.get() != null, 100);
         return at.get();
     }
