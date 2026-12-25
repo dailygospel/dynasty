@@ -58,6 +58,8 @@ public final class Cast {
     }
 
     private static final Map<String, Entity> HERE = new HashMap<>();
+    /** Whose seat, bench or counter is whose as long as they are there. */
+    private static final Map<HumanoidNpc, Spot> PLACES = new HashMap<>();
     private static List<Part> all;
     private static final List<Part> PARTS = List.of(
             new Part("journal", c -> any(h -> h.value("quest:bell") == 1), c -> Marks.where(c, "chapel"),
@@ -105,7 +107,10 @@ public final class Cast {
     /** Hooks into the server. */
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(Cast::tick);
-        ServerLifecycleEvents.SERVER_STOPPED.register(s -> HERE.clear());
+        ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
+            HERE.clear();
+            PLACES.clear();
+        });
     }
 
     /**
@@ -115,6 +120,15 @@ public final class Cast {
     static Entity here(String name) {
         Entity e = HERE.get(name);
         return e == null || e.isRemoved() ? null : e;
+    }
+
+    /**
+     * @param at a place somebody would like to be in
+     * @return whether somebody a story needs is there already
+     */
+    public static boolean isTaken(Spot at) {
+        PLACES.keySet().removeIf(Entity::isRemoved);
+        return PLACES.values().stream().anyMatch(s -> s.x() == at.x() && s.y() == at.y() && s.z() == at.z());
     }
 
     /**
@@ -239,6 +253,7 @@ public final class Cast {
         npc.setPermanentlyInvulnerable(true);
         npc.give(why, new RoutineGoal(npc, () -> stop));
         c.level().addFreshEntity(npc);
+        PLACES.put(npc, at);
         return npc;
     }
 

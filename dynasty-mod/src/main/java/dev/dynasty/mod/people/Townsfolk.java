@@ -10,6 +10,7 @@ import dev.dynasty.mod.entity.Purpose;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.war.Leaguer;
 import dev.dynasty.mod.saga.Law;
+import dev.dynasty.mod.stage.Cast;
 import dev.dynasty.strategy.id.LordId;
 import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.realm.Lord;
@@ -23,6 +24,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
@@ -202,7 +204,7 @@ public final class Townsfolk {
 
     private static boolean arrive(Campaign c, SitePlan plan, Resident r, Seat seat) {
         ServerLevel level = c.level();
-        Stop at = Leaguer.refuge(c, plan, r);
+        Stop at = whereabouts(c, plan, r);
         BlockPos p = new BlockPos(at.spot().x(), at.spot().y(), at.spot().z());
         if (!level.isPositionEntityTicking(p) || absent(c, plan, r)) {
             return false;
@@ -235,7 +237,7 @@ public final class Townsfolk {
         npc.setName(name.text());
         npc.setOpen(true);
         npc.pose(at.clip(), at.rest());
-        npc.give(new Neighbour(plan, r, dialogue, name), new RoutineGoal(npc, () -> Leaguer.refuge(c, plan, r)));
+        npc.give(new Neighbour(plan, r, dialogue, name), new RoutineGoal(npc, () -> whereabouts(c, plan, r)));
         if (r.role().equals("guard")) {
             npc.duty(new ArrestGoal(npc));
             var range = npc.getAttribute(Attributes.FOLLOW_RANGE);
@@ -248,6 +250,23 @@ public final class Townsfolk {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Where somebody is to be found. Nobody sits down on the lap of those a story is about: they do something else until the place is free.
+     *
+     * @param c campaign
+     * @param plan where they live
+     * @param r who
+     * @return where they are to be now
+     */
+    public static Stop whereabouts(Campaign c, SitePlan plan, Resident r) {
+        Stop at = Leaguer.refuge(c, plan, r);
+        if (!Cast.isTaken(at.spot())) {
+            return at;
+        }
+        Stream<Stop> others = Stream.of(r.hearth(), r.bed());
+        return (r.work().contains(at) ? Stream.concat(r.work().stream(), others) : others).filter(s -> !Cast.isTaken(s.spot())).findFirst().orElse(at);
     }
 
     private static Line name(Campaign c, SitePlan plan, Resident r) {
@@ -285,7 +304,7 @@ public final class Townsfolk {
     public static Paymaster paymaster(Campaign c, SettlementId where) {
         SitePlan plan = c.plan(where);
         return c.folk(plan).stream().filter(r -> PAYING.contains(r.role())).findFirst()
-                .map(r -> new Paymaster(name(c, plan, r).text(), r.role(), r.at(c.day(), c.minute()).spot())).orElseThrow();
+                .map(r -> new Paymaster(name(c, plan, r).text(), r.role(), whereabouts(c, plan, r).spot())).orElseThrow();
     }
 
     /**
@@ -294,7 +313,7 @@ public final class Townsfolk {
      * @return where somebody who trades in goods is just now; empty if nobody there does
      */
     public static Optional<Spot> merchant(Campaign c, SitePlan plan) {
-        return c.folk(plan).stream().filter(r -> r.role().equals("merchant")).findFirst().map(r -> r.at(c.day(), c.minute()).spot());
+        return c.folk(plan).stream().filter(r -> r.role().equals("merchant")).findFirst().map(r -> whereabouts(c, plan, r).spot());
     }
 
     /**
@@ -321,7 +340,7 @@ public final class Townsfolk {
             all = c.folk(plan).stream().filter(r -> PAYING.contains(r.role())).toList();
         }
         Resident r = all.get(Math.floorMod(dice, all.size()));
-        return new Addressee(name(c, plan, r).text(), r.role(), r.slot(), r.at(c.day(), c.minute()).spot());
+        return new Addressee(name(c, plan, r).text(), r.role(), r.slot(), whereabouts(c, plan, r).spot());
     }
 
     /** A lord who is on the road is not at home. */

@@ -92,7 +92,7 @@ public final class Marks {
         Optional<Resident> who = c.folk(c.plan(home)).stream().filter(r -> r.role().equals(role)).findFirst();
         if (who.isPresent()) {
             HumanoidNpc npc = Townsfolk.find(home, who.get().slot());
-            return npc != null ? npc.position() : point(who.get().at(c.day(), c.minute()).spot());
+            return npc != null ? npc.position() : point(Townsfolk.whereabouts(c, c.plan(home), who.get()).spot());
         }
         return middle(c, home);
     }

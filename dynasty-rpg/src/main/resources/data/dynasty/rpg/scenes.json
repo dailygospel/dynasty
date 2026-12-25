@@ -14,7 +14,7 @@
     "sar_smithy": {"culture": "sarith", "site": "town", "spots": ["smithy/anvil/0"]},
     "sar_church": {"culture": "sarith", "site": "town", "spots": ["church/altar/0"]},
     "sar_exchange": {"culture": "sarith", "site": "town", "spots": ["guild_hall/bench/1"]},
-    "sar_guild": {"culture": "sarith", "site": "town", "spots": ["guild_hall/clerk/0", "guild_hall/bench/0"]},
+    "sar_guild": {"culture": "sarith", "site": "town", "spots": ["guild_hall/bench/0"]},
     "sar_vault": {"near": "sar_guild", "delve": "vault"},
     "dru_barn": {"culture": "druhmar", "site": "village", "spots": ["barn/fodder/0"]},
     "dru_lair": {"near": "dru_barn", "delve": "lair"},

@@ -4,9 +4,13 @@ import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.gametest.ContinentGameTests;
 import dev.dynasty.mod.people.Footing;
+import dev.dynasty.mod.people.Townsfolk;
 import dev.dynasty.rpg.story.Deed;
 import dev.dynasty.rpg.story.Scenes;
 import dev.dynasty.strategy.worldgen.SettlementSite;
+import dev.dynasty.terrain.SitePlan;
+import dev.dynasty.terrain.people.Resident;
+import dev.dynasty.terrain.people.Stop;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -123,6 +127,31 @@ public final class SceneGameTests {
         helper.assertTrue(BlockPos.containing(at).equals(floor.above().south()), "it lies at " + at);
         Vec3 there = Scenery.clear(CampaignManager.campaign(), at);
         helper.assertTrue(there.equals(at), "moved without need to " + there);
+        helper.succeed();
+    }
+
+    /** Whoever works or sits where a story needs somebody goes elsewhere, and comes back once the place is free. */
+    @GameTest(environment = "dynasty-gametest:alone")
+    public void nobodyStandsInSomebodyElse(GameTestHelper helper) {
+        Campaign c = CampaignManager.campaign();
+        SitePlan plan = c.plan(c.homeland().town());
+        for (Resident r : c.folk(plan)) {
+            if (r.rhythm() == Resident.Rhythm.FIXTURE) {
+                // They are always in the same place, and no story asks for it.
+                List<BlockPos> asked = Campaign.rules().scenes().parts().values().stream().filter(p -> !p.role().isEmpty() && p.right() == 0 && p.back() == 0).map(p -> Campaign.rules().scenes().place(p.at()))
+                        .filter(p -> isHome(c, p) && p.kind() == Scenes.Kind.INDOORS).map(p -> BlockPos.containing(Scenery.where(c, p.id()))).toList();
+                helper.assertTrue(asked.size() > 3, "only " + asked.size() + " places");
+                c.sim().state().settlements().values().stream().filter(s -> !s.ruined()).map(s -> c.folk(c.plan(s.id()))).flatMap(List::stream).filter(f -> f.rhythm() == r.rhythm()).map(f -> f.work().getFirst().spot())
+                        .forEach(s -> helper.assertFalse(asked.contains(new BlockPos(s.x(), s.y(), s.z())), "a story takes the place of a " + r.role()));
+                continue;
+            }
+            Stop before = Townsfolk.whereabouts(c, plan, r);
+            Entity guest = Cast.person(c, "commoner", "Guest", new Sparring(), before.spot(), "", Stop.Rest.STAND);
+            Stop now = Townsfolk.whereabouts(c, plan, r);
+            guest.discard();
+            helper.assertFalse(now.spot().equals(before.spot()), r + " stays at " + before);
+            helper.assertTrue(Townsfolk.whereabouts(c, plan, r).equals(before), r + " does not come back");
+        }
         helper.succeed();
     }
 
