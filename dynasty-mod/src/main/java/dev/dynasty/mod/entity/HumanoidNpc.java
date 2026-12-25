@@ -13,6 +13,7 @@ import dev.dynasty.mod.combat.Make;
 import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.people.Retinue.Comrade;
+import dev.dynasty.mod.people.WornGround;
 import dev.dynasty.mod.magic.Sorcery;
 import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.saga.Talks;
@@ -91,6 +92,8 @@ public final class HumanoidNpc extends PathfinderMob {
     private Purpose purpose = Purpose.NONE;
     /** Tick until which nobody shouts again. */
     private int hoarse;
+    /** Column they last left a footprint in. */
+    private long tread = Long.MIN_VALUE;
     private Goal task;
     private Service service;
     private boolean threading;
@@ -453,6 +456,9 @@ public final class HumanoidNpc extends PathfinderMob {
         super.customServerAiStep(level);
         Combat.of(this).tick();
         purpose.tick(this);
+        if ((tickCount & 3) == (getId() & 3)) {
+            tread = WornGround.step(this, tread);
+        }
         if (service == null && getTarget() != null && !(isEnemy(getTarget()) && purpose.pursues(this, getTarget()))) {
             setTarget(null);
         }

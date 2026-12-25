@@ -19,6 +19,7 @@ import dev.dynasty.mod.magic.Magic;
 import dev.dynasty.mod.mount.Horses;
 import dev.dynasty.mod.people.Townsfolk;
 import dev.dynasty.mod.people.Travellers;
+import dev.dynasty.mod.people.WornGround;
 import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.saga.Law;
 import dev.dynasty.mod.stage.Cast;
@@ -64,6 +65,7 @@ public final class DynastyMod implements ModInitializer {
         Stores.register();
         Townsfolk.register();
         Travellers.register();
+        WornGround.register();
         Cast.register();
         Bands.register();
         Thieves.register();

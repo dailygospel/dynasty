@@ -84,6 +84,33 @@ final class RoadNetwork {
         };
     }
 
+    /** Length of the shortest way along the roads from the heart of one settlement to that of another. */
+    double length(int from, int to) {
+        double[] best = new double[x.length];
+        Arrays.fill(best, Double.MAX_VALUE);
+        PriorityQueue<double[]> open = new PriorityQueue<>((a, b) -> Double.compare(a[1], b[1]));
+        best[centre[from]] = 0;
+        open.add(new double[] {centre[from], 0});
+        while (!open.isEmpty()) {
+            double[] now = open.poll();
+            int i = (int) now[0];
+            if (i == centre[to]) {
+                return now[1];
+            }
+            if (now[1] > best[i]) {
+                continue;
+            }
+            for (int j : links[i]) {
+                double d = now[1] + Math.hypot(x[j] - x[i], z[j] - z[i]);
+                if (d < best[j]) {
+                    best[j] = d;
+                    open.add(new double[] {j, d});
+                }
+            }
+        }
+        return Double.MAX_VALUE;
+    }
+
     private static List<Node> strategic(ContinentMap map, List<SiteFrame> sites) {
         Map<Road.Point, Node> byCell = new LinkedHashMap<>();
         for (Road r : map.roads()) {

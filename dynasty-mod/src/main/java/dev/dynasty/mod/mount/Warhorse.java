@@ -8,6 +8,7 @@ import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.DynastySounds;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.people.Footing;
+import dev.dynasty.mod.people.WornGround;
 import dev.dynasty.mod.saga.Hero;
 import dev.dynasty.mod.saga.Heroes;
 import java.util.SplittableRandom;
@@ -80,6 +81,8 @@ public final class Warhorse extends PathfinderMob implements PlayerRideableJumpi
     private boolean clambering;
     private double lastX;
     private double lastZ;
+    /** Column it last left a hoofprint in. */
+    private long tread = Long.MIN_VALUE;
     private int alone;
     private Player owner;
     private double stride;
@@ -320,6 +323,9 @@ public final class Warhorse extends PathfinderMob implements PlayerRideableJumpi
             } else {
                 Charge.tick(this);
                 loose();
+                if (isVehicle() && (tickCount & 3) == (getId() & 3)) {
+                    tread = WornGround.step(this, tread);
+                }
             }
         }
         hooves(Math.hypot(dx, dz));

@@ -395,6 +395,42 @@ public final class LandModel {
         return compute(chunkX, chunkZ, true);
     }
 
+    /**
+     * One column by itself, much cheaper than the chunk around it.
+     *
+     * @param x block x
+     * @param z block z
+     * @return height of the ground, 1 if it is under water, and 1 if there is a road
+     */
+    int[] lie(int x, int z) {
+        int cx = Math.floorDiv(x, 16);
+        int cz = Math.floorDiv(z, 16);
+        double[] ground = new double[1];
+        int[] level = {LandChunk.DRY};
+        int[] road = new int[1];
+        column(x, z, 0, water.index.near(cx, cz), roads.index.near(cx, cz), sitesNear(cx, cz), ground, level, road, new double[1], new boolean[1], true);
+        return new int[] {(int) Math.floor(ground[0]), level[0] == LandChunk.DRY || road[0] >= 0 ? 0 : 1, road[0] >= 0 ? 1 : 0};
+    }
+
+    /** Length of the way by road between two settlements, in blocks. */
+    double byRoad(int from, int to) {
+        return roads.length(from, to);
+    }
+
+    /** The piece of road nearest to a place; null if there is none in all the land. */
+    double[] nearestRoad(int x, int z) {
+        int best = -1;
+        double found = Double.MAX_VALUE;
+        for (int i = 0; i < roads.x.length; i++) {
+            double d = Math.hypot(roads.x[i] - x, roads.z[i] - z);
+            if (d < found) {
+                found = d;
+                best = i;
+            }
+        }
+        return best < 0 ? null : new double[] {roads.x[best], roads.z[best]};
+    }
+
     private final ThreadLocal<java.util.HashMap<Long, LandChunk>> bareCache = ThreadLocal.withInitial(java.util.HashMap::new);
 
     /** Land without settlement layouts, which is what layouts are planned on. */
