@@ -60,6 +60,25 @@ public final class Answers {
         return "none";
     }
 
+    /** As if a story had never begun and these things had never happened. */
+    public static void forget(Hero h, String quest, String... flags) {
+        try {
+            var f = dev.dynasty.rpg.story.QuestLog.class.getDeclaredField("entries");
+            f.setAccessible(true);
+            ((Map<?, ?>) f.get(h.saga().quests())).remove(quest);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+        List.of(flags).forEach(h.saga().flags()::remove);
+        // One piece bears the splinters of one crown.
+        var bags = h.player().getInventory();
+        for (int i = 0; i < bags.getContainerSize(); i++) {
+            if (dev.dynasty.mod.combat.Make.of(bags.getItem(i)) == dev.dynasty.combat.Grade.CROWNFORGED) {
+                bags.setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
+            }
+        }
+    }
+
     /** Ends whatever conversation there is. */
     public static void hush(Hero h) {
         h.hush();

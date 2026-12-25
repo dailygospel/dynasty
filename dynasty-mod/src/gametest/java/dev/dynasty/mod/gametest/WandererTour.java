@@ -3892,9 +3892,8 @@ public final class WandererTour implements FabricClientGameTest {
 
     // ---- the broken crown
 
-    /** The story from the second bell to the last: four places under the land, a brooch, a village, a door and a choice, {@code -Dtour.crown=worn|broken|vesper}. */
+    /** The story from the second bell to the last: four places under the land, a brooch, a village, a door and a choice, {@code -Dtour.crown=worn,broken,vesper}. */
     private void crown() {
-        String end = System.getProperty("tour.crown", "worn");
         deed("coin 20000");
         if (System.getProperty("tour.from", "").equals("heart")) {
             for (String d : List.of("start twelve", "finish twelve", "start heads", "finish heads", "start thirteenth", "stage thirteenth door", "set vesper_ally")) {
@@ -3943,37 +3942,54 @@ public final class WandererTour implements FabricClientGameTest {
         }
         shoot("m10-caldren-falls");
         require("he has let go", h -> h.value("quest:thirteenth") == 5);
+        boolean again = false;
+        for (String end : System.getProperty("tour.crown", "worn").split(",")) {
+            if (again) {
+                // The crown lies on the step once more, and nobody has decided anything.
+                Guide.onServer(context, (server, player) -> Answers.forget(Heroes.of(player), "thirteenth", "crown_worn", "crown_broken", "crown_vesper", "forge_owed"));
+                deed("start thirteenth");
+                deed("stage thirteenth crown");
+                walk(throne.add(0, 0, 4), throne);
+                rest(60);
+            }
+            ending(end);
+            again = true;
+        }
+    }
+
+    /** What becomes of the crown, and what they say about it in town and at home. */
+    private void ending(String end) {
         look(Keepsake.class, k -> k.topic().equals("crown"));
-        shoot("m10-crown-lies");
+        shoot("m10-crown-lies-" + end);
         use();
         context.waitTicks(60);
-        shoot("m10-crown-choice");
+        shoot("m10-crown-choice-" + end);
         say(end.equals("worn") ? "[Put it on]" : end.equals("broken") ? "[Break it" : "[Hold it out");
         for (int i = 0; i < 5; i++) {
             context.waitTicks(8);
-            shoot("m10-crown-chosen-" + i);
+            shoot("m10-crown-chosen-" + end + "-" + i);
         }
         say("[Go up into the light]");
         if (end.equals("vesper")) {
             vesper("minding", "The grass has grown", "I'll bring you some");
         }
         Guide.onServer(context, (server, player) -> player.getInventory().add(dev.dynasty.mod.combat.Make.set(new ItemStack(dev.dynasty.mod.combat.DynastyItems.get("greatsword")), dev.dynasty.combat.Grade.MASTERWORK)));
-        corvane("after", end.equals("worn") ? "It's still" : end.equals("broken") ? "Was any of it left" : "Was any of the crown left", "This one");
+        corvane("after-" + end, end.equals("worn") ? "It's still" : end.equals("broken") ? "Was any of it left" : "Was any of the crown left", "This one");
         context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
         context.waitTicks(10);
-        shoot("m10-crownforge");
+        shoot("m10-crownforge-" + end);
         Guide.press(context, "dynasty.counter.do.forge");
         context.waitTicks(30);
-        shoot("m10-crownforged");
+        shoot("m10-crownforged-" + end);
         close();
         require("one piece is Crown-forged", h -> h.value("flag:forge_owed") == 0 && h.player().getInventory().contains(i -> dev.dynasty.mod.combat.Make.of(i) == dev.dynasty.combat.Grade.CROWNFORGED));
         go(campaignMark("maud"), 5);
         talk(n -> n.role().id().equals("reeve"));
         context.waitTicks(50);
-        shoot("m10-sunrise");
+        shoot("m10-sunrise-" + end);
         say("It was long enough");
         context.waitTicks(20);
-        shoot("m10-story-over");
+        shoot("m10-story-over-" + end);
         require("the story is over", h -> h.value("done:thirteenth") > 0);
     }
 
@@ -4192,6 +4208,14 @@ public final class WandererTour implements FabricClientGameTest {
                 follow(quest, story.companion());
             }
             shoot("m10-" + quest + "-done");
+            if (standing(h -> h.value("companion:" + story.companion()) > 0 ? 1 : 0) == 0) {
+                // Some want to be asked once it is over.
+                go(campaignMark(story.mark()), 3);
+                talk(n -> n.role().id().equals(story.companion()));
+                context.waitTicks(20);
+                seek("join " + story.companion());
+                over();
+            }
             require(story.companion() + " has come along", h -> h.value("companion:" + story.companion()) > 0);
         }
     }
