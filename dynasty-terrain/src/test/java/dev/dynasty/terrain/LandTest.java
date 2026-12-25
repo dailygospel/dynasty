@@ -3,7 +3,10 @@ package dev.dynasty.terrain;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.dynasty.content.GameContent;
 import dev.dynasty.content.Terrain;
+import dev.dynasty.strategy.worldgen.CampaignSettings;
+import dev.dynasty.strategy.worldgen.Genesis;
 import dev.dynasty.strategy.worldgen.SettlementSite;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -145,6 +148,14 @@ class LandTest {
             }
         }
         assertEquals(List.of(), dark);
+    }
+
+    /** In this world a castle finds no room for the plan it was given, which used to end the game before it had begun. */
+    @Test
+    void aCastleWithoutRoomGetsAnotherPlan() {
+        Genesis g = Genesis.create(CampaignSettings.standard(11), GameContent.loadBundled());
+        LandModel land = new LandModel(g.map(), g.state(), Blueprints.load("ostrane"), LandModel.LAYOUT);
+        assertEquals(g.map().sites().size(), land.plans().size());
     }
 
     /** Minecraft builds chunks in any order and on many threads, so a chunk may depend on nothing but its position. */

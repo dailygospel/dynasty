@@ -64,13 +64,17 @@ final class StrongholdPlanner extends GroundPlan {
 
     /**
      * @param side where the gate is
-     * @return a castle
+     * @return a castle of that plan, or a straight one with the same keep if there is no room for it
      */
     static GroundPlan draw(Plan plan, int side, Blueprints kit, SplittableRandom rng, Looks.Palette palette) {
-        for (int i = 0; i < 6000; i++) {
-            StrongholdPlanner c = new StrongholdPlanner(plan, kit, rng.split(), palette);
-            if (c.build(side)) {
-                return c;
+        // A stepped wall round a large keep leaves so little room that now and then nothing fits: about one try in a thousand.
+        // A straight one always finds a way.
+        for (Plan p : List.of(plan, new Plan(Kind.ROYAL, plan.keep, plan.gate, plan.tower, plan.mural))) {
+            for (int i = 0; i < 6000; i++) {
+                StrongholdPlanner c = new StrongholdPlanner(p, kit, rng.split(), palette);
+                if (c.build(side)) {
+                    return c;
+                }
             }
         }
         throw new IllegalStateException("No room for " + plan);

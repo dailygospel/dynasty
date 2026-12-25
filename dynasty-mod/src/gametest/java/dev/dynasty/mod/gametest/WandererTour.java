@@ -523,6 +523,7 @@ public final class WandererTour implements FabricClientGameTest {
     private void guide() {
         pointed("dynasty.lead.maud");
         shoot("guide-start");
+        List<String> spills = new java.util.ArrayList<>();
         for (Lore l : Lore.values()) {
             context.runOnClient(m -> {
                 Lore.latest(l);
@@ -535,9 +536,12 @@ public final class WandererTour implements FabricClientGameTest {
                 int room = Math.min(246, m.getWindow().getGuiScaledHeight() - 12) - 14 - 30 - 34;
                 int needs = Skin.lines(l.text(), Lettering.BODY, Math.min(450, m.getWindow().getGuiScaledWidth() - 16) - 122 - 36).size() * Lettering.BODY.line();
                 if (needs > room) {
-                    throw new AssertionError("The guide's entry " + l + " needs " + needs + " pixels and has " + room);
+                    spills.add(l + " needs " + needs + " pixels and has " + room);
                 }
             });
+        }
+        if (!spills.isEmpty()) {
+            throw new AssertionError("Entries of the guide do not fit: " + spills);
         }
         context.setScreen(() -> null);
         Guide.onServer(context, (server, player) -> {
@@ -1586,10 +1590,12 @@ public final class WandererTour implements FabricClientGameTest {
         pick("Leather Armour");
         context.waitTicks(6);
         shoot("gear-forge");
+        // Chests on the way may have held some, too.
+        int steel = standing(h -> (int) h.value("item:steel_billet"));
         Guide.press(context, "dynasty.counter.do.forge");
         context.waitTicks(16);
         shoot("gear-forged");
-        require("it is fine now, and the steel is gone", h -> Make.of(h.player().getItemBySlot(EquipmentSlot.CHEST)) == Grade.FINE && h.value("item:steel_billet") == 0);
+        require("it is fine now, and the steel is gone", h -> Make.of(h.player().getItemBySlot(EquipmentSlot.CHEST)) == Grade.FINE && h.value("item:steel_billet") == steel - 2);
         close();
         // A wanderer is turned away for more than that, whatever they have in their bags.
         Guide.onServer(context, (server, player) -> player.getInventory().setItem(20, new ItemStack(DynastyItems.IMPERIAL_STEEL, 9)));

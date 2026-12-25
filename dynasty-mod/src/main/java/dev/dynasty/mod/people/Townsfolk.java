@@ -263,7 +263,8 @@ public final class Townsfolk {
         }
         Culture.Names all = c.sim().content().culture(plan.info().culture()).names();
         List<String> pool = r.woman() ? all.folkFemale() : all.folkMale();
-        return pool.get(Math.floorMod(plan.info().site().id().value() * 31 + r.slot() * 17 + n * 5, pool.size()));
+        int dice = plan.info().site().id().value() * 31 + r.slot() * 17 + n * 5;
+        return pool.get(Math.floorMod(dice, pool.size())) + " " + all.bynames().get(Math.floorMod(dice * 7, all.bynames().size()));
     }
 
     /**
