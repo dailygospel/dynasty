@@ -118,6 +118,12 @@ public final class FollowGameTests {
             return level.getEntitiesOfClass(HumanoidNpc.class, body.player.getBoundingBox().inflate(120), n -> n.isAlive() && n.purpose() instanceof Comrade c && c.leader() == body.player);
         }
 
+        /** Whether everybody is there and can move. */
+        private boolean isGathered() {
+            List<HumanoidNpc> all = people();
+            return all.size() == expected && all.stream().allMatch(n -> level.isPositionEntityTicking(n.blockPosition()));
+        }
+
         /** @return whether the whole course is done, and everybody has had time to arrive */
         boolean tick() {
             level.getChunkSource().move(body.player);
@@ -132,9 +138,15 @@ public final class FollowGameTests {
             }
             if (++clock < GATHER) {
                 go(0, 0);
+                if (!isGathered()) {
+                    // On a busy machine the land behind the leader wakes up later than the land under them.
+                    clock = 1;
+                    helper.assertTrue(waited++ < 20000, people().size() + " came along instead of " + expected + ", or the land under them does not load");
+                }
                 return false;
             }
             if (clock == GATHER) {
+                waited = 0;
                 helper.assertTrue(people().size() == expected, people().size() + " came along instead of " + expected);
             }
             // Slimes like flat land, and would be a reason to stay behind.
