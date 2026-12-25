@@ -9,12 +9,23 @@ public final class Vow {
     /** Ticks after which the hall answers; the sound has that, too. */
     public static final int ANSWER = 52;
     /** Ticks after which somebody speaks again. */
-    private static final int SILENCE = 116;
+    public static final int SILENCE = 116;
     /** Ticks after which the last light is gone. */
     public static final int LENGTH = 160;
     /** How far the eyes sink, in blocks: low enough to look up to a lord, high enough to see over a table. */
     private static final double DEPTH = 0.42;
 
+    /** What is sworn. */
+    public enum Kind {
+        /** An oath to a crown, on one's knee. */
+        OATH,
+        /** One puts on a crown oneself. */
+        CROWN,
+        /** Two people promise each other everything. */
+        WEDDING
+    }
+
+    private static Kind kind = Kind.OATH;
     private static int age = -1;
     private static float knee;
     private static float before;
@@ -22,9 +33,15 @@ public final class Vow {
     private Vow() {
     }
 
-    /** The oath is spoken. */
-    public static void begin() {
+    /** @param what what is sworn just now */
+    public static void begin(Kind what) {
+        kind = what;
         age = 0;
+    }
+
+    /** @return what was sworn last */
+    public static Kind kind() {
+        return kind;
     }
 
     /** Ends it at once. */
@@ -45,7 +62,7 @@ public final class Vow {
             age = age >= LENGTH ? -1 : age + 1;
         }
         before = knee;
-        boolean down = isSilent() && client.gui.screen() instanceof TalkScreen;
+        boolean down = kind == Kind.OATH && isSilent() && client.gui.screen() instanceof TalkScreen;
         knee = Math.clamp(knee + (down ? 0.055F : -0.05F), 0, 1);
     }
 

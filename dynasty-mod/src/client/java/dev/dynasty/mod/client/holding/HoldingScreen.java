@@ -424,12 +424,17 @@ public final class HoldingScreen extends Screen {
     }
 
     private static String number(String key, double value) {
-        boolean share = key.equals("harvest") || key.equals("craft") || key.equals("dues");
+        boolean share = key.equals("levy") || key.equals("harvest") || key.equals("craft") || key.equals("dues");
         double shown = share ? value * 100 : value;
         return (shown > 0 ? "+" : "") + (Math.abs(shown - Math.rint(shown)) < 0.05 ? Long.toString(Math.round(shown)) : String.format(Locale.ROOT, "%.1f", shown)) + (share ? "%" : "");
     }
 
-    private static Component effect(String key, double value) {
+    /**
+     * @param key what changes
+     * @param value by how much
+     * @return both in words
+     */
+    public static Component effect(String key, double value) {
         return Component.translatable("dynasty.boon", number(key, value), Component.translatable("dynasty.boon." + key));
     }
 

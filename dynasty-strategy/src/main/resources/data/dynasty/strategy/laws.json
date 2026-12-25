@@ -12,7 +12,7 @@
     "old_rights": {"title": "The old rights", "boons": {"loyalty": 5, "security": -3, "dues": -0.03}, "likes": {"honourable": 1, "patient": 0.6, "generous": 0.5, "cruel": -1, "wrathful": -0.6, "greedy": -0.3}}
   },
   "roads": {
-    "crown_tolls": {"title": "The crown's tolls", "boons": {"dues": 0.12, "prosperity": -3}, "likes": {"greedy": 1, "cautious": 0.4, "ambitious": 0.3, "generous": -0.7, "scholarly": -0.6}},
+    "crown_tolls": {"title": "Crown tolls", "boons": {"dues": 0.12, "prosperity": -3}, "likes": {"greedy": 1, "cautious": 0.4, "ambitious": 0.3, "generous": -0.7, "scholarly": -0.6}},
     "open_roads": {"title": "Open roads", "boons": {"prosperity": 4, "craft": 0.05, "dues": -0.06, "security": -1}, "likes": {"scholarly": 0.9, "generous": 0.8, "patient": 0.3, "greedy": -0.8, "cautious": -0.7}}
   }
 }

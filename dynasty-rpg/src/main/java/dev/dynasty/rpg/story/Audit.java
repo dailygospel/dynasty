@@ -28,13 +28,13 @@ public final class Audit {
     public static final Set<String> EVENTS = Set.of("take:journal", "open:vault", "slay:prelate", "slay:warden", "slay:drowned", "slay:thief", "spar:hit", "spar:block", "spar:dodge",
             "forge:fine", "work:done", "hold:neighbour", "wake:stone_1", "wake:stone_2", "wake:stone_3", "visit:castle", "visit:vault", "visit:den");
     private static final Set<String> PLAIN = Set.of("coin", "renown", "level", "night", "honour", "influence", "relation", "merit", "served", "hired", "sworn",
-            "fiefs", "chest", "horse", "men", "silver", "room");
+            "fiefs", "chest", "horse", "men", "silver", "room", "crowned");
     /** Topics that are asked about something, and what they can be asked about; null if that depends on the rest of the content. */
     private static final Map<String, Set<String>> TOPICS = topics();
     /** Names that can stand in braces. */
     private static final Set<String> NAMES = Set.of("player", "village", "neighbour", "town", "castle", "camp", "den", "lord", "here", "owner", "mood", "life", "dear", "gossip", "danger",
             "realm", "chat", "greeting", "self", "house", "crown", "ruler", "liege", "myhouse", "fief", "chest", "tax", "nature", "errand", "retainer", "march", "siege", "foe", "men", "foemen", "field", "hours", "pay", "spirit",
-            "fine", "sentence", "silver", "goods", "who", "from");
+            "fine", "sentence", "silver", "goods", "who", "from", "friends", "stance", "match");
     private static final Set<String> GESTURES = Set.of("", "talk");
     private static final Pattern GAP = Pattern.compile("\\{([^}]*)}");
     /** What people do for anybody who asks, whatever else is going on. */
@@ -65,8 +65,9 @@ public final class Audit {
         m.put("tale", null);
         m.put("job", Set.of("guarded", "dark"));
         m.put("trait", Arrays.stream(Trait.values()).map(t -> t.name().toLowerCase(Locale.ROOT)).collect(Collectors.toSet()));
-        m.put("lord", Set.of("road", "errand", "met", "gifted"));
+        m.put("lord", Set.of("road", "errand", "met", "gifted", "match", "willing"));
         m.put("crown", Set.of("same", "land", "castle", "town"));
+        m.put("throne", Set.of("ready"));
         m.put("crime", Set.of("payable", "blood", "bed"));
         m.put("host", Set.of("ours", "foe", "gathering", "marching", "waiting", "facing", "homeward", "joined", "leads", "beaten", "spoken", "besieging", "storms", "holds"));
         return m;
@@ -171,7 +172,7 @@ public final class Audit {
             if (n.choices().stream().noneMatch(c -> c.when().isEmpty() && c.needs().isEmpty() && c.gamble().isEmpty())) {
                 problems.add(where + ": not everybody has an answer to this");
             }
-            if (n.choices().size() > MOST_ANSWERS && most(List.of(), n.choices()) > MOST_ANSWERS) {
+            if (n.choices().size() > MOST_ANSWERS && most(n.choices()) > MOST_ANSWERS) {
                 problems.add(where + ": more than " + MOST_ANSWERS + " answers at once");
             }
             if (!GESTURES.contains(n.gesture())) {
@@ -234,17 +235,30 @@ public final class Audit {
     }
 
     /** The most answers that can be offered together, as far as conditions that exclude each other tell. */
-    private static int most(List<Dialogue.Choice> together, List<Dialogue.Choice> left) {
-        int most = together.size();
-        for (int i = 0; i < left.size(); i++) {
-            Dialogue.Choice c = left.get(i);
-            if (together.stream().noneMatch(t -> clash(t, c))) {
-                List<Dialogue.Choice> with = new ArrayList<>(together);
-                with.add(c);
-                most = Math.max(most, most(with, left.subList(i + 1, left.size())));
+    private static int most(List<Dialogue.Choice> choices) {
+        int n = choices.size();
+        long[] rivals = new long[n];
+        for (int i = 0; i < n; i++) {
+            for (int k = 0; k < i; k++) {
+                if (clash(choices.get(i), choices.get(k))) {
+                    rivals[i] |= 1L << k;
+                    rivals[k] |= 1L << i;
+                }
             }
         }
-        return most;
+        return most(rivals, (1L << n) - 1);
+    }
+
+    /** One of those that are left either is offered, and its rivals are not, or it is left out itself. */
+    private static int most(long[] rivals, long left) {
+        for (long l = left; l != 0; l &= l - 1) {
+            int i = Long.numberOfTrailingZeros(l);
+            if ((rivals[i] & left) != 0) {
+                long rest = left & ~(1L << i);
+                return Math.max(1 + most(rivals, rest & ~rivals[i]), most(rivals, rest));
+            }
+        }
+        return Long.bitCount(left);
     }
 
     private static boolean clash(Dialogue.Choice one, Dialogue.Choice other) {

@@ -254,7 +254,8 @@ public final class Simulation implements StrategicWorld {
             case StrategicCommand.ChangeFealty c -> {
                 Clan clan = state.clans().get(c.clan());
                 Kingdom k = state.kingdoms().get(c.kingdom());
-                if (clan == null || !clan.player() || k == null || k.fallen() || clan.kingdom().equals(k.id())) {
+                if (clan == null || !clan.player() || k == null || k.fallen() || clan.kingdom().equals(k.id())
+                        || state.kingdoms().get(clan.kingdom()).rulingClan().equals(clan.id())) {
                     yield new CommandResult.Rejected("No oath to change");
                 }
                 houses.defect(clan.id(), k.id());

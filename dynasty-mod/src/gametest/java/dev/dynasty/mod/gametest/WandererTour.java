@@ -182,6 +182,7 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("muster", this::muster);
         chapter("war", this::war);
         chapter("rule", this::rule);
+        chapter("throne", this::throne);
         chapter("meal", this::meal);
         chapter("theft", this::theft);
         chapter("lodging", this::lodging);
@@ -1936,6 +1937,96 @@ public final class WandererTour implements FabricClientGameTest {
         if (!wrong.isEmpty()) {
             throw new AssertionError(String.join("; ", wrong));
         }
+    }
+
+    /** Marries, asks for walls if there are none yet, puts on a crown behind them, makes a law and hears what the lords make of it. */
+    private void throne() {
+        List.of("coin 900000", "renown 500", "influence 900", "relation 60").forEach(this::deed);
+        Guide.onServer(context, (server, player) -> {
+            Hero h = Heroes.of(player);
+            h.campaign().sim().state().clans().values().forEach(c -> h.saga().standing().regard(c.head().value(), 90));
+        });
+        go(campaignMark("captain"), 3);
+        lord();
+        if (offered("marriage between our houses")) {
+            say("marriage between our houses");
+            context.waitTicks(60);
+            shoot("m9-match");
+            say("our houses are friends");
+            context.waitTicks(60);
+            shoot("m9-vows");
+            say("[Take the hand]");
+            film("m9-wedding");
+            over();
+            lord();
+        } else {
+            System.out.println("[tour] nobody to marry at the castle");
+            over();
+            deed("cue wedding");
+            film("m9-wedding");
+            lord();
+        }
+        if (standing(h -> h.saga().standing().isSeated() ? 1 : 0) == 0) {
+            say("favour to ask of the crown");
+            say(SEAT == SettlementType.TOWN ? "A town, with its walls" : "A castle.");
+            context.waitTicks(40);
+        }
+        over();
+        SettlementId seat = new SettlementId(standing(h -> h.campaign().sim().state().holdings(house(h)).stream().filter(s -> s.type() != SettlementType.VILLAGE).findFirst().orElseThrow().id().value()));
+        Guide.onServer(context, (server, player) -> {
+            var site = CampaignManager.campaign().plan(seat).info().site();
+            BlockPos g = Footing.ground(player.level(), site.x(), site.z());
+            turn(player, Vec3.atBottomCenterOf(g), Vec3.atBottomCenterOf(g).add(0, 1.6, -5));
+        });
+        context.waitTicks(100);
+        deed("set met_steward");
+        talk(n -> "dynasty.role.steward".equals(n.purpose().title()));
+        say("no crown but my own");
+        context.waitTicks(80);
+        shoot("m9-treason");
+        say("let them come");
+        context.waitTicks(80);
+        shoot("m9-cushion");
+        say("[Put on the crown]");
+        film("m9-crown");
+        shoot("m9-majesty");
+        say("To the walls");
+        over();
+        require("crown", h -> h.value("crowned") == 1);
+        context.waitTicks(60);
+        shoot("m9-news");
+        context.setScreen(() -> new Book(Book.Page.REALM));
+        context.waitTicks(8);
+        shoot("m9-laws");
+        pick(Component.translatable("dynasty.law.free_towns").getString());
+        context.waitTicks(20);
+        shoot("m9-law-made");
+        pick(Component.translatable("dynasty.throne.lords").getString());
+        context.waitTicks(4);
+        shoot("m9-lords");
+        context.setScreen(() -> new Book(Book.Page.CROWNS));
+        context.waitTicks(8);
+        shoot("m9-crowns");
+        over();
+        go(campaignMark("captain"), 3);
+        lord();
+        for (String about : List.of("How do you find my rule?", "better under my crown")) {
+            if (offered(about)) {
+                say(about);
+                context.waitTicks(100);
+                shoot("m9-stance");
+            }
+        }
+        over();
+    }
+
+    /** A moment that is over soon, as whoever lives through it sees it. */
+    private void film(String name) {
+        for (int i = 0; i < 18; i++) {
+            context.waitTicks(8);
+            shoot(name + "-" + (i < 10 ? "0" : "") + i);
+        }
+        context.waitTicks(40);
     }
 
     /** One of several things that can go wrong without spoiling the others. */
@@ -4002,6 +4093,6 @@ public final class WandererTour implements FabricClientGameTest {
         if (FAST && !name.matches(System.getProperty("tour.pictures", ""))) {
             return;
         }
-        context.takeScreenshot(TestScreenshotOptions.of(name.matches("m[567]-.*|gear-.*") ? name : "m4-" + name).withSize(Guide.WIDTH, Guide.HEIGHT).disableCounterPrefix());
+        context.takeScreenshot(TestScreenshotOptions.of(name.matches("m[5679]-.*|gear-.*") ? name : "m4-" + name).withSize(Guide.WIDTH, Guide.HEIGHT).disableCounterPrefix());
     }
 }
