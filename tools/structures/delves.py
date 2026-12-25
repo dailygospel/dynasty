@@ -131,12 +131,12 @@ class Room(Build):
     def ground(self, y=STAND):
         return [(x, z) for z in range(1, self.d - 1) for x in range(1, self.w - 1) if self.open(x, z, y)]
 
-    def edge(self, y=STAND):
+    def edge(self, y=STAND, corners=False):
         """Free places with their back to a wall, and the side the wall is on."""
         out = []
         for x, z in self.ground(y):
             backs = [side for side, (dx, dz) in SIDES.items() if solid(self.at(x + dx, y, z + dz)) and solid(self.at(x + dx, y + 1, z + dz))]
-            if len(backs) == 1:
+            if len(backs) == (2 if corners else 1):
                 out.append((x, z, backs[0]))
         self.rng.shuffle(out)
         return out
@@ -148,7 +148,8 @@ class Room(Build):
 
     def lights(self, n, apart=6, y=STAND):
         done = []
-        for x, z, side in self.edge(y):
+        # A small round room has nothing but corners between its doors.
+        for x, z, side in self.edge(y) + self.edge(y, True):
             if len(done) < n and all(math.hypot(x - a, z - c) >= apart for a, c in done):
                 self.style.light(self, x, y, z, side)
                 done.append((x, z))
@@ -408,7 +409,7 @@ def pool(b, r, two):
                 for x in range(b.w):
                     if math.hypot(x - cx, z - cz) < r and b.open(x, z):
                         b.set(x, STAND - 1, z, "water")
-                        b.set(x, STAND - 2, z, "dynasty:ley_crystal" if speckle(x, 3, z) < 40 else "dynasty:mossy_imperial_bricks")
+                        b.set(x, STAND - 2, z, "dynasty:ley_crystal" if speckle(x, 3, z) < 75 else "dynasty:mossy_imperial_bricks")
                         b.set(x, STAND - 3, z, "dynasty:imperial_bricks")
 
 
@@ -472,7 +473,8 @@ def passage(s, seed):
     b.carve(1, 3, 4, ("south", "north"))
     if s.trim is None:
         s.dress(b, "pass", None)
-    inset(b, b.cx + (2 if seed % 2 else -2), STAND, 6)
+    # Not where the pit props stand.
+    inset(b, b.cx + (2 if seed % 2 else -2), STAND, 8 if s.name == "mine" else 6)
     return b
 
 
@@ -568,7 +570,7 @@ def riddle(s, seed):
                     if b.at(b.cx + x, STAND, b.cz + dz) == AIR and solid(b.at(b.cx + x, STAND - 1, b.cz + dz)):
                         b.set(b.cx + x, STAND - 1, b.cz + dz, "dynasty:rune_tile", lit="false")
                         b.mark(f"trap/{n}", b.cx + x, STAND - 1, b.cz + dz)
-        b.lights(2)
+        b.lights(4)
     else:
         s.dress(b, "riddle", None)
         b.lights(3)
@@ -623,6 +625,20 @@ def lord(s, seed):
     HEARTS[s.name](b)
     s.dress(b, "lord", None)
     b.lights(8)
+    if s.name in ("barrow", "crypt", "lair"):
+        # What burns along the walls does not reach the middle of so wide a hall.
+        for x, z in ((-4, 0), (4, 0), (0, -4), (0, 4)):
+            top = b.ceiling(b.cx + x, b.cz + z)
+            low = min(STAND + 5, top - 1)
+            if low < STAND + 4:
+                continue
+            vines = s.name == "lair"
+            for y in range(low + 1, top):
+                b.set(b.cx + x, y, b.cz + z, "cave_vines_plant" if vines else "iron_chain", **({"berries": "true"} if vines else {"axis": "y"}))
+            if vines:
+                b.set(b.cx + x, low, b.cz + z, "cave_vines", age="25", berries="true")
+            else:
+                b.set(b.cx + x, low, b.cz + z, "lantern", hanging="true")
     b.gate("south", 3)
     b.mark("lord", b.cx, STAND, b.cz, "south")
     for k, (x, z) in enumerate(((-6, -3), (6, -3))):

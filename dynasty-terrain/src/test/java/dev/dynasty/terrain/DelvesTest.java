@@ -39,6 +39,24 @@ class DelvesTest {
 
     @ParameterizedTest
     @ValueSource(longs = {1, 2, 3, 4, 5})
+    void theStoryOfTheCrownFindsItsPlaces(long seed) {
+        LandModel land = Worlds.land(seed);
+        java.util.Map<Sundered, Delve> cast = Sundered.cast(land.delves(), java.util.Map.of(), 0, 0);
+        assertEquals(Sundered.values().length, cast.size());
+        assertEquals(cast.size(), cast.values().stream().map(Delve::place).distinct().count(), "two parts of the story in one place");
+        assertEquals("vault", cast.get(Sundered.IMPERIAL).kind());
+        assertEquals("barrow", cast.get(Sundered.BARROW).kind());
+        assertTrue(cast.get(Sundered.HEART).tier() > cast.get(Sundered.IMPERIAL).tier(), "it ends no harder than it begins");
+        // Whoever has begun goes on where they were, whatever became of the rest.
+        Delve well = cast.get(Sundered.WELL);
+        List<Delve> left = land.delves().stream().filter(d -> d.place() != cast.get(Sundered.BARROW).place()).toList();
+        java.util.Map<Sundered, Delve> later = Sundered.cast(left, java.util.Map.of(Sundered.WELL, well.place()), 5000, 5000);
+        assertEquals(well, later.get(Sundered.WELL));
+        assertEquals(Sundered.values().length, later.size());
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {1, 2, 3, 4, 5})
     void roomsHangTogetherAndStayUnderTheGround(long seed) {
         LandModel land = Worlds.land(seed);
         List<SitePlan.Piece> before = new java.util.ArrayList<>();
