@@ -421,8 +421,35 @@ public final class Houses {
         record(ChronicleKind.FIEF_GRANTED, state.settlements().get(id).name(), state.clans().get(to).name());
     }
 
-    /** Total political weight of a set of holdings. */
-    static int weight(List<Settlement> land) {
+    /**
+     * @param k a kingdom
+     * @return the house of it that a new fief does most for; never one that is played, which has to ask
+     */
+    public ClanId leastLanded(KingdomId k) {
+        return state.clansOf(k).stream().filter(c -> !c.player()).min(Comparator.comparingInt((Clan c) -> weight(state.holdings(c.id())))
+                .thenComparing(Clan::renown, Comparator.reverseOrder()).thenComparing(Clan::id)).orElseThrow().id();
+    }
+
+    /**
+     * The conqueror takes the last lands and the treasury, and the surviving houses bend the knee.
+     *
+     * @param loser realm that ends
+     * @param winner realm that is left
+     */
+    public void annex(KingdomId loser, KingdomId winner) {
+        state.clansOf(loser).forEach(c -> state.put(c.withKingdom(winner).withRenown(c.renown() - 60)));
+        Kingdom old = state.kingdoms().get(loser);
+        Kingdom to = state.kingdoms().get(winner);
+        state.put(to.withTreasury(to.treasury() + old.treasury()));
+        state.put(old.ended());
+        record(ChronicleKind.KINGDOM_DESTROYED, old.name(), to.name());
+    }
+
+    /**
+     * @param land holdings
+     * @return their total political weight
+     */
+    public static int weight(List<Settlement> land) {
         return land.stream().map(Settlement::type).mapToInt(SettlementType::weight).sum();
     }
 

@@ -19,6 +19,7 @@ final class Metrics {
     private final Map<String, Double> sums = new TreeMap<>();
     private final double[] price;
     private final double[] atCeiling;
+    private double peak;
     private int samples;
     private int townSamples;
     private double firstPopulation = -1;
@@ -58,6 +59,11 @@ final class Metrics {
         if (firstPopulation < 0) {
             firstPopulation = people;
         }
+        peak = Math.max(peak, s.standingKingdoms().stream().mapToDouble(k -> s.share(k.id())).max().orElse(0));
+        add("sieges", s.sieges().size());
+        add("open_wars", s.wars().values().stream().filter(w -> w.open()).count());
+        add("treaties", s.treaties().size());
+        add("weariness", s.weariness().values().stream().mapToDouble(d -> d).sum() / s.standingKingdoms().size());
         add("hunger", hungry / people);
         add("clan_treasury", s.clans().values().stream().filter(c -> !c.extinct()).mapToLong(Clan::treasury).average()
                 .orElse(0) / 100);
@@ -89,10 +95,13 @@ final class Metrics {
         out.put("smallest_castle", s.settlements().values().stream().filter(t -> t.type() == SettlementType.CASTLE && !t.ruined())
                 .mapToInt(Settlement::population).min().orElse(0) * 1.0);
         double total = s.settlements().values().stream().filter(t -> !t.ruined()).mapToInt(t -> t.type().weight()).sum();
+        out.put("peak_realm_share", peak);
         out.put("largest_realm_share", s.standingKingdoms().stream().mapToDouble(k -> s.holdings(k.id()).stream()
                 .mapToInt(t -> t.type().weight()).sum()).max().orElse(0) / total);
         for (ChronicleKind k : ChronicleKind.values()) {
             out.put("events." + k.key(), (double) s.chronicle().stream().filter(e -> e.kind() == k).count());
+            // What has happened since the campaign began, not what the chronicles of old tell.
+            out.put("live." + k.key(), (double) s.chronicle().stream().filter(e -> e.kind() == k && e.day() > 0).count());
         }
         return out;
     }

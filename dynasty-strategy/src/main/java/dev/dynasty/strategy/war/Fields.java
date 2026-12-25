@@ -33,7 +33,8 @@ public final class Fields {
                 if (far > SEARCH) {
                     continue;
                 }
-                double cost = cost(map, cx + dx, cz + dz) + far * 0.004;
+                double way = far * 0.004;
+                double cost = cost(map, cx + dx, cz + dz, least - way) + way;
                 if (cost < least) {
                     least = cost;
                     best = new int[] {cx + dx, cz + dz};
@@ -43,7 +44,8 @@ public final class Fields {
         return best;
     }
 
-    private static double cost(ContinentMap map, int x, int z) {
+    /** @param limit cost from which on nobody cares how much worse the place is */
+    private static double cost(ContinentMap map, int x, int z, double limit) {
         double low = Double.MAX_VALUE;
         double high = -Double.MAX_VALUE;
         double cost = 0;
@@ -61,12 +63,18 @@ public final class Fields {
                     case HEARTLAND, STEPPE, TUNDRA, ARID -> 0;
                 };
             }
+            if (Math.max(cost, (high - low - 3) * 0.9) > limit) {
+                return Double.MAX_VALUE;
+            }
         }
         for (SettlementSite s : map.sites()) {
             double d = StrictMath.hypot(s.x() - x, s.z() - z);
             if (d < CLEAR + HALF) {
                 cost += (CLEAR + HALF - d) * 0.2;
             }
+        }
+        if (cost > limit) {
+            return Double.MAX_VALUE;
         }
         for (var r : map.rivers()) {
             for (var p : r.points()) {

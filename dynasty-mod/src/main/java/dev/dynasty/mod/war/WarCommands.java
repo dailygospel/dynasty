@@ -5,8 +5,12 @@ import dev.dynasty.content.GameContent;
 import dev.dynasty.content.TroopKind;
 import dev.dynasty.core.id.DynastyId;
 import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.people.Footing;
+import dev.dynasty.strategy.id.SettlementId;
+import dev.dynasty.strategy.realm.StateView;
 import dev.dynasty.strategy.war.Roster;
+import dev.dynasty.strategy.war.Siege;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -23,7 +27,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
-/** Commands for trying battles out: {@code /dynasty battle} and {@code /dynasty horn}. */
+/** Commands for trying battles out: {@code /dynasty battle}, {@code /dynasty siege} and {@code /dynasty horn}. */
 public final class WarCommands {
     /** Share of each kind in an army of all arms. */
     private static final Map<TroopKind, Double> ALL_ARMS = new EnumMap<>(Map.of(TroopKind.LEVY, 0.3, TroopKind.FOOTMAN, 0.24, TroopKind.GUARDSMAN, 0.08,
@@ -41,6 +45,12 @@ public final class WarCommands {
                         .executes(c -> battle(c.getSource(), IntegerArgument.getInteger(c, "size"), "ostrane", "vaelmark"))
                         .then(culture("ours").then(culture("theirs").executes(c -> battle(c.getSource(), IntegerArgument.getInteger(c, "size"),
                                 StringArgument.getString(c, "ours"), StringArgument.getString(c, "theirs")))))))
+                .then(Commands.literal("siege")
+                        .then(Commands.argument("size", IntegerArgument.integer(10, 150))
+                                .executes(c -> storm(c.getSource(), IntegerArgument.getInteger(c, "size"), false))
+                                .then(Commands.literal("breached").executes(c -> storm(c.getSource(), IntegerArgument.getInteger(c, "size"), true))))
+                        .then(Commands.literal("works").executes(c -> works(c.getSource(), true)))
+                        .then(Commands.literal("lift").executes(c -> works(c.getSource(), false))))
                 .then(Commands.literal("horn").executes(c -> mayTry(c.getSource()) && Battles.all().stream().filter(FieldBattle::sound).count() > 0 ? 1 : 0))));
     }
 
@@ -114,5 +124,46 @@ public final class WarCommands {
         }
         source.sendSuccess(() -> Component.translatable("dynasty.command.battle", size, size), true);
         return size;
+    }
+
+    /** How far from a gate one may stand to have it stormed. */
+    private static final double SIGHT = 220;
+
+    private static SettlementId walls(CommandSourceStack source) {
+        Campaign c = CampaignManager.campaign();
+        SettlementId at = c == null ? null : Leaguer.nearest(c, source.getPosition(), SIGHT);
+        if (at == null) {
+            source.sendFailure(Component.translatable("dynasty.command.no_walls"));
+        }
+        return at;
+    }
+
+    /** Has the nearest walls stormed by strangers, half as many of its own people on them. */
+    private static int storm(CommandSourceStack source, int size, boolean breached) {
+        SettlementId at = mayTry(source) ? walls(source) : null;
+        if (at == null) {
+            return 0;
+        }
+        Campaign c = CampaignManager.campaign();
+        StateView s = c.sim().state();
+        String here = s.kingdoms().get(s.kingdomOf(s.settlements().get(at))).culture().path();
+        String there = here.equals("vaelmark") ? "ostrane" : "vaelmark";
+        FieldBattle b = Battles.storm(source.getLevel(), -1, Leaguer.masonry(c, at), breached, true,
+                new Muster(title(there), there, there, 8, 0.5, allArms(size), List.of()), new Muster(title(here), here, here, 8, 0.5, allArms(size / 2), List.of()));
+        if (source.getEntity() instanceof ServerPlayer p) {
+            b.enter(p, 0, Set.of("foot", "bows"));
+        }
+        source.sendSuccess(() -> Component.translatable("dynasty.command.siege", size, c.settlement(at).name()), true);
+        return size;
+    }
+
+    /** Has trebuchets throw at the nearest walls, or takes them away. */
+    private static int works(CommandSourceStack source, boolean begin) {
+        SettlementId at = mayTry(source) ? walls(source) : null;
+        if (at == null) {
+            return 0;
+        }
+        Leaguer.stage(at, begin ? new Siege(at, -1, 0, 0.8, 0.45, 20, 0) : null);
+        return 1;
     }
 }

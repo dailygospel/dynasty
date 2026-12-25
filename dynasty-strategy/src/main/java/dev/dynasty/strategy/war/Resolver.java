@@ -70,7 +70,17 @@ public final class Resolver {
      * @return how likely the first side is to win, 0 to 1
      */
     public double odds(Side a, Side b) {
-        double x = strengths.edge(a, b);
+        return odds(a, b, 1);
+    }
+
+    /**
+     * @param a who storms
+     * @param b who stands on the walls
+     * @param walls how many times what they are the walls make of them
+     * @return how likely the first side is to win, 0 to 1
+     */
+    public double odds(Side a, Side b, double walls) {
+        double x = strengths.edge(a, b, walls);
         return 1 / (1 + StrictMath.exp(-x));
     }
 
@@ -83,12 +93,25 @@ public final class Resolver {
      * @return how it went
      */
     public Result fight(Side a, Side b, SplittableRandom rng) {
+        return fight(a, b, 1, rng);
+    }
+
+    /**
+     * Fights it out where one side has something to stand behind.
+     *
+     * @param a who storms
+     * @param b who stands on the walls
+     * @param walls how many times what they are the walls make of them
+     * @param rng dice
+     * @return how it went
+     */
+    public Result fight(Side a, Side b, double walls, SplittableRandom rng) {
         if (a.troops().size() == 0 || b.troops().size() == 0) {
             return new Result(a.troops().size() > 0, 0, Roster.NONE, Roster.NONE);
         }
         // The day's luck is thrown once, before the first blow: who has the sun in their eyes, whose left holds.
         double u = Math.clamp(rng.nextDouble(), 1e-6, 1 - 1e-6);
-        double edge = strengths.edge(a, b) - StrictMath.log(u / (1 - u));
+        double edge = strengths.edge(a, b, walls) - StrictMath.log(u / (1 - u));
         boolean first = edge > 0;
         // In the end the stronger side loses little if it was much stronger, and nearly as much as the other if it was not.
         double power = StrictMath.exp(Math.clamp(Math.abs(edge), 0, 9) * 0.16);

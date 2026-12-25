@@ -44,7 +44,7 @@ import net.minecraft.util.FormattedCharSequence;
 public final class Book extends Screen {
     /** Pages. */
     public enum Page {
-        CHARACTER("presence"), SPELLS("spell"), COMPANY("company"), BELONGINGS("stash"), JOURNAL("quest"), REALM("realm"), MAP("place"), GUIDE("hint");
+        CHARACTER("presence"), SPELLS("spell"), COMPANY("company"), BELONGINGS("stash"), JOURNAL("quest"), REALM("realm"), CROWNS("crown"), MAP("place"), GUIDE("hint");
 
         private final String icon;
 
@@ -58,13 +58,19 @@ public final class Book extends Screen {
     }
 
     private static final int TAB = 22;
+    /** The least a tab with an emblem needs beside its name. */
+    private static final int EMBLEM = 18;
+    /** What each tab is wider than its name. */
+    private int margin;
 
     private Page page;
     private String story = "";
     private final Holdings holdings = new Holdings();
+    private final Crowns crowns = new Crowns();
     private int slot;
     private Object seen;
     private Object seenCourt;
+    private Object seenCrowns;
     private int left;
     private int top;
     private int wide;
@@ -94,11 +100,13 @@ public final class Book extends Screen {
         tall -= 14;
         seen = Known.saga();
         List<Component> labels = Arrays.stream(Page.values()).<Component>map(p -> Component.translatable("dynasty.book." + p.key())).toList();
-        // Every tab is as wide as its name, and what is left over is shared out.
-        int spare = (wide - 20 - labels.stream().mapToInt(l -> Skin.width(Lettering.SMALL.of(l)) + TAB).sum()) / labels.size();
-        int x = left + 10;
+        // Every tab is as wide as its name, and what is left over is shared out. Where that is little they move together, and lose their emblems last.
+        int names = labels.stream().mapToInt(l -> Skin.width(Lettering.SMALL.of(l))).sum();
+        boolean tight = names + TAB * labels.size() > wide - 20;
+        margin = Math.min(TAB + 16, (wide - (tight ? 6 : 20) - names) / labels.size());
+        int x = left + (tight ? 3 : 10);
         for (Page p : Page.values()) {
-            int w = Skin.width(Lettering.SMALL.of(labels.get(p.ordinal()))) + TAB + Math.clamp(spare, 0, 16);
+            int w = Skin.width(Lettering.SMALL.of(labels.get(p.ordinal()))) + margin;
             addRenderableWidget(new Area(x, top - 17, w - 2, 19, labels.get(p.ordinal()), (g, a, lit) -> tab(g, a, p, lit), () -> turn(p)));
             x += w;
         }
@@ -112,6 +120,10 @@ public final class Book extends Screen {
             case BELONGINGS -> holdings.place(left, top, wide, tall, this::turn).forEach(this::addRenderableWidget);
             case JOURNAL -> journal();
             case REALM -> seenCourt = Known.court();
+            case CROWNS -> {
+                seenCrowns = Known.crowns();
+                crowns.place(left, top, wide, tall, this::rebuildWidgets).forEach(this::addRenderableWidget);
+            }
             case MAP -> Atlas.open(minecraft);
             case GUIDE -> guide();
         }
@@ -132,19 +144,24 @@ public final class Book extends Screen {
         g.fill(x, y, x + a.getWidth(), y + h, p == page ? 0xFFDCC9A0 : lit ? 0xFF6B4C30 : 0xFF46311F);
         g.outline(x, y, a.getWidth(), h + 1, 0xFF1E1B1B);
         g.fill(x + 1, y + 1, x + a.getWidth() - 1, y + 2, p == page ? 0xFFF3E6C4 : 0xFF8A6A34);
-        Skin.emblem(g, p.icon, x + 3, y + 2, 12);
         Component label = Lettering.SMALL.of(a.getMessage());
-        if (p == page) {
-            Skin.ink(g, label, x + 17, y + 5, Skin.INK);
+        int in = margin >= TAB ? 17 : 15;
+        if (margin >= EMBLEM) {
+            Skin.emblem(g, p.icon, x + in - 14, y + 2, 12);
         } else {
-            Skin.text(g, label, x + 17, y + 4, Skin.PARCHMENT);
+            in = (a.getWidth() - Skin.width(label)) / 2;
+        }
+        if (p == page) {
+            Skin.ink(g, label, x + in, y + 5, Skin.INK);
+        } else {
+            Skin.text(g, label, x + in, y + 4, Skin.PARCHMENT);
         }
     }
 
     @Override
     public void tick() {
         // The server's answer to a wish.
-        if (seen != Known.saga() || page == Page.REALM && seenCourt != Known.court()) {
+        if (seen != Known.saga() || page == Page.REALM && seenCourt != Known.court() || page == Page.CROWNS && seenCrowns != Known.crowns()) {
             rebuildWidgets();
         }
     }
@@ -613,9 +630,9 @@ public final class Book extends Screen {
 
     private void guide() {
         Lore[] all = Lore.values();
-        int row = Math.clamp((tall - 40) / all.length, 10, 17);
+        int row = Math.clamp((tall - 36) / all.length, 9, 17);
         for (Lore l : all) {
-            addRenderableWidget(new Area(left + 12, top + 32 + l.ordinal() * row, ENTRIES, row - 1, l.title(), (g, a, lit) -> entry(g, a, l, lit), () -> Lore.latest(l)));
+            addRenderableWidget(new Area(left + 12, top + 28 + l.ordinal() * row, ENTRIES, row - 1, l.title(), (g, a, lit) -> entry(g, a, l, lit), () -> Lore.latest(l)));
         }
         addRenderableWidget(new OakButton(left + wide - 124, top + tall - 30, 110, Component.translatable("dynasty.guide.again"), () -> {
             Hints.again();
@@ -682,6 +699,7 @@ public final class Book extends Screen {
                 case BELONGINGS -> holdings.draw(g);
                 case JOURNAL -> drawJournal(g);
                 case REALM -> drawRealm(g);
+                case CROWNS -> crowns.draw(g);
                 case MAP -> Atlas.draw(g, left + 8, top + 8, wide - 16, tall - 16);
                 case GUIDE -> drawGuide(g);
             }

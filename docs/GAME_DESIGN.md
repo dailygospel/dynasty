@@ -438,9 +438,13 @@ Single currency: **Crowns** (gold). Physical coin item for flavour, but balances
 - **Physical sieges** use the actual castle in the world: ladders, a siege tower and a battering ram as entities; walls can be breached at designated weak points (pre-authored breach segments on templates, not arbitrary destruction).
 - Siege damage persists on the physical structure until repaired (via construction system).
 
+**As built (M8)**: a camp goes up before the walls, then ladders, a ram, a siege tower and trebuchets are built. Trebuchets bring down one stretch of the wall, block by block. Whoever serves the besieging crown can join the assault and climb the ladders with everybody else. Masons repair the walls once the owner has paid them. The breach is wherever the wall beside the gate allows it, instead of marked on a template.
+
 ### 11.4 War Lifecycle
 
 Casus belli → declaration → campaigns → war weariness accumulates → peace with terms (tribute, territory transfer, prisoner exchange).
+
+**As built (M8)**: crowns go to war for a reason one can read, besiege what they want, and make peace when both have had enough. The loser of a crushing war pays tribute. Prisoners are not taken, so there is nothing to exchange.
 
 ---
 
@@ -451,6 +455,8 @@ Casus belli → declaration → campaigns → war weariness accumulates → peac
 - **AI evaluation**: utility-based. Each AI kingdom scores options by strength ratio, war weariness, economic need, personality and relations. AI explains rejections ("King Aldric believes you are too weak to be a useful ally").
 - **Influence**: political currency spent on calling armies, proposing laws, and diplomatic actions.
 - **Council**: at Sovereign tier, the player's vassals vote on laws and war; ignoring them costs loyalty.
+
+**As built (M8)**: the book has a page for the crowns: who they are, how they feel about each other, what they have sealed, and what your own crown would say to each proposal, with every reason. A vassal can spend influence to speak for one of them. Alliance, pact, trade, tribute, war and peace are in; marriage, vassalage and defection follow in M9.
 
 ---
 

@@ -26,7 +26,7 @@ import org.joml.Vector3d;
  * A flat meadow on which whole battles are fought without Minecraft: the same soldiers, blades, arrows and horses, only
  * nobody watches. It is what the resolver for battles far from any player is measured against.
  */
-public final class Meadow implements Field.World {
+public final class Meadow implements Field.World, Works.Watcher {
     /** Nobody fights longer than this: ten minutes. */
     public static final int LIMIT = 12000;
     private static final double WIDTH = 0.6;
@@ -49,6 +49,8 @@ public final class Meadow implements Field.World {
         final Role role;
         final Loadout first;
         final double size;
+        /** Height of the wall they may stand on. */
+        double wall;
         double health;
         double horse;
         double x;
@@ -74,7 +76,7 @@ public final class Meadow implements Field.World {
         }
 
         double feet() {
-            return soldier.steed() != null ? SADDLE : 0;
+            return soldier.hoist != null ? soldier.hoist[1] : soldier.deck ? wall : soldier.steed() != null ? SADDLE : 0;
         }
 
         Box box() {
@@ -106,18 +108,54 @@ public final class Meadow implements Field.World {
      * @param seed the battle goes the same way every time for the same number
      */
     public Meadow(CombatContent content, List<Recruit> one, List<Recruit> two, int[] skill, double[] boldness, long seed) {
+        this(content, one, two, skill, boldness, seed, null);
+    }
+
+    /** What a wall on the meadow is like. */
+    public record Walls(Works.Rampart rampart, int ladders, boolean tower, boolean breach) {
+        /** Walls of a castle. @param host people who storm it @param breach whether there is a hole in them @return the walls */
+        public static Walls castle(int host, boolean breach) {
+            return new Walls(new Works.Rampart(12, 7, 2.5, 12, 11.5, 5), Math.clamp(host / 25, 2, 4), host >= 60, breach);
+        }
+
+        /** Walls of a town. @param host people who storm it @param breach whether there is a hole in them @return the walls */
+        public static Walls town(int host, boolean breach) {
+            return new Walls(new Works.Rampart(7, 5, 3.5, 8, 7.5, 3), Math.clamp(host / 25, 2, 4), host >= 60, breach);
+        }
+
+        private Works raise(Works.Watcher w) {
+            double in = rampart.towers();
+            double[] at = {-in - 4, in + 4, -in - 9, in + 9};
+            return new Works(rampart, 0, 0, 0, 1, 0, List.of(new double[] {-in, -in - 26}, new double[] {in, in + 26}), breach ? in + 16 : Double.NaN,
+                    java.util.Arrays.copyOf(at, ladders), tower ? -in - 15 : Double.NaN, true, w);
+        }
+    }
+
+    /**
+     * @param content weapons and people
+     * @param one the first side, which storms if there is a wall
+     * @param two the second side
+     * @param skill how well each side is led, 0 to 20
+     * @param boldness how soon each side attacks, 0 to 1
+     * @param seed the battle goes the same way every time for the same number
+     * @param walls what stands between them; null for nothing
+     */
+    public Meadow(CombatContent content, List<Recruit> one, List<Recruit> two, int[] skill, double[] boldness, long seed, Walls walls) {
         this.content = content;
         this.random = new SplittableRandom(seed);
         int[] room = Field.room(one.size(), two.size());
         waiting.get(0).addAll(one);
         waiting.get(1).addAll(two);
         this.field = new Field(this, 0, 0, 0, 1, new int[] {one.size(), two.size()}, skill, boldness, random.split());
+        if (walls != null) {
+            field.besiege(walls.raise(this));
+        }
         for (int side = 0; side < 2; side++) {
             Force f = field.force(side);
             List<Body> here = enlist(f, f.call(room[side]));
             field.deploy(side);
             for (Body b : here) {
-                put(b, b.soldier.group().placeX(b.soldier), b.soldier.group().placeZ(b.soldier));
+                put(b, b.soldier.placeX(), b.soldier.placeZ());
             }
         }
         field.begin();
@@ -136,8 +174,13 @@ public final class Meadow implements Field.World {
             all.remove(r);
             Role role = content.roles().get(r.role());
             Loadout kit = content.loadout(role);
+            boolean rides = role.steed().isPresent() && field.works() == null;
             Soldier s = new Soldier(ids++, f.side(), role, new Fighter(content.rules(), kit), r.tier(), random.split());
+            if (!rides) {
+                s.mount(null);
+            }
             Body b = new Body(s, role, kit);
+            b.wall = field.works() == null ? 0 : field.works().wall().high();
             bodies.put(s, b);
             order.add(b);
             here.add(b);
@@ -167,7 +210,7 @@ public final class Meadow implements Field.World {
     public void wave(Force force, int count) {
         List<Body> here = enlist(force, count);
         for (int i = 0; i < here.size(); i++) {
-            double[] at = Field.arrival(force, i, here.size());
+            double[] at = field.arrival(force, i, here.size());
             put(here.get(i), at[0], at[1]);
         }
     }
@@ -252,8 +295,23 @@ public final class Meadow implements Field.World {
                 loose(b, l);
             }
         }
-        b.x += m.x() + b.vx;
-        b.z += m.z() + b.vz;
+        double[] held = b.soldier.hoist();
+        if (held != null) {
+            b.x = held[0];
+            b.z = held[2];
+            b.vx = 0;
+            b.vz = 0;
+            return;
+        }
+        double nx = b.x + m.x() + b.vx;
+        double nz = b.z + m.z() + b.vz;
+        if (field.works() != null) {
+            double[] at = field.works().confine(b.soldier, new double[] {b.x, b.z}, new double[] {nx, nz});
+            nx = at[0];
+            nz = at[1];
+        }
+        b.x = nx;
+        b.z = nz;
         double drag = b.air > 0 ? 0.91 : 0.55;
         b.air--;
         b.vx *= drag;
@@ -465,7 +523,43 @@ public final class Meadow implements Field.World {
         a.vx *= 0.99;
         a.vy = a.vy * 0.99 - 0.05;
         a.vz *= 0.99;
-        return a.y < 0;
+        return a.y < 0 || field.works() != null && stopped(a);
+    }
+
+    /** An arrow meets the wall, or a merlon: whoever stands behind those is only half to be seen. */
+    private boolean stopped(Arrow a) {
+        Works w = field.works();
+        double v = w.v(a.x, a.z);
+        double before = w.v(a.x - a.vx, a.z - a.vz);
+        double high = w.wall().high();
+        boolean crosses = Math.min(v, before) < 0.8 && Math.max(v, before) >= 0.8;
+        if (crosses && a.y < high + 2 && a.y > high) {
+            return a.from.soldier.side() == 0 && random.nextDouble() < 0.55;
+        }
+        return v > 0 && v < w.wall().thick() && a.y < high;
+    }
+
+    // ---- at the wall
+
+    @Override
+    public void toppled(Works.Engine ladder, List<Soldier> on) {
+        for (Soldier s : on) {
+            Body b = bodies.get(s);
+            hurt(b, 10 + random.nextDouble() * 26);
+        }
+    }
+
+    @Override
+    public void stone(Soldier by, Soldier at) {
+        hurt(bodies.get(at), 22 + random.nextDouble() * 26);
+    }
+
+    private void hurt(Body b, double by) {
+        b.health -= by;
+        b.soldier.harm(Math.max(0, b.health / b.role.health()), false);
+        if (b.health <= 0 && b.soldier.up()) {
+            field.fallen(b.soldier, null);
+        }
     }
 
     // ---- how it went

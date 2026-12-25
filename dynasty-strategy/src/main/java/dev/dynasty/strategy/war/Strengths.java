@@ -114,8 +114,18 @@ public final class Strengths {
      * @return the logarithm of the odds on the first side
      */
     public double edge(Resolver.Side a, Resolver.Side b) {
+        return edge(a, b, 1);
+    }
+
+    /**
+     * @param a one side
+     * @param b the other
+     * @param cover how many times what it is the second side is made by what it stands behind
+     * @return the logarithm of the odds on the first side
+     */
+    public double edge(Resolver.Side a, Resolver.Side b, double cover) {
         double x = strength(a, b);
-        double y = strength(b, a);
+        double y = strength(b, a) * cover;
         if (x <= 0 || y <= 0) {
             return x > y ? 50 : -50;
         }

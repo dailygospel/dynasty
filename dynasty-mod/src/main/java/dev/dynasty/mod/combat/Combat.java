@@ -8,6 +8,7 @@ import dev.dynasty.combat.Outcome;
 import dev.dynasty.combat.mounted.Impact;
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.combat.net.CombatFx;
+import dev.dynasty.mod.combat.net.SiegeFx;
 import dev.dynasty.mod.combat.net.FightIntent;
 import dev.dynasty.mod.combat.net.FighterState;
 import dev.dynasty.mod.entity.HumanoidNpc;
@@ -61,6 +62,7 @@ public final class Combat {
         PayloadTypeRegistry.serverboundPlay().register(FightIntent.TYPE, FightIntent.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(FighterState.TYPE, FighterState.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(CombatFx.TYPE, CombatFx.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(SiegeFx.TYPE, SiegeFx.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(FightIntent.TYPE, (intent, context) -> wish(context.player(), intent));
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.tickRateManager().runsNormally()) {

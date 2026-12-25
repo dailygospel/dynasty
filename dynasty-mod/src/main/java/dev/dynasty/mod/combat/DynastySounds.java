@@ -176,6 +176,26 @@ public final class DynastySounds {
     public static final SoundEvent ROAR = sound("war.roar");
     /** A battle beyond the next hill. */
     public static final SoundEvent DIN = sound("war.din");
+    /** A ram meets a gate. */
+    public static final SoundEvent SIEGE_RAM = sound("war.ram");
+    /** A gate gives way. */
+    public static final SoundEvent SIEGE_GATE = sound("war.gate");
+    /** Something heavy is pushed along on wheels of solid wood. */
+    public static final SoundEvent SIEGE_ROLL = sound("war.roll");
+    /** A ladder meets a wall. */
+    public static final SoundEvent SIEGE_LADDER = sound("war.ladder");
+    /** A ladder is pushed over. */
+    public static final SoundEvent SIEGE_TOPPLE = sound("war.topple");
+    /** The bridge of a siege tower comes down. */
+    public static final SoundEvent SIEGE_BRIDGE = sound("war.bridge");
+    /** A stone dropped from a wall. */
+    public static final SoundEvent SIEGE_STONE = sound("war.stone");
+    /** A trebuchet lets go. */
+    public static final SoundEvent TREBUCHET = sound("war.trebuchet");
+    /** Its stone meets a wall. */
+    public static final SoundEvent IMPACT = sound("war.impact");
+    /** A stretch of wall comes down. */
+    public static final SoundEvent COLLAPSE = sound("war.collapse");
 
     /** What a throat can do. Men and women have voices of their own. */
     public enum Voice {

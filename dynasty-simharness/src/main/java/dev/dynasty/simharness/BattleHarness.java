@@ -39,6 +39,7 @@ import java.util.stream.LongStream;
  *
  * <pre>
  * ./gradlew :dynasty-simharness:battles --args="fight ostrane:footman=40,bowman=10 grael:levy=60 100"
+ * ... --args="storm castle whole ostrane:footman=60,levy=40 ostrane:footman=40,bowman=20 50"
  * ... --args="sample 400 40 1 fought.txt"          400 battles, each fought 40 times
  * ... --args="fit fought.txt strengths.json"       what everybody must be worth for the resolver to agree
  * ... --args="wars 50 200 7 real.txt"              50 battles that crowns gave each other in worlds from seed 7 on, each fought 200 times
@@ -114,6 +115,27 @@ public final class BattleHarness {
             int w = m.fight();
             double won = w < 0 ? 0.5 : (w == 0) != swapped ? 1 : 0;
             return new double[] {won, m.fallen(swapped ? 1 : 0), m.fallen(swapped ? 0 : 1), m.ticks() / 20.0};
+        }).reduce(new double[4], (x, y) -> new double[] {x[0] + y[0], x[1] + y[1], x[2] + y[2], x[3] + y[3]});
+        return new Outcome(fights, sum[0] / fights, sum[1] / fights / one.size(), sum[2] / fights / two.size(), sum[3] / fights);
+    }
+
+    /**
+     * Storms the same walls many times, on every core there is.
+     *
+     * @param a who storms
+     * @param b who is inside
+     * @param walls what they are like
+     * @param fights how often
+     * @param seed the same number gives the same battles
+     * @return what came of it
+     */
+    public Outcome storm(Resolver.Side a, Resolver.Side b, Meadow.Walls walls, int fights, long seed) {
+        List<Recruit> one = people(a);
+        List<Recruit> two = people(b);
+        double[] sum = IntStream.range(0, fights).parallel().mapToObj(i -> {
+            Meadow m = new Meadow(combat, one, two, new int[] {a.skill(), b.skill()}, new double[] {BOLDNESS, BOLDNESS}, seed * 1_000_003 + i, walls);
+            int w = m.fight();
+            return new double[] {w == 0 ? 1 : 0, m.fallen(0), m.fallen(1), m.ticks() / 20.0};
         }).reduce(new double[4], (x, y) -> new double[] {x[0] + y[0], x[1] + y[1], x[2] + y[2], x[3] + y[3]});
         return new Outcome(fights, sum[0] / fights, sum[1] / fights / one.size(), sum[2] / fights / two.size(), sum[3] / fights);
     }
@@ -331,6 +353,15 @@ public final class BattleHarness {
                     double[] fall = fallen(r, a, b);
                     System.out.printf(Locale.ROOT, "    the resolver says %.0f %% against %.0f %% fall%n", fall[0] * 100, fall[1] * 100);
                 }
+            }
+            case "storm" -> {
+                Resolver.Side a = side(args[3]);
+                Resolver.Side b = side(args[4]);
+                int host = a.troops().size();
+                boolean breach = args[2].equals("breached");
+                Outcome o = h.storm(a, b, args[1].equals("town") ? Meadow.Walls.town(host, breach) : Meadow.Walls.castle(host, breach), Integer.parseInt(args[5]), 1);
+                System.out.printf(Locale.ROOT, "%s, %s: %s storm %s and win %.0f %%, falls %.0f %% against %.0f %%, %.0f s; edge in the field %.2f%n", args[1], args[2], args[3], args[4],
+                        o.won() * 100, o.lost() * 100, o.slew() * 100, o.seconds(), r.edge(a, b));
             }
             case "sample" -> Files.write(Path.of(args[4]), write(h.sample(r, Integer.parseInt(args[1]), Integer.parseInt(args[2]), Long.parseLong(args[3]))));
             case "wars" -> Files.write(Path.of(args[4]), write(h.fight(h.wars(Integer.parseInt(args[1]), Long.parseLong(args[3])), Integer.parseInt(args[2]), Long.parseLong(args[3]))));

@@ -400,9 +400,34 @@ public final class ScreensTour implements FabricClientGameTest {
         return out;
     }
 
+    /** Crowns at war and at peace, seen by somebody who is heard at court and by somebody who is not. */
+    private void crowns(int tabs) {
+        List<Topics.Because> because = List.of(new Topics.Because(true, "dynasty.motive.seal.common_foe.for", 3), new Topics.Because(true, "dynasty.motive.seal.siege.against", -5),
+                new Topics.Because(false, "dynasty.motive.seal.siege.against", -4), new Topics.Because(false, "dynasty.motive.seal.weariness.for", 2));
+        List<Topics.Offer> peace = List.of(new Topics.Offer("war", 30, "truce", because), new Topics.Offer("alliance", 35, "theirs", because), new Topics.Offer("pact", 15, "ours", because), new Topics.Offer("trade", 10, "", because));
+        List<Topics.Bond> bonds = List.of(new Topics.Bond("war", 0, Line.of("dynasty.crowns.war", CROWN, Line.of("dynasty.cause.claim").nested()), Line.of("dynasty.crowns.war.badly", 48)),
+                new Topics.Bond("siege", 0, Line.of("dynasty.crowns.siege.of", TOWN, CROWN), Line.of("dynasty.siege.breached")),
+                new Topics.Bond("tribute", 2, Line.of("dynasty.crowns.paid", CROWN, "12 s 6 d"), Line.of("dynasty.crowns.until", 112)),
+                new Topics.Bond("alliance", 3, Line.of("dynasty.crowns.alliance", CROWN), Line.of("dynasty.crowns.until", 112)));
+        for (int many : new int[] {3, 8}) {
+            for (boolean sworn : new boolean[] {true, false}) {
+                List<Topics.Crown> all = IntStream.range(0, many).mapToObj(i -> new Topics.Crown(i, CROWN, List.of("ostrane", "vaelmark_cadet", "sarith", "druhmar").get(i % 4), LORD, "dynasty.trait.honourable",
+                        34 - 4 * i, 1240 - 100 * i, 12 * i, 100 - 27 * i, i % 2 == 0 ? bonds : i == 1 ? bonds.subList(1, 4) : List.of(),
+                        i == 0 ? List.of() : i == 1 ? List.of(new Topics.Offer("peace", 20, "theirs", because)) : peace)).toList();
+                hear(new Topics.Crowns(0, sworn, 25, all));
+                String name = "book-crowns-" + many + (sworn ? "-sworn" : "-unheard");
+                show(name, () -> new Book(Book.Page.CROWNS));
+                for (int i : new int[] {0, 2}) {
+                    press(tabs + i);
+                    look(name + "-" + i, 1);
+                }
+            }
+        }
+    }
+
     private void book() {
         for (Book.Page p : Book.Page.values()) {
-            if (p == Book.Page.REALM) {
+            if (p == Book.Page.REALM || p == Book.Page.CROWNS) {
                 continue;
             }
             show("book-" + p.name().toLowerCase(Locale.ROOT), () -> new Book(p));
@@ -433,6 +458,7 @@ public final class ScreensTour implements FabricClientGameTest {
             show("book-realm-hired-" + lords, () -> new Book(Book.Page.REALM));
             show("book-belongings-" + lords, () -> new Book(Book.Page.BELONGINGS));
         }
+        crowns(tabs);
         context.setScreen(() -> null);
     }
 

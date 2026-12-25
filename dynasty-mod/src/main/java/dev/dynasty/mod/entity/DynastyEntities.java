@@ -39,6 +39,10 @@ public final class DynastyEntities {
     public static final EntityType<Baggage> BAGGAGE = register("baggage",
             EntityType.Builder.<Baggage>of(Baggage::new, MobCategory.MISC).sized(1, 1).clientTrackingRange(10).updateInterval(20).noSave().noSummon().noLootTable());
 
+    /** What a host builds before somebody else's walls. */
+    public static final EntityType<SiegeEngine> SIEGE_ENGINE = register("siege_engine",
+            EntityType.Builder.<SiegeEngine>of(SiegeEngine::new, MobCategory.MISC).sized(1, 1).clientTrackingRange(12).updateInterval(2).noSave().noSummon().noLootTable());
+
     private DynastyEntities() {
     }
 

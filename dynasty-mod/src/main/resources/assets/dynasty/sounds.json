@@ -916,5 +916,81 @@
       "dynasty:war/din_2",
       "dynasty:war/din_3"
     ]
+  },
+  "war.ram": {
+    "subtitle": "subtitles.dynasty.war.ram",
+    "sounds": [
+      "dynasty:war/ram_1",
+      "dynasty:war/ram_2",
+      "dynasty:war/ram_3"
+    ]
+  },
+  "war.gate": {
+    "subtitle": "subtitles.dynasty.war.gate",
+    "sounds": [
+      "dynasty:war/gate_1",
+      "dynasty:war/gate_2"
+    ]
+  },
+  "war.roll": {
+    "subtitle": "subtitles.dynasty.war.roll",
+    "sounds": [
+      "dynasty:war/roll_1",
+      "dynasty:war/roll_2",
+      "dynasty:war/roll_3"
+    ]
+  },
+  "war.ladder": {
+    "subtitle": "subtitles.dynasty.war.ladder",
+    "sounds": [
+      "dynasty:war/ladder_1",
+      "dynasty:war/ladder_2",
+      "dynasty:war/ladder_3"
+    ]
+  },
+  "war.topple": {
+    "subtitle": "subtitles.dynasty.war.topple",
+    "sounds": [
+      "dynasty:war/topple_1",
+      "dynasty:war/topple_2"
+    ]
+  },
+  "war.bridge": {
+    "subtitle": "subtitles.dynasty.war.bridge",
+    "sounds": [
+      "dynasty:war/bridge_1",
+      "dynasty:war/bridge_2"
+    ]
+  },
+  "war.stone": {
+    "subtitle": "subtitles.dynasty.war.stone",
+    "sounds": [
+      "dynasty:war/stone_1",
+      "dynasty:war/stone_2",
+      "dynasty:war/stone_3"
+    ]
+  },
+  "war.trebuchet": {
+    "subtitle": "subtitles.dynasty.war.trebuchet",
+    "sounds": [
+      "dynasty:war/trebuchet_1",
+      "dynasty:war/trebuchet_2",
+      "dynasty:war/trebuchet_3"
+    ]
+  },
+  "war.impact": {
+    "subtitle": "subtitles.dynasty.war.impact",
+    "sounds": [
+      "dynasty:war/impact_1",
+      "dynasty:war/impact_2",
+      "dynasty:war/impact_3"
+    ]
+  },
+  "war.collapse": {
+    "subtitle": "subtitles.dynasty.war.collapse",
+    "sounds": [
+      "dynasty:war/collapse_1",
+      "dynasty:war/collapse_2"
+    ]
   }
 }

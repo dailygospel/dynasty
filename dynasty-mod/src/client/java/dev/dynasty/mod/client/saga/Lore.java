@@ -43,8 +43,12 @@ public enum Lore {
     COMPANY("company", () -> List.of(Keys.order())),
     /** Hosts and orders. */
     BATTLES("battle", () -> List.of(Keys.order())),
+    /** Walls, and how to get over them. */
+    SIEGES("tower", List::of),
     /** Service, oaths, land. */
     CROWNS("crown", List::of),
+    /** Wars, treaties, and being heard at court. */
+    COURT("influence", List::of),
     /** Ruling and building. */
     HOLDING("castle", () -> List.of(Keys.holding())),
     /** Digging, building, crafting. */

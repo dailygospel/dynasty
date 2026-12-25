@@ -7,6 +7,11 @@ import dev.dynasty.core.random.RandomStreams;
 import dev.dynasty.core.time.CampaignDate;
 import dev.dynasty.core.time.GameClock;
 import dev.dynasty.core.time.MutableGameClock;
+import dev.dynasty.strategy.diplomacy.Embassies;
+import dev.dynasty.strategy.diplomacy.Evaluation;
+import dev.dynasty.strategy.diplomacy.Motive;
+import dev.dynasty.strategy.diplomacy.Proposal;
+import dev.dynasty.strategy.diplomacy.Statecraft;
 import dev.dynasty.strategy.economy.Counter;
 import dev.dynasty.strategy.economy.EconomySystem;
 import dev.dynasty.strategy.economy.GoodVector;
@@ -14,11 +19,14 @@ import dev.dynasty.strategy.economy.Market;
 import dev.dynasty.strategy.economy.Prices;
 import dev.dynasty.strategy.holding.HoldingRules;
 import dev.dynasty.strategy.holding.Stewardship;
+import dev.dynasty.strategy.id.KingdomId;
 import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.realm.ChronicleEntry;
 import dev.dynasty.strategy.realm.Clan;
 import dev.dynasty.strategy.realm.Houses;
 import dev.dynasty.strategy.realm.Kingdom;
+import dev.dynasty.strategy.realm.KingdomPair;
+import dev.dynasty.strategy.realm.Secession;
 import dev.dynasty.strategy.realm.Settlement;
 import dev.dynasty.strategy.realm.StateView;
 import dev.dynasty.strategy.realm.WorldState;
@@ -29,6 +37,8 @@ import dev.dynasty.strategy.war.Warfare;
 import dev.dynasty.strategy.worldgen.CampaignSettings;
 import dev.dynasty.strategy.worldgen.ContinentMap;
 import dev.dynasty.strategy.worldgen.Genesis;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Default {@link StrategicWorld}. Each tick runs in the order documented in SYSTEMS.md §1: clock, holdings, economy, noble
@@ -38,6 +48,11 @@ import dev.dynasty.strategy.worldgen.Genesis;
 public final class Simulation implements StrategicWorld {
     /** Security gained by a settlement when somebody rids it of its outlaws. */
     private static final double RELIEF = 6;
+    /** Days after which overgrown realms may crack, and how likely they do it then, against a year of history. */
+    private static final int SEASON = 28;
+    private static final double UNREST = 0.5;
+    /** What it counts that somebody of standing has spoken for something. */
+    private static final double HEARD = 0.4;
 
     private final ContinentMap map;
     private final WorldState state;
@@ -45,7 +60,10 @@ public final class Simulation implements StrategicWorld {
     private final EconomySystem economy;
     private final Houses houses;
     private final Wayfaring wayfaring;
+    private final Statecraft statecraft;
+    private final Embassies embassies;
     private final Warfare warfare;
+    private final Secession secession;
     private final Stewardship stewardship;
     private final GameContent content;
     private final RandomStreams streams;
@@ -70,7 +88,10 @@ public final class Simulation implements StrategicWorld {
         this.economy = new EconomySystem(content, map, streams, stewardship);
         this.houses = new Houses(content, state);
         this.wayfaring = new Wayfaring(map, streams);
-        this.warfare = new Warfare(content, map, streams);
+        this.statecraft = new Statecraft(map);
+        this.embassies = new Embassies(statecraft, streams);
+        this.warfare = new Warfare(content, map, streams, statecraft);
+        this.secession = new Secession(content, state, houses, map.roads(), map.settings().kingdomCount() + 1);
         this.content = content;
         this.events = events;
         // A new campaign, or one saved before lords took to the road.
@@ -119,6 +140,26 @@ public final class Simulation implements StrategicWorld {
         return stewardship;
     }
 
+    /** @return how crowns make up their minds */
+    public Statecraft statecraft() {
+        return statecraft;
+    }
+
+    /**
+     * What a crown would make of a proposal if somebody of standing spoke for it.
+     *
+     * @param crown whose counsel
+     * @param other crown it is about
+     * @param what proposal
+     * @return what it would decide
+     */
+    public Evaluation counselled(KingdomId crown, KingdomId other, Proposal what) {
+        Evaluation e = statecraft.weigh(state, crown, other, what);
+        List<Evaluation.Reason> reasons = new ArrayList<>(e.reasons());
+        reasons.add(new Evaluation.Reason(Motive.COUNSEL, HEARD));
+        return new Evaluation(e.utility() + HEARD, reasons);
+    }
+
     /** @return the content this world is made of */
     public GameContent content() {
         return content;
@@ -142,6 +183,10 @@ public final class Simulation implements StrategicWorld {
                 economy.day(state);
                 houses.birthdays(streams.stream("houses/day", state.day()));
                 wayfaring.day(state, tick);
+                if (state.day() % SEASON == 0) {
+                    secession.attempt(UNREST, streams.stream("realm/unrest", state.day()));
+                }
+                embassies.day(state);
                 warfare.day(state, tick);
             }
             stewardship.hour(state, tick);
@@ -259,6 +304,7 @@ public final class Simulation implements StrategicWorld {
                 publish();
                 yield new CommandResult.Accepted();
             }
+            case StrategicCommand.Counsel c -> counsel(c);
             case StrategicCommand.HoldBattle c -> warfare.hold(state, c.battle(), c.until()) ? new CommandResult.Accepted() : new CommandResult.Rejected("No such battle");
             case StrategicCommand.ConcludeBattle c -> {
                 if (!warfare.conclude(state, c.battle(), c.toll(), clock.tick())) {
@@ -269,6 +315,38 @@ public final class Simulation implements StrategicWorld {
             }
         };
         return r;
+    }
+
+    private CommandResult counsel(StrategicCommand.Counsel c) {
+        Kingdom us = state.kingdoms().get(c.kingdom());
+        Kingdom them = state.kingdoms().get(c.other());
+        if (us == null || us.fallen() || them == null || them.fallen() || us.id().equals(them.id())) {
+            return new CommandResult.Rejected("No such crown");
+        }
+        Evaluation ours = counselled(us.id(), them.id(), c.proposal());
+        if (!ours.accepts()) {
+            return new CommandResult.Rejected("ours:" + against(ours));
+        }
+        if (c.proposal() != Proposal.WAR) {
+            Evaluation theirs = statecraft.weigh(state, them.id(), us.id(), c.proposal());
+            if (!theirs.accepts()) {
+                return new CommandResult.Rejected("theirs:" + against(theirs));
+            }
+        }
+        boolean done = switch (c.proposal()) {
+            case WAR -> warfare.declare(state, us.id(), them.id());
+            case PEACE -> warfare.settle(state, KingdomPair.of(us.id(), them.id()), clock.tick());
+            case ALLIANCE, PACT, TRADE -> {
+                embassies.seal(state, us.id(), them.id(), c.proposal());
+                yield true;
+            }
+        };
+        publish();
+        return done ? new CommandResult.Accepted() : new CommandResult.Rejected("ours:" + Motive.BUSY.key());
+    }
+
+    private static String against(Evaluation e) {
+        return e.reasons().stream().filter(r -> r.weight() < 0).findFirst().map(r -> r.motive().key()).orElse(Motive.BURDEN.key());
     }
 
     private CommandResult buy(StrategicCommand.Buy c) {

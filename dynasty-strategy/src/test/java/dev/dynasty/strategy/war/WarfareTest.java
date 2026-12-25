@@ -72,8 +72,10 @@ class WarfareTest {
         assertEquals(before, a.winners() + a.losers());
         assertTrue(a.winnersDead() + a.losersDead() > 0);
         assertTrue(sim.state().chronicle().stream().anyMatch(e -> e.kind() == ChronicleKind.BATTLE_WON));
-        assertTrue(sim.state().hosts().values().stream().filter(h -> h.id() == b.attacker() || h.id() == b.defender()).allMatch(h -> h.stage() == Host.Stage.HOMEWARD));
-        until(sim, 6, s -> !s.state().hosts().containsKey(b.attacker()) && !s.state().hosts().containsKey(b.defender()));
+        // The losers go home; the winners too, unless they have come for more.
+        Host beaten = sim.state().hosts().get(a.winner().equals(attacker.crown()) ? b.defender() : b.attacker());
+        assertEquals(Host.Stage.HOMEWARD, beaten.stage());
+        until(sim, 25, s -> !s.state().hosts().containsKey(b.attacker()) && !s.state().hosts().containsKey(b.defender()));
         // Everybody is back on the road on their own account.
         for (Contingent c : attacker.contingents()) {
             assertTrue(sim.state().parties().containsKey(c.lord()) || sim.state().isCalled(c.lord()) || !sim.state().lords().get(c.lord()).alive());

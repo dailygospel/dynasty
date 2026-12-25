@@ -72,6 +72,10 @@ public final class DynastyBlocks {
     public static final Block STRONGBOX = register("strongbox", Strongbox::new,
             marble().strength(-1, 3_600_000).noOcclusion().sound(BlockSoundSets.COPPER));
 
+    /** Something to climb where a siege ladder leans. */
+    public static final Block RUNGS = alone("rungs", Rungs::new,
+            BlockBehaviour.Properties.of().noOcclusion().strength(-1, 3_600_000).noLootTable().noTerrainParticles().randomTicks().sound(BlockSoundSets.LADDER));
+
     private DynastyBlocks() {
     }
 
@@ -104,9 +108,15 @@ public final class DynastyBlocks {
         return BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(60, 1200).requiresCorrectToolForDrops().sound(BlockSoundSets.DEEPSLATE_TILES);
     }
 
+    /** A block nobody can carry. */
+    private static Block alone(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {
+        Identifier id = Identifier.fromNamespaceAndPath(DynastyMod.MOD_ID, name);
+        return Registry.register(BuiltInRegistries.BLOCK, id, factory.apply(properties.setId(ResourceKey.create(Registries.BLOCK, id))));
+    }
+
     private static Block register(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties properties) {
         Identifier id = Identifier.fromNamespaceAndPath(DynastyMod.MOD_ID, name);
-        Block block = Registry.register(BuiltInRegistries.BLOCK, id, factory.apply(properties.setId(ResourceKey.create(Registries.BLOCK, id))));
+        Block block = alone(name, factory, properties);
         Registry.register(BuiltInRegistries.ITEM, id,
                 new BlockItem(block, new Item.Properties().useBlockDescriptionPrefix().setId(ResourceKey.create(Registries.ITEM, id))));
         return block;

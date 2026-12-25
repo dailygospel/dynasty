@@ -42,6 +42,7 @@ final class Terrain {
     private final int minZ;
     private final short[] ground = new short[SIZE * SIZE];
     private final byte[] traits = new byte[SIZE * SIZE];
+    private int[] tunnel;
 
     Terrain(ServerLevel level, int x, int z) {
         this.level = level;
@@ -52,6 +53,17 @@ final class Terrain {
     /** Forgets everything: somebody may have dug a ditch. */
     void forget() {
         Arrays.fill(traits, (byte) 0);
+    }
+
+    /**
+     * There is a way beneath whatever stands here, however high that is: the passage of a gatehouse.
+     *
+     * @param a one corner
+     * @param b the corner across from it
+     */
+    void tunnel(BlockPos a, BlockPos b) {
+        tunnel = new int[] {Math.min(a.getX(), b.getX()), Math.min(a.getZ(), b.getZ()), Math.max(a.getX(), b.getX()), Math.max(a.getZ(), b.getZ())};
+        forget();
     }
 
     /** Height in sixteenths above, traits in the lowest eight bits. */
@@ -97,6 +109,9 @@ final class Terrain {
 
     /** Whether somebody could stand upright not far beneath the top. */
     private boolean hollow(BlockPos.MutableBlockPos p, int x, int top, int z) {
+        if (tunnel != null && x >= tunnel[0] && z >= tunnel[1] && x <= tunnel[2] && z <= tunnel[3]) {
+            return true;
+        }
         int free = 0;
         for (int h = top - 1; h > top - STOREYS; h--) {
             BlockState s = level.getBlockState(p.set(x, h, z));

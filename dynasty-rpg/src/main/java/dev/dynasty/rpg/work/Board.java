@@ -81,7 +81,9 @@ public final class Board {
         for (int i = 0; i < kinds.size() && out.size() < NOTICES; i++) {
             long turn = d.round * NOTICES + i;
             Contract.Kind kind = kinds.get((int) (turn % kinds.size()));
-            offer(d, kind, turn / kinds.size() + at.value(), streams.stream("work/" + kind.key() + "/" + at.value(), d.round)).ifPresent(out::add);
+            // What fills a gap comes up again next time in its own right, and then with a tale of its own.
+            int early = i < NOTICES ? 0 : 1;
+            offer(d, kind, turn / kinds.size() + at.value() + early, streams.stream("work/" + kind.key() + "/" + at.value(), d.round)).ifPresent(out::add);
         }
         return out;
     }

@@ -18,7 +18,8 @@ import dev.dynasty.strategy.id.SettlementId;
  * @param losers people the losers brought
  * @param winnersDead people the winners lost
  * @param losersDead people the losers lost
+ * @param assault whether walls were stormed
  */
 public record Aftermath(int battle, long day, SettlementId near, KingdomId winner, KingdomId loser, LordId victor, LordId beaten, int winners, int losers,
-                        int winnersDead, int losersDead) {
+                        int winnersDead, int losersDead, boolean assault) {
 }

@@ -324,7 +324,7 @@ def texels(lo, hi, per_pixel):
     return n, start + (np.arange(n) + 0.5) * k
 
 
-def finish(fig, per_pixel, twin=None, marked=None):
+def finish(fig, per_pixel, twin=None, marked=None, width=None):
     """Unwraps and paints a figure. Returns corners, texture (RGBA) and which of it glows.
 
     Whatever is in the part "ghost" only throws its shadow. With a `twin`, the same figure made while `marked(True)` was in force,
@@ -345,7 +345,7 @@ def finish(fig, per_pixel, twin=None, marked=None):
         s, t = q @ right, q @ down
         (w, across), (h, along) = (texels(float(v.min()), float(v.max()), per_pixel) for v in (s, t))
         patches.append((f, q, right, down, s, t, w, h, across, along))
-    width = 256 if per_pixel > 1 else 128
+    width = width or (256 if per_pixel > 1 else 128)
     spots, rows = pack([(x[6], x[7]) for x in patches], width)
     height = max(32, -(-rows // 32) * 32) if twin is None else max(8, -(-rows // 8) * 8)
     pic = np.zeros((height, width, 4), np.uint8)

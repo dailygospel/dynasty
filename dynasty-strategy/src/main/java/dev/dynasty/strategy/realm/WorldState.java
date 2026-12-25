@@ -12,6 +12,9 @@ import dev.dynasty.strategy.war.Aftermath;
 import dev.dynasty.strategy.war.Battle;
 import dev.dynasty.strategy.war.Host;
 import dev.dynasty.strategy.war.War;
+import dev.dynasty.strategy.war.Scars;
+import dev.dynasty.strategy.war.Siege;
+import dev.dynasty.strategy.diplomacy.Treaty;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -41,6 +44,10 @@ public final class WorldState implements StateView {
     private final TreeMap<Integer, Host> hosts = new TreeMap<>();
     private final TreeMap<Integer, Battle> battles = new TreeMap<>();
     private final TreeMap<SettlementId, Estate> estates = new TreeMap<>();
+    private final TreeMap<SettlementId, Siege> sieges = new TreeMap<>();
+    private final TreeMap<SettlementId, Scars> scars = new TreeMap<>();
+    private final TreeMap<KingdomId, Double> weariness = new TreeMap<>();
+    private final List<Treaty> treaties = new ArrayList<>();
     private final List<Aftermath> aftermaths = new ArrayList<>();
     private int raised;
     private final List<ChronicleEntry> chronicle = new ArrayList<>();
@@ -68,6 +75,10 @@ public final class WorldState implements StateView {
         c.hosts.putAll(hosts);
         c.battles.putAll(battles);
         c.estates.putAll(estates);
+        c.sieges.putAll(sieges);
+        c.scars.putAll(scars);
+        c.weariness.putAll(weariness);
+        c.treaties.addAll(treaties);
         c.aftermaths.addAll(aftermaths);
         c.raised = raised;
         c.chronicle.addAll(chronicle);
@@ -143,6 +154,26 @@ public final class WorldState implements StateView {
     @Override
     public SortedMap<SettlementId, Estate> estates() {
         return Collections.unmodifiableSortedMap(estates);
+    }
+
+    @Override
+    public SortedMap<SettlementId, Siege> sieges() {
+        return Collections.unmodifiableSortedMap(sieges);
+    }
+
+    @Override
+    public SortedMap<SettlementId, Scars> scars() {
+        return Collections.unmodifiableSortedMap(scars);
+    }
+
+    @Override
+    public SortedMap<KingdomId, Double> weariness() {
+        return Collections.unmodifiableSortedMap(weariness);
+    }
+
+    @Override
+    public List<Treaty> treaties() {
+        return Collections.unmodifiableList(treaties);
     }
 
     @Override
@@ -240,6 +271,48 @@ public final class WorldState implements StateView {
     /** @param id settlement where nothing is left */
     public void abandon(SettlementId id) {
         estates.remove(id);
+    }
+
+    /** @param s siege to add or replace */
+    public void put(Siege s) {
+        sieges.put(s.at(), s);
+    }
+
+    /** @param at place whose siege is over */
+    public void lift(SettlementId at) {
+        sieges.remove(at);
+    }
+
+    /** @param s damage to add or replace; forgotten once nothing is left to be done */
+    public void put(Scars s) {
+        if (s.left() > 0) {
+            scars.put(s.at(), s);
+        } else {
+            scars.remove(s.at());
+        }
+    }
+
+    /**
+     * @param k a kingdom
+     * @param tired how tired of war it is, 0 for not at all
+     */
+    public void tire(KingdomId k, double tired) {
+        if (tired > 0.005) {
+            weariness.put(k, Math.min(2, tired));
+        } else {
+            weariness.remove(k);
+        }
+    }
+
+    /** @param t treaty; it takes the place of an earlier one of its kind between the same two */
+    public void seal(Treaty t) {
+        treaties.removeIf(o -> o.pair().equals(t.pair()) && o.kind() == t.kind());
+        treaties.add(t);
+    }
+
+    /** @param t treaty that no longer holds */
+    public void tear(Treaty t) {
+        treaties.remove(t);
     }
 
     /** @param a battle to be talked about for a while */

@@ -14,9 +14,11 @@ import dev.dynasty.strategy.id.LordId;
 import dev.dynasty.strategy.travel.Wayfaring;
 import dev.dynasty.strategy.war.Host;
 import dev.dynasty.strategy.war.Roster;
+import dev.dynasty.strategy.war.Sieges;
 import dev.dynasty.strategy.war.Warfare;
 import dev.dynasty.strategy.worldgen.SettlementSite;
 import dev.dynasty.terrain.people.Stop.Rest;
+import dev.dynasty.terrain.Curtain;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -53,6 +55,8 @@ public final class Hosts {
 
     private static final Map<Integer, Seen> HERE = new HashMap<>();
     private static final Map<Integer, BlockPos> CAMPS = new HashMap<>();
+    /** The camps of those who besiege somebody. */
+    private static final Map<Integer, BlockPos> LEAGUERS = new HashMap<>();
 
     private Hosts() {
     }
@@ -64,6 +68,7 @@ public final class Hosts {
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
             HERE.clear();
             CAMPS.clear();
+            LEAGUERS.clear();
         });
     }
 
@@ -97,6 +102,11 @@ public final class Hosts {
      */
     public static double[] where(Campaign c, Host h) {
         double further = marches(c, h) ? c.level().getOverworldClockTime() % HOUR / (double) HOUR * Warfare.PACE : 0;
+        if (h.stage() == Host.Stage.BESIEGING && Leaguer.curtain(c, h.at()) != null) {
+            Curtain k = Leaguer.curtain(c, h.at());
+            BlockPos camp = LEAGUERS.computeIfAbsent(h.id(), id -> leaguer(k));
+            return new double[] {camp.getX() + 0.5, camp.getZ() + 0.5, k.inX(), k.inZ()};
+        }
         if (h.stage() == Host.Stage.GATHERING || h.stage() == Host.Stage.WAITING) {
             BlockPos camp = camp(c, h);
             SettlementSite s = c.sim().map().site(h.at());
@@ -104,6 +114,33 @@ public final class Hosts {
             return new double[] {camp.getX() + 0.5, camp.getZ() + 0.5, (s.x() - camp.getX()) / d, (s.z() - camp.getZ()) / d};
         }
         return Warfare.position(c.sim().state(), c.sim().map(), h, further);
+    }
+
+    /** Out of bowshot of the gate, beside the road, where the ground is most even. */
+    private static BlockPos leaguer(Curtain k) {
+        BlockPos best = null;
+        double least = Double.MAX_VALUE;
+        for (int u = -44; u <= 44; u += 4) {
+            for (int v = Sieges.CAMP + 8; v <= Sieges.CAMP + 40; v += 8) {
+                BlockPos at = Footing.guess((int) k.x(u, -v), (int) k.z(u, -v));
+                double cost = (v - Sieges.CAMP) * 0.12 + Math.abs(u) * 0.05 + (Math.abs(u) < 12 ? 3 : 0) + uneven(at);
+                if (cost < least) {
+                    least = cost;
+                    best = at;
+                }
+            }
+        }
+        return best;
+    }
+
+    private static double uneven(BlockPos at) {
+        double cost = 0;
+        for (int k = 0; k < 8; k++) {
+            int x = at.getX() + (int) (Math.cos(k * Math.PI / 4) * 12);
+            int z = at.getZ() + (int) (Math.sin(k * Math.PI / 4) * 12);
+            cost += Math.abs(Footing.guess(x, z).getY() - at.getY()) + (LiveLand.model().map().terrainAt(x, z).isWater() ? 20 : 0);
+        }
+        return cost;
     }
 
     /** The flattest dry ground outside the walls. */
@@ -119,13 +156,7 @@ public final class Hosts {
                     int x = (int) (s.x() + Math.cos(a) * r);
                     int z = (int) (s.z() + Math.sin(a) * r);
                     BlockPos at = Footing.guess(x, z);
-                    double cost = (r - reach) * 0.05;
-                    for (int k = 0; k < 8; k++) {
-                        int dx = (int) (Math.cos(k * Math.PI / 4) * 12);
-                        int dz = (int) (Math.sin(k * Math.PI / 4) * 12);
-                        cost += Math.abs(Footing.guess(x + dx, z + dz).getY() - at.getY());
-                        cost += LiveLand.model().map().terrainAt(x + dx, z + dz).isWater() ? 20 : 0;
-                    }
+                    double cost = (r - reach) * 0.05 + uneven(at);
                     if (cost < least) {
                         least = cost;
                         best = at;
@@ -146,6 +177,12 @@ public final class Hosts {
         HERE.entrySet().removeIf(e -> {
             Host h = hosts.get(e.getKey());
             Seen seen = e.getValue();
+            if (h != null && h.stage() == Host.Stage.FACING && seen.stage == Host.Stage.BESIEGING) {
+                // They have gone to storm the walls; their tents stay.
+                seen.people.forEach(Warhorse::dismiss);
+                seen.people.clear();
+                return false;
+            }
             seen.people.removeIf(HumanoidNpc::isRemoved);
             boolean changed = h == null || h.stage() == Host.Stage.FACING || camps(h.stage()) != camps(seen.stage);
             // Nobody vanishes before somebody's eyes, unless the same people are about to stand in a line of battle.
@@ -157,6 +194,7 @@ public final class Hosts {
             return gone;
         });
         CAMPS.keySet().retainAll(hosts.keySet());
+        LEAGUERS.keySet().retainAll(hosts.keySet());
         for (Host h : hosts.values()) {
             if (h.stage() == Host.Stage.FACING || Theatre.holds(h.id()) || HERE.containsKey(h.id()) || h.stage() == Host.Stage.GATHERING && h.troops().size() == 0) {
                 continue;
@@ -170,7 +208,7 @@ public final class Hosts {
     }
 
     private static boolean camps(Host.Stage s) {
-        return s == Host.Stage.GATHERING || s == Host.Stage.WAITING;
+        return s == Host.Stage.GATHERING || s == Host.Stage.WAITING || s == Host.Stage.BESIEGING;
     }
 
     /** A fair share of everybody, the best in front. */

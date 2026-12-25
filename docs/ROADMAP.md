@@ -167,6 +167,7 @@ Acceptance
 
 Deliverables: full diplomacy screen, war lifecycle, AI kingdoms making war/peace with explanations, physical sieges with breach segments, siege engines.
 Acceptance: 50-year harness runs show territory changes with no single kingdom snowballing in > 30% of seeds (balance target).
+Status: built, acceptance met; see [verification/M8.md](verification/M8.md). Marriages, asking for vassalage and offers to change sides move to M9, where a player can wear a crown. Prisoners were left out.
 
 ## M9 — Sovereignty & Magic Depth
 

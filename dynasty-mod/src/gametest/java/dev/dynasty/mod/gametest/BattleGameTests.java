@@ -397,7 +397,7 @@ public final class BattleGameTests {
                         });
                     }
                     helper.assertTrue(there.size() == called.size(), "still on their way: " + called.entrySet().stream().filter(e -> !there.containsKey(e.getKey()))
-                            .map(e -> e.getKey().position().subtract(e.getValue().position()).toString()).toList());
+                            .map(e -> e.getKey().position().subtract(e.getValue().position()) + (level.isPositionEntityTicking(e.getKey().blockPosition()) ? "" : " asleep") + " after " + e.getKey().tickCount).toList());
                 })
                 .thenExecute(() -> there.forEach((h, off) -> {
                     helper.assertTrue(off.z > 0.7 && off.length() < 6, "a horse stands " + off + " from its rider");
