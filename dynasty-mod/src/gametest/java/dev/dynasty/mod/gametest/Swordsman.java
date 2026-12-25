@@ -69,7 +69,7 @@ public final class Swordsman {
     }
 
     /** Leaves the server. */
-    void leave() {
+    public void leave() {
         player.level().getServer().getPlayerList().remove(player);
     }
 

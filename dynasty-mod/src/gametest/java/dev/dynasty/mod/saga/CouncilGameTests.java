@@ -46,6 +46,8 @@ public final class CouncilGameTests {
         String done = open.kind();
         int them = other.id();
         helper.assertTrue(Council.page(hero).crowns().stream().filter(c -> c.id() == them).noneMatch(c -> c.offers().stream().anyMatch(o -> o.kind().equals(done))), done + " can be proposed again");
+        // Horses without an owner vanish when the only player is far away, and another test calls some.
+        body.leave();
         helper.succeed();
     }
 }
