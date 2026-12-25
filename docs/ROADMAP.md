@@ -172,6 +172,7 @@ Status: built, acceptance met; see [verification/M8.md](verification/M8.md). Mar
 ## M9 — Sovereignty & Magic Depth
 
 Deliverables: declare independence, laws, council, vassals; all 6 magic disciplines; strategic magic (ley, mage towers, rituals); enchanting of Masterwork gear; the Smithing skill; perks at every 25 points up to 300.
+Status: built; see [verification/M9.md](verification/M9.md). Battle-mages and mage orders move to M10, with the faction questlines. Prisoners were left out.
 
 ## M10 — Main Campaign & Content Pass
 

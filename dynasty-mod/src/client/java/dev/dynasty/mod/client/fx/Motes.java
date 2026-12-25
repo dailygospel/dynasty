@@ -133,12 +133,16 @@ public final class Motes {
 
     static void submit(LevelSubmitContext context) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || ALL.isEmpty()) {
+        if (level == null) {
+            return;
+        }
+        var camera = context.levelState().cameraRenderState;
+        Vec3 eye = camera.pos;
+        Glow.look(level, eye);
+        if (ALL.isEmpty()) {
             return;
         }
         float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
-        var camera = context.levelState().cameraRenderState;
-        Vec3 eye = camera.pos;
         float day = 1 - level.getSkyDarken() / 15F;
         for (Mote m : ALL) {
             m.draw(m.film == null ? m.mist ? MIST : LIGHT : m.mist ? VAPOUR : FIRE, eye, camera.orientation, partial, m.mist ? brightness(level, m.at(), day) : 1);

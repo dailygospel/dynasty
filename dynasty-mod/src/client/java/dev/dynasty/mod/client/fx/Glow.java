@@ -11,12 +11,17 @@ import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import dev.dynasty.mod.DynastyMod;
 import java.util.Arrays;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
@@ -94,7 +99,39 @@ public final class Glow {
     private static final RenderType PAINTED_LEY = type("dynasty_painted_ley", Kind.FIRE, "flame_ley");
     private static final RenderType PAINTED_VAPOUR = type("dynasty_painted_vapour", Kind.VAPOUR, "flame_cold");
 
+    // A pack also draws light far brighter, and reckons it as in nature: a faint haze would be a solid disc.
+    private static final RenderType DIMMED_LIGHT = type("dynasty_dimmed_light", Kind.LIGHT, "magic_dimmed");
+    private static final RenderType DIMMED_CUT = type("dynasty_dimmed_cut", Kind.LIGHT, "cut_dimmed");
+    /** How bright the strongest light may be under a shader pack by night. By day the pack's eye narrows, and light needs all it has. */
+    private static final double FULL = 0.88;
+    /** How much of the sun reaches the onlooker, from 0 to 1. */
+    private static float day;
+
     private Glow() {
+    }
+
+    /** @return what draws the cut of a blade right now */
+    public static RenderType cut() {
+        return ShaderPacks.inUse() ? DIMMED_CUT : CUT;
+    }
+
+    /** Looks once a picture how bright it is around the onlooker. */
+    static void look(ClientLevel level, Vec3 eye) {
+        day = Math.clamp(1 - level.getSkyDarken() / 11F, 0, 1) * level.getBrightness(LightLayer.SKY, BlockPos.containing(eye)) / 15F;
+    }
+
+    /**
+     * The colour a light needs right now to look as faint as it is meant to.
+     *
+     * @param argb colour and strength
+     * @return the same without a shader pack, darker with one
+     */
+    public static int dimmed(int argb) {
+        if (!ShaderPacks.inUse()) {
+            return argb;
+        }
+        double f = Mth.lerp(day, FULL * Math.pow((argb >>> 24) / 255.0, 0.3), 1);
+        return argb & 0xFF000000 | (int) ((argb >> 16 & 255) * f) << 16 | (int) ((argb >> 8 & 255) * f) << 8 | (int) ((argb & 255) * f);
     }
 
     private static RenderType type(String name, Kind kind, String picture) {
@@ -227,6 +264,13 @@ public final class Glow {
             if (type == FIRE && ShaderPacks.inUse()) {
                 painted(PAINTED_FIRE, Hues.FIRE.body(), p, c, stack, out);
                 painted(PAINTED_LEY, Hues.LEY.body(), p, c, stack, out);
+                return;
+            }
+            if (type == LIGHT && ShaderPacks.inUse()) {
+                for (int i = 0; i < c.length; i++) {
+                    c[i] = dimmed(c[i]);
+                }
+                out.submitCustomGeometry(stack, DIMMED_LIGHT, (pose, buffer) -> draw(p, c, pose, buffer));
                 return;
             }
             RenderType kind = type == VAPOUR && ShaderPacks.inUse() ? PAINTED_VAPOUR : type;
