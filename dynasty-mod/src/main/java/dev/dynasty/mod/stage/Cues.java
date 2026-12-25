@@ -80,10 +80,17 @@ public final class Cues {
                     }
                 }
             }
+            case "kindle" -> Scenery.kindle(hero);
             case "raid" -> Raid.begin(hero);
             case "rising" -> Raid.rise(hero);
             case "tome_read" -> VaultDirector.read(hero.campaign());
-            default -> throw new IllegalArgumentException("Nobody knows the cue '" + cue + "'");
+            default -> {
+                if (cue.startsWith("fight/")) {
+                    Scenery.fight(hero, cue.substring("fight/".length()));
+                    return;
+                }
+                throw new IllegalArgumentException("Nobody knows the cue '" + cue + "'");
+            }
         }
     }
 }

@@ -1,0 +1,10 @@
+{
+  "greetings": [["quest:rollcall = 1 & !flag:marcia_found", "found"], ["flag:cohort_mine", "bitter"], ["", "idle"]],
+  "nodes": {
+    "found": {"say": "Cassian sent you. You've got that look, like you've been made to wipe your feet. I'm not coming back. I've got eleven sheep, and a husband who talks in his sleep, and I haven't stood to attention in nine years. You can tell him that.", "gesture": "talk", "answers": [{"say": "He only wants to know if you're well.", "do": ["set marcia_found", "event find:marcia"], "to": "well"}, {"say": "He oils your armour every other day.", "do": ["set marcia_found", "event find:marcia"], "to": "oils"}]},
+    "well": {"say": "Only that? ...I'm well. I am. I still wake at the change of the watch. I go out and I count the sheep, and they're always all there, and I think, somebody ought to be told. All present. Tell him that. He'll know what it means.", "answers": [{"say": "All present. I'll tell him.", "to": "end"}]},
+    "oils": {"say": "Oh, that stupid man. That stupid, stupid man. Nine years? ...It'll never fit. I've had three children. You tell him to do the straps with goose fat, and not with that muck he uses.", "answers": [{"say": "Goose fat. I'll tell him.", "to": "end"}]},
+    "idle": {"say": "All present. Eleven sheep, one husband, and a crow I didn't ask for. What can I do for you?", "answers": [{"say": "Just passing.", "to": "end"}]},
+    "bitter": {"say": "A tenth for the lord, a tenth for the church, and now a tenth for you. I held that field, you know. You were there. You saw me.", "answers": [{"say": "I was there.", "to": "end"}]}
+  }
+}

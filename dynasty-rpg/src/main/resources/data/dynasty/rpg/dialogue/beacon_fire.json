@@ -1,0 +1,6 @@
+{
+  "greetings": [["", "look"]],
+  "nodes": {
+    "look": {"say": "The logs are stacked and sodden, and somebody has kicked earth over the ashes. On the windward side there is a gap just about the size of a fist.", "answers": [{"say": "[Put Dace's mixture in, and strike a light]", "do": ["cue kindle", "event light:beacon", "vanish"], "to": "end"}, {"say": "[Leave it for now]", "to": "end"}]}
+  }
+}

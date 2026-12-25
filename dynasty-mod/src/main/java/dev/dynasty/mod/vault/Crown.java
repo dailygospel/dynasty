@@ -1,27 +1,13 @@
 package dev.dynasty.mod.vault;
 
-import dev.dynasty.combat.Role;
 import dev.dynasty.mod.campaign.Campaign;
-import dev.dynasty.mod.combat.DynastySounds;
-import dev.dynasty.mod.entity.HumanoidNpc;
-import dev.dynasty.mod.entity.Purpose;
-import dev.dynasty.mod.magic.Magic;
-import dev.dynasty.mod.magic.SpellFx;
-import dev.dynasty.mod.saga.Hero;
-import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.strategy.worldgen.SettlementSite;
 import dev.dynasty.terrain.Delve;
 import dev.dynasty.terrain.Spot;
 import dev.dynasty.terrain.Sundered;
-import dev.dynasty.terrain.people.Stop.Rest;
 import java.util.EnumMap;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /** Where the story of the broken crown takes place, and what the world remembers of it. */
@@ -136,74 +122,6 @@ public final class Crown {
         int dx = s.side() == 1 ? -1 : s.side() == 3 ? 1 : 0;
         int dz = s.side() == 0 ? 1 : s.side() == 2 ? -1 : 0;
         return new Spot(s.x() - dz * right - dx * back, s.y(), s.z() + dx * right - dz * back, s.side());
-    }
-
-    /** The last Chancellor among her papers. She talks as long as she is let, and has never been any good at the other part. */
-    public static final class Archivist implements Purpose {
-        private boolean war;
-
-        @Override
-        public String talk(HumanoidNpc who, ServerPlayer player) {
-            return war ? "" : "vesper";
-        }
-
-        @Override
-        public Role.Side side(HumanoidNpc who) {
-            return war ? Role.Side.OUTLAW : Role.Side.CROWN;
-        }
-
-        @Override
-        public boolean truce(HumanoidNpc who, LivingEntity other) {
-            return !war;
-        }
-
-        @Override
-        public boolean hostile(HumanoidNpc who, LivingEntity other) {
-            return war && other instanceof Player;
-        }
-
-        @Override
-        public void provoked(HumanoidNpc who, LivingEntity by) {
-            Hero h = by instanceof ServerPlayer p ? Heroes.of(p) : null;
-            // Whatever they have to settle is settled once.
-            if (war || h == null || !h.isMade() || h.value("quest:heads") != 4 || h.value("flag:vesper_beaten") > 0) {
-                return;
-            }
-            war = true;
-            who.setOpen(false);
-            who.setPermanentlyInvulnerable(false);
-            who.pose("", Rest.STAND);
-            who.setTarget(by);
-            Magic.show((net.minecraft.server.level.ServerLevel) who.level(), new SpellFx(SpellFx.Kind.WRAP, "star", who.getId(), who.position(), 1));
-            Magic.sound((net.minecraft.server.level.ServerLevel) who.level(), who.position(), DynastySounds.WARD, 1);
-        }
-
-        @Override
-        public boolean spared(HumanoidNpc who, LivingEntity by) {
-            Hero h = Heroes.victor(who, by);
-            if (h == null) {
-                who.setHealth(who.getMaxHealth() * 0.3F);
-                return true;
-            }
-            war = false;
-            who.setHealth(1);
-            who.setPermanentlyInvulnerable(true);
-            who.setTarget(null);
-            who.setOpen(true);
-            who.pose("yield", Rest.STAND);
-            who.give(this, new Goal() {
-                {
-                    setFlags(EnumSet.of(Flag.MOVE));
-                }
-
-                @Override
-                public boolean canUse() {
-                    return true;
-                }
-            });
-            h.saga().flags().add("vesper_beaten");
-            return true;
-        }
     }
 
     /**

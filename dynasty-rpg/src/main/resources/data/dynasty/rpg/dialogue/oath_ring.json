@@ -1,0 +1,7 @@
+{
+  "greetings": [["", "look"]],
+  "nodes": {
+    "look": {"say": "It has slipped from the king's arm: a ring as thick as a thumb, iron under the gold, and worn bright on one side where hands have been laid on it. Something is cut on the inside. 'I said I would.'", "answers": [{"say": "[Take the ring]", "do": ["event take:oath_ring", "vanish"], "to": "taken"}, {"say": "[Leave it for now]", "to": "end"}]},
+    "taken": {"say": "It's heavy, and for a moment it is warm, the way a thing is when somebody has just let go of it.", "answers": [{"say": "[Go]", "to": "end"}]}
+  }
+}

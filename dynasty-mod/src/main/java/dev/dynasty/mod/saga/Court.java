@@ -197,6 +197,22 @@ final class Court {
                 Line.of("dynasty.notice.relation.text", change > 0 ? "+" + change : "" + change, opinion(hero, id)));
     }
 
+    /** Word of it gets around: whoever rules one people, and everybody of it who has met the player, thinks better or worse of them. */
+    static void favour(Hero hero, String culture, int change) {
+        var state = world(hero);
+        java.util.Set<Integer> who = new java.util.HashSet<>(hero.saga().standing().acquaintances().keySet());
+        state.kingdoms().values().stream().filter(k -> k.culture().path().equals(culture)).forEach(k -> who.add(k.ruler().value()));
+        who.removeIf(n -> {
+            var lord = state.lords().get(new LordId(n));
+            return lord == null || !lord.alive() || !state.clans().get(lord.clan()).culture().path().equals(culture);
+        });
+        who.forEach(n -> hero.saga().standing().regard(n, change));
+        if (!who.isEmpty()) {
+            hero.notice(change > 0 ? "favour" : "slight", Line.of(change > 0 ? "dynasty.notice.favour.up" : "dynasty.notice.favour.down", Line.of("dynasty.culture." + culture + ".people").nested()),
+                    Line.of("dynasty.notice.favour.text", change > 0 ? "+" + change : "" + change));
+        }
+    }
+
     static void gift(Hero hero, LordId id, int crowns) {
         if (!hero.coin(-100L * crowns)) {
             return;

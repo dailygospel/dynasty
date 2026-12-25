@@ -26,6 +26,7 @@ import dev.dynasty.rpg.story.Dialogue;
 import dev.dynasty.rpg.story.Gamble;
 import dev.dynasty.rpg.story.Lead;
 import dev.dynasty.rpg.story.Quest;
+import dev.dynasty.rpg.story.Scenes;
 import dev.dynasty.rpg.work.Contract;
 import dev.dynasty.rpg.work.Depth;
 import dev.dynasty.rpg.work.Enchantment;
@@ -73,15 +74,19 @@ import java.util.Set;
  * @param enchantments what can be worked into Masterwork gear, by id
  * @param toils work for one's own hands, by id, the simplest first
  * @param depths who lives under the land, by kind of place
+ * @param scenes where the stories of the peoples take place, and who is there
  */
 public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> perks, Map<String, Spell> spells, Map<String, Troop> troops,
                          Map<String, CompanionProfile> companions, Map<String, Quest> quests, Map<String, Dialogue> dialogues,
                          Map<String, List<Ware>> shops, Smithing smithing, Map<String, Lead> leads, Map<String, Integer> goods, Map<String, Meal> meals, Loot loot, List<String> horses,
-                         Tales tales, Map<String, Enchantment> enchantments, Map<String, Toil> toils, Map<String, Depth> depths) {
+                         Tales tales, Map<String, Enchantment> enchantments, Map<String, Toil> toils, Map<String, Depth> depths, Scenes scenes) {
     private static final String ROOT = "/data/dynasty/rpg/";
-    private static final List<String> TALKS = List.of("arrest", "brannoc", "cael", "caldren", "captain", "captive", "cell", "corvane", "crown", "esmeray", "evander", "found", "grain", "guard", "hob", "innkeeper", "isolde", "journal", "letter", "lord", "magister", "marshal", "maud", "merchant",
-            "odo", "prelate", "priest", "reeve", "roll", "rook", "seal", "shard", "shard_barrow", "shard_lord", "shard_vault", "shard_well", "smith", "soldier", "steward", "tome", "trooper", "vane", "vesper",
-            "villager", "wanted", "watch");
+    private static final List<String> TALKS = List.of(
+            "arrest", "beacon_fire", "brannoc", "cael", "caldren", "captain", "captive", "cassian", "cell", "cohort_standard", "coin_church", "coin_exchange", "coin_smithy", "corin", "corvane",
+            "crown", "dace", "decimus", "esmeray", "evander", "found", "grain", "grove", "guard", "hale", "hob", "idris", "innkeeper", "isolde", "journal", "ketil", "letter", "lord", "maelis",
+            "magister", "marcia", "marshal", "maud", "merchant", "mine_heart", "mint_die", "oath_ring", "odo", "orm", "otho", "pell", "pell_purse", "perrin", "petro", "pim", "prelate", "priest",
+            "provost", "reeve", "roll", "rook", "sallow", "seal", "shard", "shard_barrow", "shard_lord", "shard_vault", "shard_well", "shieldmate", "signal_fire", "sigrun", "smith", "soldier",
+            "steward", "tamsin", "tome", "trooper", "vane", "vesper", "villager", "wanted", "watch", "wren", "ysolt", "yusra");
 
     /**
      * Reads what ships with DYNASTY.
@@ -121,10 +126,10 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
         each("troops.json", (id, e) -> {
             JsonObject o = e.getAsJsonObject();
             troops.put(id, new Troop(id, text(o, "title"), text(o, "role"), "dynasty:" + text(o, "culture"), named(TroopKind.class, text(o, "kind")), o.get("tier").getAsInt(), o.get("bounty").getAsLong(),
-                    o.get("wage").getAsLong(), strings(o, "next"), o.get("experience").getAsInt(), o.get("promotion").getAsLong()));
+                    o.get("wage").getAsLong(), strings(o, "next"), o.get("experience").getAsInt(), o.get("promotion").getAsLong(), or(o, "order")));
         });
         troops.values().forEach(t -> t.next().forEach(n -> {
-            require(known(troops, n).culture().equals(t.culture()) && troops.get(n).tier() == t.tier() + 1, n + " does not follow " + t.id());
+            require(known(troops, n).culture().equals(t.culture()) && troops.get(n).order().equals(t.order()) && troops.get(n).tier() == t.tier() + 1, n + " does not follow " + t.id());
             require(t.experience() > 0 && t.promotion() > 0, t.id() + " rises for nothing");
         }));
         troops.values().forEach(t -> require(t.kind().tier() == t.tier(), t.id() + " has the wrong rank for its kind"));
@@ -162,7 +167,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
             }
         }
         RpgContent all = new RpgContent(backgrounds, perks, spells, troops, companions, quests, dialogues, shops, smithing(file("smithing.json")), leads, goods, meals, loot(file("loot.json")),
-                List.copyOf(strings(file("horses.json"), "names")), tales(file("work.json")), enchantments(file("crafts.json")), toils(file("crafts.json")), depths(file("depths.json")));
+                List.copyOf(strings(file("horses.json"), "names")), tales(file("work.json")), enchantments(file("crafts.json")), toils(file("crafts.json")), depths(file("depths.json")), scenes(file("scenes.json")));
         all.check();
         return all;
     }
@@ -240,11 +245,22 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
                 case "practise" -> named(Skill.class, d.args().get(0));
                 case "coin", "renown", "honour", "influence", "relation", "gift" -> d.number(0);
                 case "give", "take" -> d.number(1);
+                case "favour" -> {
+                    require(troops.values().stream().anyMatch(t -> t.culture().equals("dynasty:" + d.args().get(0))), "nobody is called " + d.args().get(0));
+                    d.number(1);
+                }
+                case "enrol" -> require(!order(d.args().get(0)).isEmpty(), "no such order: " + d);
                 default -> {
                 }
             }
         }
         depths.values().forEach(d -> known(smithing.storied(), d.award()));
+        scenes.parts().values().forEach(p -> known(dialogues, p.talk()));
+        for (Deed d : all) {
+            if (d.verb().equals("cue") && d.args().get(0).startsWith("fight/")) {
+                known(scenes.fights(), d.args().get(0).substring("fight/".length()));
+            }
+        }
         // Whatever is found or handed over has something to say for itself, and nobody asks about a tale that is not told.
         for (Map.Entry<String, Contract.Kind> e : Map.of("letter", Contract.Kind.LETTER, "found", Contract.Kind.SEARCH).entrySet()) {
             List<String> told = tales.all().get(e.getValue()).stream().map(Tale::id).toList();
@@ -261,7 +277,15 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
      * @return its soldiers, lowest rank first
      */
     public List<Troop> troops(String culture) {
-        return troops.values().stream().filter(t -> t.culture().equals(culture)).sorted(java.util.Comparator.comparingInt(Troop::tier)).toList();
+        return troops.values().stream().filter(t -> t.culture().equals(culture) && t.order().isEmpty()).sorted(java.util.Comparator.comparingInt(Troop::tier)).toList();
+    }
+
+    /**
+     * @param order an order that trains its own
+     * @return those it lends out, lowest rank first
+     */
+    public List<Troop> order(String order) {
+        return troops.values().stream().filter(t -> t.order().equals(order)).sorted(java.util.Comparator.comparingInt(Troop::tier)).toList();
     }
 
     private static Map<String, Integer> talents(JsonObject o) {
@@ -337,6 +361,57 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
         return out;
     }
 
+    private static Scenes scenes(JsonObject all) {
+        Map<String, Scenes.Place> places = new LinkedHashMap<>();
+        all.getAsJsonObject("places").entrySet().forEach(e -> {
+            JsonObject o = e.getValue().getAsJsonObject();
+            Scenes.Kind kind = o.has("delve") ? Scenes.Kind.DELVE : o.has("near") ? Scenes.Kind.OPEN : Scenes.Kind.INDOORS;
+            places.put(e.getKey(), new Scenes.Place(e.getKey(), kind, or(o, "culture"), or(o, "site"), strings(o, "spots"), or(o, "near"), or(o, "delve"), or(o, "set")));
+        });
+        Map<String, Scenes.Part> parts = new LinkedHashMap<>();
+        all.getAsJsonObject("parts").entrySet().forEach(e -> {
+            JsonObject o = e.getValue().getAsJsonObject();
+            List<List<Check>> when = new ArrayList<>();
+            for (String one : text(o, "when").split("\\|")) {
+                when.add(all(one));
+            }
+            parts.put(e.getKey(), new Scenes.Part(e.getKey(), when, text(o, "at"), o.has("right") ? o.get("right").getAsInt() : 0, o.has("back") ? o.get("back").getAsInt() : 0, or(o, "role"), or(o, "name"), or(o, "title"),
+                    or(o, "item"), text(o, "talk"), or(o, "clip"), o.has("sits") && o.get("sits").getAsBoolean(), o.has("tough") ? num(o, "tough") : 0, o.has("woman") && o.get("woman").getAsBoolean()));
+        });
+        Map<String, Scenes.Fight> fights = new LinkedHashMap<>();
+        all.getAsJsonObject("fights").entrySet().forEach(e -> {
+            JsonObject o = e.getValue().getAsJsonObject();
+            List<Scenes.Wave> waves = new ArrayList<>();
+            for (JsonElement w : o.getAsJsonArray("waves")) {
+                waves.add(new Scenes.Wave(word(w.getAsJsonObject(), "say"), strings(w.getAsJsonObject(), "who").stream().map(Scenes.Comer::parse).toList()));
+            }
+            fights.put(e.getKey(), new Scenes.Fight(e.getKey(), all(text(o, "when")), text(o, "at"), o.has("arrival") && o.get("arrival").getAsBoolean(), o.has("mercy") && o.get("mercy").getAsBoolean(), or(o, "hue"),
+                    word(o, "ready"), word(o, "lost"), waves, strings(o, "more"), strings(o, "beside").stream().map(Scenes.Comer::parse).toList()));
+        });
+        return new Scenes(places, parts, fights);
+    }
+
+    private static Scenes.Word word(JsonObject o, String key) {
+        List<String> w = strings(o, key);
+        require(w.size() == 2, key + " needs a headline and a line");
+        return new Scenes.Word(w.get(0), w.get(1));
+    }
+
+    private static String or(JsonObject o, String key) {
+        return o.has(key) ? o.get(key).getAsString() : "";
+    }
+
+    /** Conditions that all have to hold, written in one line. */
+    private static List<Check> all(String text) {
+        List<Check> out = new ArrayList<>();
+        for (String part : text.split("&")) {
+            if (!part.isBlank()) {
+                out.add(Check.parse(part));
+            }
+        }
+        return out;
+    }
+
     private static Map<String, Toil> toils(JsonObject o) {
         Map<String, Toil> out = new LinkedHashMap<>();
         o.getAsJsonObject("toils").entrySet().forEach(e -> {
@@ -402,13 +477,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
         List<Dialogue.Way> greetings = new ArrayList<>();
         for (JsonElement e : o.getAsJsonArray("greetings")) {
             JsonArray g = e.getAsJsonArray();
-            List<Check> when = new ArrayList<>();
-            for (String part : g.get(0).getAsString().split("&")) {
-                if (!part.isBlank()) {
-                    when.add(Check.parse(part));
-                }
-            }
-            greetings.add(new Dialogue.Way(when, g.get(1).getAsString()));
+            greetings.add(new Dialogue.Way(all(g.get(0).getAsString()), g.get(1).getAsString()));
         }
         Map<String, Dialogue.Node> nodes = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("nodes").entrySet()) {

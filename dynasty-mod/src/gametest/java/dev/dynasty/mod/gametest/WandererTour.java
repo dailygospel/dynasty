@@ -3826,54 +3826,18 @@ public final class WandererTour implements FabricClientGameTest {
     private void crown() {
         String end = System.getProperty("tour.crown", "worn");
         deed("coin 20000");
-        corvane("eleven", "You said there were eleven", "Who would do that", "Where is the nearest", "I'll go");
-        require("the second story begins", h -> h.value("quest:twelve") == 1);
-        shard(Sundered.IMPERIAL, "shard_vault");
-        corvane("orders", "Who signed it", "Then she's dead", "Then I'll be there first");
-        shard(Sundered.BARROW, "shard_barrow");
-        go(under(c -> Crown.on(c, Crown.step(c, Sundered.BARROW))), 5);
-        vesper("vesper", "You broke the crown", "Then why gather", "What are they for", "And the last shard", "I can");
-        require("the first half is told", h -> h.value("done:twelve") > 0 && h.value("quest:heads") == 1);
-        go(campaignMark("brooch"), 3);
-        lord();
-        context.waitTicks(50);
-        shoot("m10-brooch");
-        say("Eighty crowns");
-        say("Sleep well");
-        shard(Sundered.WELL, "shard_well");
-        corvane("strokes", "Vesper knows", "I'll excuse them");
-        conquer(Sundered.ARCHIVE, "m10-archive");
-        vesper("archive", "Thirteen", "Then I've been waking", "What do you mean to do", "I'll take them from you");
-        context.waitTicks(10);
-        for (int i = 0; i < 8; i++) {
-            lookAt("vesper");
-            rest(14);
-            shoot("m10-duel-" + i);
+        if (System.getProperty("tour.from", "").equals("heart")) {
+            for (String d : List.of("start twelve", "finish twelve", "start heads", "finish heads", "start thirteenth", "stage thirteenth door", "set vesper_ally")) {
+                deed(d);
+            }
+            context.waitTicks(20);
+        } else {
+            shards();
         }
-        for (int i = 0; i < 40 && standing(h -> (int) h.value("flag:vesper_beaten")) == 0; i++) {
-            hurt("vesper", 12);
-            rest(8);
-        }
-        rest(20);
-        vesper("beaten", "Get up", "At the door, then");
-        require("all twelve are together", h -> h.value("done:heads") > 0 && h.value("quest:thirteenth") == 1 && h.value("flag:vesper_ally") > 0);
-        corvane("forging", "Put it together", "What have we done", "I'm on my way");
-        shoot("m10-sundering");
-        require("the ground is breaking open", h -> h.value("quest:thirteenth") == 2);
-        go(campaignMark("rising"), 5);
-        talk(n -> n.role().id().equals("reeve"));
-        context.waitTicks(40);
-        shoot("m10-talk-rising");
-        say("Now. Stay behind me");
-        waves("m10-rising", HumanoidNpc::isAggressive);
-        context.waitTicks(20);
-        shoot("m10-rising-won");
-        require("the village stands", h -> h.value("quest:thirteenth") == 3);
-        rift();
         go(under(c -> Crown.on(c, Crown.step(c, Sundered.HEART))), 14);
         context.waitTicks(60);
         shoot("m10-heart-shut");
-        walk(under(c -> Crown.on(c, Crown.beside(Crown.step(c, Sundered.HEART), 0, -3))), under(c -> Crown.on(c, Crown.beside(Crown.step(c, Sundered.HEART), 0, 6))));
+        walk(under(c -> Crown.on(c, Crown.beside(Crown.step(c, Sundered.HEART), 0, -1))), under(c -> Crown.on(c, Crown.beside(Crown.step(c, Sundered.HEART), 0, 6))));
         for (int i = 0; i < 4; i++) {
             context.waitTicks(10);
             shoot("m10-heart-opens-" + i);
@@ -3941,6 +3905,54 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(20);
         shoot("m10-story-over");
         require("the story is over", h -> h.value("done:thirteenth") > 0);
+    }
+
+    /** Everything until the last door: twelve shards, what comes of putting them together, and what climbs out of the ground. */
+    private void shards() {
+                corvane("eleven", "You said there were eleven", "Who would do that", "Where is the nearest", "I'll go");
+        require("the second story begins", h -> h.value("quest:twelve") == 1);
+        shard(Sundered.IMPERIAL, "shard_vault");
+        corvane("orders", "Who signed it", "Then she's dead", "Then I'll be there first");
+        shard(Sundered.BARROW, "shard_barrow");
+        go(under(c -> Crown.on(c, Crown.step(c, Sundered.BARROW))), 5);
+        vesper("vesper", "You broke the crown", "Then why gather", "What are they for", "And the last shard", "I can");
+        require("the first half is told", h -> h.value("done:twelve") > 0 && h.value("quest:heads") == 1);
+        go(campaignMark("brooch"), 3);
+        lord();
+        context.waitTicks(50);
+        shoot("m10-brooch");
+        say("Eighty crowns");
+        say("Sleep well");
+        shard(Sundered.WELL, "shard_well");
+        corvane("strokes", "Vesper knows", "I'll excuse them");
+        conquer(Sundered.ARCHIVE, "m10-archive");
+        vesper("archive", "Thirteen", "Then I've been waking", "What do you mean to do", "I'll take them from you");
+        context.waitTicks(10);
+        for (int i = 0; i < 8; i++) {
+            lookAt("vesper");
+            rest(14);
+            shoot("m10-duel-" + i);
+        }
+        for (int i = 0; i < 40 && standing(h -> (int) h.value("flag:vesper_beaten")) == 0; i++) {
+            hurt("vesper", 12);
+            rest(8);
+        }
+        rest(20);
+        vesper("beaten", "Get up", "At the door, then");
+        require("all twelve are together", h -> h.value("done:heads") > 0 && h.value("quest:thirteenth") == 1 && h.value("flag:vesper_ally") > 0);
+        corvane("forging", "Put it together", "What have we done", "I'm on my way");
+        shoot("m10-sundering");
+        require("the ground is breaking open", h -> h.value("quest:thirteenth") == 2);
+        go(campaignMark("rising"), 5);
+        talk(n -> n.role().id().equals("reeve"));
+        context.waitTicks(40);
+        shoot("m10-talk-rising");
+        say("Now. Stay behind me");
+        waves("m10-rising", HumanoidNpc::isAggressive);
+        context.waitTicks(20);
+        shoot("m10-rising-won");
+        require("the village stands", h -> h.value("quest:thirteenth") == 3);
+        rift();
     }
 
     /** One of the places where the ground stands open, and what comes of standing there. */

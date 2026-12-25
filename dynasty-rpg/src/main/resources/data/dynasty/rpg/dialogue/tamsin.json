@@ -1,0 +1,10 @@
+{
+  "greetings": [["quest:ash = 1", "asks"], ["flag:dace_stove", "stove"], ["", "idle"]],
+  "nodes": {
+    "idle": {"say": "The mill's working. It pulls to the left. Dad's one did as well. I told them to build it like that.", "answers": [{"say": "Good day, Tamsin.", "to": "end"}]},
+    "asks": {"say": "You're letting the cold in. If it's flour, it's tomorrow. ...There's somebody behind you, by the fence. She's been there since noon. She's got her hands stuck under her arms, like they hurt. Who's that?", "gesture": "talk", "answers": [{"say": "Somebody who has something to tell you. It's about the fire.", "do": ["honour 1"], "to": "about"}, {"say": "Somebody I trust.", "to": "about"}]},
+    "about": {"say": "Oh. ...I thought she'd be older. I thought that it'd be a man, with a beard. I've been hating a man with a beard for four years. Well. She can't do it from the fence. Tell her that it's open.", "answers": [{"say": "I'll tell her.", "do": ["event tell:tamsin"], "to": "end"}, {"say": "Are you sure?", "to": "sure"}]},
+    "sure": {"say": "No. But she looks frozen, and I've got to eat my supper with somebody.", "answers": [{"say": "I'll tell her.", "do": ["event tell:tamsin"], "to": "end"}]},
+    "stove": {"say": "She comes on Thursdays. She looks in all the cupboards first, and she thinks I don't notice. We don't talk much. It's a good stove.", "answers": [{"say": "It's a good stove.", "to": "end"}]}
+  }
+}

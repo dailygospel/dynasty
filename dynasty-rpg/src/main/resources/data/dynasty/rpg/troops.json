@@ -40,5 +40,7 @@
   "grael_jaeger": {"title": "Grael Jaeger", "role": "grael_jaeger", "culture": "grael", "kind": "bowman", "tier": 2, "bounty": 1360, "wage": 90, "next": ["grael_marksman"], "experience": 200, "promotion": 2000},
   "grael_marksman": {"title": "Grael Marksman", "role": "grael_marksman", "culture": "grael", "kind": "marksman", "tier": 3, "bounty": 3780, "wage": 180, "next": [], "experience": 0, "promotion": 0},
   "grael_pricker": {"title": "Grael Pricker", "role": "grael_pricker", "culture": "grael", "kind": "rider", "tier": 2, "bounty": 2730, "wage": 150, "next": ["grael_lancer"], "experience": 240, "promotion": 3360},
-  "grael_lancer": {"title": "Grael Lancer", "role": "grael_lancer", "culture": "grael", "kind": "lancer", "tier": 3, "bounty": 6930, "wage": 290, "next": [], "experience": 0, "promotion": 0}
+  "grael_lancer": {"title": "Grael Lancer", "role": "grael_lancer", "culture": "grael", "kind": "lancer", "tier": 3, "bounty": 6930, "wage": 290, "next": [], "experience": 0, "promotion": 0},
+  "lantern_adept": {"title": "Lantern Adept", "role": "lantern_adept", "culture": "celestine", "kind": "bowman", "tier": 2, "bounty": 3800, "wage": 180, "next": ["lantern_magus"], "experience": 320, "promotion": 5200, "order": "lantern"},
+  "lantern_magus": {"title": "Lantern Magus", "role": "lantern_magus", "culture": "celestine", "kind": "marksman", "tier": 3, "bounty": 9000, "wage": 360, "next": [], "experience": 0, "promotion": 0, "order": "lantern"}
 }

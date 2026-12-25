@@ -53,11 +53,12 @@ public final class Audit {
     private final Set<String> quests;
     private final Set<String> companions;
     private final Set<String> flags = new HashSet<>(REMEMBERED);
+    private final Scenes scenes;
     private final List<String> problems = new ArrayList<>();
 
     private static Map<String, Set<String>> topics() {
         Map<String, Set<String>> m = new HashMap<>();
-        for (String open : List.of("flag", "quest", "done", "failed", "item", "companion", "approval", "governs")) {
+        for (String open : List.of("flag", "quest", "done", "failed", "item", "companion", "approval", "governs", "scene")) {
             m.put(open, null);
         }
         m.put("at", Set.of("home", "town", "neighbour", "fief", "inn"));
@@ -80,8 +81,11 @@ public final class Audit {
      * @param companions names of the companions there are
      * @param leads what else the player is told to do
      * @param elsewhere what is done outside conversations, by quests
+     * @param scenes where stories take place
      */
-    public Audit(Collection<Dialogue> dialogues, Set<String> quests, Set<String> companions, Collection<Lead> leads, List<Deed> elsewhere) {
+    public Audit(Collection<Dialogue> dialogues, Set<String> quests, Set<String> companions, Collection<Lead> leads, List<Deed> elsewhere, Scenes scenes) {
+        this.scenes = scenes;
+        flags.addAll(scenes.flags());
         this.dialogues = dialogues;
         this.quests = quests;
         this.companions = companions;
@@ -100,7 +104,7 @@ public final class Audit {
             elsewhere.addAll(q.reward());
             q.stages().forEach(s -> elsewhere.addAll(s.after()));
         });
-        return new Audit(rules.dialogues().values(), rules.quests().keySet(), rules.companions().keySet(), rules.leads().values(), elsewhere);
+        return new Audit(rules.dialogues().values(), rules.quests().keySet(), rules.companions().keySet(), rules.leads().values(), elsewhere, rules.scenes());
     }
 
     private void remember(List<Deed> deeds) {
@@ -139,7 +143,20 @@ public final class Audit {
             text(where, l.how(), LONGEST_ANSWER + LONGEST_LEAD);
             l.when().forEach(c -> check(where, c));
         }
+        scenes.parts().values().forEach(p -> p.when().forEach(all -> all.forEach(c -> check("part " + p.id(), c))));
+        for (Scenes.Fight f : scenes.fights().values()) {
+            String where = "fight " + f.id();
+            f.when().forEach(c -> check(where, c));
+            word(where, f.ready());
+            word(where, f.lost());
+            f.waves().forEach(w -> word(where, w.word()));
+        }
         return List.copyOf(problems);
+    }
+
+    private void word(String where, Scenes.Word w) {
+        text(where, w.title(), LONGEST_LEAD);
+        text(where, w.text(), LONGEST_ANSWER);
     }
 
     private void read(Dialogue d) {
@@ -293,7 +310,7 @@ public final class Audit {
         }
         Matcher m = GAP.matcher(text);
         while (m.find()) {
-            if (!NAMES.contains(m.group(1))) {
+            if (!NAMES.contains(m.group(1)) && !scenes.places().containsKey(m.group(1))) {
                 problems.add(where + ": nobody knows what {" + m.group(1) + "} stands for");
             }
         }
@@ -312,6 +329,7 @@ public final class Audit {
                 case "flag" -> flags.contains(of);
                 case "quest", "done", "failed" -> quests.contains(of);
                 case "companion", "approval", "governs" -> companions.contains(of);
+                case "scene" -> scenes.places().containsKey(of);
                 case "item", "tale" -> !of.isEmpty();
                 default -> TOPICS.get(topic).contains(of);
             };

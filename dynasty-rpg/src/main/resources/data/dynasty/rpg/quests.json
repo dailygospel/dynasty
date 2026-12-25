@@ -105,5 +105,177 @@
       {"id": "home", "text": "I have been to the bottom of the world and back, and I still have mud on my boots from {village}.", "goals": [{"text": "Go home to {village}, and speak with Maud", "event": "end:crown", "mark": "maud"}]}
     ],
     "reward": ["coin 12000", "renown 60"]
+  },
+  "lists": {
+    "title": "Three Bouts for the Open Gate",
+    "stages": [
+      {"id": "stand", "text": "Ser Maelis Corbray opened a castle gate to two hundred people in the snow, and the castle fell. Nobody in {ost_hall} will stand up for her. By their own custom she can be heard if somebody wins three bouts for her, one after another, in the lists outside the walls.", "goals": [{"text": "Win three bouts in the lists outside {ost_lists}", "event": "hold:lists", "mark": "lists"}]},
+      {"id": "tell", "text": "Three knights of Ostrane have gone home limping, and Ser Aldous shook my hand. The hall has to hear her now.", "goals": [{"text": "Tell Maelis that it is won", "event": "tell:maelis", "mark": "maelis"}]}
+    ],
+    "reward": ["coin 1500", "renown 12", "favour ostrane 4"]
+  },
+  "ford": {
+    "title": "Very Good Boots",
+    "stages": [
+      {"id": "cart", "text": "The people Maelis let in settled around {village}. She sends them grain every month, and the last three carts never arrived. Outlaws stop them at the ford near {ost_ford}, and all of them wear soldiers' boots.", "goals": [{"text": "Wait for the robbers at the ford near {ost_ford}", "event": "hold:ford", "mark": "ford"}]},
+      {"id": "purse", "text": "The robbers lie in the reeds. One of them was paid, and not in small coin. The purse is somewhere around here.", "goals": [{"text": "Find out who paid them", "event": "take:purse", "mark": "pell_purse"}]},
+      {"id": "pell", "text": "It is a knight's purse, and the knight is Ser Joram Pell. He was at Harrowgate that night, and he keeps the gate at {ost_hall} now. I should hear what he has to say before Maelis does.", "goals": [{"text": "Settle it with Ser Joram Pell at {ost_hall}", "event": "choose:pell", "mark": "pell"}]}
+    ],
+    "reward": ["renown 14", "award low_water"]
+  },
+  "gate": {
+    "title": "The Open Gate",
+    "stages": [
+      {"id": "road", "text": "The Marches have crossed the border again. Four hundred people are on the road to {ost_gate}, with raiders two hours behind them. This time Maelis means to leave the gate open, and to stand in front of it.", "goals": [{"text": "Hold the road below {ost_gate}", "event": "hold:gate", "mark": "gate"}]},
+      {"id": "keys", "text": "Four hundred and six people are inside, and the gate was never shut. The castellan has offered Maelis the keys. She has not answered him yet.", "goals": [{"text": "Talk to Maelis about the keys", "event": "choose:gate", "mark": "maelis"}]}
+    ],
+    "reward": ["coin 5000", "renown 25"]
+  },
+  "beacon": {
+    "title": "The Ninth Shield",
+    "stages": [
+      {"id": "light", "text": "Sigrun Hallvard stepped out of the shield wall to save her brother, and six others died of it. For a year and a day nobody may give her fire or a name, unless she brings light where there was none. The beacon near {vael_beacon} has been dark since autumn. It belongs to the trolls now.", "goals": [{"text": "Light the beacon near {vael_beacon}, and keep it burning", "event": "hold:beacon", "mark": "vael_beacon"}]},
+      {"id": "tell", "text": "The beacon burns, and the ships can see the rocks again. The law can have no complaint.", "goals": [{"text": "Tell Sigrun that the light stands", "event": "tell:sigrun", "mark": "sigrun"}]}
+    ],
+    "reward": ["coin 2000", "renown 14", "favour vaelmark 4"]
+  },
+  "ring": {
+    "title": "A Different Paragraph",
+    "stages": [
+      {"id": "king", "text": "Sigrun may have fire now, but not her name. Only somebody who was never wrong can give it back, and nobody alive is. The king in {vael_barrow} swore one oath and kept it. He was buried with the ring.", "goals": [{"text": "Take the oath-ring from the king in {vael_barrow}", "event": "take:oath_ring", "mark": "oath_ring"}]},
+      {"id": "orm", "text": "The ring is iron under the gold, and worn bright on one side. It should be good enough for Orm Hakesen, who speaks the law in {vael_hall}.", "goals": [{"text": "Lay the ring before Orm the lawspeaker in {vael_hall}", "event": "tell:orm", "mark": "orm"}]}
+    ],
+    "reward": ["renown 16", "award ninth_shield"]
+  },
+  "shieldwall": {
+    "title": "The Tenth Shield",
+    "stages": [
+      {"id": "ketil", "text": "Ketil Hallvard has raised a shield wall on the open ground near {vael_moor}. He stands in his sister's place, and he says that she must come and take it from him. She will not. She has asked me to talk to him, and to hit him if he does not listen.", "goals": [{"text": "Settle it with Ketil on the open ground near {vael_moor}", "event": "choose:ketil", "mark": "ketil"}]}
+    ],
+    "reward": ["coin 4000", "renown 22"]
+  },
+  "shortweight": {
+    "title": "Short Weight",
+    "stages": [
+      {"id": "coins", "text": "Idris Qasem has found bad pennies in {sar_inn}, struck better than the good ones. He needs three more to know how far it has gone, and he is too well known to fetch them himself.", "goals": [{"text": "Collect pennies in {sar_inn}: from the smithy, the church and the exchange", "event": "take:coin", "count": 3, "mark": "coin"}]},
+      {"id": "weigh", "text": "Three pennies from three places. They all look perfectly good, and that is what worries me.", "goals": [{"text": "Bring the pennies to Idris", "event": "tell:idris", "mark": "idris"}]}
+    ],
+    "reward": ["coin 4000", "renown 12", "favour sarith 3"]
+  },
+  "mint": {
+    "title": "The Honest Die",
+    "stages": [
+      {"id": "die", "text": "The Imperium struck its silver for this coast in {sar_vault}. There were always two dies, one to strike with and one to compare. Somebody has the first. The second should still be down there, with its garrison.", "goals": [{"text": "Find the coin die in {sar_vault}", "event": "take:die", "mark": "mint_die"}]}
+    ],
+    "reward": ["renown 16", "award fair_weight"]
+  },
+  "trueweight": {
+    "title": "Facing the Wall",
+    "stages": [
+      {"id": "yusra", "text": "The two dies are brothers, and the other one hangs behind Yusra Benali, who runs the exchange in {sar_guild} and taught Idris everything he knows. She has hung it with its face to the wall.", "goals": [{"text": "Confront Yusra Benali in {sar_guild}", "event": "choose:yusra", "mark": "yusra"}]}
+    ],
+    "reward": ["coin 5000", "renown 22"]
+  },
+  "teeth": {
+    "title": "The Quiet",
+    "stages": [
+      {"id": "lair", "text": "Something in {dru_lair} has eaten the hares, then the deer, and now it is eating the dogs. Four hunters went in after it. Wren Ashmantle is the one who is left.", "goals": [{"text": "Go into {dru_lair} and end what lives there", "event": "clear:dru_lair", "mark": "dru_lair"}]},
+      {"id": "tell", "text": "The mother of trolls is dead. She had piled earth against the back wall of her den, as if something behind it had frightened her.", "goals": [{"text": "Tell Wren that the woods can breathe again", "event": "tell:wren", "mark": "wren"}]}
+    ],
+    "reward": ["coin 3000", "renown 14", "favour druhmar 4"]
+  },
+  "roots": {
+    "title": "What the Roots Hold Shut",
+    "stages": [
+      {"id": "mine", "text": "A hundred years ago the miners of {dru_mine} struck something and ran, and the old grove grew over it like a scab. It is rotting now. Whoever still works down there is carrying the heart of it.", "goals": [{"text": "Take the heart of the blight from {dru_mine}", "event": "take:heart", "mark": "mine_heart"}]},
+      {"id": "grove", "text": "It beats in my hands, and roots are coming out on its clean side. Wren says that it belongs in the earth of the old grove near {dru_grove}. What it was taken from will want it back.", "goals": [{"text": "Plant the heart in the old grove near {dru_grove}, and guard it", "event": "hold:grove", "mark": "grove"}]},
+      {"id": "wren", "text": "There is a sapling in the grove that was not there yesterday, and Wren's people have asked her to be its keeper.", "goals": [{"text": "Talk to Wren about the grove", "event": "choose:wren", "mark": "wren"}]}
+    ],
+    "reward": ["coin 4000", "renown 24", "favour druhmar 4"]
+  },
+  "axeline": {
+    "title": "The Line on the Map",
+    "stages": [
+      {"id": "hale", "text": "Forty loggers from downriver are cutting towards the old grove, on the orders of a lord who drew a line with a ruler. Their foreman, Hale Brandt, camps on the open ground near {dru_camp}. Wren says that he shouts because the trees make him nervous.", "goals": [{"text": "Settle it with Hale Brandt near {dru_camp}", "event": "choose:hale", "mark": "hale"}]}
+    ],
+    "reward": ["renown 16", "award ashmantle"]
+  },
+  "rollcall": {
+    "title": "On Leave",
+    "stages": [
+      {"id": "three", "text": "Centurion Cassian Thule is the Fourth Cohort, all of it. The last three of his people left nine years ago, and he has them down as 'on leave'. He would like to know if they are well.", "goals": [{"text": "Find Marcia Vell in {cel_village}", "event": "find:marcia", "mark": "marcia"}, {"text": "Find Otho the Elder in {cel_inn}", "event": "find:otho", "mark": "otho"}, {"text": "Find Petro Lann at the gate of {cel_gate}", "event": "find:petro", "mark": "petro"}]},
+      {"id": "tell", "text": "A farmer, a cook and a sergeant. All three of them asked after his leather.", "goals": [{"text": "Report to Cassian in {cel_barracks}", "event": "tell:cassian", "mark": "cassian"}]}
+    ],
+    "reward": ["coin 3000", "renown 14", "favour celestine 4"]
+  },
+  "standard": {
+    "title": "A Bronze Hand",
+    "stages": [
+      {"id": "crypt", "text": "The standard of the Fourth Cohort is a bronze hand on a pole. In the last year of the Imperium somebody took it down into {cel_crypt} for the brothers to keep. They have kept it.", "goals": [{"text": "Find the standard of the Fourth in {cel_crypt}", "event": "take:standard", "mark": "cohort_standard"}]}
+    ],
+    "reward": ["renown 18", "award fourths_crest"]
+  },
+  "dismissed": {
+    "title": "The Last Resort",
+    "stages": [
+      {"id": "field", "text": "Riders out of the Marches have sent word that they will take the seed corn of {cel_field} as well this year. Marcia, Otho and Petro have gone to stand in their way, without orders, in the armour that Cassian sent them.", "goals": [{"text": "Stand with the Fourth above {cel_field}", "event": "hold:field", "mark": "field"}]},
+      {"id": "cohort", "text": "The Fourth held. All four of them are present, and somebody has to tell them what happens now. Cassian says that it has to come from outside.", "goals": [{"text": "Tell Cassian what becomes of the Fourth", "event": "choose:cohort", "mark": "cassian"}]}
+    ],
+    "reward": ["coin 6000", "renown 26"]
+  },
+  "beacons": {
+    "title": "Three Fires",
+    "stages": [
+      {"id": "light", "text": "Dace Harrow is to hang in {gra_keep} for burning down half the border. She says that the outlaw Sallow has put out the three beacons, and that he always puts out the eyes before he comes. She has told me how to make wet wood burn.", "goals": [{"text": "Light the beacons in the hills around {gra_fire}", "event": "light:beacon", "count": 3, "mark": "fire"}]},
+      {"id": "hills", "text": "Three fires, and they can be seen from everywhere. That includes Sallow's camp. Somebody is already up at the last of them, trying to put it out.", "goals": [{"text": "Drive Sallow's people off the last beacon", "event": "hold:hills", "mark": "hills"}]},
+      {"id": "dace", "text": "Riders are coming in from the whole border, and Sallow looks a proper fool. Dace will have seen it from her window.", "goals": [{"text": "Go back to Dace in {gra_keep}", "event": "tell:dace", "mark": "dace"}]}
+    ],
+    "reward": ["coin 5000", "renown 18", "favour grael 5"]
+  },
+  "sallow": {
+    "title": "The First Thing I Was Good At",
+    "stages": [
+      {"id": "camp", "text": "Sallow finds children who have nothing. He gives them a horse and a torch, and he says 'burn'. That is how he found Dace. He camps on the open ground near {gra_camp}. He will want to talk first, and he is good at it.", "goals": [{"text": "Settle it with Sallow near {gra_camp}", "event": "choose:sallow", "mark": "sallow"}]}
+    ],
+    "reward": ["renown 18", "award cinder_coat"]
+  },
+  "ash": {
+    "title": "Blue, From the Dust",
+    "stages": [
+      {"id": "tamsin", "text": "The mill that Dace burned down was not empty. The miller's daughter got out. Her name is Tamsin, and she lives in {gra_village}. Dace has written her forty letters and burned them all. She has asked me to go in first.", "goals": [{"text": "Speak with Tamsin in {gra_village}", "event": "tell:tamsin", "mark": "tamsin"}]},
+      {"id": "dace", "text": "Dace went in, and she was in there for a long time. When she came out she had soot on her hands.", "goals": [{"text": "Talk to Dace", "event": "choose:ash", "mark": "dace"}]}
+    ],
+    "reward": ["renown 20"]
+  },
+  "exam": {
+    "title": "What You Do When You Are Losing",
+    "stages": [
+      {"id": "bout", "text": "The Lantern College is all that is left of the mages of the Imperium: nineteen people, a rented hall in {col_hall}, and a lamp for each of them. Ysolt Venn is their examiner. She says that she does not test whether people win.", "goals": [{"text": "Face Ysolt in the field outside {col_yard}", "event": "pass:exam", "mark": "ysolt"}]},
+      {"id": "provost", "text": "I passed. The Provost was watching from the wall, with a sandwich, and he will say that he wasn't.", "goals": [{"text": "Tell Provost Cray in {col_hall}", "event": "tell:provost", "mark": "provost"}]}
+    ],
+    "reward": ["renown 16"]
+  },
+  "darklamp": {
+    "title": "Bread, Seeded",
+    "stages": [
+      {"id": "well", "text": "Perrin was the best student Ysolt ever had. He went down {col_well} to listen to the ley, and the next day his lamp went dark without going out. She has carried it in her bag ever since.", "goals": [{"text": "Find Perrin in {col_well}", "event": "find:perrin", "mark": "perrin"}]},
+      {"id": "safe", "text": "He came up into the light with somebody else's bread in his head. He is at the College now, and he has asked for a great deal of paper.", "goals": [{"text": "See how Perrin is, in {col_hall}", "event": "tell:perrin", "mark": "perrin_safe"}]}
+    ],
+    "reward": ["renown 20", "award first_lamp"]
+  },
+  "lantern": {
+    "title": "Who Holds the Lantern",
+    "stages": [
+      {"id": "meeting", "text": "Perrin's return has made the College famous. Three crowns have written to the Provost with money in their hands, and all of them want battle-mages. He wants somebody at the meeting who has actually been hit with a sword.", "goals": [{"text": "Speak at the College in {col_hall}", "event": "choose:college", "mark": "provost"}]}
+    ],
+    "reward": ["renown 24"]
+  },
+  "relief": {
+    "title": "Relieved, With Thanks",
+    "stages": [
+      {"id": "order", "text": "Praetorian Decimus Varro has stood at a door for a hundred and four winters, and most of that time he has been dead. He cannot leave his duty without a written order under the seal of the Chancellery. Corvane collects imperial paper, and he may collect seals.", "goals": [{"text": "Ask Corvane for an order of relief", "event": "sign:relief", "mark": "corvane"}]},
+      {"id": "read", "text": "It is a very small piece of paper. He will want to hear it read.", "goals": [{"text": "Read the order to Decimus", "event": "choose:relief", "mark": "decimus"}]}
+    ],
+    "reward": ["renown 20", "award at_ease"]
   }
 }

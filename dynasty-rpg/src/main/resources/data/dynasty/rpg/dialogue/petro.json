@@ -1,0 +1,8 @@
+{
+  "greetings": [["quest:rollcall = 1 & !flag:petro_found", "found"], ["", "idle"]],
+  "nodes": {
+    "found": {"say": "Name and busi... I know that knot. On your bundle. That's the Centurion's knot, nobody else ties it like that. Is he dead? You've come to say that he's dead.", "gesture": "talk", "answers": [{"say": "He's alive. He asks if you're well.", "do": ["set petro_found", "event find:petro"], "to": "alive"}, {"say": "He's well. He's talking to helmets.", "do": ["set petro_found", "event find:petro"], "to": "alive"}]},
+    "alive": {"say": "Oh. Good. I mean... I was seventeen. He gave me his second blanket, and he told me that it was regulation. I looked it up. There's no such regulation. I'm a sergeant now. They pay me every week! With money! I give the new boys my blanket. I tell them that it's regulation.", "answers": [{"say": "I'll let him know.", "to": "end"}]},
+    "idle": {"say": "Sergeant Petro, at your service. Mind the step. I've had three reports about that step, and I wrote two of them.", "answers": [{"say": "Good man.", "to": "end"}]}
+  }
+}

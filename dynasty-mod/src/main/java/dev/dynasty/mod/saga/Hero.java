@@ -11,6 +11,7 @@ import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.Topics;
 import dev.dynasty.mod.people.Retinue;
 import dev.dynasty.mod.people.Townsfolk;
+import dev.dynasty.mod.stage.Scenery;
 import dev.dynasty.mod.vault.Crown;
 import dev.dynasty.mod.vault.DelveDirector;
 import dev.dynasty.rpg.Saga;
@@ -488,6 +489,7 @@ public final class Hero implements Facts {
             case "room" -> Beds.paid(this, here) ? 1 : 0;
             case "horse" -> saga.horse().filter(m -> !m.isHumble()).isPresent() ? 1 : 0;
             case "delve" -> DelveDirector.next(campaign).isPresent() ? 1 : 0;
+            case "scene" -> Scenery.has(campaign, of) ? 1 : 0;
             case "men" -> saga.company().soldiers();
             case "approval" -> saga.approval(of);
             case "companion" -> saga.company().people().stream().anyMatch(f -> f.kind().equals(of)) ? 1 : 0;
@@ -667,6 +669,7 @@ public final class Hero implements Facts {
             Delve d = Crown.place(campaign, part);
             m.put(part.key(), d == null ? "" : places.get(d.place()).name());
         }
+        m.putAll(Scenery.names(campaign));
         DelveDirector.next(campaign).ifPresent(d -> m.put("delve", places.get(d.place()).name()));
         Counters.awaited(this).ifPresent(w -> m.put("goods", Counters.goods(this, w).nested()));
         Court.names(this, m);

@@ -38,6 +38,14 @@
     "held_breath": {"item": "dynasty:hunting_bow", "grade": "masterwork", "title": "Held Breath", "text": "Strung with something that hums when nobody speaks. Whoever draws it stops hearing their own heart."},
     "vigil": {"item": "dynasty:arming_sword", "grade": "masterwork", "title": "Vigil", "text": "The brothers carried it through the crypt every night for three hundred years, and never once drew it."},
     "last_watch": {"item": "dynasty:heater_shield", "grade": "masterwork", "title": "The Last Watch", "text": "Somebody leaned on this for a hundred years, outside a door that nobody came to. There is a dent in it just the size of a forehead."},
-    "last_edict": {"item": "dynasty:imperial_sword", "grade": "masterwork", "title": "The Last Edict", "text": "Ismere Vesper signed the end of the Imperium and then used this to cut the seal. The signature is on the blade as well."}
+    "last_edict": {"item": "dynasty:imperial_sword", "grade": "masterwork", "title": "The Last Edict", "text": "Ismere Vesper signed the end of the Imperium and then used this to cut the seal. The signature is on the blade as well."},
+    "low_water": {"item": "dynasty:lance", "grade": "masterwork", "title": "Low Water", "text": "It was fished out of the ford at Harrowgate. The river had taken the paint off, and Maelis has never put any back."},
+    "ninth_shield": {"item": "dynasty:round_shield", "grade": "masterwork", "title": "The Ninth Shield", "text": "There is a gap in every wall, and this is what goes into it. Her name is on the boss again, cut by somebody who was sorry."},
+    "fair_weight": {"item": "dynasty:falchion", "grade": "masterwork", "title": "Fair Weight", "text": "The smith who made it was paid by the ounce and watched by Idris. It is said to be the only honest blade on the coast."},
+    "ashmantle": {"item": "dynasty:leather_armour", "grade": "masterwork", "title": "Ashmantle", "text": "Bark, leather and something that is still growing. It mends itself a little at night, if you leave the window open."},
+    "fourths_crest": {"item": "dynasty:plate_helmet", "grade": "masterwork", "title": "Crest of the Fourth", "text": "Oiled on alternate days for a hundred years. Nobody who wore it has ever left the line without permission."},
+    "cinder_coat": {"item": "dynasty:mail_armour", "grade": "masterwork", "title": "The Cinder Coat", "text": "Sallow had it made for the best of his burners. She never put it on. The rings are as black as a hearth, and just as warm."},
+    "first_lamp": {"item": "dynasty:crosier", "grade": "masterwork", "title": "The First Lamp", "text": "It was lit on the night the crown broke, so that somebody would see it coming. It has not gone out since."},
+    "at_ease": {"item": "dynasty:plate_armour", "grade": "superb", "title": "At Ease", "text": "A praetorian's second-best suit. He says that he will not be needing it, now that he may sit down."}
   }
 }

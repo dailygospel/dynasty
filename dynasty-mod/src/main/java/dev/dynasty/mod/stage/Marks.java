@@ -60,7 +60,7 @@ public final class Marks {
             case "delve" -> DelveDirector.next(c).map(d -> point(d.step())).orElse(null);
             case "odo" -> point(v.spot("odo"));
             case "bell" -> point(v.spot("foe/bell/prelate"));
-            default -> null;
+            default -> Scenery.where(c, mark);
         };
     }
 

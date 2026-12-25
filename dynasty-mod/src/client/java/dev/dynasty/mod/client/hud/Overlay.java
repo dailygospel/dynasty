@@ -33,7 +33,7 @@ import net.minecraft.world.phys.EntityHitResult;
 /** Compass, story, company, mana, great enemies and whoever stands before the player. */
 public final class Overlay {
     /** Whose health is shown across the screen rather than above their head. */
-    public static final Set<String> GREAT = Set.of("warden", "prelate", "vane", "rook", "hamo", "exarch", "barrow_king", "blighted_foreman", "troll_mother", "listener", "abbot", "caldren", "vesper");
+    public static final Set<String> GREAT = Set.of("warden", "prelate", "vane", "rook", "hamo", "exarch", "barrow_king", "blighted_foreman", "troll_mother", "listener", "abbot", "caldren", "vesper", "sallow");
 
     private static final int TAPE = 200;
     private static final float DEGREES = 130;

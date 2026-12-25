@@ -115,6 +115,18 @@ final class Counters {
         }
     }
 
+    /** An order lends out those it has trained. */
+    static void enrol(Hero hero, String order) {
+        if (open(hero, "hire", order) != null) {
+            show(hero);
+        }
+    }
+
+    /** Who can be hired where the player stands: the soldiers of the people who live there, or those of an order. */
+    private static List<Troop> troops(Desk d, Settlement s) {
+        return d.shop.isEmpty() ? Campaign.rules().troops(s.culture().toString()) : Campaign.rules().order(d.shop);
+    }
+
     static void board(Hero hero) {
         if (open(hero, "board", "") != null) {
             show(hero);
@@ -188,7 +200,7 @@ final class Counters {
                 rows.addAll(Crafts.enchantments(hero, d.town));
             }
             case "hire" -> {
-                for (Troop t : Campaign.rules().troops(s.culture().toString())) {
+                for (Troop t : troops(d, s)) {
                     String no = refusal(hero, s, t);
                     rows.add(new Topics.Row(t.id(), Line.of("dynasty.troop." + t.id()), !no.isEmpty() ? Line.of("dynasty.shop." + no, s.name(), hero.saga().rank().soldiers())
                             : Line.of("dynasty.shop.wage", Gossip.money(t.wage())), 1, charmed(hero, t.bounty()), 0, 100, no.isEmpty()));
@@ -220,6 +232,10 @@ final class Counters {
     private static String refusal(Hero hero, Settlement s, Troop t) {
         if (hero.saga().company().soldiers() >= hero.saga().rank().soldiers()) {
             return "company_full";
+        }
+        if (!t.order().isEmpty()) {
+            // They are nobody's garrison, and no crown's either.
+            return "";
         }
         if (t.tier() > 1 && s.garrison() < SPARE) {
             return "none_spare";
@@ -401,7 +417,7 @@ final class Counters {
         }
         Campaign c = hero.campaign();
         Settlement s = c.settlement(hero.desk().town);
-        if (!refusal(hero, s, t).isEmpty() || Campaign.rules().troops(s.culture().toString()).stream().noneMatch(x -> x.id().equals(what))) {
+        if (!refusal(hero, s, t).isEmpty() || troops(hero.desk(), s).stream().noneMatch(x -> x.id().equals(what))) {
             return;
         }
         var random = hero.player().getRandom();

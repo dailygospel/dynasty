@@ -1,0 +1,11 @@
+{
+  "greetings": [["quest:ring = 2", "brought"], ["done:ring", "after"], ["", "idle"]],
+  "nodes": {
+    "idle": {"say": "Orm Hakesen, lawspeaker. The law is nine hundred and four paragraphs, and I speak all of them each midsummer, aloud, on a hill. People bring food. You had a question?", "answers": [{"say": "About the woman on the bench.", "to": "bench"}, {"say": "No question.", "to": "end"}]},
+    "bench": {"say": "Which bench? There is nobody on that bench until the year is up. I see that nobody quite plainly. She looks cold.", "answers": [{"say": "You could give her a cloak.", "to": "cloak"}, {"say": "I see.", "to": "end"}]},
+    "cloak": {"say": "I could not. But I could leave one lying about, and I am getting forgetful. There. It has been a hard winter for cloaks.", "answers": [{"say": "So I hear.", "to": "end"}]},
+    "brought": {"say": "That is the ring of Hallvard Oarbreaker. Put it on the table. I speak the law, and I do not like to touch it. ...You asked him? And he let it go? Then he heard her case, and found nothing in it. I shall say so. Paragraph six hundred and two. I never thought that I would get to use it.", "do": ["event tell:orm"], "gesture": "talk", "answers": [{"say": "Then give her back her name.", "to": "given"}]},
+    "given": {"say": "Sigrun Hallsdottir, ninth shield. There. It's said, and it can't be unsaid; that would be six hundred and three. Between ourselves, I would have stepped out of the wall for my brother. I'd have done it slower, being fat, and he would be dead.", "answers": [{"say": "Tell her that.", "to": "end"}, {"say": "Good day, lawspeaker.", "to": "end"}]},
+    "after": {"say": "It is quiet with that bench empty. I keep dropping cloaks, and nobody picks them up. What did you want to know?", "answers": [{"say": "Nothing today.", "to": "end"}]}
+  }
+}

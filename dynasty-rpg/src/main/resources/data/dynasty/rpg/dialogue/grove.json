@@ -1,0 +1,7 @@
+{
+  "greetings": [["", "look"]],
+  "nodes": {
+    "look": {"say": "A hollow between the roots, as if a hand had scooped it out. The oldest tree leans over it. No bird sings here, but it does not feel like silence. It feels like somebody holding their breath.", "answers": [{"say": "[Set the heart in the earth]", "do": ["cue fight/grove"], "to": "set"}, {"say": "[Not yet]", "to": "end"}]},
+    "set": {"say": "The earth closes over it on its own, like a mouth. Then the ground begins to hum, and all around the grove, among the trees, things stand up that ought to be lying down.", "answers": [{"say": "[Turn round]", "to": "end"}]}
+  }
+}

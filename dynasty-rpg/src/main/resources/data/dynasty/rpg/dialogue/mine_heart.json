@@ -1,0 +1,7 @@
+{
+  "greetings": [["", "look"]],
+  "nodes": {
+    "look": {"say": "It has rolled out of what the foreman was carrying it in: a knot of black wood, the size of two fists, and it is beating. Slowly. Thin white roots have begun to come out on one side of it, the clean side, and they are all pointing up.", "answers": [{"say": "[Take it]", "do": ["event take:heart", "vanish"], "to": "taken"}, {"say": "[Leave it for now]", "to": "end"}]},
+    "taken": {"say": "It is warm. For a moment you know exactly where the sun is, though there is a hill on top of you.", "answers": [{"say": "[Go]", "to": "end"}]}
+  }
+}

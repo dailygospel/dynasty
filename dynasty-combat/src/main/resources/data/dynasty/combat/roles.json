@@ -1634,5 +1634,19 @@
       "heavy": 0.36,
       "combo": 3
     }
-  }
+  },
+  "maelis": {"weapon": "arming_sword", "shield": "heater_shield", "armour": "plate", "health": 190, "speed": 0.21, "size": 1.0, "side": "crown", "looks": 1, "temper": {"reaction": 3, "defence": 0.84, "timing": 0.5, "dodging": 0.15, "aggression": 0.26, "heavy": 0.24, "combo": 3}},
+  "sigrun": {"weapon": "bearded_axe", "shield": "round_shield", "armour": "mail", "health": 195, "speed": 0.225, "size": 1.02, "side": "crown", "looks": 1, "temper": {"reaction": 3, "defence": 0.78, "timing": 0.4, "dodging": 0.15, "aggression": 0.36, "heavy": 0.34, "combo": 3}},
+  "idris": {"weapon": "crosier", "armour": "cloth", "health": 115, "speed": 0.215, "size": 0.98, "side": "crown", "looks": 1, "spells": ["firebolt"], "temper": {"reaction": 6, "defence": 0.4, "timing": 0.1, "dodging": 0.45, "aggression": 0.14, "heavy": 0.1, "combo": 1}},
+  "wren": {"weapon": "hunting_bow", "armour": "leather", "health": 112, "speed": 0.245, "size": 0.92, "side": "crown", "looks": 1, "temper": {"reaction": 3, "defence": 0.42, "timing": 0, "dodging": 0.8, "aggression": 0.18, "heavy": 0, "combo": 1}},
+  "cassian": {"weapon": "imperial_sword", "shield": "heater_shield", "armour": "plate", "health": 200, "speed": 0.205, "size": 1.02, "side": "crown", "looks": 1, "temper": {"reaction": 3, "defence": 0.86, "timing": 0.5, "dodging": 0.12, "aggression": 0.24, "heavy": 0.26, "combo": 3}},
+  "dace": {"weapon": "crosier", "armour": "leather", "health": 125, "speed": 0.23, "size": 0.96, "side": "crown", "looks": 1, "spells": ["firebolt"], "temper": {"reaction": 4, "defence": 0.45, "timing": 0.1, "dodging": 0.5, "aggression": 0.24, "heavy": 0.2, "combo": 2}},
+  "ysolt": {"weapon": "crosier", "armour": "mail", "health": 140, "speed": 0.215, "size": 0.98, "side": "crown", "looks": 1, "spells": ["frost_lance", "firebolt"], "temper": {"reaction": 4, "defence": 0.6, "timing": 0.2, "dodging": 0.25, "aggression": 0.2, "heavy": 0.2, "combo": 2}},
+  "decimus": {"weapon": "imperial_sword", "shield": "heater_shield", "armour": "plate", "health": 240, "speed": 0.195, "size": 1.06, "side": "crown", "nature": "ash", "looks": 1, "temper": {"reaction": 4, "defence": 0.8, "timing": 0.45, "dodging": 0.05, "aggression": 0.24, "heavy": 0.34, "combo": 3}},
+  "provost": {"weapon": "unarmed", "armour": "cloth", "health": 80, "speed": 0.19, "size": 0.96, "side": "crown", "looks": 1, "temper": {"reaction": 9, "defence": 0.4, "timing": 0, "dodging": 0.3, "aggression": 0.08, "heavy": 0.1, "combo": 2}},
+  "yusra": {"weapon": "unarmed", "armour": "cloth", "health": 80, "speed": 0.2, "size": 0.97, "side": "crown", "looks": 1, "temper": {"reaction": 9, "defence": 0.4, "timing": 0, "dodging": 0.3, "aggression": 0.08, "heavy": 0.1, "combo": 2}},
+  "foreman": {"weapon": "bearded_axe", "armour": "leather", "health": 180, "speed": 0.2, "size": 1.08, "side": "crown", "looks": 1, "temper": {"reaction": 6, "defence": 0.5, "timing": 0.15, "dodging": 0.1, "aggression": 0.26, "heavy": 0.42, "combo": 2}},
+  "sallow": {"weapon": "falchion", "armour": "leather", "health": 320, "speed": 0.23, "size": 1.0, "side": "outlaw", "looks": 1, "temper": {"reaction": 3, "defence": 0.62, "timing": 0.35, "dodging": 0.45, "aggression": 0.3, "heavy": 0.2, "combo": 4}},
+  "lantern_adept": {"weapon": "crosier", "armour": "padded", "health": 96, "speed": 0.21, "size": 1.0, "side": "crown", "looks": 4, "spells": ["firebolt"], "temper": {"reaction": 6, "defence": 0.42, "timing": 0.05, "dodging": 0.25, "aggression": 0.16, "heavy": 0.12, "combo": 1}},
+  "lantern_magus": {"weapon": "crosier", "armour": "mail", "health": 132, "speed": 0.205, "size": 1.0, "side": "crown", "looks": 4, "spells": ["frost_lance", "firebolt"], "temper": {"reaction": 4, "defence": 0.58, "timing": 0.15, "dodging": 0.15, "aggression": 0.18, "heavy": 0.2, "combo": 2}}
 }

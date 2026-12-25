@@ -1,0 +1,12 @@
+{
+  "greetings": [["quest:darklamp = 2", "safe"], ["quest:darklamp = 1", "hears"], ["", "idle"]],
+  "nodes": {
+    "hears": {"say": "Shh. They're telling me about the bread. There was a laundress, and there was a bakery on the corner, in a town that isn't there now. They all want to tell me. If I go, then nobody will know about the bread. You're standing on somebody.", "gesture": "talk", "answers": [{"say": "Perrin. Ysolt has your lamp.", "to": "lamp"}, {"say": "What's your name?", "to": "name"}]},
+    "name": {"say": "There was one. It began with... They're so loud. It was on a peg, with a coat. I had a coat. It smelled of chalk.", "answers": [{"say": "It's Perrin. Ysolt has your lamp.", "to": "lamp"}]},
+    "lamp": {"say": "Ysolt marks in green. Everybody else marks in red, and she uses green, because she said that red looks like you've been hurt. ...I'm Perrin. Oh. Oh, it's cold down here. How long have I been sitting in water?", "gesture": "talk", "answers": [{"say": "Long enough. Take my hand.", "do": ["event find:perrin", "set perrin_found"], "to": "hand"}, {"say": "What about the laundress?", "to": "laundress"}]},
+    "laundress": {"say": "She says... She says that I may go. She says, 'One of you has to eat it, love.' The bread. Could we get some bread?", "answers": [{"say": "We could get some bread. Take my hand.", "do": ["event find:perrin", "set perrin_found", "mood charity", "approve ysolt 6"], "to": "hand"}]},
+    "hand": {"say": "It was seeded. The bread was. With the crust a bit burnt. I'm going to write it down. I'm going to write all of them down. Is that allowed?", "answers": [{"say": "I think that somebody ought to.", "to": "end"}]},
+    "safe": {"say": "I've got as far as the brothers with the bees. Ysolt says I'm to write for an hour, and then go outside and look at a cow. It helps. It's a very present sort of animal.", "do": ["event tell:perrin"], "answers": [{"say": "Good man.", "to": "end"}]},
+    "idle": {"say": "Four hundred and six names, so far, and what they had for breakfast. You'd be amazed at how many people remember breakfast.", "answers": [{"say": "Keep writing.", "to": "end"}]}
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "greetings": [["", "look"]],
+  "nodes": {
+    "look": {"say": "A single penny lies on the clerk's desk as a pattern, on a square of green velvet, with a label. 'True.'", "answers": [{"say": "[Take it]", "do": ["event take:coin", "vanish"], "to": "end"}, {"say": "[Leave it for now]", "to": "end"}]}
+  }
+}

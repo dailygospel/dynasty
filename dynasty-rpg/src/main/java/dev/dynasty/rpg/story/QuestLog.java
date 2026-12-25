@@ -143,6 +143,27 @@ public final class QuestLog {
         return out;
     }
 
+    /**
+     * @param all every story there is
+     * @param event something that happens
+     * @return whether it would count towards a goal just now
+     */
+    public boolean awaits(Map<String, Quest> all, String event) {
+        for (Map.Entry<String, Entry> x : entries.entrySet()) {
+            Quest q = all.get(x.getKey());
+            Entry e = x.getValue();
+            if (q != null && e.state == State.ACTIVE) {
+                List<Quest.Goal> goals = stage(q, e).goals();
+                for (int i = 0; i < goals.size(); i++) {
+                    if (goals.get(i).event().equals(event) && e.progress[i] < goals.get(i).count()) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     private static boolean complete(Quest.Stage s, Entry e) {
         for (int i = 0; i < s.goals().size(); i++) {
             if (e.progress[i] < s.goals().get(i).count()) {

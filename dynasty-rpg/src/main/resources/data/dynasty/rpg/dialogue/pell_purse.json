@@ -1,0 +1,7 @@
+{
+  "greetings": [["", "look"]],
+  "nodes": {
+    "look": {"say": "One of them dropped it in the shallows. It's a good purse, with a master's badge sewn on: crossed lances under a tower. Inside are eleven silver pennies and a list of days. Each is the day before one of the carts set out.", "answers": [{"say": "[Take it]", "do": ["event take:purse", "vanish"], "to": "taken"}, {"say": "[Leave it for now]", "to": "end"}]},
+    "taken": {"say": "Crossed lances. The master of the lists at {ost_hall} wears that badge, and he is the one who first said 'the Open Gate' out loud.", "answers": [{"say": "[Go]", "to": "end"}]}
+  }
+}

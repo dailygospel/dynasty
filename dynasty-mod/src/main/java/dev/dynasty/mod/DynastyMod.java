@@ -22,6 +22,7 @@ import dev.dynasty.mod.people.Travellers;
 import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.saga.Law;
 import dev.dynasty.mod.stage.Cast;
+import dev.dynasty.mod.stage.Scenery;
 import dev.dynasty.mod.vault.Stones;
 import dev.dynasty.mod.vault.DelveDirector;
 import dev.dynasty.mod.vault.VaultDirector;
@@ -69,6 +70,7 @@ public final class DynastyMod implements ModInitializer {
         Worksites.register();
         Raid.register();
         Rifts.register();
+        Scenery.register();
         DelveDirector.register();
         VaultDirector.register();
         Stones.register();

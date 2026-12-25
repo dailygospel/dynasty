@@ -17,15 +17,19 @@ import dev.dynasty.terrain.Spot;
 import dev.dynasty.terrain.Sundered;
 import dev.dynasty.terrain.people.Stop.Rest;
 import dev.dynasty.terrain.people.Stop;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -50,10 +54,11 @@ public final class Cast {
      * @param where the place it belongs to
      * @param enter puts it there
      */
-    private record Part(String name, Predicate<Campaign> due, Function<Campaign, Vec3> where, Function<Campaign, Entity> enter) {
+    record Part(String name, Predicate<Campaign> due, Function<Campaign, Vec3> where, Function<Campaign, Entity> enter) {
     }
 
     private static final Map<String, Entity> HERE = new HashMap<>();
+    private static List<Part> all;
     private static final List<Part> PARTS = List.of(
             new Part("journal", c -> any(h -> h.value("quest:bell") == 1), c -> Marks.where(c, "chapel"),
                     c -> thing(c, Marks.where(c, "chapel"), "journal", "journal")),
@@ -125,13 +130,31 @@ public final class Cast {
         return false;
     }
 
+    /**
+     * Somebody takes what lies there. It will not lie there a second time.
+     *
+     * @param player who
+     * @param what what
+     */
+    public static void took(ServerPlayer player, Keepsake what) {
+        Hero h = Heroes.of(player);
+        if (h != null) {
+            HERE.entrySet().stream().filter(e -> e.getValue() == what).map(e -> Campaign.rules().scenes().parts().get(e.getKey())).filter(Objects::nonNull)
+                    .forEach(p -> h.saga().flags().add(p.taken()));
+        }
+    }
+
     private static void tick(MinecraftServer server) {
         Campaign c = CampaignManager.campaign();
         if (c == null || server.getTickCount() % CHECK != 0) {
             return;
         }
         ServerLevel level = c.level();
-        for (Part p : PARTS) {
+        if (all == null) {
+            all = new ArrayList<>(PARTS);
+            all.addAll(Scenery.parts());
+        }
+        for (Part p : all) {
             Entity e = HERE.get(p.name);
             if (e != null && e.isRemoved()) {
                 HERE.remove(p.name);
@@ -140,7 +163,7 @@ public final class Cast {
             boolean due = p.due.test(c);
             if (e == null && due) {
                 Vec3 at = p.where.apply(c);
-                if (Footing.near(level, at, COME) && level.isPositionEntityTicking(BlockPos.containing(at))) {
+                if (at != null && Footing.near(level, at, COME) && level.isPositionEntityTicking(BlockPos.containing(at))) {
                     HERE.put(p.name, p.enter.apply(c));
                 }
             } else if (e != null && !(e instanceof HumanoidNpc npc && npc.partner() != null)
@@ -176,14 +199,14 @@ public final class Cast {
         HumanoidNpc npc = stand(c, "vesper", VESPER, Footing.on(c.level(), at), at.yaw());
         npc.setOpen(true);
         npc.setPermanentlyInvulnerable(true);
-        npc.give(new Crown.Archivist(), null);
+        npc.give(new Duellist("vesper", null, "vesper_beaten", h -> h.value("quest:heads") == 4), null);
         npc.setHomeTo(new BlockPos(at.x(), at.y(), at.z()), 12);
         c.level().addFreshEntity(npc);
         return npc;
     }
 
     static Keepsake thing(Campaign c, Vec3 at, String item, String topic) {
-        return Keepsake.lay(c.level(), at, null, new ItemStack(DynastyItems.get(item)), topic);
+        return Keepsake.lay(c.level(), at, null, item.contains(":") ? new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(item))) : new ItemStack(DynastyItems.get(item)), topic);
     }
 
     private static HumanoidNpc hob(Campaign c) {
@@ -200,7 +223,7 @@ public final class Cast {
         }, at, clip, rest);
     }
 
-    private static HumanoidNpc person(Campaign c, String role, String name, Purpose why, Spot at, String clip, Rest rest) {
+    static HumanoidNpc person(Campaign c, String role, String name, Purpose why, Spot at, String clip, Rest rest) {
         Stop stop = new Stop(at, Optional.empty(), clip, rest);
         HumanoidNpc npc = stand(c, role, name, Footing.on(c.level(), at), at.yaw());
         npc.pose(clip, rest);

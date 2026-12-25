@@ -30,6 +30,9 @@ public final class DynastyItems {
     public static final Item SEAL_HALF = item("seal_half", Item::new, 2);
     /** A splinter of the Crown of Ley. */
     public static final Item CROWN_SHARD = item("crown_shard", Item::new, 1);
+    /** The open hand that the Fourth Cohort carried before it, and what false pennies are struck with. */
+    public static final Item BRONZE_HAND = item("bronze_hand", Item::new, 1);
+    public static final Item COIN_DIE = item("coin_die", Item::new, 1);
     /** The Crown of Ley, whole again. It is only ever seen lying there. */
     public static final Item CROWN_OF_LEY = item("crown_of_ley", Item::new, 1);
     /** The sexton's journal; it is only ever seen lying there. */

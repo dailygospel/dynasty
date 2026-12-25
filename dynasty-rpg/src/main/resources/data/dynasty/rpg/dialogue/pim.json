@@ -1,0 +1,8 @@
+{
+  "greetings": [["flag:sallow_beaten", "beaten"], ["", "camp"]],
+  "nodes": {
+    "camp": {"say": "Don't talk to me. I'm on watch. ...Is Dace with you? Is she eating? He keeps asking that. I'd really like to know.", "answers": [{"say": "She's well.", "to": "well"}, {"say": "I'm not here for you.", "to": "end"}]},
+    "well": {"say": "Good. She used to do voices, at night. For the little ones. For me, I mean.", "answers": [{"say": "She still would.", "to": "end"}]},
+    "beaten": {"say": "The warden needs people who know how to stack wood, somebody said. I know how to stack wood.", "answers": [{"say": "So I hear.", "to": "end"}]}
+  }
+}

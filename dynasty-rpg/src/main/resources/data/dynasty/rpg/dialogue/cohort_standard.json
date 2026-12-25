@@ -1,0 +1,7 @@
+{
+  "greetings": [["", "look"]],
+  "nodes": {
+    "look": {"say": "A bronze hand, a little larger than life, on what is left of an ash pole. The palm is open. Forty small lines are scratched round the wrist, and in a hundred years of dark nobody has let it tarnish.", "answers": [{"say": "[Take the standard]", "do": ["event take:standard", "vanish"], "to": "taken"}, {"say": "[Leave it for now]", "to": "end"}]},
+    "taken": {"say": "It fits against your own palm rather well. That may be what it was for.", "answers": [{"say": "[Go]", "to": "end"}]}
+  }
+}

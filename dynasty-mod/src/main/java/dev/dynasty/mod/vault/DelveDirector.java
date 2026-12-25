@@ -73,6 +73,8 @@ public final class DelveDirector {
     private static final double NEAR = 120;
     private static final double RISE = 13;
     private static final double LIT = 14;
+    /** How close the crown must come before its door knows it; whoever stands on the step before it is close enough. */
+    private static final double CALLED = 8;
     /** Ticks between two strikes of a row of runes, and how long it glows first. */
     private static final int BEAT = 90;
     private static final int GLOW = 22;
@@ -181,8 +183,12 @@ public final class DelveDirector {
         return c.marks().contains(DONE + place + "/lord");
     }
 
-    /** @return whether somebody made a home there before anybody knew what lies below, so that it stays theirs */
-    static boolean isForsaken(Campaign c, int place) {
+    /**
+     * @param c campaign
+     * @param place its number among the places of interest
+     * @return whether somebody made a home there before anybody knew what lies below, so that it stays theirs
+     */
+    public static boolean isForsaken(Campaign c, int place) {
         return c.marks().contains(DONE + place + "/never");
     }
 
@@ -465,7 +471,7 @@ public final class DelveDirector {
             boolean near = false;
             for (ServerPlayer p : level.players()) {
                 Hero h = Heroes.of(p);
-                if (p.isSpectator() || !h.isMade() || p.position().distanceTo(at) > 5) {
+                if (p.isSpectator() || !h.isMade() || p.position().distanceTo(at) > CALLED) {
                     continue;
                 }
                 near = true;
