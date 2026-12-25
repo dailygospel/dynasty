@@ -336,12 +336,27 @@ final class Builders {
         WRECKS.add(new Wreck(b.box().y0() + d.plan().sink(), left));
     }
 
+    /** The world closes, and nobody will remember what was still to come down: it comes down now, wherever it is. */
+    static void finish(ServerLevel level) {
+        for (Wreck w : WRECKS) {
+            w.left.forEach(e -> level.getChunk(e.getKey()));
+            while (fell(level, w)) {
+                // Until nothing is left.
+            }
+        }
+        WRECKS.clear();
+    }
+
+    /** @return whether there is more to do, now or when somebody comes back to the place */
     private static boolean fell(ServerLevel level, Wreck w) {
         for (int i = 0; i < HASTE / 4 && !w.left.isEmpty(); i++) {
+            if (!level.isLoaded(w.left.peek().getKey())) {
+                return true;
+            }
             Map.Entry<BlockPos, BlockState> e = w.left.pop();
             BlockPos at = e.getKey();
             // Whatever a player put there instead is theirs.
-            if (level.isLoaded(at) && level.getBlockState(at).is(e.getValue().getBlock())) {
+            if (level.getBlockState(at).is(e.getValue().getBlock())) {
                 if (i == 0) {
                     e.getValue().getSounds(level).breakSound().ifPresent(s -> level.playSound(null, at, s.value(), SoundSource.BLOCKS, 0.8F, 0.8F));
                     level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, e.getValue()), at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 24, 0.6, 0.4, 0.6, 0.05);

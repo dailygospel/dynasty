@@ -87,6 +87,11 @@ public final class Ledger {
     /** Hooks into the server. */
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(Ledger::tick);
+        ServerLifecycleEvents.SERVER_STOPPING.register(s -> {
+            if (CampaignManager.campaign() instanceof Campaign c && c.server() == s) {
+                Builders.finish(c.level());
+            }
+        });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
             OPEN.clear();
             TOLD.clear();

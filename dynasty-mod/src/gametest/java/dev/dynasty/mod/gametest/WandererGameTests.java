@@ -148,6 +148,29 @@ public final class WandererGameTests {
         });
     }
 
+    /** Fire that bursts against a wall burns whoever stands before it, and nobody behind it. */
+    @GameTest(maxTicks = 100)
+    public void fireDoesNotBurstThroughWalls(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Vec3 at = CombatGameTests.place(level);
+        BlockPos wall = BlockPos.containing(at).offset(0, 0, 8);
+        BlockPos.betweenClosed(wall.offset(-4, 0, 0), wall.offset(4, 4, 0)).forEach(p -> level.setBlockAndUpdate(p, Blocks.STONE_BRICKS.defaultBlockState()));
+        HumanoidNpc shooter = CombatGameTests.person(level, "drowned_acolyte", at);
+        shooter.setNoAi(true);
+        shooter.setYRot(0);
+        shooter.setYHeadRot(0);
+        HumanoidNpc before = CombatGameTests.dummy(level, at.add(1.2, 0, 7));
+        HumanoidNpc behind = CombatGameTests.dummy(level, at.add(0, 0, 9));
+        helper.runAfterDelay(5, () -> Magic.release(level, shooter, "firebolt"));
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(before.getHealth() < before.getMaxHealth(), "a burst does not reach who stands beside it");
+            helper.assertTrue(behind.getHealth() >= behind.getMaxHealth(), "a burst goes through a wall");
+            List.of(shooter, before, behind).forEach(HumanoidNpc::discard);
+            BlockPos.betweenClosed(wall.offset(-4, 0, 0), wall.offset(4, 4, 0)).forEach(p -> level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState()));
+            helper.succeed();
+        });
+    }
+
     /** A player's arrows and spells spare whom their sword would spare, and fly on to the outlaw behind them. */
     @GameTest(maxTicks = 100)
     public void arrowsAndSpellsSpareTheInnocent(GameTestHelper helper) {

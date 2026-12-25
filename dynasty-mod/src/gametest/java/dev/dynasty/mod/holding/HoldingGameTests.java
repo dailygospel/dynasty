@@ -136,6 +136,15 @@ public final class HoldingGameTests {
         helper.assertTrue(craft(c, second) == 0, "nobody has entered it yet");
         helper.assertTrue(c.sim().apply(new HoldingCommand.Register(second, "smithy", marked.box())).accepted(), "it is not entered");
         checks(helper, c, level, second, only(c, second).id());
+
+        // Pulled down while the world closes: nothing is left standing.
+        Building gone = only(c, first);
+        Builders.wreck(c, first, gone);
+        Builders.tick(c, level, 0);
+        Builders.finish(level);
+        long left = Builders.draft(c, first, gone).blocks().stream()
+                .filter(l -> level.getBlockState(l.at().offset(gone.box().x0(), gone.box().y0(), gone.box().z0())).is(l.state().getBlock()) && !l.state().is(Blocks.GRASS_BLOCK)).count();
+        helper.assertTrue(left == 0, left + " blocks of a building that was pulled down still stand");
         helper.succeed();
     }
 

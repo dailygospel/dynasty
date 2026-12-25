@@ -23,6 +23,7 @@ import net.minecraft.world.clock.WorldClocks;
 /** Does what stories and conversations say should happen. */
 final class Deeds {
     private static final int DAY = 24000;
+    private static final int HOUR = 1000;
     /** Tick of the day at which people are in bed, see {@link Campaign#isNight}. */
     private static final long NIGHTFALL = 14600;
 
@@ -233,11 +234,12 @@ final class Deeds {
      */
     static void sleep(Hero hero, int nights) {
         Campaign c = hero.campaign();
-        // The sun tells the realms about the last night; those before it they have to be told of.
-        c.sim().advance(24L * (nights - 1));
         long now = c.level().getOverworldClockTime();
+        long then = (now / DAY + nights) * DAY + 200;
+        // The realms read the hour off the sun, but not how often it has gone round: whole days they have to be told of.
+        c.sim().advance(DAY / HOUR * ((then / HOUR - now / HOUR) / (DAY / HOUR)));
         var clock = c.level().registryAccess().get(WorldClocks.OVERWORLD).orElseThrow();
-        c.server().clockManager().setTotalTicks(clock, (now / DAY + nights) * DAY + 200);
+        c.server().clockManager().setTotalTicks(clock, then);
         hero.player().setHealth(hero.player().getMaxHealth());
         hero.player().removeAllEffects();
         hero.saga().mana(hero.sheet().maxMana());
