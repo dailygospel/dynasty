@@ -48,6 +48,7 @@ public final class LandModel {
     private final Noise shore;
     private final Homeland homeland;
     private final Vault vault;
+    private final List<Delve> delves;
 
     /**
      * Prepares a continent. Takes a second or two.
@@ -119,6 +120,17 @@ public final class LandModel {
         SitePlan[] out = new SitePlan[frames.size()];
         IntStream.range(0, out.length).parallel().forEach(i -> out[i] = SitePlanner.plan(frames.get(i), kit, roads, lie, streams, layout));
         plans = List.of(out);
+        delves = Delves.dig(map, settlements.get(homeland.home().value()), plans, vault, streams, new Delves.Lie() {
+            @Override
+            public double fit(int x, int z) {
+                return wild(x, z);
+            }
+
+            @Override
+            public int ground(int x, int z) {
+                return bare(x, z).ground[Math.floorMod(z, 16) * 16 + Math.floorMod(x, 16)];
+            }
+        });
         bareCache.remove();
     }
 
@@ -271,6 +283,34 @@ public final class LandModel {
         return vault;
     }
 
+    /** @return what lies under the land elsewhere, in the order of the map's places of interest */
+    public List<Delve> delves() {
+        return delves;
+    }
+
+    /**
+     * @param place position among the map's places of interest
+     * @return what lies under it; empty if nothing does
+     */
+    public java.util.Optional<Delve> delve(int place) {
+        return delves.stream().filter(d -> d.place() == place).findFirst();
+    }
+
+    /**
+     * @param x block x
+     * @param y block y
+     * @param z block z
+     * @return the place under the land that a block belongs to, its door not included; null if to none
+     */
+    public Delve delveAt(int x, int y, int z) {
+        for (Delve d : delves) {
+            if (y < d.y() && Math.abs(d.x() - x) < 400 && Math.abs(d.z() - z) < 400 && d.at(x, y, z) != null) {
+                return d;
+            }
+        }
+        return null;
+    }
+
     /**
      * Pieces that reach into a chunk.
      *
@@ -292,6 +332,28 @@ public final class LandModel {
         for (SitePlan.Piece p : vault.pieces()) {
             if (reaches(p, x0, z0)) {
                 out.add(new Placed(p, false, false));
+            }
+        }
+        out.addAll(delvesIn(chunkX, chunkZ));
+        return out;
+    }
+
+    /**
+     * What of the places under the land reaches into a chunk.
+     *
+     * @param chunkX chunk x
+     * @param chunkZ chunk z
+     * @return pieces in the order in which they are built
+     */
+    public List<Placed> delvesIn(int chunkX, int chunkZ) {
+        List<Placed> out = new ArrayList<>();
+        for (Delve d : delves) {
+            if (Math.abs(d.x() - chunkX * 16) < 400 && Math.abs(d.z() - chunkZ * 16) < 400) {
+                for (SitePlan.Piece p : d.pieces()) {
+                    if (reaches(p, chunkX * 16, chunkZ * 16)) {
+                        out.add(new Placed(p, false, false));
+                    }
+                }
             }
         }
         return out;
@@ -400,6 +462,12 @@ public final class LandModel {
             double d = Math.hypot(x - vault.x(), z - vault.z());
             if (d < Vault.PLATEAU + Vault.FALLOFF) {
                 h = Noise.lerp(1 - Noise.smooth(Vault.PLATEAU, Vault.PLATEAU + Vault.FALLOFF, d), h, vault.y());
+            }
+            for (Delve v : delves) {
+                double e = Math.abs(x - v.x()) > 40 ? 40 : Math.hypot(x - v.x(), z - v.z());
+                if (e < Delve.PLATEAU + Delve.FALLOFF) {
+                    h = Noise.lerp(1 - Noise.smooth(Delve.PLATEAU, Delve.PLATEAU + Delve.FALLOFF, e), h, v.y());
+                }
             }
         }
 
@@ -571,6 +639,11 @@ public final class LandModel {
             }
             if (cover == Ground.WILD && Math.hypot(x - vault.x(), z - vault.z()) < Vault.PLATEAU - 2) {
                 cover = Ground.VERGE;
+            }
+            for (Delve v : delves) {
+                if (cover == Ground.WILD && Math.abs(x - v.x()) < 32 && Math.hypot(x - v.x(), z - v.z()) < Delve.PLATEAU - 1) {
+                    cover = Ground.VERGE;
+                }
             }
         }
         if (cover == Ground.MOAT) {

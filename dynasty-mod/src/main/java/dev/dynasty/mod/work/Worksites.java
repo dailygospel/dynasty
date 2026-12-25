@@ -535,7 +535,7 @@ public final class Worksites {
         s.bury();
         ServerPlayer p = h.player();
         if (w.left() == 0 || p.level() != c.level() || !p.isAlive() || p.isSpectator() || c.planAt(p.blockPosition(), PEACE) != null
-                || c.land().vault().holds(p.getBlockX(), p.getBlockY(), p.getBlockZ())) {
+                || c.land().vault().holds(p.getBlockX(), p.getBlockY(), p.getBlockZ()) || c.land().delveAt(p.getBlockX(), p.getBlockY(), p.getBlockZ()) != null) {
             s.waited = 0;
             return;
         }

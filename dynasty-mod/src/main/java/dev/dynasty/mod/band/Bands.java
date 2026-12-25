@@ -305,7 +305,8 @@ public final class Bands {
 
     private static void ambush(ServerLevel level, ServerPlayer player) {
         RandomSource random = level.getRandom();
-        if (LiveLand.model().vault().holds(player.getBlockX(), player.getBlockY(), player.getBlockZ())) {
+        if (LiveLand.model().vault().holds(player.getBlockX(), player.getBlockY(), player.getBlockZ())
+                || LiveLand.model().delveAt(player.getBlockX(), player.getBlockY(), player.getBlockZ()) != null) {
             return;
         }
         for (SitePlan s : LiveLand.model().plans()) {

@@ -113,7 +113,7 @@ public final class Belongings {
     /** Far from everybody, a chest can only be the player's own. */
     private boolean isWild(BlockPos b) {
         Campaign c = hero.campaign();
-        return c.land().plans().stream().noneMatch(s -> away(s, b) < s.reach() + 6) && !c.land().vault().holds(b.getX(), b.getY(), b.getZ())
+        return c.land().plans().stream().noneMatch(s -> away(s, b) < s.reach() + 6) && !c.land().vault().holds(b.getX(), b.getY(), b.getZ()) && c.land().delveAt(b.getX(), b.getY(), b.getZ()) == null
                 && c.sim().map().pointsOfInterest().stream().noneMatch(p -> p.kind() == PointOfInterest.Kind.BANDIT_HIDEOUT && Math.hypot(p.x() - b.getX(), p.z() - b.getZ()) < CAMP);
     }
 

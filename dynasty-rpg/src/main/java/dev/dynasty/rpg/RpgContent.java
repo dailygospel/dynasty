@@ -27,6 +27,7 @@ import dev.dynasty.rpg.story.Gamble;
 import dev.dynasty.rpg.story.Lead;
 import dev.dynasty.rpg.story.Quest;
 import dev.dynasty.rpg.work.Contract;
+import dev.dynasty.rpg.work.Depth;
 import dev.dynasty.rpg.work.Enchantment;
 import dev.dynasty.rpg.work.Smithing;
 import dev.dynasty.rpg.work.Tale;
@@ -71,11 +72,12 @@ import java.util.Set;
  * @param tales what notices are about
  * @param enchantments what can be worked into Masterwork gear, by id
  * @param toils work for one's own hands, by id, the simplest first
+ * @param depths who lives under the land, by kind of place
  */
 public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> perks, Map<String, Spell> spells, Map<String, Troop> troops,
                          Map<String, CompanionProfile> companions, Map<String, Quest> quests, Map<String, Dialogue> dialogues,
                          Map<String, List<Ware>> shops, Smithing smithing, Map<String, Lead> leads, Map<String, Integer> goods, Map<String, Meal> meals, Loot loot, List<String> horses,
-                         Tales tales, Map<String, Enchantment> enchantments, Map<String, Toil> toils) {
+                         Tales tales, Map<String, Enchantment> enchantments, Map<String, Toil> toils, Map<String, Depth> depths) {
     private static final String ROOT = "/data/dynasty/rpg/";
     private static final List<String> TALKS = List.of("arrest", "brannoc", "cael", "captain", "captive", "cell", "corvane", "esmeray", "evander", "found", "grain", "guard", "hob", "innkeeper", "isolde", "journal", "letter", "lord", "magister", "marshal", "maud", "merchant",
             "odo", "prelate", "priest", "reeve", "roll", "rook", "seal", "shard", "smith", "soldier", "steward", "tome", "trooper", "vane",
@@ -160,7 +162,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
             }
         }
         RpgContent all = new RpgContent(backgrounds, perks, spells, troops, companions, quests, dialogues, shops, smithing(file("smithing.json")), leads, goods, meals, loot(file("loot.json")),
-                List.copyOf(strings(file("horses.json"), "names")), tales(file("work.json")), enchantments(file("crafts.json")), toils(file("crafts.json")));
+                List.copyOf(strings(file("horses.json"), "names")), tales(file("work.json")), enchantments(file("crafts.json")), toils(file("crafts.json")), depths(file("depths.json")));
         all.check();
         return all;
     }
@@ -180,6 +182,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
         meals = Collections.unmodifiableMap(meals);
         enchantments = Collections.unmodifiableMap(enchantments);
         toils = Collections.unmodifiableMap(toils);
+        depths = Collections.unmodifiableMap(depths);
     }
 
     /**
@@ -241,6 +244,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
                 }
             }
         }
+        depths.values().forEach(d -> known(smithing.storied(), d.award()));
         // Whatever is found or handed over has something to say for itself, and nobody asks about a tale that is not told.
         for (Map.Entry<String, Contract.Kind> e : Map.of("letter", Contract.Kind.LETTER, "found", Contract.Kind.SEARCH).entrySet()) {
             List<String> told = tales.all().get(e.getValue()).stream().map(Tale::id).toList();
@@ -309,6 +313,26 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
             x.getAsJsonObject("boons").entrySet().forEach(b -> boons.put(named(Boon.class, b.getKey()), b.getValue().getAsDouble()));
             out.put(e.getKey(), new Enchantment(e.getKey(), named(Enchantment.Place.class, text(x, "place")), text(x, "title"), text(x, "text"), (int) num(x, "needs"),
                     (int) num(x, "crystals"), num(x, "price"), boons, Integer.parseInt(text(x, "colour").substring(1), 16)));
+        });
+        return out;
+    }
+
+    private static Map<String, Depth> depths(JsonObject all) {
+        Map<String, Depth> out = new LinkedHashMap<>();
+        all.entrySet().forEach(e -> {
+            String id = e.getKey();
+            JsonObject o = e.getValue().getAsJsonObject();
+            JsonObject c = o.getAsJsonObject("chief");
+            JsonObject l = o.getAsJsonObject("lord");
+            List<Depth.Peril> perils = new ArrayList<>();
+            for (JsonElement p : l.getAsJsonArray("perils")) {
+                JsonObject x = p.getAsJsonObject();
+                perils.add(new Depth.Peril(num(x, "below"), named(Depth.Shape.class, text(x, "peril")), (int) num(x, "every"), (int) num(x, "count")));
+            }
+            List<Double> calls = new ArrayList<>();
+            l.getAsJsonArray("calls").forEach(x -> calls.add(x.getAsDouble()));
+            out.put(id, new Depth(id, text(o, "title"), text(o, "hue"), text(o, "front"), text(o, "back"), new Depth.Guard(text(c, "role"), text(c, "name")),
+                    new Depth.Lord(text(l, "role"), strings(l, "names"), text(l, "help"), perils, calls), text(o, "award")));
         });
         return out;
     }

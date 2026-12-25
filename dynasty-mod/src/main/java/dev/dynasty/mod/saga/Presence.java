@@ -17,6 +17,7 @@ import dev.dynasty.strategy.realm.StateView;
 import dev.dynasty.strategy.travel.Party;
 import dev.dynasty.strategy.worldgen.PointOfInterest;
 import dev.dynasty.strategy.worldgen.SettlementSite;
+import dev.dynasty.terrain.Delve;
 import dev.dynasty.terrain.SitePlan;
 import dev.dynasty.terrain.Spot;
 import java.util.ArrayList;
@@ -32,6 +33,8 @@ final class Presence {
     private static final int REALM = 100;
     private static final int CAMP = 34;
     private static final double SIGHT = 900;
+    /** From how far a door in a hillside is seen. */
+    private static final double GLIMPSE = 220;
     /** How near a place has to be to draw it. */
     private static final double SIGHTED = 46;
     /** Ticks between two autosaves, however much happens. */
@@ -87,12 +90,18 @@ final class Presence {
         Campaign c = hero.campaign();
         BlockPos at = hero.player().blockPosition();
         String z = "wild";
+        String kind = "";
         String known = "";
         Line name = Line.NONE;
         if (c.land().vault().holds(at.getX(), at.getY(), at.getZ())) {
             z = "vault";
             known = z;
             name = Line.of("dynasty.place.vault");
+        } else if (c.land().delveAt(at.getX(), at.getY(), at.getZ()) instanceof Delve d) {
+            z = "delve";
+            kind = d.kind();
+            known = Chronicle.wild(d.place());
+            name = Line.plain(c.sim().map().pointsOfInterest().get(d.place()).name());
         } else {
             SitePlan plan = c.planAt(at, 6);
             if (plan != null) {
@@ -116,8 +125,9 @@ final class Presence {
         if (!title.equals(place)) {
             boolean left = !place.isEmpty() && title.isEmpty();
             place = title;
+            String sort = "dynasty.zone." + (kind.isEmpty() ? z : kind);
             if (!title.isEmpty() && hero.isMade()) {
-                hero.notice("place", name, first ? Line.of("dynasty.zone.first", "@dynasty.zone." + z) : Line.of("dynasty.zone." + z));
+                hero.notice("place", name, first ? Line.of("dynasty.zone.first", "@" + sort) : Line.of(sort));
             }
             if ((!title.isEmpty() || left) && !zone.isEmpty()) {
                 autosave(false);
@@ -234,6 +244,13 @@ final class Presence {
                 out.add(new Topics.Mark("horse", Line.of("dynasty.belongings.horse"), horse.getBlockX(), horse.getBlockY(), horse.getBlockZ()));
             }
             hero.saga().chronicle().sought().ifPresent(s -> out.add(new Topics.Mark("stash", Line.of("dynasty.belongings.stash"), s.x(), s.y(), s.z())));
+        }
+        for (Delve d : c.land().delves()) {
+            // A door in a hillside is seen once one is close; whoever has been there finds it again from further away.
+            double far = Math.hypot(d.x() - at.getX(), d.z() - at.getZ());
+            if (far < (hero.saga().chronicle().knows(Chronicle.wild(d.place())) ? SIGHT : GLIMPSE)) {
+                out.add(new Topics.Mark("delve", Line.plain(c.sim().map().pointsOfInterest().get(d.place()).name()), d.x(), d.y(), d.z()));
+            }
         }
         for (SitePlan p : c.land().plans()) {
             SettlementSite s = p.info().site();

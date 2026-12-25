@@ -31,13 +31,14 @@ final class Milestones {
         return new Tales.Tale(ROAD, ROAD, Component.translatable("dynasty.road"), Component.empty(), List.of(), QuestLog.State.ACTIVE, false);
     }
 
-    /** Settlements that still stand, outlaw camps and the vault: every place the game greets one in. */
+    /** Settlements that still stand, outlaw camps, the vault and all that lies under the land: every place the game greets one in. */
     private static int places() {
         if (!LiveLand.isBound()) {
             return 0;
         }
         return (int) (LiveLand.model().plans().stream().filter(p -> !p.info().ruined()).count()
-                + LiveLand.model().map().pointsOfInterest().stream().filter(p -> p.kind() == PointOfInterest.Kind.BANDIT_HIDEOUT).count()) + 1;
+                + LiveLand.model().map().pointsOfInterest().stream().filter(p -> p.kind() == PointOfInterest.Kind.BANDIT_HIDEOUT).count())
+                + LiveLand.model().delves().size() + 1;
     }
 
     static void draw(GuiGraphicsExtractor g, int x, int y, int w, int end) {

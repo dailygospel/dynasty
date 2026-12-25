@@ -619,13 +619,13 @@ public final class HumanoidNpc extends PathfinderMob {
         if (random.nextFloat() > (source.is(DamageTypeTags.IS_FIRE) && source.getEntity() == null ? 0.3F : 0.75F)) {
             return null;
         }
-        return role.side() == Side.DROWNED ? DynastySounds.DROWNED : DynastySounds.Voice.HURT.of(this);
+        return role.nature() != Role.Nature.LIVING ? DynastySounds.DROWNED : DynastySounds.Voice.HURT.of(this);
     }
 
     /** The drowned have a sound of their own, which the vault plays as they fall apart. */
     @Override
     protected SoundEvent getDeathSound() {
-        return role.side() == Side.DROWNED ? null : DynastySounds.Voice.DEATH.of(this);
+        return role.nature() != Role.Nature.LIVING ? null : DynastySounds.Voice.DEATH.of(this);
     }
 
     @Override
@@ -641,7 +641,7 @@ public final class HumanoidNpc extends PathfinderMob {
 
     /** Shouts at the enemy, though not every time. */
     void cry() {
-        if (role.side() == Side.DROWNED || tickCount <= hoarse) {
+        if (role.nature() != Role.Nature.LIVING || tickCount <= hoarse) {
             return;
         }
         if (getMainHandItem().getItem() instanceof WeaponItem w && w.weapon().isBlade()) {
@@ -717,7 +717,7 @@ public final class HumanoidNpc extends PathfinderMob {
 
     /** @return for how many ticks the body lies there: long enough to finish falling, and the drowned hold together no longer than that */
     public int lies() {
-        return role.side() == Side.DROWNED ? 34 : 80;
+        return !role.breathes() ? 34 : 80;
     }
 
     @Override

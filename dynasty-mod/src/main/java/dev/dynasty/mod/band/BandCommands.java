@@ -1,6 +1,7 @@
 package dev.dynasty.mod.band;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.combat.DynastyItems;
 import dev.dynasty.mod.entity.Purpose;
@@ -11,8 +12,10 @@ import dev.dynasty.mod.worldgen.LiveLand;
 import dev.dynasty.rpg.character.Skill;
 import dev.dynasty.rpg.story.Deed;
 import dev.dynasty.strategy.worldgen.PointOfInterest;
+import dev.dynasty.terrain.Delve;
 import java.util.Comparator;
 import java.util.Locale;
+import java.util.Optional;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
@@ -46,6 +49,7 @@ public final class BandCommands {
                     c.getSource().getPlayerOrException().teleportTo(step.x() + 0.5, step.y(), step.z() + 0.5);
                     return 1;
                 }))
+                .then(delves())
                 .then(cheat("tell").then(Commands.argument("deed", StringArgument.greedyString()).executes(c -> {
                     Hero hero = Heroes.of(c.getSource().getPlayerOrException());
                     if (hero == null || !hero.isMade()) {
@@ -65,6 +69,26 @@ public final class BandCommands {
 
     private static LiteralArgumentBuilder<CommandSourceStack> cheat(String name) {
         return Commands.literal(name).requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS));
+    }
+
+    /** One word for every kind of place under the land; it leads to the nearest. */
+    private static LiteralArgumentBuilder<CommandSourceStack> delves() {
+        LiteralArgumentBuilder<CommandSourceStack> all = cheat("delve");
+        for (String kind : Campaign.rules().depths().keySet()) {
+            all.then(Commands.literal(kind).executes(c -> {
+                var at = c.getSource().getPosition();
+                Optional<Delve> to = LiveLand.model().delves().stream().filter(d -> d.kind().equals(kind)).min(Comparator.comparingDouble(d -> Math.hypot(d.x() - at.x, d.z() - at.z)));
+                to.ifPresent(d -> teleport(c.getSource(), d.step().x(), d.step().y(), d.step().z()));
+                return to.isPresent() ? 1 : 0;
+            }));
+        }
+        return all;
+    }
+
+    private static void teleport(CommandSourceStack source, int x, int y, int z) {
+        if (source.getEntity() instanceof ServerPlayer p) {
+            p.teleportTo(x + 0.5, y, z + 0.5);
+        }
     }
 
     private static int band(CommandSourceStack source, int size) {

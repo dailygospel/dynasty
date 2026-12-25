@@ -30,6 +30,12 @@
     "grey_banner": {"item": "dynasty:greatsword", "grade": "superb", "title": "Grey Banner", "text": "Gerard Vane carried it before he sold his company. Isolde would rather see it carried well."},
     "eleven_notches": {"item": "dynasty:bearded_axe", "grade": "superb", "title": "Eleven Notches", "text": "One notch in the haft for every woodsman who did not get home. Brannoc cut them himself."},
     "meridian": {"item": "dynasty:hunting_bow", "grade": "superb", "title": "Meridian", "text": "Esmeray measured the last corner of the map with it. It has never been a finger's breadth out."},
-    "sixty_one": {"item": "dynasty:round_shield", "grade": "superb", "title": "Sixty-One", "text": "The names of the drowned are written on the inside, in Evander's hand, where only the bearer can read them."}
+    "sixty_one": {"item": "dynasty:round_shield", "grade": "superb", "title": "Sixty-One", "text": "The names of the drowned are written on the inside, in Evander's hand, where only the bearer can read them."},
+    "last_order": {"item": "dynasty:greatsword", "grade": "masterwork", "title": "Last Order", "text": "The exarchs were told to keep the furnaces lit until relieved. The blade is still warm along the fuller."},
+    "long_oar": {"item": "dynasty:bearded_axe", "grade": "masterwork", "title": "The Long Oar", "text": "Buried with a king who meant to row himself home. The haft is ash from the ship that never left the hill."},
+    "foremans_word": {"item": "dynasty:mail_helmet", "grade": "superb", "title": "Foreman's Word", "text": "'Nobody goes up until the seam is out.' It is scratched on the inside of the rim, over and over."},
+    "mothers_tooth": {"item": "dynasty:spear", "grade": "masterwork", "title": "Mother's Tooth", "text": "A troll sheds one tooth in a hundred years. This one was not shed."},
+    "held_breath": {"item": "dynasty:hunting_bow", "grade": "masterwork", "title": "Held Breath", "text": "Strung with something that hums when nobody speaks. Whoever draws it stops hearing their own heart."},
+    "vigil": {"item": "dynasty:arming_sword", "grade": "masterwork", "title": "Vigil", "text": "The brothers carried it through the crypt every night for three hundred years, and never once drew it."}
   }
 }

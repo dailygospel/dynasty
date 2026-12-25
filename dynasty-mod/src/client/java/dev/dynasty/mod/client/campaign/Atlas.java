@@ -11,6 +11,7 @@ import dev.dynasty.rpg.chronicle.Stash;
 import dev.dynasty.strategy.worldgen.CampaignSettings;
 import dev.dynasty.strategy.worldgen.SettlementSite;
 import dev.dynasty.strategy.worldgen.SettlementType;
+import dev.dynasty.terrain.Delve;
 import dev.dynasty.terrain.SitePlan;
 import java.util.ArrayList;
 import java.util.List;
@@ -213,6 +214,25 @@ public final class Atlas {
                 if (!been) {
                     tip.add(Lettering.SMALL.key("dynasty.map.unseen").withColor(Skin.DIM));
                 }
+            }
+        }
+        for (Delve d : LiveLand.model().delves()) {
+            Chronicle road = Known.saga().chronicle();
+            int px = (int) Math.round(sx(pixel(s, d.x())));
+            int py = (int) Math.round(sy(pixel(s, d.z())));
+            // Nobody draws a door on a map that they have not stood before.
+            if (!road.knows(Chronicle.wild(d.place()))) {
+                continue;
+            }
+            Skin.emblem(g, "delve", px - 6, py - 6, 13);
+            boolean cleared = road.knows("delve/" + d.place());
+            if (cleared) {
+                Skin.emblem(g, "done", px + 1, py - 11, 12);
+            }
+            if (Math.hypot(g.mouseX() - px, g.mouseY() - py) < 8) {
+                tip.add(Lettering.BOLD.plain(LiveLand.model().map().pointsOfInterest().get(d.place()).name()).withColor(Skin.GOLD));
+                tip.add(Lettering.SMALL.key("dynasty.zone." + d.kind()));
+                tip.add(Lettering.SMALL.key(cleared ? "dynasty.map.cleared" : "dynasty.map.danger." + d.tier()).withColor(cleared ? 0xFF9CCB7A : 0xFFE8907A));
             }
         }
         for (Topics.Rider r : Known.realm().parties()) {

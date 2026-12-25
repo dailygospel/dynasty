@@ -5,6 +5,7 @@ import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.people.Footing;
 import dev.dynasty.mod.people.Townsfolk;
+import dev.dynasty.mod.vault.DelveDirector;
 import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.worldgen.PointOfInterest;
 import dev.dynasty.strategy.worldgen.SettlementSite;
@@ -45,6 +46,7 @@ public final class Marks {
             case "rook" -> hideout(c, c.homeland().camp());
             case "vane" -> hideout(c, c.homeland().den());
             case "vault" -> point(v.spot("step"));
+            case "delve" -> DelveDirector.next(c).map(d -> point(d.step())).orElse(null);
             case "odo" -> point(v.spot("odo"));
             case "bell" -> point(v.spot("foe/bell/prelate"));
             default -> null;

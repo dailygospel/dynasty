@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
  * Something magical happened: the cue for light, embers and frost.
  *
  * @param kind what
- * @param spell spell id, or empty
+ * @param spell spell id, or whose colours it has; may be empty
  * @param entity whom it happened to or who did it; -1 if nobody
  * @param at where
  * @param size how large, in blocks
@@ -71,7 +71,11 @@ public record SpellFx(Kind kind, String spell, int entity, Vec3 at, float size) 
         /** An enchantment is laid on a piece of gear. */
         INSCRIBE,
         /** A mage tower burns for a ritual; the size is 2 while it is being held and 1 while it works. */
-        BEACON
+        BEACON,
+        /** Something will strike here in a moment; the size is how wide. */
+        OMEN,
+        /** It strikes. */
+        ERUPT
     }
 
     /** Payload type. */

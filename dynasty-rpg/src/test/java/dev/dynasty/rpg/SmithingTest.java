@@ -7,6 +7,7 @@ import dev.dynasty.combat.Gear;
 import dev.dynasty.combat.Grade;
 import dev.dynasty.rpg.standing.Rank;
 import dev.dynasty.rpg.story.Deed;
+import dev.dynasty.rpg.work.Depth;
 import dev.dynasty.rpg.work.Smithing;
 import dev.dynasty.rpg.work.Ware;
 import java.util.List;
@@ -65,10 +66,12 @@ class SmithingTest {
     }
 
     @Test
-    void everyCompanionsStoryEndsInAPieceOfItsOwn() {
+    void everyStoriedPieceIsEarnedSomewhere() {
         Set<String> given = RULES.companions().values().stream().map(c -> RULES.quests().get(c.quest()))
                 .map(q -> q.reward().stream().filter(d -> d.verb().equals("award")).map(Deed::args).map(List::getFirst).findFirst().orElseThrow(() -> new AssertionError(q.id())))
                 .collect(Collectors.toSet());
+        assertEquals(RULES.companions().size(), given.size(), "two companions give the same piece");
+        given.addAll(Depth.awards(RULES.depths()));
         assertEquals(SMITH.storied().keySet(), given);
     }
 }
