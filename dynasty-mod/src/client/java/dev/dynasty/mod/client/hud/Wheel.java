@@ -20,7 +20,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
 
 /**
- * Four spells at hand. A press of the key casts the picked one. Holding the key opens the wheel, and letting go picks what was
+ * Eight spells at hand. A press of the key casts the picked one. Holding the key opens the wheel, and letting go picks what was
  * pointed at without casting it; it stays picked until another is.
  */
 public final class Wheel {
@@ -30,6 +30,9 @@ public final class Wheel {
     private static final float FRESH = 8;
     private static final int SIZE = 160;
     private static final double DEAD = 14;
+    /** Degrees between two places, and how far from the middle they are. */
+    private static final int STEP = 360 / Sheet.WHEEL;
+    private static final int RADIUS = 55;
 
     private static int held;
     private static float open;
@@ -49,6 +52,27 @@ public final class Wheel {
         return held > TAP;
     }
 
+    /**
+     * @param place a place on the wheel, the first of them on top
+     * @return how far to the right of the middle it is
+     */
+    public static int across(int place) {
+        return (int) Math.round(Math.sin(Math.toRadians(place * STEP)) * RADIUS);
+    }
+
+    /**
+     * @param place a place on the wheel
+     * @return how far below the middle it is
+     */
+    public static int down(int place) {
+        return (int) Math.round(-Math.cos(Math.toRadians(place * STEP)) * RADIUS);
+    }
+
+    /** @return whether there is mana enough */
+    private static boolean canPay(Sheet sheet, Spell spell) {
+        return Known.isFree(spell.id()) || Known.mana() >= spell.cost(sheet, Campaign.rules());
+    }
+
     /** @return how much of the wheel is to be seen, 0 to 1 */
     static float shown() {
         return Notices.smooth(open);
@@ -61,7 +85,7 @@ public final class Wheel {
         x = (x + dx) * k;
         y = (y + dy) * k;
         int before = pointed;
-        pointed = Math.hypot(x, y) < DEAD ? -1 : Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(x, -y)) / 90), Sheet.WHEEL);
+        pointed = Math.hypot(x, y) < DEAD ? -1 : Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(x, -y)) / STEP), Sheet.WHEEL);
         if (pointed != before && pointed >= 0) {
             Chimes.tick();
         }
@@ -132,7 +156,7 @@ public final class Wheel {
     private static void cast(Sheet sheet) {
         int ready = ready(sheet);
         Spell spell = spell(sheet, ready);
-        if (spell == null || Known.mana() < spell.mana()) {
+        if (spell == null || !canPay(sheet, spell)) {
             refused = 12;
             Chimes.refuse();
             return;
@@ -166,21 +190,20 @@ public final class Wheel {
         Skin.sprite(g, "hud/wheel", -SIZE / 2, -SIZE / 2, SIZE, SIZE, fade);
         if (pointed >= 0 && isOpen()) {
             pose.pushMatrix();
-            pose.rotate((float) Math.toRadians(90 * pointed));
+            pose.rotate((float) Math.toRadians(STEP * pointed));
             Skin.sprite(g, "hud/sector", -SIZE / 2, -SIZE / 2, SIZE, SIZE, fade);
             pose.popMatrix();
         }
         for (int i = 0; i < Sheet.WHEEL; i++) {
             Spell s = spell(sheet, i);
-            int cx = i == 1 ? 53 : i == 3 ? -53 : 0;
-            int cy = i == 0 ? -53 : i == 2 ? 53 : 0;
+            int cx = across(i);
+            int cy = down(i);
             if (s == null) {
                 Skin.emblem(g, "spell", cx - 8, cy - 8, 16, ARGB.color((int) (50 * k), 0x908070));
                 continue;
             }
-            boolean can = Known.mana() >= s.mana();
-            int size = i == pointed ? 34 : 28;
-            Skin.emblem(g, s.id(), cx - size / 2, cy - size / 2, size, can ? fade : ARGB.color((int) (200 * k), 0x6A6460));
+            boolean can = canPay(sheet, s);
+            Skin.emblem(g, s.id(), cx - 16, cy - 16, 32, can ? fade : ARGB.color((int) (200 * k), 0x6A6460));
         }
         Spell chosen = spell(sheet, pointed >= 0 ? pointed : ready(sheet));
         if (chosen != null) {
@@ -191,8 +214,8 @@ public final class Wheel {
             for (int i = 0; i < lines.size(); i++) {
                 g.text(font, lines.get(i), -font.width(lines.get(i)) / 2, -1 - 10 * (lines.size() - i), Notices.tint(Skin.GOLD, k), true);
             }
-            Skin.centred(g, Lettering.SMALL.key("dynasty.hud.mana", (int) chosen.mana()), 0, 2,
-                    Notices.tint(Known.mana() >= chosen.mana() ? 0xFF9CCBF2 : 0xFFE8907A, k), true);
+            Skin.centred(g, Known.isFree(chosen.id()) ? Lettering.SMALL.key("dynasty.hud.free") : Lettering.SMALL.key("dynasty.hud.mana", (int) Math.round(chosen.cost(sheet, Campaign.rules()))), 0, 2,
+                    Notices.tint(canPay(sheet, chosen) ? 0xFF9CCBF2 : 0xFFE8907A, k), true);
         }
         pose.popMatrix();
     }
@@ -207,10 +230,15 @@ public final class Wheel {
         int top = g.guiHeight() - 23;
         Skin.board(g, left, top, 22, 22);
         Fighter f = OwnFight.fighter();
-        boolean can = Known.mana() >= s.mana();
+        boolean can = canPay(sheet, s);
         boolean busy = f != null && f.act() == Act.CAST;
         int shake = refused > 0 ? (int) (Math.sin(refused * 2.4) * 2) : 0;
         int grown = Math.round(fresh);
+        if (Known.isFree(s.id())) {
+            // It costs nothing this time: the frame glows until it is used.
+            float glow = 0.65F + 0.35F * (float) Math.sin(net.minecraft.util.Util.getMillis() / 160.0);
+            g.outline(left, top, 22, 22, ARGB.color((int) (255 * glow), 0xFFE08A));
+        }
         Skin.emblem(g, s.id(), left + 3 + shake - grown / 2, top + 3 - grown / 2, 16 + grown, busy ? 0xFFFFE8B0 : can ? -1 : 0xFF6A6460);
         Keys.cap(g, Keys.cast(), left + 14, top + 12);
     }

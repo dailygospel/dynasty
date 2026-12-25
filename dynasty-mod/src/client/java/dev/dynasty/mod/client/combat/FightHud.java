@@ -4,6 +4,7 @@ import dev.dynasty.combat.Act;
 import dev.dynasty.combat.Fighter;
 import dev.dynasty.combat.WeaponClass;
 import dev.dynasty.mod.DynastyMod;
+import dev.dynasty.mod.client.fx.Halos;
 import dev.dynasty.mod.client.hud.Overlay;
 import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.client.screen.TalkScreen;
@@ -11,7 +12,9 @@ import dev.dynasty.mod.client.ui.Skin;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.magic.AuraState;
 import dev.dynasty.mod.net.Topics;
+import java.util.EnumMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -69,6 +72,10 @@ public final class FightHud {
         }
     }
 
+    /** Emblems of what can lie on the player, in the order in which they are shown. */
+    private static final Map<AuraState.Mark, String> MARKS = new EnumMap<>(Map.of(AuraState.Mark.STONE, "stoneflesh", AuraState.Mark.MIRROR, "mirror", AuraState.Mark.FLEET, "leap",
+            AuraState.Mark.GLOW, "mend", AuraState.Mark.BLEEDING, "bleeding", AuraState.Mark.BARE, "bare"));
+
     private static final Bar HEALTH = new Bar();
     private static final Bar BREATH = new Bar();
     private static Bar horse = new Bar();
@@ -108,6 +115,29 @@ public final class FightHud {
         int tint = low ? ARGB.color(255, 255, 200 + (int) (55 * Mth.sin(clock * 0.35F)), 200 + (int) (55 * Mth.sin(clock * 0.35F))) : -1;
         bar(g, x, y, HEALTH, "hud/health", "hud/heart", tint);
         label(g, x, y, Math.max(share > 0 ? 1 : 0, Math.round(me.getHealth() * (float) Combat.POINTS)));
+        float ward = Halos.ward(me);
+        if (ward > 0) {
+            // A ward lies around the health like a second frame that wears away.
+            int w = Math.max(1, Math.round(WIDTH * ward));
+            g.fill(x, y - 1, x + w, y, 0xFFB8F6FF);
+            g.fill(x, y + HEIGHT, x + w, y + HEIGHT + 1, 0xFF3FA6C4);
+            g.fill(x - 1, y, x, y + HEIGHT, 0xFF7FE0F0);
+            if (ward >= 0.99F) {
+                g.fill(x + WIDTH, y, x + WIDTH + 1, y + HEIGHT, 0xFF7FE0F0);
+            }
+        }
+        marks(g, me, x, y - 14);
+    }
+
+    /** What lies on the player for a while, as a row of small emblems above their health. */
+    private static void marks(GuiGraphicsExtractor g, LocalPlayer me, int x, int y) {
+        int at = x;
+        for (AuraState.Mark mark : MARKS.keySet()) {
+            if (Halos.has(me, mark)) {
+                Skin.emblem(g, MARKS.get(mark), at, y, 12);
+                at += 14;
+            }
+        }
     }
 
     private static void breath(GuiGraphicsExtractor g) {

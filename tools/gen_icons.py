@@ -350,6 +350,175 @@ BUILDINGS = {
                            (P().poly((1.4, 18.6), (10.6, 18.6), (8.4, 22.6), (3.6, 22.6)).poly((21.4, 18.6), (30.6, 18.6), (28.4, 22.6), (23.6, 22.6)), GOLD), (P().oval(16, 5, 2.4), WAX)),
 }
 
+# ---- magic, and what practice teaches
+
+STORM = ((40, 22, 110), (150, 130, 250), (248, 244, 255))
+AQUA = ((8, 60, 84), (72, 196, 216), (230, 254, 255))
+MINT = ((8, 64, 62), (92, 214, 184), (230, 255, 246))
+MOSS = ((26, 54, 24), (132, 196, 88), (232, 255, 204))
+WINDY = ((22, 84, 66), (150, 226, 188), (244, 255, 248))
+EARTHY = ((62, 38, 18), (166, 122, 74), (232, 200, 148))
+BLOOD = ((52, 4, 8), (170, 20, 26), (246, 112, 96))
+DARK = ((14, 10, 12), (38, 30, 34), (74, 62, 66))
+
+
+def drop(p, x, y, k=1.0):
+    """A drop whose tip is at the top."""
+    return p.poly((x, y - 9 * k), (x + 3.2 * k, y - 2.6 * k), (x - 3.2 * k, y - 2.6 * k)).oval(x, y, 4 * k)
+
+
+def zigzag(p, x, y, k=1.0):
+    return p.poly(*[(x + a * k, y + b * k) for a, b in ((3, -14), (-7, 2), (-1, 2), (-4, 14), (8, -3.4), (1.6, -3.4), (7, -14))])
+
+
+def halo(r=12.6, width=2.4, a=0, b=360, x=16, y=16):
+    return P().arc(x, y, r, a, b, width)
+
+
+def wolf_head(p):
+    return p.poly((4, 3), (12, 9), (20, 9), (28, 3), (28, 15), (24, 22), (19, 25), (16, 30), (13, 25), (8, 22), (4, 15))
+
+
+def wisps(*places):
+    p = P()
+    for x, y, r in places:
+        p.arc(x, y, r, 150, 420, 2.2)
+    return p
+
+
+def glass(metal=GOLD):
+    """An hourglass."""
+    return (P().poly((8, 5), (24, 5), (17.4, 16), (24, 27), (8, 27), (14.6, 16)), WHITE), (P().poly((11, 9), (21, 9), (16, 16.6)).poly((16, 19), (22, 26), (10, 26)), SPICE), (P().box(6, 2.6, 26, 6, 1).box(6, 26, 26, 29.4, 1), metal)
+
+
+def skull(x=16, y=14, k=1.0, metal=WHITE):
+    q = P().oval(x, y - 1 * k, 9.4 * k, 9 * k).box(x - 4.6 * k, y + 5 * k, x + 4.6 * k, y + 13 * k, 1.4 * k)
+    e = P().oval(x - 3.8 * k, y - 0.4 * k, 2.7 * k).oval(x + 3.8 * k, y - 0.4 * k, 2.7 * k).poly((x, y + 2.4 * k), (x + 1.6 * k, y + 5.6 * k), (x - 1.6 * k, y + 5.6 * k))
+    return (q, metal), (e, DARK)
+
+
+def boot(metal=HIDE):
+    return smooth(P().poly((9, 3), (20, 3), (19.4, 16), (28, 21), (29, 27), (9, 27)), 3), metal
+
+
+def rays(n, r0, r1, wide, x=16, y=16, turn=0.0):
+    p = P()
+    for i in range(n):
+        a = math.radians(turn + i * 360 / n)
+        c, s = math.cos(a), math.sin(a)
+        p.poly((x + c * r0 - s * wide, y + s * r0 + c * wide), (x + c * r1, y + s * r1), (x + c * r0 + s * wide, y + s * r0 - c * wide))
+    return p
+
+
+def plus(x, y, k=1.0):
+    return P().box(x - 1.7 * k, y - 5 * k, x + 1.7 * k, y + 5 * k, 0.5).box(x - 5 * k, y - 1.7 * k, x + 5 * k, y + 1.7 * k, 0.5)
+
+
+def arrow(p, x0, y0, x1, y1, width=1.8, head=6):
+    return shaft(p, x0, y0, x1, y1, width, head)
+
+
+MAGIC = {
+    "warding": lambda: stack((shield(), AQUA), (P().poly(*star(16, 15, 9.4, 2.8, 4)), WHITE)),
+    "alteration": lambda: stack((P().poly((16, 2), (29, 25), (3, 25)), EARTHY), (P().poly((16, 9), (22.4, 21), (9.6, 21)), WINDY), (P().box(3, 27, 29, 30, 0.8), GOLD)),
+    "conjuration": lambda: stack((halo(12.4, 2.8), MINT), (P().poly((16, 8.4), (22.6, 20), (9.4, 20)), WHITE), (P().poly((16, 23.6), (22.6, 12), (9.4, 12)), MINT), (P().oval(16, 16, 2.4), DARK)),
+    "chain_lightning": lambda: stack((zigzag(P(), 11.6, 15, 1.02), STORM), (zigzag(P(), 23.4, 21, 0.66), STORM)),
+    "starfall": lambda: stack((P().poly((29.6, 1.6), (17.6, 21.4), (10, 14.4)), FIRE), (P().poly(*star(12, 20, 11.4, 4.6, 5, -20)), LIGHT)),
+    "cleanse": lambda: stack((drop(P(), 13, 21, 1.9), AQUA), (P().poly(*star(24, 8, 7.4, 2, 4)), LIGHT), (P().oval(10.4, 21.6, 1.8, 3), WHITE)),
+    "radiant_burst": lambda: stack((rays(12, 8, 15.4, 2.2), LIGHT), (P().oval(16, 16, 7.4), GOLD), (P().oval(16, 16, 4), LIGHT)),
+    "ward": lambda: stack((P().oval(16, 16, 14), AQUA), (P().oval(16, 16, 10.8), ((6, 36, 56), (22, 92, 118), (70, 160, 182))), (person(P(), 16, 20, 1.15), WHITE)),
+    "runic_trap": lambda: stack((halo(13, 2.4), AQUA), (P().line(2.4, (16, 6), (16, 26)).line(2.4, (16, 8), (23, 13.4), (16, 17.6)).line(2.4, (16, 17.6), (9, 23.4)), WHITE)),
+    "mirror": lambda: stack((P().box(14.2, 23, 17.8, 31, 1), GOLD), (P().oval(16, 13, 11, 12.4), GOLD), (P().oval(16, 13, 8.4, 9.8), CLOTH), (P().line(2, (11.6, 14), (17, 7)).line(1.6, (14.6, 18), (21, 10)), WHITE)),
+    "stoneflesh": lambda: stack((smooth(P().box(7, 4, 25, 20, 4).box(9, 18, 23, 29, 2), 3), STEEL), (P().line(1.5, (12.6, 4), (12.6, 12)).line(1.5, (18.2, 4), (18.2, 12)).line(1.5, (7, 13.6), (22, 13.6)).line(1.5, (18, 20), (21, 25)), DARK),
+                                 (P().poly((21, 11), (27.6, 14), (26, 20), (20, 18)), STEEL)),
+    "leap": lambda: stack(boot(), (P().poly((9.4, 8), (0.6, 4), (3, 11), (1.4, 12), (4.4, 16), (9.4, 17)), WHITE), (P().line(2, (9, 30.4), (28, 30.4)), WINDY)),
+    "earthshape": lambda: stack((P().poly((2, 29), (5, 13), (10, 9), (13, 29)), EARTHY), (P().poly((19, 29), (22, 10), (27, 14), (30, 29)), EARTHY), (P().poly((9.4, 29), (12, 5), (18, 2), (22, 29)), STEEL)),
+    "bound_blade": lambda: stack((P().poly((29.6, 2.4), (28.4, 8.6), (13.4, 22.4), (9.6, 18.6), (23.4, 3.6)), MINT), (P().line(2.6, (6.4, 15.6), (16.4, 25.6)), LEY), (P().line(2.6, (10, 22), (4.4, 27.6)), WHITE)),
+    "wolf_spirit": lambda: stack((wolf_head(P()), MINT), (P().poly((10.4, 22), (16, 13), (21.6, 22), (18, 25), (16, 28.6), (14, 25)), WHITE), (P().oval(10.4, 15.4, 2, 1.6).oval(21.6, 15.4, 2, 1.6), LEY), (P().oval(16, 27, 2, 1.6), DARK)),
+    "thrall": lambda: stack((halo(13.4, 2.2, -200, 20), MOSS), *skull(16, 16, 1.0, MOSS)),
+    "bleeding": lambda: stack((drop(P(), 12, 21, 1.7), BLOOD), (drop(P(), 24, 14, 1.0), BLOOD)),
+    "bare": lambda: stack((shield(), ASH), (P().line(2, (18, 2), (13, 11), (19, 16), (13, 24), (16, 30)), BLOOD)),
+}
+
+BOONS = {
+    # ---- blades
+    "riposte": lambda: stack(*sword(45), (P().arc(12, 12, 8.6, 130, 330, 2.6).poly((16.6, 1), (23, 8.6), (13.6, 9)), WAX)),
+    "flow": lambda: stack((P().arc(16, 20, 13, 190, 345, 3), STEEL), (P().arc(16, 25, 11, 195, 340, 2.6), LEY), (P().arc(16, 29, 8, 200, 335, 2.2), WHITE)),
+    "sunder": lambda: stack((shield(), WOOD), (P().poly((19, 0), (10, 13), (17, 16), (11, 32), (24, 14), (16.6, 11.4), (24, 0)), STEEL)),
+    "headlong": lambda: stack((P().box(14.4, 14, 17.6, 31, 1), WOOD), (P().poly((3, 4), (29, 4), (29, 14), (24, 17), (8, 17), (3, 14)), STEEL), (P().box(13, 4, 19, 17), GOLD)),
+    "bulwark": lambda: stack((shield(), STEEL), (P().poly((9, 8), (16, 6.6), (23, 8), (22.4, 16), (16, 23.6), (9.6, 16)), CLOTH)),
+    "rebound": lambda: stack((shield(), WOOD), (arrow(P(), 7, 17, 24, 10, 2.6, 7), LIGHT)),
+    "bleed": lambda: stack((drop(P(), 16, 20.4, 2), BLOOD), (P().oval(13, 21, 1.6, 2.8), ((150, 40, 40), (250, 150, 130), (255, 220, 210)))),
+    "duel": lambda: stack(*sword(45), *[(p, WAX if m is STEEL else ASH) for p, m in sword(-45)]),
+    "crowd": lambda: stack((men([(6, 7), (16, 4.6), (26, 7)], 3.4), WAX), (P().arc(16, 27, 15, 200, 340, 3.4), STEEL), (men([(16, 26)], 3.6), GOLD)),
+    "opener": lambda: stack((heart(), WAX), (P().poly((29, 1), (31, 3), (17, 19), (12, 20), (13, 15)), STEEL)),
+    "execute": lambda: stack(*skull(12.6, 17, 0.98), (P().poly((31, 1), (31, 6), (20, 14), (17, 11), (26, 1)), STEEL)),
+    "onslaught": lambda: stack((P().poly((2, 5), (14, 16), (2, 27), (7, 16)), WAX), (P().poly((11, 5), (23, 16), (11, 27), (16, 16)), FIRE), (P().poly((20, 5), (31, 16), (20, 27), (25, 16)), LIGHT)),
+    "vigour": lambda: stack((P().arc(18, 11, 5, -200, 60, 2.6).line(2.6, (3, 14), (21, 14)).line(2.6, (6, 19), (26, 19)).line(2.6, (3, 24), (18, 24)), WINDY)),
+    "harvest": lambda: stack((P().line(2.4, (9, 30), (21, 4)), WOOD), (P().poly((22, 2), (10, 1), (1, 9), (0, 18), (6, 10), (13, 8), (20, 9)), STEEL), (P().oval(22, 22, 3.6).oval(26.6, 22, 3.6).poly((18.6, 23), (30, 23), (24.4, 30.6)), WAX)),
+    "impact": lambda: stack((P().poly(*star(16, 16, 15.4, 7, 9)), FIRE), (P().poly(*star(16, 16, 9, 4.4, 9, 20)), LIGHT)),
+    "expose": lambda: stack((shield(), ASH), (P().oval(16, 14.6, 7), WAX), (P().oval(16, 14.6, 4.4), WHITE), (P().oval(16, 14.6, 2), WAX)),
+    "quake": lambda: stack((P().box(1.6, 18, 30.4, 29, 1), EARTHY), (P().line(2, (16, 18), (13, 22), (18, 25), (15, 29.4)).line(1.6, (7, 18), (9, 23)).line(1.6, (25, 18), (22.6, 23)), DARK), (P().poly((16, 16), (9, 6), (13.4, 6), (13.4, 1), (18.6, 1), (18.6, 6), (23, 6)), STEEL)),
+    # ---- shields and bodies
+    "hardy": lambda: stack((smooth(P().poly((5, 5), (11, 3), (16, 6), (21, 3), (27, 5), (26, 20), (20, 28), (12, 28), (6, 20)), 3), STEEL), (P().line(1.3, (16, 7), (16, 27)).line(1.3, (8, 15), (14, 17)).line(1.3, (24, 15), (18, 17)), DARK)),
+    "thorns": lambda: stack((rays(8, 8, 15.6, 3, turn=22.5), STEEL), (P().oval(16, 16, 9), WOOD), (P().oval(16, 16, 3.4), STEEL)),
+    "shelter": lambda: stack((person(person(P(), 9, 24, 0.95), 23, 24, 0.95), GOLD), (P().poly((1, 14), (6, 6), (16, 2), (26, 6), (31, 14), (24, 10.6), (16, 9.4), (8, 10.6)), STEEL)),
+    "last_stand": lambda: stack((P().box(5, 2, 7.6, 30, 0.8), WOOD), (P().poly((7.6, 3), (29, 5), (22, 10), (27, 12), (22, 15), (28, 18), (7.6, 18)), WAX), (P().box(1.6, 27, 24, 30.4, 1.4), EARTHY)),
+    "clamour": lambda: stack((P().poly((10, 22), (11, 11), (16, 7), (21, 11), (22, 22), (25, 25), (7, 25)).oval(16, 27, 2.6), GOLD), (halo(12, 2, 150, 210, 14, 15), WHITE), (halo(12, 2, -30, 30, 18, 15), WHITE)),
+    "guardian": lambda: stack((shield(), CLOTH), (plus(16, 14.6, 1.6), WHITE)),
+    "defiance": lambda: stack((heart(), WAX), (P().poly(*[(x * 0.62 + 6.2, y * 0.62 + 5) for x, y in flame()]), LIGHT)),
+    # ---- bows
+    "steady": lambda: stack((halo(12.4, 2.4), STEEL), (P().box(15, 0.6, 17, 10).box(15, 22, 17, 31.4).box(0.6, 15, 10, 17).box(22, 15, 31.4, 17), STEEL), (P().oval(16, 16, 2.8), WAX)),
+    "swift_draw": lambda: stack((P().arc(9, 16, 14, -62, 62, 2.8), WOOD), (P().line(1, (15.6, 3.6), (15.6, 28.4)), WHITE), (P().line(2.4, (1, 10), (11, 10)).line(2.4, (4, 16), (28, 16)).line(2.4, (1, 22), (11, 22)), WINDY)),
+    "longshot": lambda: stack((arrow(P(), 2, 30, 23, 9, 2.4, 9), STEEL), (P().poly((1, 24), (8, 31), (4, 31.6), (0.4, 28)), WAX), (halo(6, 1.8, x=25, y=7), WAX)),
+    "point_blank": lambda: stack((P().oval(16, 16, 14), WHITE), (P().oval(16, 16, 10), WAX), (P().oval(16, 16, 5.6), WHITE), (arrow(P(), 30, 2, 20, 12, 3, 7), STEEL)),
+    "pin": lambda: stack(boot(), (P().line(2.4, (25, 1), (17, 24)).poly((15, 31), (13.6, 22), (20.6, 24)), STEEL)),
+    "frugal": lambda: stack((P().poly((7, 12), (25, 12), (23, 30), (9, 30)), HIDE), (P().line(1.6, (11, 12), (9, 3)).line(1.6, (16, 12), (16, 2)).line(1.6, (21, 12), (23, 3)), WOOD), (P().poly((6, 1), (12, 1), (11.4, 7), (8, 7)).poly((13, 0), (19, 0), (18, 6), (14, 6)).poly((20, 1), (26, 1), (24, 7), (20.6, 7)), WAX)),
+    "twin": lambda: stack((arrow(arrow(P(), 2, 22, 18, 6, 2.2, 8), 11, 30, 26, 15, 2.2, 8), STEEL)),
+    # ---- all magic
+    "mastery": lambda: stack((rays(8, 6, 15.4, 3.2), GOLD), (P().poly((16, 6), (24, 16), (16, 26), (8, 16)), LEY), (P().poly((16, 10), (20, 16), (16, 22)), WHITE)),
+    "thrift": lambda: stack((drop(P(), 13, 21, 1.8), LEY), (P().poly((25, 20), (31, 12), (27, 12), (27, 3), (23, 3), (23, 12), (19, 12)), LEAF)),
+    "reach": lambda: stack((P().oval(5.6, 16, 4.6), GOLD), (arrow(P(), 11, 16, 23, 16, 3, 8), WHITE), (P().line(2.2, (12, 7), (21, 3)).line(2.2, (12, 25), (21, 29)), LEY)),
+    "lasting": lambda: stack(*glass()),
+    "more": lambda: stack((P().poly(*star(11, 20, 10.4, 4, 4)), MINT), (plus(24, 8.6, 1.3), LIGHT)),
+    "kindling": lambda: stack((P().line(3, (4, 29), (28, 23)).line(3, (4, 23), (28, 29)), WOOD), (smooth(P().poly(*flame(16, 24, 0.86))), FIRE), (smooth(P().poly(*flame(16, 23.6, 0.42))), LIGHT)),
+    "shatter": lambda: stack((P().poly((14, 1), (18, 12), (12, 14), (6, 8)).poly((21, 4), (30, 12), (22, 15)).poly((3, 14), (12, 17), (9, 27)).poly((15, 17), (22, 18), (19, 31)).poly((25, 18), (31, 20), (25, 27)), ICE)),
+    "conduct": lambda: stack((P().line(2.4, (5, 7), (13, 14), (11, 19), (26, 25)), STORM), (P().oval(5, 6.4, 4).oval(27, 25.6, 4), WHITE), (P().oval(12, 16.6, 4), STORM), (P().line(2, (12, 16), (26, 6)).oval(27, 5.4, 3.4), STORM)),
+    "siphon": lambda: stack(*skull(11, 12, 0.86), (drop(P(), 24, 24, 1.5), LEY)),
+    "leech": lambda: stack((P().arc(16, 16, 12, 150, 400, 2.8).arc(16, 16, 6.6, 100, 330, 2.6), LEY), (P().oval(16, 16, 2.6), LIGHT)),
+    "chilling": lambda: stack((P().box(14.8, 2, 17.2, 30, 0.6), ICE), (P().box(14.8, 2, 17.2, 30, 0.6).turn(60), ICE), (P().box(14.8, 2, 17.2, 30, 0.6).turn(-60), ICE), (P().poly(*star(16, 16, 8, 4, 6)), WHITE)),
+    "crescendo": lambda: stack((P().box(3, 22, 7.4, 29, 0.6).box(9.4, 18, 13.8, 29, 0.6).box(15.8, 13, 20.2, 29, 0.6), LEY), (P().box(22.2, 3, 28.6, 29, 0.6), FIRE)),
+    "second_wind": lambda: stack((P().arc(18, 11, 6, -200, 60, 2.8).line(2.8, (4, 16), (21, 16)).line(2.8, (8, 22), (27, 22)), WINDY), (plus(8, 7, 1.0), LIGHT)),
+    "communion": lambda: stack((person(person(P(), 8, 23, 0.95), 24, 23, 0.95), GOLD), (P().poly(*star(16, 9, 9, 2.8, 4)), LIGHT)),
+    "afterglow": lambda: stack((heart(), WAX), (halo(14, 2, 190, 350, 16, 17), LIGHT), (P().oval(10.4, 11, 2.4, 1.8), LIGHT)),
+    "overflow": lambda: stack((P().poly((6, 10), (26, 10), (23, 22), (18, 25), (18, 28), (22, 30), (10, 30), (14, 28), (14, 25), (9, 22)), GOLD), (smooth(P().oval(16, 9, 10, 4).box(4, 9, 8, 19, 2).box(24, 9, 28, 23, 2), 2), AQUA)),
+    "grace": lambda: stack((P().poly(*leaf(16, 27, 22, -125)).poly(*leaf(16, 27, 22, -55)), WHITE), (heart_small(), WAX)),
+    "desperation": lambda: stack((halo(13.4, 2, 200, 340, 16, 17), LIGHT), (heart(), ASH), (plus(16, 14.6, 1.5), LIGHT)),
+    # ---- wards
+    "backlash": lambda: stack((rays(10, 7, 15.6, 2.4), AQUA), (P().poly((9, 10), (15, 7), (14, 14), (9, 17)).poly((17, 7), (23, 10), (22, 16), (18, 13)).poly((10, 19), (15, 16), (15, 24)).poly((17, 16), (22, 18), (17, 24)), WHITE)),
+    "circle": lambda: stack((halo(13, 2.4), AQUA), (men([(16, 8.6), (9.4, 19.6), (22.6, 19.6)], 3.6), GOLD)),
+    "absorb": lambda: stack((halo(13, 2.4), AQUA), (arrow(arrow(P(), 2, 2, 8, 8, 2.4, 5), 30, 2, 24, 8, 2.4, 5), WAX), (drop(P(), 16, 20, 1.1), LEY)),
+    "sanctuary": lambda: stack((P().poly((2, 14), (16, 3), (30, 14)), GOLD), (P().box(4, 14, 8, 27).box(24, 14, 28, 27).box(2, 27, 30, 30), WHITE), (P().poly(*star(16, 20, 6.6, 2.2, 4)), AQUA)),
+    # ---- alteration
+    "feather": lambda: stack((P().poly(*leaf(6, 27, 28, -48)), WINDY), (P().line(1.2, (3, 30), (22, 9)), WHITE)),
+    "shock": lambda: stack((P().box(2, 25, 30, 29.6, 1), EARTHY), (arrow(P(), 16, 1, 16, 14, 3.4, 8), WINDY), (P().line(2.4, (9, 22), (3, 16)).line(2.4, (23, 22), (29, 16)), LIGHT)),
+    "stone_fists": lambda: stack((smooth(P().box(6, 8, 25, 23, 4).box(9, 21, 21, 31, 1.4), 3), STEEL), (P().line(1.4, (11.4, 8), (11.4, 15)).line(1.4, (16.2, 8), (16.2, 15)).line(1.4, (21, 8), (21, 15)).line(1.4, (8, 17), (20, 17)), DARK), (rays(3, 12, 17, 1.6, 16, 14, 240), FIRE)),
+    "fleet": lambda: stack(boot(), (P().line(2, (1, 8), (7, 8)).line(2, (0.6, 14), (7, 14)).line(2, (2, 20), (7, 20)), WINDY)),
+    "spring": lambda: stack((arrow(P(), 10, 30, 10, 14, 3, 8), WINDY), (arrow(P(), 22, 26, 22, 9, 3, 8), LIGHT)),
+    # ---- conjuration
+    "soul": lambda: stack((P().poly((27, 1), (31, 5), (14, 22), (10, 18)), MINT), (P().line(2.4, (7, 16), (16, 25)).line(2.4, (10, 22), (4, 28)), GOLD), (drop(P(), 25, 24, 1.2), LEY)),
+    "drain": lambda: stack((P().poly((27, 1), (31, 5), (14, 22), (10, 18)), MINT), (P().line(2.4, (7, 16), (16, 25)).line(2.4, (10, 22), (4, 28)), GOLD), (drop(P(), 25, 24, 1.2), BLOOD)),
+    "parting": lambda: stack((rays(9, 6, 15.4, 2.6), MINT), (wisps((16, 16, 5)), WHITE)),
+}
+
+
+def heart_small():
+    p = heart()
+    out = P()
+    out.im.paste(p.im.resize((S // 2, S // 2), Image.BICUBIC), (S // 4, S // 16))
+    return out
+
+
 EMBLEMS = {
     # ---- the last meal
     **{f"meal_{name}": draw for name, draw in MEALS.items()},
@@ -440,6 +609,8 @@ EMBLEMS = {
     "firebolt": lambda: stack((smooth(P().poly((30, 2), (26, 13), (27.4, 19), (22, 28), (12, 30), (4, 24), (3.4, 15), (9, 8.6), (13, 9.6), (20, 5))), FIRE), (P().oval(12.4, 20, 5.6), LIGHT)),
     "frost_lance": lambda: stack((P().poly((29.6, 2.4), (25, 12.4), (8, 28), (4, 28), (4, 24), (19.6, 7)), ICE), (P().poly((13, 8), (14.6, 13), (9.4, 15.6)).poly((24, 19), (19, 17.4), (16.4, 22.6)), ICE)),
     "mend": lambda: stack((P().poly(*star(16, 16, 14.6, 4.4, 4)), LIGHT), (P().box(14, 9, 18, 23, 1).box(9, 14, 23, 18, 1), GOLD)),
+    **MAGIC,
+    **{f"boon/{name}": draw for name, draw in BOONS.items()},
     # ---- goods
     "grain": lambda: stack((P().line(1.4, (16, 30), (16, 8)), BREAD), (np_ears(), BREAD)),
     "cheese": lambda: stack((P().poly((3, 21), (24, 8), (29, 14), (29, 25), (3, 27)), CHEESE), (P().oval(12, 22.6, 2.2, 1.8).oval(21, 19.6, 2.6, 2.2).oval(25, 13, 1.4), ((120, 74, 10), (170, 116, 26), (214, 160, 52)))),
@@ -507,6 +678,7 @@ def main():
         folder.mkdir(parents=True, exist_ok=True)
         for name, draw in EMBLEMS.items():
             im = reduce(draw(), size)
+            (folder / name).parent.mkdir(exist_ok=True)
             im.save(folder / f"{name}.png")
             done.append(im)
     if len(sys.argv) > 1:

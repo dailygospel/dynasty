@@ -81,6 +81,7 @@ public final class Onlooker {
 
     private Act act = Act.READY;
     private Clip clip;
+    private String spell = "";
     private int tick;
     private boolean holding;
     private int serial;
@@ -131,6 +132,7 @@ public final class Onlooker {
         }
         act = s.act();
         clip = next;
+        spell = s.spell();
         tick = s.tick();
         holding = s.holding();
         balance(s);
@@ -148,6 +150,7 @@ public final class Onlooker {
         }
         act = f.act();
         clip = f.clip();
+        spell = f.casting() == null ? "" : f.casting().id();
         tick = f.actTick();
         holding = f.isHolding();
     }
@@ -300,6 +303,11 @@ public final class Onlooker {
     /** @return animation under way */
     public Clip clip() {
         return clip;
+    }
+
+    /** @return id of the spell being cast; empty if there is none */
+    public String spell() {
+        return spell;
     }
 
     /** @return share of a spell's wind-up that has passed; above 1 once the spell has left the hand, below 0 if there is none */

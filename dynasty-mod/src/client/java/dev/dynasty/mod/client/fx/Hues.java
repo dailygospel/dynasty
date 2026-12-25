@@ -1,7 +1,7 @@
 package dev.dynasty.mod.client.fx;
 
 /**
- * Colours of a school of magic, from the hottest to the last.
+ * Colours of a kind of magic, from the hottest to the last.
  *
  * @param core heart of the light
  * @param body its colour
@@ -16,6 +16,22 @@ public record Hues(int core, int body, int ember) {
     public static final Hues LIGHT = new Hues(0xFFFBE0, 0xFFE28A, 0xD89A2C);
     /** The bell, and everything imperial. */
     public static final Hues LEY = new Hues(0xD8F4FF, 0x54A8F0, 0x1C3FA8);
+    /** Lightning. */
+    public static final Hues STORM = new Hues(0xF6F0FF, 0xA896FF, 0x4A2CC8);
+    /** What falls from the sky. */
+    public static final Hues STAR = new Hues(0xFFF4D6, 0xFFA850, 0xA0308C);
+    /** Wards, runes and mirrors. */
+    public static final Hues WARD = new Hues(0xE6FDFF, 0x62DCEC, 0x16749C);
+    /** Stone and earth. */
+    public static final Hues STONE = new Hues(0xFFEFCC, 0xD8A862, 0x74481E);
+    /** The wind under a leap. */
+    public static final Hues WIND = new Hues(0xF4FFF6, 0xAEEFC8, 0x3E9A78);
+    /** Spirits that come when they are called. */
+    public static final Hues SPIRIT = new Hues(0xE4FFF6, 0x74EACA, 0x1A7484);
+    /** The dead who are called back. */
+    public static final Hues GRAVE = new Hues(0xEAFFD2, 0x9EDC6A, 0x2E5E34);
+    /** A mirror. */
+    public static final Hues SILVER = new Hues(0xFFFFFF, 0xD2DEF2, 0x7C86BC);
 
     /**
      * @param spell spell id, or a cue; empty for the powers of the vault
@@ -25,21 +41,21 @@ public record Hues(int core, int body, int ember) {
         return switch (spell) {
             case "firebolt" -> FIRE;
             case "frost_lance" -> FROST;
-            case "mend" -> LIGHT;
+            case "mend", "cleanse", "radiant_burst" -> LIGHT;
+            case "chain_lightning" -> STORM;
+            case "starfall" -> STAR;
+            case "ward", "runic_trap" -> WARD;
+            case "mirror" -> SILVER;
+            case "stoneflesh", "earthshape" -> STONE;
+            case "leap" -> WIND;
+            case "bound_blade", "wolf_spirit" -> SPIRIT;
+            case "thrall" -> GRAVE;
             default -> LEY;
         };
     }
 
-    /**
-     * @param clip name of a casting gesture
-     * @return colours of the spell it belongs to
-     */
-    public static Hues gesture(String clip) {
-        return switch (clip) {
-            case "cast_bolt" -> FIRE;
-            case "cast_lance" -> FROST;
-            case "cast_mend" -> LIGHT;
-            default -> LEY;
-        };
+    /** @return whether it burns, and so may be shown with flames */
+    boolean isHot() {
+        return this == FIRE || this == STAR || this == LEY;
     }
 }

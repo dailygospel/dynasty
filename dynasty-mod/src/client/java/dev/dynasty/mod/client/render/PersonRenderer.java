@@ -12,7 +12,9 @@ import dev.dynasty.mod.client.mount.Canter;
 import dev.dynasty.mod.client.screen.Gaze;
 import dev.dynasty.mod.client.screen.TalkScreen;
 import dev.dynasty.mod.combat.WeaponItem;
+import dev.dynasty.mod.client.fx.Halos;
 import dev.dynasty.mod.entity.HumanoidNpc;
+import dev.dynasty.mod.magic.AuraState;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -26,6 +28,7 @@ import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -125,7 +128,13 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
         state.facing = o.facing(partial);
         state.sunk = Math.clamp((person.deathTime + partial - person.lies() + SINKS) / SINKS, 0, 1);
         // A blow makes them flash for a moment; the rest is told by how they give way.
-        state.overlay = OverlayTexture.pack(OverlayTexture.u(person.hurtTime > 8 ? 0.16F : 0), OverlayTexture.v(false));
+        // Stone skin is pale, and whoever was called back shines a little out of themselves.
+        boolean called = Halos.has(person, AuraState.Mark.CALLED);
+        float pale = called ? 0.3F : Halos.has(person, AuraState.Mark.STONE) ? 0.24F : 0;
+        state.overlay = OverlayTexture.pack(OverlayTexture.u(person.hurtTime > 8 ? 0.16F + pale : pale), OverlayTexture.v(false));
+        if (called) {
+            state.lightCoords = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(state.lightCoords), 12), LightCoordsUtil.sky(state.lightCoords));
+        }
         state.standard = person.bears();
         Look before = last.get(person);
         if (before != null && before.now == now) {

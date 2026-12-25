@@ -15,6 +15,7 @@ import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Keepsake;
 import dev.dynasty.mod.magic.SpellBolt;
 import dev.dynasty.mod.magic.SpellFx;
+import dev.dynasty.mod.magic.SpellSign;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -48,13 +49,14 @@ public final class Spectacle {
         ClientPlayNetworking.registerGlobalReceiver(SpellFx.TYPE, (fx, context) -> show(context.client(), fx));
         ClientTickEvents.END_CLIENT_TICK.register(Spectacle::tick);
         LevelRenderEvents.COLLECT_SUBMITS.register(Motes::submit);
+        Halos.register();
     }
 
     private static RandomSource r() {
         return Motes.random();
     }
 
-    private static Vec3 ball(double radius) {
+    static Vec3 ball(double radius) {
         RandomSource r = r();
         return new Vec3(r.nextGaussian(), r.nextGaussian(), r.nextGaussian()).normalize().scale(radius);
     }
@@ -63,12 +65,12 @@ public final class Spectacle {
         return c.add(ball(radius * Math.cbrt(r().nextDouble())));
     }
 
-    private static double angle() {
+    static double angle() {
         return r().nextDouble() * Math.TAU;
     }
 
     /** The ground below, if it is near. */
-    private static double ground(Vec3 at) {
+    static double ground(Vec3 at) {
         BlockPos.MutableBlockPos p = BlockPos.containing(at).mutable();
         for (int i = 0; i < 5; i++, p.move(0, -1, 0)) {
             var shape = level.getBlockState(p).getCollisionShape(level, p);
@@ -83,6 +85,7 @@ public final class Spectacle {
         if (client.level != level) {
             level = client.level;
             Motes.clear();
+            Halos.clear();
         }
         if (level == null || client.player == null || client.isPaused()) {
             return;
@@ -96,6 +99,7 @@ public final class Spectacle {
         for (Entity e : level.entitiesForRendering()) {
             switch (e) {
                 case SpellBolt b -> wake(b);
+                case SpellSign s -> Arcana.burn(s);
                 case Keepsake k -> invite(k);
                 case HumanoidNpc n when n.deathTime == n.lies() - SETTLE -> settle(n);
                 case HumanoidNpc n when n.isShielded() -> ward(n);
@@ -104,6 +108,7 @@ public final class Spectacle {
                 }
             }
         }
+        Halos.tick(level);
         smoulder(client.gameRenderer.mainCamera().blockPosition());
     }
 
@@ -127,7 +132,7 @@ public final class Spectacle {
         if (done < 0 || done > 1) {
             return;
         }
-        Hues h = Hues.gesture(o.clip().name());
+        Hues h = Hues.of(o.spell());
         LivingEntity who = o.body();
         boolean own = who == client.player && client.options.getCameraType().isFirstPerson();
         double k = (own ? 0.55 : 1) * (who instanceof HumanoidNpc n ? n.role().size() : 1);
@@ -140,8 +145,8 @@ public final class Spectacle {
         // Light is drawn out of the air into the palm.
         for (int i = Motes.share(own ? 2.5 : 4); i > 0; i--) {
             Vec3 from = around(at, (own ? 0.42 : 0.9) * k);
-            Cell c = h == Hues.FIRE ? Cell.EMBER : h == Hues.FROST ? Cell.FLAKE : h == Hues.LIGHT ? Cell.MOTE : Cell.WISP;
-            Motes.light(c, from).with(who).size((c == Cell.FLAKE || c == Cell.WISP ? 0.07 : 0.035) * k, 0.01).tint(h.body(), h.core()).pull(at, 0.05, 0.05)
+            Cell c = h == Hues.FIRE ? Cell.EMBER : h == Hues.FROST ? Cell.FLAKE : h == Hues.LIGHT || h == Hues.STAR ? Cell.MOTE : h == Hues.WARD || h == Hues.SILVER ? Cell.SHARD : Cell.WISP;
+            Motes.light(c, from).with(who).size((c == Cell.FLAKE || c == Cell.WISP || c == Cell.SHARD ? 0.07 : 0.035) * k, 0.01).tint(h.body(), h.core()).pull(at, 0.05, 0.05)
                     .drag(0.86).roll(angle(), 0.15).strength(0.9, 0.35).life(9);
         }
         if (h == Hues.FIRE) {
@@ -165,7 +170,8 @@ public final class Spectacle {
         } else if (h == Hues.LEY && !own) {
             Motes.light(Cell.ARC, around(at, 0.5 * k)).with(who).size(0.35 * k, 0.3 * k).tint(h.core(), h.ember()).roll(angle(), 0).strength(0.8, 0.1).life(3);
         }
-        if (h == Hues.LIGHT || h == Hues.LEY) {
+        Arcana.gather(o, at, h, k, done, own);
+        if (h != Hues.FIRE && h != Hues.FROST) {
             if (who.tickCount % 6 == 0) {
                 double g = who.getY() + 0.03;
                 Motes.light(Cell.SIGNS, new Vec3(who.getX(), g, who.getZ())).with(who).flat().size(1.05 * k, 1.15 * k).tint(h.body(), h.ember())
@@ -214,6 +220,7 @@ public final class Spectacle {
             }
             case RISE -> rise(at, fx.size());
             case OATH -> oath(who, at);
+            default -> Arcana.show(level, fx);
         }
     }
 
@@ -221,22 +228,23 @@ public final class Spectacle {
         boolean own = who == client.player && client.options.getCameraType().isFirstPerson();
         double k = own ? 0.3 : 1;
         Vec3 look = who == null ? new Vec3(0, 1, 0) : who.getLookAngle();
-        if (h != Hues.LIGHT) {
-            Motes.light(Cell.GLOW, at).size(0.6 * k, 1.1 * k).tint(h.body(), h.ember()).strength(0.55, 0.05).life(6);
-            if (h == Hues.FROST) {
-                Motes.cloud(at.add(look.scale(0.4))).fly(look.scale(0.12)).drag(0.85).size(0.3 * k, 0.9 * k).ease(2).roll(angle(), 0.01).tint(0xE6F6FF, 0xC4E4FF).strength(0.5, 0.05).life(16);
-            } else {
-                Motes.fire(Film.BURST, at.add(look.scale(0.45))).fly(look.scale(0.16)).drag(0.84).size(0.4 * k, 0.75 * k).ease(2).roll(angle(), 0.02).tint(h.body(), h.body())
-                        .play(0.92, 0.08).strength(own ? 0.75 : 0.95, 0.03).life(13);
-            }
-            Motes.light(Cell.RING, at).size(0.1, 0.8 * k).ease(2.4).tint(h.core(), h.body()).strength(0.6, 0.1).life(8);
-            for (int i = Motes.share(16); i > 0; i--) {
-                Vec3 v = look.scale(0.25 + 0.3 * r().nextDouble()).add(ball(0.12));
-                Motes.light(Cell.EMBER, at).fly(v).drag(0.82).size(0.05 * k, 0.01).streak(0.8).tint(h.core(), h.ember()).strength(1, 0.05).life(6 + r().nextInt(8));
-            }
-            if (own) {
-                Feel.shake(0.7F);
-            }
+        if (h == Hues.LIGHT) {
+            return;
+        }
+        Motes.light(Cell.GLOW, at).size(0.6 * k, 1.1 * k).tint(h.body(), h.ember()).strength(0.55, 0.05).life(6);
+        if (h == Hues.FROST) {
+            Motes.cloud(at.add(look.scale(0.4))).fly(look.scale(0.12)).drag(0.85).size(0.3 * k, 0.9 * k).ease(2).roll(angle(), 0.01).tint(0xE6F6FF, 0xC4E4FF).strength(0.5, 0.05).life(16);
+        } else if (h.isHot()) {
+            Motes.fire(Film.BURST, at.add(look.scale(0.45))).fly(look.scale(0.16)).drag(0.84).size(0.4 * k, 0.75 * k).ease(2).roll(angle(), 0.02).tint(h.body(), h.body())
+                    .play(0.92, 0.08).strength(own ? 0.75 : 0.95, 0.03).life(13);
+        }
+        Motes.light(Cell.RING, at).size(0.1, 0.8 * k).ease(2.4).tint(h.core(), h.body()).strength(0.6, 0.1).life(8);
+        for (int i = Motes.share(16); i > 0; i--) {
+            Vec3 v = look.scale(0.25 + 0.3 * r().nextDouble()).add(ball(0.12));
+            Motes.light(Cell.EMBER, at).fly(v).drag(0.82).size(0.05 * k, 0.01).streak(0.8).tint(h.core(), h.ember()).strength(1, 0.05).life(6 + r().nextInt(8));
+        }
+        if (own) {
+            Feel.shake(0.7F);
         }
     }
 
@@ -279,7 +287,7 @@ public final class Spectacle {
 
     // ---- where it lands
 
-    private static void explode(Hues h, Vec3 at, double size) {
+    static void explode(Hues h, Vec3 at, double size) {
         double g = ground(at);
         double k = Math.clamp(size, 0.6, 3);
         // One bright moment, then it is the fire that is seen and not the light.

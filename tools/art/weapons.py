@@ -38,6 +38,8 @@ def held_out(parts):
 
 
 MADE, ICONS = pixels.everything()
+# What is made of light.
+GLOWING = {"bound_blade"}
 WEAPONS = {name: (held_out(parts), "shield") if "shield" in name else (parts, "blade") for name, parts in MADE.items()}
 # Item space looks from the figure's side: X and Z both turn round.
 TURN = {"north": "north", "south": "south", "east": "west", "west": "east", "up": "up", "down": "down"}
@@ -115,6 +117,9 @@ def build(name, parts, kind):
             uv[side] = (u, v, w, h)
             box = [u * 16 / sheet.width, v * 16 / sheet.height, (u + w) * 16 / sheet.width, (v + h) * 16 / sheet.height]
             e["faces"][TURN[side]] = {"uv": [num(c) for c in box], "texture": "#0"}
+        if name in GLOWING:
+            e["light_emission"] = 15
+            e["shade"] = False
         elements.append(e)
         seen.append((q, np.eye(3), np.zeros(3), uv))
     path = OUT / f"textures/item/{name}.png"
@@ -150,7 +155,7 @@ def main():
             dump(OUT / f"models/item/{name}_icon.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"dynasty:item/{name}_icon"}})
         if f"{name}_rich" in WEAPONS and not name[-1].isdigit():
             dump(OUT / f"items/{name}.json", {"model": graded(look(name), look(name, "_rich"))})
-        elif name == "hunting_arrow":
+        elif name in ("hunting_arrow", "bound_blade"):
             dump(OUT / f"items/{name}.json", {"model": look(name)})
         if len(sys.argv) > 1:
             kw = dict(size=(230 * ZOOM, 420 * ZOOM), zoom=200 * ZOOM, back=(92, 98, 104))

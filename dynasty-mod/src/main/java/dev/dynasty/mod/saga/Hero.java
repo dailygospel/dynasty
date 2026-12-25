@@ -74,6 +74,7 @@ public final class Hero implements Facts {
     private Counters.Desk desk;
     private JsonElement told;
     private float manaTold = -1;
+    private java.util.List<String> freeTold = java.util.List.of();
 
     Hero(Campaign campaign, ServerPlayer player) {
         this.campaign = campaign;
@@ -205,9 +206,13 @@ public final class Hero implements Facts {
         if (player.tickCount % SYNC == 0) {
             sync();
         }
-        if (player.tickCount % 3 == 0 && isMade() && Math.abs(manaTold - saga.mana()) > 0.05) {
-            manaTold = (float) saga.mana();
-            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player, new ManaState(manaTold, (float) sheet().maxMana()));
+        if (player.tickCount % 3 == 0 && isMade()) {
+            java.util.List<String> free = sheet().wheel().stream().filter(s -> gifts.cost(Campaign.rules().spells().get(s)) <= 0).toList();
+            if (Math.abs(manaTold - saga.mana()) > 0.05 || !free.equals(freeTold)) {
+                manaTold = (float) saga.mana();
+                freeTold = free;
+                net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player, new ManaState(manaTold, (float) sheet().maxMana(), free));
+            }
         }
         presence.tick();
     }
