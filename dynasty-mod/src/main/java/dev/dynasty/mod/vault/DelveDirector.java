@@ -72,7 +72,7 @@ public final class DelveDirector {
     private static final String DONE = "delve/";
     private static final double NEAR = 120;
     private static final double RISE = 13;
-    private static final double LIT = 11;
+    private static final double LIT = 14;
     /** Ticks between two strikes of a row of runes, and how long it glows first. */
     private static final int BEAT = 90;
     private static final int GLOW = 22;
@@ -421,7 +421,8 @@ public final class DelveDirector {
         /** Lights wake one after the other, the nearest first, as if they had been waiting. */
         private void wake(List<ServerPlayer> guests) {
             for (ServerPlayer p : guests) {
-                lamps.stream().filter(l -> Math.abs(l.at.getY() - p.getY()) < 7 && middle(l.at).distanceTo(p.position()) < LIT && !isLit(l.at))
+                Delve.Room in = d.at(p.getBlockX(), p.getBlockY(), p.getBlockZ());
+                lamps.stream().filter(l -> (in != null && in.number() == l.room || Math.abs(l.at.getY() - p.getY()) < 7 && middle(l.at).distanceTo(p.position()) < LIT) && !isLit(l.at))
                         .min(Comparator.comparingDouble(l -> middle(l.at).distanceTo(p.position()))).ifPresent(l -> {
                             light(l.at, true);
                             show(SpellFx.Kind.WAKE, middle(l.at).add(0, 0.4, 0), 0.8);

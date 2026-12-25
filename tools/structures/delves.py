@@ -472,7 +472,26 @@ def passage(s, seed):
     b.carve(1, 3, 4, ("south", "north"))
     if s.trim is None:
         s.dress(b, "pass", None)
+    inset(b, b.cx + (2 if seed % 2 else -2), STAND, 6)
     return b
+
+
+def inset(b, x, y, z):
+    """A light in the wall of a passage too narrow for one on its floor."""
+    out = 1 if x > b.cx else -1
+    if b.style.name in ("vault", "well"):
+        b.set(x, y + 1, z, SCONCE, lit="false")
+        b.mark("sconce", x, y + 1, z)
+    elif b.style.name in ("barrow", "crypt"):
+        b.set(x, y + 1, z, "candle", candles=4, lit="false")
+        b.mark("sconce", x, y + 1, z)
+    elif b.style.name == "lair":
+        b.set(x, y + 1, z, "shroomlight")
+    else:
+        b.set(x, y + 1, z, "lantern", hanging="false")
+    b.set(x, y, z, b.style.wall)
+    b.set(x, y + 2, z, b.style.wall)
+    b.set(x + out, y + 1, z, b.style.wall)
 
 
 def bend(s, seed, side):
@@ -489,7 +508,7 @@ def room(s, seed):
     for x, z in ((-3, -3), (3, 3)) if seed % 2 else ((-3, 3), (3, -3), (-3, -3), (3, 3)):
         b.column(b.cx + x, b.cz + z, broken=b.rng.random() < 0.3)
     s.dress(b, "room", None)
-    b.lights(3)
+    b.lights(4, 5)
     b.foes(2)
     return b
 
@@ -509,6 +528,8 @@ def stairs(s, seed):
     for z in range(5, 11):
         for x in (3, 4, 5):
             b.set(x, STAND + z - 5, z, s.trim or "cobblestone_stairs", facing="south", half="bottom", shape="straight")
+    inset(b, 2, STAND + 6, 12)
+    inset(b, 6, STAND, 3)
     b.mark("way/in", 4, STAND + 6, 14, "south")
     b.mark("way/out", 4, STAND, 0, "north")
     return b
