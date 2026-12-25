@@ -1,0 +1,6 @@
+{
+  "greetings": [["", "look"]],
+  "nodes": {
+    "look": {"say": "The logs are stacked shoulder high, and dry on the inside. Nobody has touched them since autumn. In the mud all around are the prints of bare feet, each as long as your arm.", "answers": [{"say": "[Strike a light]", "do": ["cue kindle", "cue fight/beacon"], "to": "end"}, {"say": "[Leave it for now]", "to": "end"}]}
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "greetings": [["flag:sallow_beaten", "beaten"], ["", "camp"]],
+  "nodes": {
+    "camp": {"say": "You're the ones who lit the hills. I'd just got the one put out! It took me an hour. He says that you're all right really. He says that about everybody, just before.", "answers": [{"say": "How old are you, Corin?", "to": "old"}, {"say": "Go home.", "to": "home"}]},
+    "old": {"say": "Sixteen. Fifteen. He gave me a horse. Nobody ever gave me anything, except the once, and that was a cold.", "answers": [{"say": "Go home, Corin.", "to": "home"}]},
+    "home": {"say": "I would. I've just got to think where it is.", "answers": [{"say": "Think about it.", "to": "end"}]},
+    "beaten": {"say": "Is he... Is that it? I thought it'd take longer. He always said nobody could.", "answers": [{"say": "Now you know.", "to": "end"}]}
+  }
+}

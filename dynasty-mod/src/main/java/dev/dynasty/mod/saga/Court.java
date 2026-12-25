@@ -6,6 +6,7 @@ import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.holding.Ledger;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.Topics;
+import dev.dynasty.mod.people.Townsfolk;
 import dev.dynasty.rpg.Saga;
 import dev.dynasty.rpg.standing.Opinion;
 import dev.dynasty.rpg.standing.Rank;
@@ -25,6 +26,7 @@ import dev.dynasty.strategy.realm.Settlement;
 import dev.dynasty.strategy.realm.StateView;
 import dev.dynasty.strategy.sim.StrategicCommand;
 import dev.dynasty.strategy.travel.Party;
+import dev.dynasty.strategy.worldgen.SettlementType;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -32,7 +34,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import dev.dynasty.strategy.worldgen.SettlementType;
 import java.util.stream.Collectors;
 
 /** How a player gets on with lords and crowns, and what comes of it: pay, oaths, land and taxes. */
@@ -44,6 +45,8 @@ final class Court {
     private static final int DROPPED = -2;
     /** What a lord thinks of somebody who saw to an errand of theirs, or did not. */
     private static final int GRATEFUL = 9;
+    /** What the Crown of Ley on somebody's head is worth to every lord there is. */
+    private static final int ANOINTED = 18;
     private static final int LET_DOWN = -6;
 
     private Court() {
@@ -81,7 +84,9 @@ final class Court {
 
     static int opinion(Hero hero, LordId id) {
         Standing s = hero.saga().standing();
-        return Opinion.of(s.regard(id.value()), lord(hero, id).traits(), s.honour(), hero.sheet().renown(), same(hero, id));
+        int plain = Opinion.of(s.regard(id.value()), lord(hero, id).traits(), s.honour(), hero.sheet().renown(), same(hero, id));
+        // It is the oldest crown there is, and somebody wears it again.
+        return hero.saga().flags().contains("crown_worn") ? Math.min(100, plain + ANOINTED) : plain;
     }
 
     // ---- what is the case
@@ -109,6 +114,7 @@ final class Court {
             case "lord:met" -> hero.saga().standing().acquaintances().containsKey(id.value()) ? 1 : 0;
             case "lord:road" -> world(hero).parties().get(id) instanceof Party p && p.marching() ? 1 : 0;
             case "lord:errand" -> errand(hero, id).filter(w -> free(hero, w)).isPresent() ? 1 : 0;
+            case "lord:brooch" -> id.equals(Townsfolk.holder(hero.campaign(), hero.campaign().plan(hero.campaign().homeland().castle())).id()) ? 1 : 0;
             case "lord:gifted" -> hero.saga().isSpent("gift/" + id.value(), hero.campaign().day()) ? 1 : 0;
             default -> Double.NaN;
         };
@@ -189,6 +195,22 @@ final class Court {
         hero.saga().standing().regard(id.value(), change);
         hero.notice(change > 0 ? "favour" : "slight", Line.of(change > 0 ? "dynasty.notice.relation.up" : "dynasty.notice.relation.down", lord(hero, id).name()),
                 Line.of("dynasty.notice.relation.text", change > 0 ? "+" + change : "" + change, opinion(hero, id)));
+    }
+
+    /** Word of it gets around: whoever rules one people, and everybody of it who has met the player, thinks better or worse of them. */
+    static void favour(Hero hero, String culture, int change) {
+        var state = world(hero);
+        java.util.Set<Integer> who = new java.util.HashSet<>(hero.saga().standing().acquaintances().keySet());
+        state.kingdoms().values().stream().filter(k -> k.culture().path().equals(culture)).forEach(k -> who.add(k.ruler().value()));
+        who.removeIf(n -> {
+            var lord = state.lords().get(new LordId(n));
+            return lord == null || !lord.alive() || !state.clans().get(lord.clan()).culture().path().equals(culture);
+        });
+        who.forEach(n -> hero.saga().standing().regard(n, change));
+        if (!who.isEmpty()) {
+            hero.notice(change > 0 ? "favour" : "slight", Line.of(change > 0 ? "dynasty.notice.favour.up" : "dynasty.notice.favour.down", Line.of("dynasty.culture." + culture + ".people").nested()),
+                    Line.of("dynasty.notice.favour.text", change > 0 ? "+" + change : "" + change));
+        }
     }
 
     static void gift(Hero hero, LordId id, int crowns) {

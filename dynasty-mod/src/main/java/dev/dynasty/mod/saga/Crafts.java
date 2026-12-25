@@ -184,7 +184,7 @@ final class Crafts {
             case SUIT -> EquipmentSlot.CHEST;
             case HELMET -> EquipmentSlot.HEAD;
         });
-        return Enchanted.place(stack) == e.place() && Make.of(stack) == Grade.MASTERWORK ? stack : ItemStack.EMPTY;
+        return Enchanted.place(stack) == e.place() && Make.of(stack).compareTo(Grade.MASTERWORK) >= 0 ? stack : ItemStack.EMPTY;
     }
 
     /**

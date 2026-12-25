@@ -1,0 +1,6 @@
+{
+  "greetings": [["", "look"]],
+  "nodes": {
+    "look": {"say": "A penny lies in the crack between two flagstones, beside the anvil, where somebody has dropped it and decided that it wasn't worth getting down on their knees for.", "answers": [{"say": "[Pick it up]", "do": ["event take:coin", "vanish"], "to": "end"}, {"say": "[Leave it for now]", "to": "end"}]}
+  }
+}

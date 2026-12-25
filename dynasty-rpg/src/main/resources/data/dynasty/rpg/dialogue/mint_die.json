@@ -1,0 +1,7 @@
+{
+  "greetings": [["", "look"]],
+  "nodes": {
+    "look": {"say": "It stands upright in what is left of a rack: a coin die, long as a hand, with the face of some emperor cut backwards into the end. There's an empty hole in the rack beside it, just the same size. The dust in that one is thin.", "answers": [{"say": "[Take the die]", "do": ["event take:die", "vanish"], "to": "taken"}, {"say": "[Leave it for now]", "to": "end"}]},
+    "taken": {"say": "It is cold, and remarkably heavy. When you press it into your thumb it leaves a very small, very honest man.", "answers": [{"say": "[Go]", "to": "end"}]}
+  }
+}

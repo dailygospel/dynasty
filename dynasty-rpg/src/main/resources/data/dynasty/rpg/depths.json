@@ -1,0 +1,65 @@
+{
+  "vault": {
+    "title": "Imperial vault",
+    "hue": "ash",
+    "front": "ash_sentinel",
+    "back": "ash_acolyte",
+    "chief": {"role": "ash_sentinel", "name": "Centurion of Cinders"},
+    "lord": {"role": "exarch", "names": ["Exarch Maro", "Exarch Sevrin", "Exarch Ilvane", "Exarch Tolm", "Exarch Cassia", "Exarch Oren"], "help": "ash_sentinel", "perils": [{"below": 1.0, "peril": "rings", "every": 220, "count": 1}, {"below": 0.6, "peril": "cross", "every": 130, "count": 1}, {"below": 0.3, "peril": "chase", "every": 64, "count": 1}], "calls": [0.6]},
+    "award": "last_order"
+  },
+  "barrow": {
+    "title": "Barrow",
+    "hue": "barrow",
+    "front": "barrow_thrall",
+    "back": "barrow_bowman",
+    "chief": {"role": "barrow_thrall", "name": "The King's Champion"},
+    "lord": {"role": "barrow_king", "names": ["Hrodmar the Rower", "King Aldis Ninefingers", "Old King Wend", "Skaldric Halfhand", "King Orm the Generous", "Yrsa Shipmother"], "help": "barrow_thrall", "perils": [{"below": 1.0, "peril": "lance", "every": 150, "count": 1}, {"below": 0.65, "peril": "rings", "every": 200, "count": 2}, {"below": 0.35, "peril": "halo", "every": 170, "count": 1}], "calls": [0.75, 0.4]},
+    "award": "long_oar"
+  },
+  "mine": {
+    "title": "Blighted mine",
+    "hue": "blight",
+    "front": "blighted_miner",
+    "back": "blighted_miner",
+    "chief": {"role": "blighted_miner", "name": "The Shift Boss"},
+    "lord": {"role": "blighted_foreman", "names": ["Foreman Grell", "Foreman Dask", "Foreman Udo Pick", "Foreman Harl"], "help": "blighted_miner", "perils": [{"below": 1.0, "peril": "rain", "every": 130, "count": 5}, {"below": 0.6, "peril": "rings", "every": 170, "count": 1}, {"below": 0.3, "peril": "rain", "every": 90, "count": 8}], "calls": [0.55]},
+    "award": "foremans_word"
+  },
+  "lair": {
+    "title": "Monster lair",
+    "hue": "troll",
+    "front": "trollkin",
+    "back": "trollkin",
+    "chief": {"role": "trollkin", "name": "The Eldest"},
+    "lord": {"role": "troll_mother", "names": ["Mother Gnaw", "Mother Holler", "Mother Undertow", "Mother Millstone", "Mother Marrow", "Mother Thaw", "Mother Lintel"], "help": "trollkin", "perils": [{"below": 1.0, "peril": "rings", "every": 190, "count": 1}, {"below": 0.7, "peril": "rain", "every": 170, "count": 4}, {"below": 0.4, "peril": "rings", "every": 150, "count": 3}], "calls": [0.5]},
+    "award": "mothers_tooth"
+  },
+  "well": {
+    "title": "Ley well",
+    "hue": "star",
+    "front": "ley_shade",
+    "back": "ley_shade",
+    "chief": {"role": "ley_shade", "name": "The One Who Stayed"},
+    "lord": {"role": "listener", "names": ["The Listener at the Root", "The Listener in Blue", "The Listener Without Sleep", "The Listener Below", "The Listener at Noon"], "help": "ley_shade", "perils": [{"below": 1.0, "peril": "blink", "every": 130, "count": 1}, {"below": 0.7, "peril": "halo", "every": 160, "count": 1}, {"below": 0.4, "peril": "chase", "every": 56, "count": 1}], "calls": [0.6]},
+    "award": "held_breath"
+  },
+  "crypt": {
+    "title": "Hermits' crypt",
+    "hue": "candle",
+    "front": "bone_monk",
+    "back": "bone_monk",
+    "chief": {"role": "bone_monk", "name": "The Prior"},
+    "lord": {"role": "abbot", "names": ["Abbot Hollow", "Abbot Quill", "Abbot Lent", "Abbot Vesperal"], "help": "bone_monk", "perils": [{"below": 1.0, "peril": "halo", "every": 180, "count": 1}, {"below": 0.65, "peril": "cross", "every": 150, "count": 1}, {"below": 0.35, "peril": "lance", "every": 80, "count": 1}], "calls": [0.7, 0.35]},
+    "award": "vigil"
+  },
+  "heart": {
+    "title": "The Thirteenth Bell",
+    "hue": "star",
+    "front": "ash_sentinel",
+    "back": "ley_shade",
+    "chief": {"role": "ash_sentinel", "name": "The Last Praetorian"},
+    "lord": {"role": "caldren", "names": ["Caldren, the Last Emperor"], "help": "ley_shade", "perils": [{"below": 1.0, "peril": "rings", "every": 200, "count": 2}, {"below": 0.8, "peril": "cross", "every": 150, "count": 1}, {"below": 0.6, "peril": "halo", "every": 180, "count": 1}, {"below": 0.4, "peril": "blink", "every": 150, "count": 1}, {"below": 0.25, "peril": "chase", "every": 56, "count": 1}], "calls": [0.75, 0.5, 0.25]},
+    "award": "last_watch"
+  }
+}

@@ -16,7 +16,7 @@ public final class Make {
     /** Number of the {@link Grade}; plain pieces have none. */
     private static final DataComponentType<Integer> GRADE = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, DynastyMod.id("grade"),
             DataComponentType.<Integer>builder().persistent(Codec.intRange(0, Grade.values().length - 1)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
-    private static final int[] COLOURS = {0xFFFFFF, 0xA9CBE0, 0xE8C66A, 0xF09A54};
+    private static final int[] COLOURS = {0xFFFFFF, 0xA9CBE0, 0xE8C66A, 0xF09A54, 0x8FE6FF};
 
     private Make() {
     }

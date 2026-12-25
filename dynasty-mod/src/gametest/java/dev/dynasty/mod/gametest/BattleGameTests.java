@@ -1,5 +1,10 @@
 package dev.dynasty.mod.gametest;
 
+import dev.dynasty.rpg.character.Creation;
+import dev.dynasty.rpg.character.Attribute;
+import dev.dynasty.mod.saga.Heroes;
+import dev.dynasty.mod.saga.Hero;
+import dev.dynasty.mod.magic.SpellBolt;
 import dev.dynasty.combat.battle.Meadow;
 import dev.dynasty.combat.battle.Recruit;
 import dev.dynasty.combat.battle.Soldier;
@@ -404,6 +409,38 @@ public final class BattleGameTests {
                     h.discard();
                 }))
                 .thenExecute(() -> middles.forEach(m -> awake(level, m, false)))
+                .thenSucceed();
+    }
+
+    /** Once the college lends out its mages, some stand among the archers of a host, and what they throw flies over the field. */
+    @GameTest(maxTicks = 4000, environment = "dynasty-gametest:alone")
+    public void magesMarchWithTheHosts(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Vec3 at = field(level, 30);
+        Swordsman friend = new Swordsman(level, at.add(0, 0, 100), null, null, 93);
+        Hero hero = Heroes.of(friend.player);
+        hero.begin(new Creation("Aldric", "dynasty:ostrane", "squire", 0, Map.of(Attribute.MIGHT, 3, Attribute.WILL, 3)));
+        hero.saga().flags().add("college_open");
+        FieldBattle b = Battles.begin(level, -1, BlockPos.containing(at), 0, 1, army("ostrane:footman=20,bowman=27,marksman=12"), army("vaelmark:footman=34,bowman=6"));
+        friend.leave();
+        int[] mages = new int[1];
+        Set<Integer> bolts = new HashSet<>();
+        int[] passed = new int[1];
+        helper.onEachTick(() -> {
+            if (b.isReady() && b.stage() == FieldBattle.Stage.FORMING && passed[0]++ > 60) {
+                b.sound();
+            }
+            b.bodies().values().stream().filter(n -> n.role().id().startsWith("lantern_")).findFirst()
+                    .ifPresent(n -> level.getEntitiesOfClass(SpellBolt.class, n.getBoundingBox().inflate(60)).forEach(s -> bolts.add(s.getId())));
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(b.stage() == FieldBattle.Stage.FIGHTING, "the horn has not sounded"))
+                .thenExecute(() -> {
+                    mages[0] = (int) b.bodies().values().stream().filter(n -> n.role().id().startsWith("lantern_")).count();
+                    helper.assertTrue(mages[0] > 0 && mages[0] < 20, "of 39 archers " + mages[0] + " are mages");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(bolts.size() >= 6, "only " + bolts.size() + " spells by " + mages[0] + " mages, the battle is " + b.stage() + " with " + b.fallen(0) + " and " + b.fallen(1) + " fallen"))
+                .thenExecute(() -> Battles.drop(b))
                 .thenSucceed();
     }
 

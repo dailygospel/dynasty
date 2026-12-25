@@ -36,7 +36,7 @@ public record Hues(int core, int body, int ember) {
     public static final Hues SILVER = new Hues(0xFFFFFF, 0xD2DEF2, 0x7C86BC);
 
     /**
-     * @param spell spell id, or a cue; empty for the powers of the vault
+     * @param spell spell id, a cue, or the name of a place under the land; empty for the powers of the drowned vault
      * @return its colours
      */
     public static Hues of(String spell) {
@@ -64,6 +64,12 @@ public record Hues(int core, int body, int ember) {
             case "featherweave" -> WIND;
             case "hearthlight" -> LIGHT;
             case "clear_mind" -> SILVER;
+            case "ash" -> FIRE;
+            case "barrow" -> SPIRIT;
+            case "blight" -> GRAVE;
+            case "troll" -> STONE;
+            case "star" -> STORM;
+            case "candle" -> LIGHT;
             default -> LEY;
         };
     }

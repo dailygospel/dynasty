@@ -175,7 +175,7 @@ public final class Combatant {
 
     /** The drowned have no breath left to lose. */
     private static boolean isAlive(LivingEntity who) {
-        return !(who instanceof HumanoidNpc npc) || npc.role().side() != Role.Side.DROWNED;
+        return !(who instanceof HumanoidNpc npc) || npc.role().breathes();
     }
 
     private float throat() {

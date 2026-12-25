@@ -12,7 +12,9 @@ public enum Grade {
     /** Steel of the old Imperium in it. */
     SUPERB(1.25, 0.88, 12, 0.84),
     /** As good as hands can make it. */
-    MASTERWORK(1.4, 0.82, 18, 0.76);
+    MASTERWORK(1.4, 0.82, 18, 0.76),
+    /** With a splinter of the Crown of Ley in it. No smith can do this, and there is only ever one. */
+    CROWNFORGED(1.6, 0.74, 26, 0.66);
 
     private final double harm;
     private final double through;
@@ -34,9 +36,9 @@ public enum Grade {
         return values()[Math.clamp(number, 0, values().length - 1)];
     }
 
-    /** @return the grade above; empty if there is none */
+    /** @return the grade above that a smith can reach; empty if there is none */
     public Optional<Grade> next() {
-        return this == MASTERWORK ? Optional.empty() : Optional.of(of(ordinal() + 1));
+        return compareTo(MASTERWORK) >= 0 ? Optional.empty() : Optional.of(of(ordinal() + 1));
     }
 
     /**

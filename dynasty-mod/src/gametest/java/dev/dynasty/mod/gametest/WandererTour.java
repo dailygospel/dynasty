@@ -9,6 +9,7 @@ import dev.dynasty.core.id.DynastyId;
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.band.Bands;
 import dev.dynasty.mod.band.Raid;
+import dev.dynasty.mod.band.Rifts;
 import dev.dynasty.mod.block.DynastyBlocks;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.mount.Horses;
@@ -51,6 +52,8 @@ import dev.dynasty.mod.magic.Magic;
 import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.net.Wish;
 import dev.dynasty.mod.people.Footing;
+import dev.dynasty.mod.people.Ways;
+import dev.dynasty.terrain.Trails;
 import dev.dynasty.mod.people.Retinue;
 import dev.dynasty.mod.people.Townsfolk;
 import dev.dynasty.mod.saga.Hero;
@@ -59,12 +62,17 @@ import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.work.Hired;
 import dev.dynasty.mod.work.Worksites;
 import dev.dynasty.mod.stage.Marks;
+import dev.dynasty.mod.vault.Crown;
+import dev.dynasty.mod.vault.DelveDirector;
 import dev.dynasty.mod.vault.VaultDirector;
 import dev.dynasty.mod.war.Battles;
 import dev.dynasty.mod.war.FieldBattle;
 import dev.dynasty.mod.war.Hosts;
 import dev.dynasty.rpg.company.Company;
 import dev.dynasty.rpg.company.Mount;
+import dev.dynasty.rpg.story.Quest;
+import dev.dynasty.rpg.story.QuestLog;
+import dev.dynasty.rpg.story.Scenes;
 import dev.dynasty.rpg.work.Contract;
 import dev.dynasty.strategy.holding.Box;
 import dev.dynasty.strategy.holding.Building;
@@ -73,7 +81,9 @@ import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.war.Battle;
 import dev.dynasty.strategy.war.Host;
 import dev.dynasty.strategy.worldgen.SettlementType;
+import dev.dynasty.terrain.Delve;
 import dev.dynasty.terrain.Spot;
+import dev.dynasty.terrain.Sundered;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -111,6 +121,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -123,6 +134,8 @@ public final class WandererTour implements FabricClientGameTest {
     /** What the crown is asked for: a castle or a town. Not every crown has a town to spare; seed 1 has. */
     private static final SettlementType SEAT = SettlementType.valueOf(System.getProperty("tour.seat", "castle").toUpperCase(java.util.Locale.ROOT));
     private static final int LOAD_TICKS = 6000;
+    /** Whether any picture is to be taken at all, and a small window would only spoil it. */
+    private static final boolean BLIND = FAST && System.getProperty("tour.pictures", "").isEmpty();
 
     private ClientGameTestContext context;
     private final Set<BlockPos> robbed = new java.util.HashSet<>();
@@ -134,9 +147,9 @@ public final class WandererTour implements FabricClientGameTest {
             return;
         }
         context = c;
-        context.getInput().resizeWindow(FAST ? 640 : Guide.WIDTH, FAST ? 360 : Guide.HEIGHT);
+        context.getInput().resizeWindow(BLIND ? 640 : Guide.WIDTH, BLIND ? 360 : Guide.HEIGHT);
         context.runOnClient(m -> {
-            m.options.renderDistance().set(FAST ? 5 : 10);
+            m.options.renderDistance().set(BLIND ? 5 : 10);
             m.gui.setScreen(new DynastyTitleScreen());
         });
         context.waitTicks(20);
@@ -190,6 +203,9 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("throne", this::throne);
         chapter("arcane", this::arcane);
         chapter("herd", this::herd);
+        chapter("trails", this::trails);
+        chapter("crown", this::crown);
+        chapter("stories", this::stories);
         if (System.getProperty("dynasty.chapters", "").contains("reel")) {
             reel();
         }
@@ -607,6 +623,66 @@ public final class WandererTour implements FabricClientGameTest {
     }
 
     /** Wild horses roam the steppe and nobody else's do. One is fed until it trusts, ridden until it gives in, and the old one waits in a stable. */
+    /** Where there is no road, but people go all the same. */
+    private void trails() {
+        for (Trails.Kind kind : new Trails.Kind[] {Trails.Kind.SHORTCUT, Trails.Kind.HIDEOUT}) {
+            AtomicReference<List<Vec2[]>> found = new AtomicReference<>();
+            for (int i = 0; i < 60 && found.get() == null; i++) {
+                Guide.onServer(context, (server, player) -> found.set(Ways.open(kind, 3)));
+                context.waitTicks(20);
+            }
+            if (found.get() == null || found.get().isEmpty()) {
+                throw new AssertionError("Nobody has worn a way of the kind " + kind + ": " + found.get());
+            }
+            int n = 0;
+            for (Vec2[] way : found.get()) {
+                String name = "m10-trail-" + kind.name().toLowerCase(java.util.Locale.ROOT) + "-" + ++n;
+                Guide.onServer(context, (server, player) -> player.setGameMode(GameType.SPECTATOR));
+                go(new Vec3(way[0].x, 160, way[0].y), 0);
+                context.waitTicks(160);
+                for (int high : new int[] {2, 16}) {
+                    Guide.onServer(context, (server, player) -> {
+                        BlockPos from = Footing.ground(server.overworld(), (int) Math.floor(way[0].x), (int) Math.floor(way[0].y));
+                        BlockPos to = Footing.ground(server.overworld(), (int) Math.floor(way[1].x), (int) Math.floor(way[1].y));
+                        turn(player, Vec3.atBottomCenterOf(from).add(0, high, 0), Vec3.atBottomCenterOf(to));
+                    });
+                    context.waitTicks(40);
+                    shoot(name + (high > 9 ? "-above" : ""));
+                }
+                lit(name, way[0]);
+                Guide.onServer(context, (server, player) -> player.setGameMode(GameType.SURVIVAL));
+            }
+        }
+    }
+
+    /** Whether a trail under the open sky is as bright as the meadow beside it, once light has had time to come in. */
+    private void lit(String name, Vec2 at) {
+        int dark = -1;
+        int first = -1;
+        int ticks = 0;
+        for (; ticks < 1200 && dark != 0; ticks += 40) {
+            dark = context.computeOnClient(m -> {
+                int n = 0;
+                for (int dx = -14; dx <= 14; dx++) {
+                    for (int dz = -14; dz <= 14; dz++) {
+                        int x = (int) Math.floor(at.x) + dx;
+                        int z = (int) Math.floor(at.y) + dz;
+                        BlockPos b = new BlockPos(x, m.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) - 1, z);
+                        n += m.level.getBlockState(b).is(net.minecraft.world.level.block.Blocks.DIRT_PATH) && m.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, b) < 14 ? 1 : 0;
+                    }
+                }
+                return n;
+            });
+            first = first < 0 ? dark : first;
+            context.waitTicks(40);
+        }
+        System.out.printf("[tour] %s: %d dark blocks at first, %d after %d ticks%n", name, first, dark, ticks);
+        if (dark > 0) {
+            shoot(name + "-dark");
+            throw new AssertionError(name + " stays dark in " + dark + " places");
+        }
+    }
+
     private void herd() {
         AtomicReference<Vec3> herd = new AtomicReference<>();
         // Herds are where they are, so one looks in a few places.
@@ -888,32 +964,7 @@ public final class WandererTour implements FabricClientGameTest {
             Vec3 to = glade(player, 5);
             player.teleportTo(server.overworld(), to.x, to.y, to.z, Set.of(), 0, 0, true);
         });
-        for (int wave = 1; wave <= 3; wave++) {
-            int now = wave;
-            context.waitTicks(2);
-            for (int i = 0; i < 60 && standing(h -> Raid.wave()) < now; i++) {
-                rest(10);
-            }
-            require("wave " + now + " has come", h -> Raid.wave() == now);
-            shoot("raid-wave-" + now);
-            // Whoever waits on the green is found there, wherever the outlaws come from.
-            boolean met = false;
-            for (int i = 0; i < 120 && !met; i++) {
-                rest(10);
-                met = standing(h -> Raid.foremost().map(o -> o.distanceTo(h.player().position()) < 9).orElse(true) ? 1 : 0) == 1;
-            }
-            require("wave " + now + " finds its way to the green", h -> Raid.foremost().map(o -> o.distanceTo(h.player().position()) < 14).orElse(true));
-            for (int i = 0; i < 5; i++) {
-                Guide.onServer(context, (server, player) -> Raid.foremost().ifPresent(o -> turn(player, player.position(), o.add(0, 1.3, 0))));
-                rest(12);
-                shoot("raid-fight-" + now + "-" + i);
-            }
-            for (int i = 0; i < 40 && standing(h -> Raid.foremost().isPresent() ? 1 : 0) == 1; i++) {
-                Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(110), n -> n.isOutlaw() && n.isAlive())
-                        .forEach(n -> n.hurtServer(player.level(), player.damageSources().playerAttack(player), 12)));
-                rest(8);
-            }
-        }
+        waves("raid", HumanoidNpc::isOutlaw);
         context.waitTicks(20);
         shoot("raid-won");
         require("the village is held", h -> h.value("quest:road") == 5);
@@ -927,6 +978,36 @@ public final class WandererTour implements FabricClientGameTest {
         shoot("road-done");
         require("the second story is over", h -> h.value("done:road") == 1);
         pointed("dynasty.lead.bell");
+    }
+
+    /** Stands on one spot against three waves and strikes down whoever gets there. */
+    private void waves(String name, Predicate<HumanoidNpc> foe) {
+        for (int wave = 1; wave <= 3; wave++) {
+            int now = wave;
+            context.waitTicks(2);
+            for (int i = 0; i < 60 && standing(h -> Raid.wave()) < now; i++) {
+                rest(10);
+            }
+            require("wave " + now + " has come", h -> Raid.wave() == now);
+            shoot(name + "-wave-" + now);
+            // Whoever waits on the green is found there, wherever the outlaws come from.
+            boolean met = false;
+            for (int i = 0; i < 120 && !met; i++) {
+                rest(10);
+                met = standing(h -> Raid.foremost().map(o -> o.distanceTo(h.player().position()) < 9).orElse(true) ? 1 : 0) == 1;
+            }
+            require("wave " + now + " finds its way to the green", h -> Raid.foremost().map(o -> o.distanceTo(h.player().position()) < 14).orElse(true));
+            for (int i = 0; i < 5; i++) {
+                Guide.onServer(context, (server, player) -> Raid.foremost().ifPresent(o -> turn(player, player.position(), o.add(0, 1.3, 0))));
+                rest(12);
+                shoot(name + "-fight-" + now + "-" + i);
+            }
+            for (int i = 0; i < 40 && standing(h -> Raid.foremost().isPresent() ? 1 : 0) == 1; i++) {
+                Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(110), n -> foe.test(n) && n.isAlive())
+                        .forEach(n -> n.hurtServer(player.level(), player.damageSources().playerAttack(player), 12)));
+                rest(8);
+            }
+        }
     }
 
     /** The whole seal goes to Corvane first, and then to the three stones that keep it from turning. */
@@ -3809,6 +3890,517 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitFor(m -> m.gui.screen() == null, 40);
     }
 
+    // ---- the broken crown
+
+    /** The story from the second bell to the last: four places under the land, a brooch, a village, a door and a choice, {@code -Dtour.crown=worn,broken,vesper}. */
+    private void crown() {
+        deed("coin 20000");
+        if (System.getProperty("tour.from", "").equals("heart")) {
+            for (String d : List.of("start twelve", "finish twelve", "start heads", "finish heads", "start thirteenth", "stage thirteenth door", "set vesper_ally")) {
+                deed(d);
+            }
+            context.waitTicks(20);
+        } else {
+            shards();
+        }
+        go(under(c -> Crown.on(c, Crown.step(c, Sundered.HEART))), 14);
+        context.waitTicks(60);
+        shoot("m10-heart-shut");
+        walk(under(c -> Crown.on(c, Crown.beside(Crown.step(c, Sundered.HEART), 0, -1))), under(c -> Crown.on(c, Crown.beside(Crown.step(c, Sundered.HEART), 0, 6))));
+        for (int i = 0; i < 4; i++) {
+            context.waitTicks(10);
+            shoot("m10-heart-opens-" + i);
+        }
+        require("the door is open", h -> h.value("quest:thirteenth") == 4);
+        vesper("door", "Is there a way", "We'll see");
+        Vec3 throne = under(c -> Crown.on(c, Crown.end(c, Sundered.HEART)));
+        walk(under(c -> Crown.on(c, Crown.place(c, Sundered.HEART).last().spots("way/in").getFirst())), throne.add(0, 1, 0));
+        context.waitTicks(60);
+        shoot("m10-throne");
+        talk(n -> n.role().id().equals("caldren"));
+        context.waitTicks(60);
+        shoot("m10-talk-caldren");
+        say("You're Caldren");
+        say("You drank the wells dry");
+        say("Let them go");
+        context.waitTicks(40);
+        shoot("m10-talk-caldren-last");
+        say("[Draw]");
+        for (int i = 0; i < 24; i++) {
+            lookAt("caldren");
+            rest(14);
+            shoot("m10-caldren-" + (i < 10 ? "0" : "") + i);
+            if (i == 7) {
+                wounded("caldren", 0.55F);
+            } else if (i == 15) {
+                wounded("caldren", 0.25F);
+            }
+        }
+        for (int i = 0; i < 80 && standing(h -> (int) h.value("quest:thirteenth")) == 4; i++) {
+            hurt("caldren", 60);
+            rest(8);
+        }
+        shoot("m10-caldren-falls");
+        require("he has let go", h -> h.value("quest:thirteenth") == 5);
+        boolean again = false;
+        for (String end : System.getProperty("tour.crown", "worn").split(",")) {
+            if (again) {
+                // The crown lies on the step once more, and nobody has decided anything.
+                Guide.onServer(context, (server, player) -> Answers.forget(Heroes.of(player), "thirteenth", "crown_worn", "crown_broken", "crown_vesper", "forge_owed"));
+                deed("start thirteenth");
+                deed("stage thirteenth crown");
+                walk(throne.add(0, 0, 4), throne);
+                rest(60);
+            }
+            ending(end);
+            again = true;
+        }
+    }
+
+    /** What becomes of the crown, and what they say about it in town and at home. */
+    private void ending(String end) {
+        look(Keepsake.class, k -> k.topic().equals("crown"));
+        shoot("m10-crown-lies-" + end);
+        use();
+        context.waitTicks(60);
+        shoot("m10-crown-choice-" + end);
+        say(end.equals("worn") ? "[Put it on]" : end.equals("broken") ? "[Break it" : "[Hold it out");
+        for (int i = 0; i < 5; i++) {
+            context.waitTicks(8);
+            shoot("m10-crown-chosen-" + end + "-" + i);
+        }
+        say("[Go up into the light]");
+        if (end.equals("vesper")) {
+            vesper("minding", "The grass has grown", "I'll bring you some");
+        }
+        Guide.onServer(context, (server, player) -> player.getInventory().add(dev.dynasty.mod.combat.Make.set(new ItemStack(dev.dynasty.mod.combat.DynastyItems.get("greatsword")), dev.dynasty.combat.Grade.MASTERWORK)));
+        corvane("after-" + end, end.equals("worn") ? "It's still" : end.equals("broken") ? "Was any of it left" : "Was any of the crown left", "This one");
+        context.waitFor(m -> m.gui.screen() instanceof CounterScreen, 60);
+        context.waitTicks(10);
+        shoot("m10-crownforge-" + end);
+        Guide.press(context, "dynasty.counter.do.forge");
+        context.waitTicks(30);
+        shoot("m10-crownforged-" + end);
+        close();
+        require("one piece is Crown-forged", h -> h.value("flag:forge_owed") == 0 && h.player().getInventory().contains(i -> dev.dynasty.mod.combat.Make.of(i) == dev.dynasty.combat.Grade.CROWNFORGED));
+        go(campaignMark("maud"), 5);
+        talk(n -> n.role().id().equals("reeve"));
+        context.waitTicks(50);
+        shoot("m10-sunrise-" + end);
+        say("It was long enough");
+        context.waitTicks(20);
+        shoot("m10-story-over-" + end);
+        require("the story is over", h -> h.value("done:thirteenth") > 0);
+    }
+
+    /** Everything until the last door: twelve shards, what comes of putting them together, and what climbs out of the ground. */
+    private void shards() {
+                corvane("eleven", "You said there were eleven", "Who would do that", "Where is the nearest", "I'll go");
+        require("the second story begins", h -> h.value("quest:twelve") == 1);
+        shard(Sundered.IMPERIAL, "shard_vault");
+        corvane("orders", "Who signed it", "Then she's dead", "Then I'll be there first");
+        shard(Sundered.BARROW, "shard_barrow");
+        go(under(c -> Crown.on(c, Crown.step(c, Sundered.BARROW))), 5);
+        vesper("vesper", "You broke the crown", "Then why gather", "What are they for", "And the last shard", "I can");
+        require("the first half is told", h -> h.value("done:twelve") > 0 && h.value("quest:heads") == 1);
+        go(campaignMark("brooch"), 3);
+        lord();
+        context.waitTicks(50);
+        shoot("m10-brooch");
+        say("Eighty crowns");
+        say("Sleep well");
+        shard(Sundered.WELL, "shard_well");
+        corvane("strokes", "Vesper knows", "I'll excuse them");
+        conquer(Sundered.ARCHIVE, "m10-archive");
+        vesper("archive", "Thirteen", "Then I've been waking", "What do you mean to do", "I'll take them from you");
+        context.waitTicks(10);
+        for (int i = 0; i < 8; i++) {
+            lookAt("vesper");
+            rest(14);
+            shoot("m10-duel-" + i);
+        }
+        for (int i = 0; i < 40 && standing(h -> (int) h.value("flag:vesper_beaten")) == 0; i++) {
+            hurt("vesper", 12);
+            rest(8);
+        }
+        rest(20);
+        vesper("beaten", "Get up", "At the door, then");
+        require("all twelve are together", h -> h.value("done:heads") > 0 && h.value("quest:thirteenth") == 1 && h.value("flag:vesper_ally") > 0);
+        corvane("forging", "Put it together", "What have we done", "I'm on my way");
+        shoot("m10-sundering");
+        require("the ground is breaking open", h -> h.value("quest:thirteenth") == 2);
+        go(campaignMark("rising"), 5);
+        talk(n -> n.role().id().equals("reeve"));
+        context.waitTicks(40);
+        shoot("m10-talk-rising");
+        say("Now. Stay behind me");
+        waves("m10-rising", HumanoidNpc::isAggressive);
+        context.waitTicks(20);
+        shoot("m10-rising-won");
+        require("the village stands", h -> h.value("quest:thirteenth") == 3);
+        rift();
+    }
+
+    /** One of the places where the ground stands open, and what comes of standing there. */
+    private void rift() {
+        for (int i = 0; i < 20 && standing(h -> Rifts.open(campaign()).size()) == 0; i++) {
+            context.waitTicks(20);
+        }
+        require("the ground has torn somewhere", h -> !Rifts.open(campaign()).isEmpty());
+        Vec3 at = under(c -> Vec3.atBottomCenterOf(Rifts.open(c).getFirst().spot()));
+        go(at, 40);
+        context.waitTicks(100);
+        shoot("m10-rift-far");
+        Guide.onServer(context, (server, player) -> {
+            BlockPos on = dev.dynasty.mod.people.Footing.ground(player.level(), (int) at.x, (int) at.z + 9);
+            turn(player, Vec3.atBottomCenterOf(on), at.add(0, 2, 0));
+        });
+        context.waitTicks(40);
+        shoot("m10-rift");
+        waves("m10-rift", HumanoidNpc::isAggressive);
+        context.waitTicks(20);
+        shoot("m10-rift-closed");
+        require("it has closed", h -> campaign().marks().contains("rifts_closed/1"));
+    }
+
+    /** Speaks with the magister, and says these things one after another. */
+    private void corvane(String name, String... words) {
+        go(campaignMark("corvane"), 4);
+        context.waitTicks(40);
+        talk(n -> n.role().id().equals("magister"));
+        context.waitTicks(50);
+        shoot("m10-corvane-" + name);
+        for (String w : words) {
+            say(w);
+        }
+    }
+
+    private void vesper(String name, String... words) {
+        talk(n -> n.role().id().equals("vesper"));
+        context.waitTicks(60);
+        shoot("m10-vesper-" + name);
+        for (String w : words) {
+            say(w);
+        }
+    }
+
+    /** Goes to the end of a place, beats whoever it belongs to and takes what they kept. */
+    private void shard(Sundered part, String topic) {
+        conquer(part, "m10-" + topic);
+        look(Keepsake.class, k -> k.topic().equals(topic));
+        shoot("m10-" + topic + "-lies");
+        use();
+        context.waitTicks(50);
+        shoot("m10-" + topic + "-read");
+        say("[Take the shard");
+        context.waitTicks(10);
+        shoot("m10-" + topic + "-taken");
+        say("[Go]");
+    }
+
+    private void conquer(Sundered part, String name) {
+        Vec3 end = under(c -> Crown.on(c, Crown.end(c, part)));
+        walk(under(c -> Crown.on(c, Crown.place(c, part).last().spots("way/in").getFirst())), end.add(0, 1, 0));
+        rest(80);
+        shoot(name + "-hall");
+        walk(end.add(0, 0, 6), end.add(0, 1, 0));
+        for (int i = 0; i < 90 && standing(h -> Crown.isWon(campaign(), part) ? 1 : 0) == 0; i++) {
+            Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(40), n -> n.isAlive() && n.isAggressive() && !n.isShielded())
+                    .forEach(n -> n.hurtServer(player.level(), player.damageSources().playerAttack(player), Math.max(20, n.getMaxHealth() / 10))));
+            rest(8);
+        }
+        require("nobody guards " + part + " any more", h -> Crown.isWon(campaign(), part));
+        rest(40);
+    }
+
+    private void hurt(String who, float much) {
+        Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(40), n -> n.role().id().equals(who) && n.isAlive() && !n.isShielded())
+                .forEach(n -> n.hurtServer(player.level(), player.damageSources().playerAttack(player), much)));
+    }
+
+    private void lookAt(String who) {
+        Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(40), n -> n.role().id().equals(who) && n.isAlive()).stream().findFirst()
+                .ifPresent(n -> turn(player, player.position(), n)));
+    }
+
+    /** Stands somewhere and looks at something else. */
+    private void walk(Vec3 at, Vec3 to) {
+        Guide.onServer(context, (server, player) -> turn(player, at, to));
+        context.waitTicks(20);
+    }
+
+    private Vec3 under(java.util.function.Function<Campaign, Vec3> what) {
+        AtomicReference<Vec3> at = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> at.set(what.apply(campaign())));
+        context.waitFor(m -> at.get() != null, 100);
+        return at.get();
+    }
+
+    // ---- the stories of the six peoples
+
+    /** Whose story, where they are first met, and its parts in order. */
+    private record Story(String companion, String mark, List<String> quests) {
+    }
+
+    private static final Map<String, Story> STORIES = new LinkedHashMap<>();
+
+    static {
+        STORIES.put("ostrane", new Story("maelis", "maelis", List.of("lists", "ford", "gate")));
+        STORIES.put("vaelmark", new Story("sigrun", "sigrun", List.of("beacon", "ring", "shieldwall")));
+        STORIES.put("sarith", new Story("idris", "idris", List.of("shortweight", "mint", "trueweight")));
+        STORIES.put("druhmar", new Story("wren", "wren", List.of("teeth", "axeline", "roots")));
+        STORIES.put("celestine", new Story("cassian", "cassian", List.of("rollcall", "standard", "dismissed")));
+        STORIES.put("grael", new Story("dace", "dace", List.of("beacons", "sallow", "ash")));
+        STORIES.put("lantern", new Story("ysolt", "ysolt_hall", List.of("exam", "darklamp", "lantern")));
+        STORIES.put("door", new Story("decimus", "decimus", List.of("relief")));
+    }
+
+    /** Every story of the peoples from the first word to the last, {@code -Dtour.stories=ostrane,vaelmark}. Nobody told this wanderer what to say: they read their journal and look for the answer that leads on. */
+    private void stories() {
+        List.of("coin 60000", "renown 200", "start twelve", "finish twelve").forEach(this::deed);
+        String only = System.getProperty("tour.stories", "");
+        List<String> stuck = new ArrayList<>();
+        STORIES.forEach((name, story) -> {
+            if (!only.isEmpty() && !List.of(only.split(",")).contains(name)) {
+                return;
+            }
+            try {
+                story(name, story);
+            } catch (AssertionError e) {
+                // The others can be told all the same.
+                stuck.add(name + ": " + e.getMessage());
+                System.out.println("[stories] stuck: " + name + ": " + e);
+                context.takeScreenshot(TestScreenshotOptions.of("trouble-" + name).disableCounterPrefix());
+                over();
+                Guide.onServer(context, (server, player) -> Answers.hush(Heroes.of(player)));
+            }
+            deed("leave " + story.companion());
+        });
+        if (!stuck.isEmpty()) {
+            throw new AssertionError("Stories that go no further: " + stuck);
+        }
+    }
+
+    private void story(String name, Story story) {
+        go(campaignMark(story.mark()), 3);
+        context.waitTicks(40);
+        talk(n -> n.role().id().equals(story.companion()));
+        context.waitTicks(50);
+        shoot("m10-" + story.companion() + "-met");
+        if (name.equals("door")) {
+            // He comes along first and is relieved later.
+            seek("join " + story.companion());
+            over();
+        }
+        for (String quest : story.quests()) {
+            if (standing(h -> h.value("quest:" + quest) > 0 ? 1 : 0) == 0) {
+                if (!context.computeOnClient(m -> m.gui.screen() instanceof TalkScreen)) {
+                    talk(n -> n.role().id().equals(story.companion()));
+                    context.waitTicks(20);
+                }
+                seek("start " + quest);
+            }
+            over();
+            for (int i = 0; standing(h -> h.value("done:" + quest) > 0 ? 1 : 0) == 0; i++) {
+                if (i == 12) {
+                    throw new AssertionError(quest + " never ends");
+                }
+                follow(quest, story.companion());
+            }
+            shoot("m10-" + quest + "-done");
+            if (standing(h -> h.value("companion:" + story.companion()) > 0 ? 1 : 0) == 0) {
+                // Some want to be asked once it is over.
+                go(campaignMark(story.mark()), 3);
+                talk(n -> n.role().id().equals(story.companion()));
+                context.waitTicks(20);
+                seek("join " + story.companion());
+                over();
+            }
+            require(story.companion() + " has come along", h -> h.value("companion:" + story.companion()) > 0);
+        }
+    }
+
+    /** Does what the journal asks for next. */
+    private void follow(String quest, String companion) {
+        AtomicReference<Quest.Goal> next = new AtomicReference<>();
+        AtomicReference<String> stage = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            Hero h = Heroes.of(player);
+            var entry = h.saga().quests().entries().get(quest);
+            var at = QuestLog.stage(Campaign.rules().quests().get(quest), entry);
+            stage.set(at.id());
+            next.set(at.goals().stream().filter(g -> h.saga().quests().awaits(Campaign.rules().quests(), g.event())).findFirst().orElseThrow(() -> new AssertionError(quest + "/" + at.id() + " waits for nothing")));
+        });
+        context.waitFor(m -> next.get() != null, 100);
+        var goal = next.get();
+        String name = "m10-" + quest + "-" + stage.get();
+        System.out.println("[stories] " + quest + "/" + stage.get() + ": " + goal.event() + " at " + goal.mark());
+        String verb = goal.event().substring(0, goal.event().indexOf(':'));
+        var rules = Campaign.rules().scenes();
+        switch (verb) {
+            case "clear" -> empty(goal.mark(), name);
+            case "hold" -> {
+                go(campaignMark(goal.mark()), 4);
+                context.waitTicks(60);
+                shoot(name + "-place");
+                var fight = rules.fights().get(goal.event().substring(5));
+                if (!fight.arrival()) {
+                    take(rules.parts().values().stream().filter(p -> p.at().equals(fight.at()) && !p.item().isEmpty()).findFirst().orElseThrow().id(), name, "cue fight/" + fight.id());
+                }
+                battle(name, fight.id());
+            }
+            case "take", "light" -> {
+                AtomicReference<String> part = new AtomicReference<>();
+                Guide.onServer(context, (server, player) -> {
+                    Hero h = Heroes.of(player);
+                    part.set(rules.parts().values().stream().filter(p -> (p.id().equals(goal.mark()) || p.id().startsWith(goal.mark() + "_")) && !p.item().isEmpty() && p.due(h) && !h.saga().flags().contains(p.taken()))
+                            .findFirst().orElseThrow(() -> new AssertionError("Nothing left of " + goal.mark())).id());
+                });
+                context.waitFor(m -> part.get() != null, 100);
+                if (rules.parts().get(part.get()).at().endsWith(Scenes.END)) {
+                    empty(part.get(), name);
+                } else {
+                    go(campaignMark(part.get()), 3);
+                    context.waitTicks(50);
+                }
+                take(part.get(), name + "-" + part.get(), "event " + goal.event());
+            }
+            default -> {
+                var part = rules.parts().get(goal.mark());
+                if (part != null && part.at().endsWith(Scenes.END)) {
+                    empty(goal.mark(), name);
+                }
+                boolean own = goal.mark().equals(companion) && standing(h -> h.value("companion:" + companion) > 0 ? 1 : 0) == 1;
+                if (!own) {
+                    go(campaignMark(goal.mark()), 3);
+                    context.waitTicks(40);
+                }
+                Predicate<HumanoidNpc> who = part == null ? n -> n.role().id().equals(goal.mark().equals("corvane") ? "magister" : goal.mark())
+                        : n -> n.role().id().equals(part.role()) && (own || n.getCustomName() != null && n.getCustomName().getString().equals(part.name()));
+                talk(who);
+                context.waitTicks(50);
+                shoot(name + "-talk");
+                if (!seek("event " + goal.event(), "fight")) {
+                    // It has come to blows.
+                    over();
+                    for (int i = 0; i < 6; i++) {
+                        Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(30), who).stream().findFirst().ifPresent(n -> turn(player, player.position(), n)));
+                        rest(14);
+                        shoot(name + "-duel-" + i);
+                    }
+                    for (int i = 0; i < 60 && standing(h -> h.saga().flags().contains(part.beaten()) ? 1 : 0) == 0; i++) {
+                        Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(40), who.and(n -> n.isAlive() && n.isEnemy(player)))
+                                .forEach(n -> n.hurtServer(player.level(), player.damageSources().playerAttack(player), n.getMaxHealth() / 9)));
+                        rest(8);
+                    }
+                    require(part.name() + " is beaten", h -> h.saga().flags().contains(part.beaten()));
+                    rest(30);
+                    shoot(name + "-beaten");
+                    return;
+                }
+                if (verb.equals("tell") && standing(h -> h.value("companion:" + companion) > 0 ? 1 : 0) == 0 && goal.mark().equals(companion)) {
+                    seek("join " + companion);
+                }
+                over();
+            }
+        }
+    }
+
+    /** Picks something up, or does with it what can be done with it. */
+    private void take(String part, String name, String deed) {
+        var p = Campaign.rules().scenes().parts().get(part);
+        look(Keepsake.class, k -> k.topic().equals(p.talk()));
+        shoot(name + "-lies");
+        use();
+        context.waitTicks(40);
+        shoot(name + "-read");
+        seek(deed);
+        over();
+        context.waitTicks(10);
+    }
+
+    /** Looks through everything that can be said for the shortest way to something, and says it; false if only the last of several was to be had. */
+    private boolean seek(String... deeds) {
+        context.waitFor(m -> m.gui.screen() instanceof TalkScreen, 100);
+        for (int d = 0; d < deeds.length; d++) {
+            for (int step = 0; step < 14; step++) {
+                String deed = deeds[d];
+                AtomicReference<String> say = new AtomicReference<>();
+                Guide.onServer(context, (server, player) -> say.set(Answers.way(Heroes.of(player), deed)));
+                context.waitFor(m -> say.get() != null, 100);
+                if (say.get().equals("none")) {
+                    break;
+                }
+                if (say.get().equals("here")) {
+                    return d == 0 || deeds.length == 1;
+                }
+                boolean last = say.get().startsWith("!");
+                say(say.get().substring(1));
+                context.waitTicks(8);
+                if (last) {
+                    return d == 0;
+                }
+            }
+        }
+        throw new AssertionError("Nothing that can be said leads to " + List.of(deeds));
+    }
+
+    /** Goes down to the end of a place under the land and leaves nobody there. */
+    private void empty(String mark, String name) {
+        Vec3 door = campaignMark(mark);
+        AtomicReference<Delve> place = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> place.set(campaign().land().delves().stream().min(Comparator.comparingDouble(d -> Math.hypot(d.step().x() - door.x, d.step().z() - door.z))).orElseThrow()));
+        context.waitFor(m -> place.get() != null, 100);
+        Delve d = place.get();
+        go(door, 9);
+        context.waitTicks(40);
+        shoot(name + "-door");
+        Vec3 end = under(c -> Crown.on(c, d.last().spots("lord").getFirst()));
+        walk(under(c -> Crown.on(c, d.last().spots("way/in").getFirst())), end.add(0, 1, 0));
+        rest(60);
+        shoot(name + "-hall");
+        walk(end.add(0, 0, 6), end.add(0, 1, 0));
+        for (int i = 0; i < 90 && standing(h -> DelveDirector.isCleared(campaign(), d.place()) ? 1 : 0) == 0; i++) {
+            Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(40), n -> n.isAlive() && n.isEnemy(player) && !n.isShielded())
+                    .forEach(n -> n.hurtServer(player.level(), player.damageSources().playerAttack(player), Math.max(20, n.getMaxHealth() / 10))));
+            rest(8);
+        }
+        require("nobody guards " + mark + " any more", h -> DelveDirector.isCleared(campaign(), d.place()));
+        rest(50);
+        walk(end.add(0, 0, 4), end.add(0, 1, 0));
+    }
+
+    /** Holds a place against everybody who comes, however many times they do. */
+    private void battle(String name, String id) {
+        for (int i = 0; i < 30 && standing(h -> Raid.is(id) ? 1 : 0) == 0; i++) {
+            rest(10);
+        }
+        require(id + " begins", h -> Raid.is(id));
+        rest(30);
+        shoot(name + "-ready");
+        int wave = 0;
+        for (int i = 0; i < 260 && standing(h -> Raid.is(id) ? 1 : 0) == 1; i++) {
+            int now = standing(h -> Raid.wave());
+            boolean near = standing(h -> Raid.foremost().map(o -> o.distanceTo(h.player().position()) < 12).orElse(false) ? 1 : 0) == 1;
+            if (now > wave && near) {
+                wave = now;
+                for (int k = 0; k < 3; k++) {
+                    Guide.onServer(context, (server, player) -> Raid.foremost().ifPresent(o -> turn(player, player.position(), o.add(0, 1.3, 0))));
+                    rest(14);
+                    shoot(name + "-wave-" + now + "-" + k);
+                }
+            }
+            if (now == wave) {
+                Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(110), n -> n.isAlive() && n.isEnemy(player))
+                        .forEach(n -> n.hurtServer(player.level(), player.damageSources().playerAttack(player), Math.max(14, n.getMaxHealth() / 8))));
+            }
+            rest(10);
+        }
+        require(id + " is over", h -> !Raid.is(id));
+        shoot(name + "-won");
+        rest(20);
+    }
+
     // ---- hands and eyes
 
     private static Campaign campaign() {
@@ -4305,6 +4897,6 @@ public final class WandererTour implements FabricClientGameTest {
         if (FAST && !name.matches(System.getProperty("tour.pictures", ""))) {
             return;
         }
-        context.takeScreenshot(TestScreenshotOptions.of(name.matches("m[5679]-.*|gear-.*") ? name : "m4-" + name).withSize(Guide.WIDTH, Guide.HEIGHT).disableCounterPrefix());
+        context.takeScreenshot(TestScreenshotOptions.of(name.matches("m(5|6|7|9|10)-.*|gear-.*") ? name : "m4-" + name).withSize(Guide.WIDTH, Guide.HEIGHT).disableCounterPrefix());
     }
 }

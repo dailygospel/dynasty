@@ -7,6 +7,7 @@ import dev.dynasty.strategy.worldgen.PointOfInterest;
 import dev.dynasty.strategy.worldgen.SettlementSite;
 import dev.dynasty.terrain.Ground;
 import dev.dynasty.terrain.LandChunk;
+import dev.dynasty.terrain.Delve;
 import dev.dynasty.terrain.SitePlan;
 import dev.dynasty.terrain.Vault;
 import java.util.HashMap;
@@ -178,6 +179,11 @@ public final class Grounds {
         }
         for (PointOfInterest p : c.sim().map().pointsOfInterest()) {
             if (Math.hypot(p.x() - x, p.z() - z) < (p.kind() == PointOfInterest.Kind.BANDIT_HIDEOUT ? 70 : 30)) {
+                return true;
+            }
+        }
+        for (Delve d : c.land().delves()) {
+            if (Math.hypot(d.x() - x, d.z() - z) < 45) {
                 return true;
             }
         }

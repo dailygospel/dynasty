@@ -6,10 +6,13 @@ import dev.dynasty.combat.Grade;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.combat.ArmourItem;
 import dev.dynasty.mod.combat.Combat;
+import dev.dynasty.mod.combat.DynastySounds;
 import dev.dynasty.mod.combat.Make;
 import dev.dynasty.mod.combat.ShieldItem;
 import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.holding.Ledger;
+import dev.dynasty.mod.magic.Magic;
+import dev.dynasty.mod.magic.SpellFx;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.net.Topics;
 import dev.dynasty.rpg.character.Boon;
@@ -27,12 +30,15 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
 
 /** Where gear is made better, and where pieces with a history come from. */
 public final class Forge {
+    /** Remembered as long as the splinters of the crown lie on Corvane's table. */
+    static final String OWED = "forge_owed";
     private static final String SLOT = "slot:";
     /** Share of the usual price in a smithy of one's own. */
     private static final double OWN = 0.6;
@@ -116,6 +122,41 @@ public final class Forge {
                     1, price, 0, 100, no.isEmpty()));
         }
         return rows;
+    }
+
+    /** @return one row for each piece they carry that is as good as hands can make it */
+    static List<Topics.Row> masterworks(Hero hero) {
+        List<Topics.Row> rows = new ArrayList<>();
+        boolean owed = hero.saga().flags().contains(OWED);
+        for (int slot : ORDER) {
+            ItemStack stack = hero.player().getInventory().getItem(slot);
+            if (!stack.isEmpty() && Campaign.rules().smithing().pieces().containsKey(id(stack)) && Make.of(stack) == (owed ? Grade.MASTERWORK : Grade.CROWNFORGED)) {
+                rows.add(new Topics.Row(SLOT + slot, name(stack), owed ? Line.of("dynasty.crownforge.text", gain(stack, Grade.CROWNFORGED).nested()) : Line.of("dynasty.crownforge.done"), 1, 0, 0, 100, owed));
+            }
+        }
+        return rows;
+    }
+
+    /**
+     * Works the splinters of the Crown of Ley into a Masterwork. There are enough of them for one piece and no other.
+     *
+     * @param hero whose piece
+     * @param what row of the counter
+     * @return whether it was done
+     */
+    static boolean crown(Hero hero, String what) {
+        Inventory bags = hero.player().getInventory();
+        if (masterworks(hero).stream().noneMatch(r -> r.open() && r.id().equals(what)) || !hero.saga().flags().remove(OWED)) {
+            return false;
+        }
+        ItemStack stack = bags.getItem(Integer.parseInt(what.substring(SLOT.length())));
+        Make.set(stack, Grade.CROWNFORGED);
+        bags.setChanged();
+        ServerPlayer p = hero.player();
+        Magic.show(hero.campaign().level(), new SpellFx(SpellFx.Kind.INSCRIBE, "star", p.getId(), p.position().add(p.getLookAngle().scale(1.6)).add(0, 1.2, 0), 2));
+        Magic.sound(hero.campaign().level(), p.position(), DynastySounds.CROWN, 1);
+        hero.notice("triumph", name(stack), Line.of("dynasty.notice.forged.crownforged"));
+        return true;
     }
 
     /** What a piece does now, and what it will do. */

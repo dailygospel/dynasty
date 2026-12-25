@@ -317,7 +317,7 @@ def veins(seed, wide=0.1):
     return f
 
 
-def dead_face(m, skin, seed, helm=False):
+def dead_face(m, skin, seed, helm=False, light=(190, 255, 246), cracks=(70, 190, 180), hollow=(6, 12, 16)):
     """Hollow, lipless; no eyes, only what looks out of them."""
     face(m, skin, (30, 60, 60), S.SHROUD, seed, old=1, grim=1)
     # The face painted for the living is no use here.
@@ -330,8 +330,8 @@ def dead_face(m, skin, seed, helm=False):
     cheek = lambda p, s: (s.n[2] > 0.1) & (np.abs(np.abs(p[..., 0]) - 3) < 0.5) & (p[..., 1] < 26.5) & (p[..., 1] > 24.5)  # noqa: E731
     teeth = S.stamp(("x.xx.x", "x.xx.x"), -1.5, 25.5, letter="x")
     mouth = S.stamp(("xxxxxxxx", "xxxxxxxx"), -2.0, 25.5, letter="x")
-    paint = S.over(base, (ring, S.flesh(skin, seed, 0.12)), (pit, np.array([6, 12, 16.0])), (nose, S.flesh(skin, seed, 0.1)), (crack, shining((70, 190, 180))), (cheek, S.flesh(skin, seed, 0.22)), (mouth, np.array([10, 18, 20.0])), (teeth, S.BONE[4]),
-                   (glow, shining((190, 255, 246))))
+    paint = S.over(base, (ring, S.flesh(skin, seed, 0.12)), (pit, np.array(hollow, float)), (nose, S.flesh(skin, seed, 0.1)), (crack, shining(cracks)), (cheek, S.flesh(skin, seed, 0.22)), (mouth, np.array(hollow, float) * 1.4), (teeth, S.BONE[4]),
+                   (glow, shining(light)))
     for f in m.head:
         f.paint = paint
     m.faces = [f for f in m.faces if f.part not in ("blink", "speak")]

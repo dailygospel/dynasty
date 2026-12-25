@@ -1,6 +1,5 @@
 package dev.dynasty.mod.client.fx;
 
-import dev.dynasty.combat.Role;
 import dev.dynasty.mod.client.fx.Glow.Cell;
 import dev.dynasty.mod.combat.DynastyParticles;
 import dev.dynasty.mod.combat.ShieldItem;
@@ -146,16 +145,17 @@ public final class Clash {
     }
 
     private static void flesh(ClientLevel level, Entity victim, Vec3 at, Vec3 away, Vec3 way, boolean heavy) {
-        boolean drowned = victim instanceof HumanoidNpc n && n.role().side() == Role.Side.DROWNED;
-        boolean clad = victim instanceof HumanoidNpc n && STEEL.contains(n.role().armour().id());
-        int fresh = drowned ? 0x9CCBDD : 0x9A1712;
-        int late = drowned ? 0x3C6C80 : 0x4A0706;
+        Essence e = Essence.of(victim);
+        boolean bleeds = !(victim instanceof HumanoidNpc n) || n.role().breathes();
+        boolean clad = victim instanceof HumanoidNpc m && STEEL.contains(m.role().armour().id());
+        int fresh = e.fresh();
+        int late = e.late();
         double k = heavy ? 1.5 : 1;
         double g = ground(level, at);
         // The cut itself: a line of light that closes at once.
-        Motes.light(Cell.EMBER, at.subtract(way.scale(0.12))).fly(way.scale(0.09 * k)).drag(0.62).size(0.035 * k, 0.008).streak(9).tint(0xFFFFFF, drowned ? 0x9CDCF5 : 0xFF8A66)
+        Motes.light(Cell.EMBER, at.subtract(way.scale(0.12))).fly(way.scale(0.09 * k)).drag(0.62).size(0.035 * k, 0.008).streak(9).tint(0xFFFFFF, e.light())
                 .strength(1, 0.02).life(5);
-        Motes.light(Cell.STAR, at).size(0.34 * k, 0.05).tint(0xFFFFFF, drowned ? 0x9CDCF5 : 0xFFB59A).roll(angle(), 0).strength(0.75, 0.02).life(3);
+        Motes.light(Cell.STAR, at).size(0.34 * k, 0.05).tint(0xFFFFFF, e.light()).roll(angle(), 0).strength(0.75, 0.02).life(3);
         if (clad) {
             sparks(level, at, away, way, heavy ? 16 : 9, 0.1);
         }
@@ -169,7 +169,7 @@ public final class Clash {
             Motes.mist(Cell.MOTE, at).fly(d).drag(0.94).lift(-0.026).floor(g).size(0.03 + 0.035 * r().nextDouble(), 0.02).streak(0.5).tint(fresh, late)
                     .strength(1, 0.01).life(12 + r().nextInt(14));
         }
-        if (!drowned) {
+        if (bleeds) {
             burst(level, DynastyParticles.BLOOD, at, way.scale(0.12).add(away.scale(0.05)), 0.07, heavy ? 8 : 4);
         }
     }

@@ -33,7 +33,7 @@ import net.minecraft.world.phys.EntityHitResult;
 /** Compass, story, company, mana, great enemies and whoever stands before the player. */
 public final class Overlay {
     /** Whose health is shown across the screen rather than above their head. */
-    public static final Set<String> GREAT = Set.of("warden", "prelate", "vane", "rook", "hamo");
+    public static final Set<String> GREAT = Set.of("warden", "prelate", "vane", "rook", "hamo", "exarch", "barrow_king", "blighted_foreman", "troll_mother", "listener", "abbot", "caldren", "vesper", "sallow");
 
     private static final int TAPE = 200;
     private static final float DEGREES = 130;
@@ -153,7 +153,7 @@ public final class Overlay {
             double dz = m.z() + 0.5 - me.getZ();
             double far = Math.hypot(dx, dz);
             boolean story = m.kind().equals("quest") || m.kind().equals("side") || m.kind().equals("work");
-            boolean sought = story || m.kind().equals("stash");
+            boolean sought = story || m.kind().equals("stash") || m.kind().equals("rift");
             float off = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(dx, -dz)) - yaw);
             float k = edge(off);
             if (sought && k <= 0) {

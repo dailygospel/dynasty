@@ -16,6 +16,7 @@ import dev.dynasty.rpg.story.Gamble;
 import dev.dynasty.rpg.story.Lead;
 import dev.dynasty.rpg.story.Quest;
 import dev.dynasty.rpg.story.QuestLog;
+import dev.dynasty.rpg.story.Scenes;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -92,6 +93,7 @@ class StoryTest {
     @Test
     void everyGoalCanBeReached() {
         Set<String> said = new HashSet<>(WORLD);
+        said.addAll(RULES.scenes().events());
         for (Dialogue d : RULES.dialogues().values()) {
             for (Dialogue.Node n : d.nodes().values()) {
                 Audit.deeds(n).stream().filter(x -> x.verb().equals("event")).forEach(x -> said.add(x.args().get(0)));
@@ -217,7 +219,7 @@ class StoryTest {
     }
 
     private static List<String> audit(Dialogue d) {
-        return new Audit(List.of(d), Set.of("bell"), Set.of("isolde"), List.of(), List.of()).problems();
+        return new Audit(List.of(d), Set.of("bell"), Set.of("isolde"), List.of(), List.of(), new Scenes(Map.of(), Map.of(), Map.of())).problems();
     }
 
     /** The audit is only worth something if it notices each kind of mistake. */
@@ -313,11 +315,11 @@ class StoryTest {
         }
     }
 
-    /** Four people with a story each, who agree with nobody about everything. */
+    /** A dozen people with a story each, who agree with nobody about everything. */
     @Test
     void companionsHaveAStoryAndAMindOfTheirOwn() {
-        assertEquals(4, RULES.companions().size());
-        assertEquals(4, RULES.companions().values().stream().map(CompanionProfile::quest).distinct().count());
+        assertEquals(12, RULES.companions().size());
+        assertEquals(12, RULES.companions().values().stream().map(CompanionProfile::quest).distinct().count());
         Set<String> deeds = new HashSet<>();
         RULES.dialogues().values().forEach(d -> d.nodes().values().forEach(n -> Audit.deeds(n).stream().filter(x -> x.verb().equals("mood")).forEach(x -> deeds.add(x.args().get(0)))));
         for (CompanionProfile p : RULES.companions().values()) {

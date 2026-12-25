@@ -77,6 +77,40 @@ public final class SettlementBuilder {
         return out;
     }
 
+    /**
+     * Whether something stands where it should. Land that was made before there were such things has none of it.
+     *
+     * @param level level
+     * @param p a building
+     * @return whether most of it is there
+     */
+    public static boolean stands(ServerLevel level, SitePlan.Piece p) {
+        int there = 0;
+        int asked = 0;
+        int n = 0;
+        for (Map.Entry<BlockPos, BlockState> e : parts(level, p).entrySet()) {
+            if (n++ % 7 == 0) {
+                asked++;
+                there += level.getBlockState(e.getKey()).is(e.getValue().getBlock()) ? 1 : 0;
+            }
+        }
+        return there * 2 > asked;
+    }
+
+    /**
+     * Builds something in land that is there already.
+     *
+     * @param level level
+     * @param p a building
+     */
+    public static void raise(ServerLevel level, SitePlan.Piece p) {
+        StructureTemplate template = level.getServer().getStructureTemplateManager().get(Identifier.fromNamespaceAndPath(DynastyMod.MOD_ID, p.blueprint().id())).orElseThrow();
+        Rotation turn = TURNS[p.turns()];
+        BlockPos origin = template.getZeroPositionWithTransform(new BlockPos(p.x(), p.y() - p.blueprint().sink(), p.z()), Mirror.NONE, turn);
+        template.placeInWorld(level, origin, new BlockPos(p.x(), p.y(), p.z()),
+                new StructurePlaceSettings().setRotation(turn).setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING).setKnownShape(true), RandomSource.create(origin.asLong()), QUIET);
+    }
+
     /** Writes down what would be built, and builds none of it. */
     private record Survey(Map<BlockPos, BlockState> out, Rotation turn) implements StructureProcessor {
         @Override
@@ -118,6 +152,25 @@ public final class SettlementBuilder {
             }
             template.placeInWorld(level, origin, new BlockPos(p.x(), p.y(), p.z()), settings,
                     RandomSource.create(origin.asLong()), QUIET);
+            if (p.blueprint().id().startsWith("delve/")) {
+                weed(level, pos, p);
+            }
+        }
+    }
+
+    /** Takes away what grew in caves on rock that a room has replaced. */
+    private static void weed(WorldGenLevel level, ChunkPos pos, SitePlan.Piece p) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        int low = p.y() - p.blueprint().sink();
+        for (int x = Math.max(p.x(), pos.getMinBlockX()) - 1; x <= Math.min(p.maxX(), pos.getMaxBlockX()) + 1; x++) {
+            for (int z = Math.max(p.z(), pos.getMinBlockZ()) - 1; z <= Math.min(p.maxZ(), pos.getMaxBlockZ()) + 1; z++) {
+                for (int y = low - 1; y <= low + p.blueprint().height(); y++) {
+                    BlockState s = level.getBlockState(at.set(x, y, z));
+                    if (s.is(Blocks.GLOW_LICHEN) && !s.canSurvive(level, at)) {
+                        level.setBlock(at, s.getFluidState().createLegacyBlock(), QUIET);
+                    }
+                }
+            }
         }
     }
 

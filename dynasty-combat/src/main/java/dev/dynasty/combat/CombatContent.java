@@ -102,7 +102,8 @@ public final class CombatContent {
             }
             roles.put(id, new Role(id, known(weapons, text(o, "weapon")), shield, known(armours, text(o, "armour")), num(o, "health"),
                     num(o, "speed"), num(o, "size"),
-                    Role.Side.valueOf(text(o, "side").toUpperCase(Locale.ROOT)), (int) num(o, "looks"), spells,
+                    Role.Side.valueOf(text(o, "side").toUpperCase(Locale.ROOT)),
+                    o.has("nature") ? Role.Nature.valueOf(text(o, "nature").toUpperCase(Locale.ROOT)) : Role.Nature.LIVING, (int) num(o, "looks"), spells,
                     Optional.ofNullable(o.get("steed")).map(e -> known(steeds, e.getAsString())),
                     Optional.ofNullable(o.get("sidearm")).map(e -> known(weapons, e.getAsString())), new Temper((int) num(t, "reaction"), num(t, "defence"), num(t, "timing"),
                     num(t, "dodging"), num(t, "aggression"), num(t, "heavy"), (int) num(t, "combo"))));

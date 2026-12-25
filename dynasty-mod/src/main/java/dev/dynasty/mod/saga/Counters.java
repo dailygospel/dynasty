@@ -91,6 +91,18 @@ final class Counters {
         }
     }
 
+    /** The splinters of the crown lie ready, and wait for one piece of work. */
+    static void crownforge(Hero hero) {
+        if (!hero.saga().flags().contains(Forge.OWED)) {
+            return;
+        }
+        if (Forge.masterworks(hero).isEmpty()) {
+            hero.notice("hint", Line.of("dynasty.notice.no_masterwork"), Line.of("dynasty.notice.no_masterwork.text"));
+        } else if (open(hero, "crownforge", "") != null) {
+            show(hero);
+        }
+    }
+
     static void enchant(Hero hero) {
         if (open(hero, "enchant", "") != null) {
             show(hero);
@@ -101,6 +113,18 @@ final class Counters {
         if (open(hero, "hire", "") != null) {
             show(hero);
         }
+    }
+
+    /** An order lends out those it has trained. */
+    static void enrol(Hero hero, String order) {
+        if (open(hero, "hire", order) != null) {
+            show(hero);
+        }
+    }
+
+    /** Who can be hired where the player stands: the soldiers of the people who live there, or those of an order. */
+    private static List<Troop> troops(Desk d, Settlement s) {
+        return d.shop.isEmpty() ? Campaign.rules().troops(s.culture().toString()) : Campaign.rules().order(d.shop);
     }
 
     static void board(Hero hero) {
@@ -169,13 +193,14 @@ final class Counters {
                 rows.addAll(Forge.rows(hero, d.town));
                 rows.addAll(Crafts.toils(hero, Skill.SMITHING, d.town));
             }
+            case "crownforge" -> rows.addAll(Forge.masterworks(hero));
             case "enchant" -> {
                 // Everybody can mend lamps; the rest is for a few.
                 rows.addAll(Crafts.toils(hero, Skill.ENCHANTING, d.town));
                 rows.addAll(Crafts.enchantments(hero, d.town));
             }
             case "hire" -> {
-                for (Troop t : Campaign.rules().troops(s.culture().toString())) {
+                for (Troop t : troops(d, s)) {
                     String no = refusal(hero, s, t);
                     rows.add(new Topics.Row(t.id(), Line.of("dynasty.troop." + t.id()), !no.isEmpty() ? Line.of("dynasty.shop." + no, s.name(), hero.saga().rank().soldiers())
                             : Line.of("dynasty.shop.wage", Gossip.money(t.wage())), 1, charmed(hero, t.bounty()), 0, 100, no.isEmpty()));
@@ -207,6 +232,10 @@ final class Counters {
     private static String refusal(Hero hero, Settlement s, Troop t) {
         if (hero.saga().company().soldiers() >= hero.saga().rank().soldiers()) {
             return "company_full";
+        }
+        if (!t.order().isEmpty()) {
+            // They are nobody's garrison, and no crown's either.
+            return "";
         }
         if (t.tier() > 1 && s.garrison() < SPARE) {
             return "none_spare";
@@ -355,6 +384,13 @@ final class Counters {
     }
 
     static void better(Hero hero, String what) {
+        if (at(hero, "crownforge")) {
+            if (Forge.crown(hero, what)) {
+                show(hero);
+                hero.sync();
+            }
+            return;
+        }
         boolean forge = at(hero, "forge");
         if (!forge && !at(hero, "enchant")) {
             return;
@@ -381,7 +417,7 @@ final class Counters {
         }
         Campaign c = hero.campaign();
         Settlement s = c.settlement(hero.desk().town);
-        if (!refusal(hero, s, t).isEmpty() || Campaign.rules().troops(s.culture().toString()).stream().noneMatch(x -> x.id().equals(what))) {
+        if (!refusal(hero, s, t).isEmpty() || troops(hero.desk(), s).stream().noneMatch(x -> x.id().equals(what))) {
             return;
         }
         var random = hero.player().getRandom();

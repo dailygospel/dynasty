@@ -1,6 +1,7 @@
 package dev.dynasty.mod.entity;
 
 import dev.dynasty.mod.saga.Talks;
+import dev.dynasty.mod.stage.Cast;
 import dev.dynasty.mod.work.Worksites;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -90,7 +91,10 @@ public final class Keepsake extends Entity {
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         if (player instanceof ServerPlayer p && hand == InteractionHand.MAIN_HAND) {
             if (!Worksites.touch(p, this)) {
-                Talks.look(p, topic(), position(), this::discard);
+                Talks.look(p, topic(), position(), () -> {
+                    Cast.took(p, this);
+                    discard();
+                });
             }
         }
         return InteractionResult.SUCCESS;

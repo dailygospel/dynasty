@@ -54,6 +54,9 @@ import java.util.List;
 public final class Simulation implements StrategicWorld {
     /** Security gained by a settlement when somebody rids it of its outlaws. */
     private static final double RELIEF = 6;
+    /** Share of its people a settlement loses to what climbs out of the ground, and how much less safe the rest feel. */
+    private static final double SCOURGED = 0.07;
+    private static final double FEAR = 25;
     /** Days after which overgrown realms may crack, and how likely they do it then, against a year of history. */
     private static final int SEASON = 28;
     private static final double UNREST = 0.5;
@@ -295,6 +298,14 @@ public final class Simulation implements StrategicWorld {
                 }
                 state.put(clan.withTreasury(clan.treasury() + c.pence()));
                 balance(c.pence());
+                yield new CommandResult.Accepted();
+            }
+            case StrategicCommand.Scourge c -> {
+                Settlement s = state.settlements().get(c.settlement());
+                if (s == null || s.ruined()) {
+                    yield new CommandResult.Rejected("Nobody lives there");
+                }
+                state.put(s.withFewer((int) Math.ceil(s.population() * SCOURGED)).withSafer(-FEAR));
                 yield new CommandResult.Accepted();
             }
             case StrategicCommand.ShiftAether c -> {

@@ -153,7 +153,7 @@ Status: see [verification/M7.md](verification/M7.md). Blueprints that players sa
 
 ## M7.5 — Worn Trails
 
-**Goal**: the land shows who passes through it. DYNASTY's own feature, not an added mod: grass, dirt and sand wear down where people really go. Not started; it follows M7 and the fixes under way.
+**Goal**: the land shows who passes through it. DYNASTY's own feature, not an added mod: grass, dirt and sand wear down where people really go.
 
 Deliverables: ground that wears down in steps under players, riders, traders, patrols and marching armies; trails that grow back once nobody uses them; blocks that match the roads there are and look right with Velumbra.
 Dependencies: M2 (roads), M6 (armies on the march), M7 (buildings and land of one's own).
@@ -162,6 +162,7 @@ Acceptance
 - Grounds of towns, castles and villages, fields, and whatever a player built are never worn away.
 - Wear is saved with the campaign, and older saves load unchanged.
 - No measurable cost to the server tick with a host of 150 on the march.
+Status: built together with M10; see [verification/M10.md](verification/M10.md).
 
 ## M8 — Diplomacy, Wars, Sieges
 
@@ -177,6 +178,7 @@ Status: built; see [verification/M9.md](verification/M9.md). Battle-mages and ma
 ## M10 — Main Campaign & Content Pass
 
 Deliverables: "The Sundered Crown" main questline, faction questlines, 12+ companions, 6+ dungeon types with loot by tier, late-game crisis. Gear follows GAME_DESIGN.md §5.5: imperial steel in every vault of a shard, storied pieces from the faction questlines, one Crown-forged piece at the end of the main story.
+Status: built; see [verification/M10.md](verification/M10.md). Battle-mages and the mages' college came with it. Prisoners were left out.
 
 ## M11 — Polish, Performance, Release Candidate
 

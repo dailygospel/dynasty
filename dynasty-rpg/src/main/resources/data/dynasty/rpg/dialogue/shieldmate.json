@@ -1,0 +1,7 @@
+{
+  "greetings": [["quest:shieldwall = 1", "stands"], ["", "idle"]],
+  "nodes": {
+    "stands": {"say": "We've been standing here since Tuesday. He won't sit down, so none of us can. If you're here to knock him over, his left knee's the bad one. I'm only saying.", "answers": [{"say": "Thank you.", "to": "end"}]},
+    "idle": {"say": "We're going home. My feet have forgotten how.", "answers": [{"say": "Go home.", "to": "end"}]}
+  }
+}

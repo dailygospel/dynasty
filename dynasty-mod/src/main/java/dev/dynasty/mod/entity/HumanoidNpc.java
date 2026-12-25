@@ -13,6 +13,7 @@ import dev.dynasty.mod.combat.Make;
 import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.people.Retinue.Comrade;
+import dev.dynasty.mod.people.WornGround;
 import dev.dynasty.mod.magic.Sorcery;
 import dev.dynasty.mod.saga.Heroes;
 import dev.dynasty.mod.saga.Talks;
@@ -78,7 +79,7 @@ public final class HumanoidNpc extends PathfinderMob {
     private static final EntityDataAccessor<Boolean> SHIELDED = SynchedEntityData.defineId(HumanoidNpc.class, EntityDataSerializers.BOOLEAN);
 
     /** Trades that men and women follow alike; every other look is a woman. */
-    private static final List<String> MIXED = List.of("commoner", "merchant", "innkeeper", "archer");
+    private static final List<String> MIXED = List.of("commoner", "merchant", "innkeeper", "archer", "lantern_adept", "lantern_magus");
     /** Soldiers are named after their people, {@code vaelmark_hunter}; among them, too, every other look is a woman. */
     private static final List<String> PEOPLES = List.of("ostrane", "vaelmark", "sarith", "druhmar", "celestine", "grael");
     private static final double EARSHOT = 4.5;
@@ -91,6 +92,8 @@ public final class HumanoidNpc extends PathfinderMob {
     private Purpose purpose = Purpose.NONE;
     /** Tick until which nobody shouts again. */
     private int hoarse;
+    /** Column they last left a footprint in. */
+    private long tread = Long.MIN_VALUE;
     private Goal task;
     private Service service;
     private boolean threading;
@@ -453,6 +456,9 @@ public final class HumanoidNpc extends PathfinderMob {
         super.customServerAiStep(level);
         Combat.of(this).tick();
         purpose.tick(this);
+        if ((tickCount & 3) == (getId() & 3)) {
+            tread = WornGround.step(this, tread);
+        }
         if (service == null && getTarget() != null && !(isEnemy(getTarget()) && purpose.pursues(this, getTarget()))) {
             setTarget(null);
         }
@@ -544,7 +550,7 @@ public final class HumanoidNpc extends PathfinderMob {
     /** @return whether it looks, and sounds, like a woman */
     public boolean isWoman() {
         return switch (role.id()) {
-            case "isolde", "esmeray", "reeve" -> true;
+            case "isolde", "esmeray", "reeve", "maelis", "sigrun", "wren", "dace", "ysolt", "yusra", "vesper" -> true;
             default -> isMixed() && (look() & 1) == 1;
         };
     }
@@ -619,13 +625,13 @@ public final class HumanoidNpc extends PathfinderMob {
         if (random.nextFloat() > (source.is(DamageTypeTags.IS_FIRE) && source.getEntity() == null ? 0.3F : 0.75F)) {
             return null;
         }
-        return role.side() == Side.DROWNED ? DynastySounds.DROWNED : DynastySounds.Voice.HURT.of(this);
+        return role.nature() != Role.Nature.LIVING ? DynastySounds.DROWNED : DynastySounds.Voice.HURT.of(this);
     }
 
     /** The drowned have a sound of their own, which the vault plays as they fall apart. */
     @Override
     protected SoundEvent getDeathSound() {
-        return role.side() == Side.DROWNED ? null : DynastySounds.Voice.DEATH.of(this);
+        return role.nature() != Role.Nature.LIVING ? null : DynastySounds.Voice.DEATH.of(this);
     }
 
     @Override
@@ -641,7 +647,7 @@ public final class HumanoidNpc extends PathfinderMob {
 
     /** Shouts at the enemy, though not every time. */
     void cry() {
-        if (role.side() == Side.DROWNED || tickCount <= hoarse) {
+        if (role.nature() != Role.Nature.LIVING || tickCount <= hoarse) {
             return;
         }
         if (getMainHandItem().getItem() instanceof WeaponItem w && w.weapon().isBlade()) {
@@ -717,7 +723,7 @@ public final class HumanoidNpc extends PathfinderMob {
 
     /** @return for how many ticks the body lies there: long enough to finish falling, and the drowned hold together no longer than that */
     public int lies() {
-        return role.side() == Side.DROWNED ? 34 : 80;
+        return !role.breathes() ? 34 : 80;
     }
 
     @Override

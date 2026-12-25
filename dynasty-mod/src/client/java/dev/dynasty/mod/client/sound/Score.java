@@ -104,13 +104,17 @@ public final class Score {
         }
         String zone = Known.world().zone();
         if (fighting) {
-            return great && zone.equals("vault") ? Mood.PRELATE : Mood.FIGHT;
+            return great && isBelow(zone) ? Mood.PRELATE : Mood.FIGHT;
         }
-        if (zone.equals("vault")) {
+        if (isBelow(zone)) {
             return Mood.VAULT;
         }
         boolean home = zone.equals("town") || zone.equals("village") || zone.equals("castle");
         return isNight() ? Mood.NIGHT : home ? Mood.HEARTH : Mood.DAY;
+    }
+
+    private static boolean isBelow(String zone) {
+        return zone.equals("vault") || zone.equals("delve");
     }
 
     private static boolean isNight() {
@@ -147,7 +151,7 @@ public final class Score {
         String now = "";
         if (me != null && !Known.isUnmade()) {
             now = switch (Known.world().zone()) {
-                case "vault" -> "vault";
+                case "vault", "delve" -> "vault";
                 case "town" -> isNight() ? "night" : "town";
                 default -> isNight() ? "night" : "day";
             };

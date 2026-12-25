@@ -1,0 +1,7 @@
+{
+  "greetings": [["", "look"]],
+  "nodes": {
+    "look": {"say": "It hangs over the water, and nothing holds it. Its reflection hangs below, and the reflection is moving. It sways like a bell. You begin to count the strokes without meaning to.", "answers": [{"say": "[Take the shard]", "do": ["set shard_well", "renown 8", "event take:shard_well", "cue shard_won", "vanish"], "to": "taken"}, {"say": "[Leave it for now]", "to": "end"}]},
+    "taken": {"say": "Twelve. And then, from very far down, under the water and under the stone, one more.", "answers": [{"say": "[Go]", "to": "end"}]}
+  }
+}

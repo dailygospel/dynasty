@@ -91,8 +91,7 @@ public final class VaultDirector {
     private final List<Foe> foes = new ArrayList<>();
     private final Map<String, HumanoidNpc> here = new HashMap<>();
     private final Map<String, Keepsake> things = new HashMap<>();
-    private final List<Ring> rings = new ArrayList<>();
-    private final List<Burst> bursts = new ArrayList<>();
+    private final Perils perils;
     private final Map<java.util.UUID, Integer> blessed = new HashMap<>();
     private Boss boss;
     private int sealTurning = -1;
@@ -105,6 +104,7 @@ public final class VaultDirector {
         this.c = c;
         this.level = c.level();
         this.vault = c.land().vault();
+        this.perils = new Perils(level, "", DamageType.ARCANE);
         Map<String, Integer> count = new HashMap<>();
         for (SitePlan.Piece p : vault.pieces()) {
             for (Anchor a : p.blueprint().anchors()) {
@@ -133,7 +133,7 @@ public final class VaultDirector {
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, entity) -> player.isCreative() || !protects(world, pos));
         UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
             BlockState s = world.getBlockState(hit.getBlockPos());
-            if (s.getBlock() instanceof VaultSeal || s.getBlock() instanceof Strongbox) {
+            if ((s.getBlock() instanceof VaultSeal || s.getBlock() instanceof Strongbox) && !DelveDirector.holds(world, hit.getBlockPos())) {
                 if (player instanceof ServerPlayer p && of() instanceof VaultDirector v && hand == net.minecraft.world.InteractionHand.MAIN_HAND) {
                     v.use(p, hit.getBlockPos(), s);
                 }
@@ -245,8 +245,7 @@ public final class VaultDirector {
         if (boss != null) {
             boss.tick(guests);
         }
-        rings.removeIf(r -> !r.tick());
-        bursts.removeIf(b -> !b.tick());
+        perils.tick();
     }
 
     /** Lamps light up one after the other, the nearest first, as if they had been waiting. */
@@ -550,7 +549,7 @@ public final class VaultDirector {
                 body.discard();
                 here.remove(name);
                 boss = null;
-                bursts.clear();
+                perils.clear();
                 alone(HumanoidNpc::discard);
                 bars(holy() ? "gate/bell" : "gate/enter", false, true);
                 return;
@@ -645,7 +644,7 @@ public final class VaultDirector {
                 nextBurst = 62;
                 for (ServerPlayer g : guests) {
                     if (g.isAlive() && g.distanceTo(body) < 30) {
-                        bursts.add(new Burst(g.position(), body));
+                        perils.burst(g.position(), body, 1.9, 0, 30, new java.util.HashSet<>());
                     }
                 }
                 sound(body.blockPosition(), DynastySounds.RUNE, 1);
@@ -675,9 +674,7 @@ public final class VaultDirector {
             waving++;
             if (waving >= release && (waving - release) % 16 == 0) {
                 ringsLeft--;
-                rings.add(new Ring(body.position(), body));
-                Magic.show(level, new SpellFx(SpellFx.Kind.WAVE, "", body.getId(), body.position(), 15));
-                Magic.sound(level, body.position(), DynastySounds.WAVE, 1.6F);
+                perils.ring(body, 1);
                 Magic.sound(level, body.position(), holy() ? DynastySounds.TOLL : DynastySounds.SLAM, 1.6F);
                 if (ringsLeft <= 0) {
                     waving = -1;
@@ -689,8 +686,7 @@ public final class VaultDirector {
         public void fallen(HumanoidNpc who, LivingEntity by) {
             did(name);
             boss = null;
-            rings.clear();
-            bursts.clear();
+            perils.clear();
             alone(h -> h.kill(level));
             Magic.sound(level, who.position(), DynastySounds.DROWNED_DEATH, 1.6F);
             Magic.show(level, new SpellFx(SpellFx.Kind.FADE, name, who.getId(), who.position(), (float) who.role().size() * 2));
@@ -721,67 +717,6 @@ public final class VaultDirector {
         Vec3 low = new Vec3(under.x() + 0.5, under.y() + 1.1, under.z() + 0.5);
         things.put("shard", Keepsake.lay(level, middle(high), low, new ItemStack(dev.dynasty.mod.combat.DynastyItems.get("crown_shard")), "shard"));
         sound(high, DynastySounds.SHARD, 1.4F);
-    }
-
-    /** A ring of force that runs outward along the floor. Whoever jumps in time, or dashes through, is not touched. */
-    private final class Ring {
-        private static final double PACE = 0.5;
-        private static final double FAR = 15;
-        private final Vec3 from;
-        private final HumanoidNpc by;
-        private final java.util.Set<LivingEntity> met = new java.util.HashSet<>();
-        private double radius = 1.2;
-
-        Ring(Vec3 from, HumanoidNpc by) {
-            this.from = from;
-            this.by = by;
-        }
-
-        boolean tick() {
-            radius += PACE;
-            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(from, from).inflate(radius + 1, 2.5, radius + 1))) {
-                double d = Math.hypot(e.getX() - from.x, e.getZ() - from.z);
-                if (Math.abs(d - radius) < 0.75 && Math.abs(e.getY() - from.y) < 0.55 && by.isEnemy(e) && e.isAlive() && met.add(e)) {
-                    Combat.strike(e, new Blow(new Damage(Map.of(DamageType.BLUNT, 14.0, DamageType.ARCANE, 12.0)), 30, 60, true, false, 180), by, by,
-                            e.position().add(0, 0.8, 0));
-                }
-            }
-            return radius < FAR;
-        }
-    }
-
-    /** The floor glows where somebody stood, and a moment later the bell's voice comes up through it. */
-    private final class Burst {
-        private static final int WARNING = 26;
-        private static final double WIDE = 1.9;
-        private final Vec3 at;
-        private final HumanoidNpc by;
-        private int age;
-
-        Burst(Vec3 at, HumanoidNpc by) {
-            this.at = at;
-            this.by = by;
-        }
-
-        boolean tick() {
-            if (age % 6 == 0 && age < WARNING - 4) {
-                for (int i = 0; i < 6; i++) {
-                    double a = i * Math.PI / 3 + age * 0.1;
-                    show(SpellFx.Kind.WAKE, at.add(Math.cos(a) * WIDE * 0.8, 0.15, Math.sin(a) * WIDE * 0.8), 0.8);
-                }
-            }
-            if (++age < WARNING) {
-                return true;
-            }
-            show(SpellFx.Kind.WARD, at.add(0, 0.7, 0), 2.2);
-            Magic.sound(level, at, DynastySounds.RUNE_BURST, 1.2F);
-            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(WIDE, 2, WIDE))) {
-                if (Math.hypot(e.getX() - at.x, e.getZ() - at.z) < WIDE && by.isEnemy(e) && e.isAlive()) {
-                    Combat.strike(e, new Blow(new Damage(Map.of(DamageType.ARCANE, 30.0)), 25, 60, true, false, 180), by, by, e.position().add(0, 0.8, 0));
-                }
-            }
-            return false;
-        }
     }
 
     // ---- places

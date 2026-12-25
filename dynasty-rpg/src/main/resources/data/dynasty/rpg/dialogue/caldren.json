@@ -1,0 +1,10 @@
+{
+  "greetings": [["", "throne"]],
+  "nodes": {
+    "throne": {"say": "You have brought it. Good. Put it down there. You'll forgive me if I don't get up; I have been holding the floor. What year is it? No. Don't tell me. Somebody always tells me, and then I have to hear it from all of them.", "answers": [{"say": "You're Caldren.", "to": "name"}, {"say": "They say that you died.", "to": "died"}]},
+    "name": {"say": "I was. I am also a laundress from the river towns, two brothers who kept bees, and most of a legion. They came to the wells to drink, and I was in the water. I try to let every one of them speak. It takes so long.", "gesture": "talk", "answers": [{"say": "You drank the wells dry.", "to": "wells"}]},
+    "died": {"say": "I made an arrangement not to. I had a realm and no heir, and I knew what comes after an empty chair. So do you. You walked here through it.", "gesture": "talk", "answers": [{"say": "You drank the wells dry.", "to": "wells"}]},
+    "wells": {"say": "I kept them. All of them. Nobody who drank has died, not really. Put the crown on my head, and I can keep everybody. No more empty chairs. Isn't that why you do any of it, {player}? To keep them?", "answers": [{"say": "Let them go.", "to": "let"}, {"say": "It ends here.", "do": ["fight"], "to": "end"}]},
+    "let": {"say": "I have forgotten how. ...That's the truth, and I hadn't known it until you asked. Then you had better make me. I shan't be able to help fighting you. I am sorry. There are so many of us, and we are all so frightened.", "answers": [{"say": "[Draw]", "do": ["fight", "honour 2"], "to": "end"}]}
+  }
+}

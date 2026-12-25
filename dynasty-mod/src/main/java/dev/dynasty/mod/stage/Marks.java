@@ -5,12 +5,15 @@ import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.people.Footing;
 import dev.dynasty.mod.people.Townsfolk;
+import dev.dynasty.mod.vault.Crown;
+import dev.dynasty.mod.vault.DelveDirector;
 import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.worldgen.PointOfInterest;
 import dev.dynasty.strategy.worldgen.SettlementSite;
 import dev.dynasty.terrain.Anchor;
 import dev.dynasty.terrain.SitePlan;
 import dev.dynasty.terrain.Spot;
+import dev.dynasty.terrain.Sundered;
 import dev.dynasty.terrain.Vault;
 import dev.dynasty.terrain.people.Resident;
 import java.util.Optional;
@@ -42,13 +45,28 @@ public final class Marks {
             case "corvane" -> person(c, c.homeland().town(), "magister");
             case "captain" -> person(c, c.homeland().castle(), "captain");
             case "innkeeper", "merchant" -> person(c, c.homeland().town(), mark);
+            case "shard_vault" -> thing(c, mark, Sundered.IMPERIAL);
+            case "shard_barrow" -> thing(c, mark, Sundered.BARROW);
+            case "shard_well" -> thing(c, mark, Sundered.WELL);
+            case "vesper" -> thing(c, mark, Sundered.BARROW);
+            case "archive" -> thing(c, "vesper_archive", Sundered.ARCHIVE);
+            case "heart" -> thing(c, "", Sundered.HEART);
+            case "heart_crown" -> thing(c, mark, Sundered.HEART);
+            case "brooch" -> Cast.here("shard_lord") == null ? person(c, c.homeland().castle(), "lord") : Cast.here("shard_lord").position();
+            case "rising" -> Raid.foremost().orElseGet(() -> person(c, c.homeland().home(), "reeve"));
             case "rook" -> hideout(c, c.homeland().camp());
             case "vane" -> hideout(c, c.homeland().den());
             case "vault" -> point(v.spot("step"));
+            case "delve" -> DelveDirector.next(c).map(d -> point(d.step())).orElse(null);
             case "odo" -> point(v.spot("odo"));
             case "bell" -> point(v.spot("foe/bell/prelate"));
-            default -> null;
+            default -> Scenery.where(c, mark);
         };
+    }
+
+    /** Something that lies at the end of a place under the land; its door as long as nobody is close enough for it to be there. */
+    private static Vec3 thing(Campaign c, String name, Sundered part) {
+        return Cast.here(name) != null ? Cast.here(name).position() : Crown.place(c, part) == null ? null : point(Crown.step(c, part));
     }
 
     /**
@@ -74,7 +92,7 @@ public final class Marks {
         Optional<Resident> who = c.folk(c.plan(home)).stream().filter(r -> r.role().equals(role)).findFirst();
         if (who.isPresent()) {
             HumanoidNpc npc = Townsfolk.find(home, who.get().slot());
-            return npc != null ? npc.position() : point(who.get().at(c.day(), c.minute()).spot());
+            return npc != null ? npc.position() : point(Townsfolk.whereabouts(c, c.plan(home), who.get()).spot());
         }
         return middle(c, home);
     }

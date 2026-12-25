@@ -103,7 +103,7 @@ public final class Spectacle {
                 case Keepsake k -> invite(k);
                 case HumanoidNpc n when n.deathTime == n.lies() - SETTLE -> settle(n);
                 case HumanoidNpc n when n.isShielded() -> ward(n);
-                case HumanoidNpc n when n.role().side() == dev.dynasty.combat.Role.Side.DROWNED && n.isAlive() -> drip(n);
+                case HumanoidNpc n when !n.role().breathes() && n.isAlive() -> seep(n);
                 default -> {
                 }
             }
@@ -200,15 +200,15 @@ public final class Spectacle {
             }
             case HEAL -> heal(who, at, fx.size());
             case WAVE -> {
-                wave(at, fx.size());
+                wave(h, at, fx.size());
                 Feel.shake((float) (7 / Math.max(3, near)));
             }
             case TOLL -> {
                 toll(at, fx.size());
                 Feel.shake((float) (fx.size() * 3 / Math.max(6, near)));
             }
-            case WAKE -> awake(at, fx.size());
-            case WARD -> wardBlow(at, fx.size());
+            case WAKE -> awake(h, at, fx.size());
+            case WARD -> wardBlow(h, at, fx.size());
             case SEAL -> {
                 seal(at);
                 Feel.shake(2.5F);
@@ -218,7 +218,13 @@ public final class Spectacle {
                 shard(at, fx.size());
                 Feel.shake(fx.size() * 2);
             }
-            case RISE -> rise(at, fx.size());
+            case RISE -> rise(h, at, fx.size());
+            case OMEN -> omen(h, at, fx.size());
+            case ERUPT -> {
+                erupt(h, at, fx.size());
+                Feel.shake((float) (2.4 * fx.size() / Math.max(2.5, near)));
+            }
+            case RIFT -> rift(h, at, fx.size());
             case BEACON -> beacon(h, at, fx.size() > 1);
             case OATH -> {
                 if (fx.spell().startsWith("rite_")) {
@@ -632,8 +638,7 @@ public final class Spectacle {
     private static final double PACE = 0.5;
     private static final double START = 1.2;
 
-    private static void wave(Vec3 at, double reach) {
-        Hues h = Hues.LEY;
+    private static void wave(Hues h, Vec3 at, double reach) {
         int life = (int) ((reach - START) / PACE);
         Vec3 floor = at.add(0, 0.12, 0);
         Motes.light(Cell.SURGE, floor).flat().size(START / 0.92, reach / 0.92).tint(h.core(), h.body()).roll(angle(), 0.004).strength(1, 0.02).life(life);
@@ -644,11 +649,11 @@ public final class Spectacle {
         for (int i = 0; i < n; i++) {
             double a = i * Math.TAU / n + r().nextDouble() * 0.05;
             double v = PACE * (0.985 + 0.03 * r().nextDouble());
-            Cell c = i % 4 == 0 ? Cell.ARC : i % 4 == 1 ? Cell.DROP : Cell.GLOW;
+            Cell c = i % 4 == 0 ? Cell.ARC : i % 4 == 1 ? h == Hues.LEY ? Cell.DROP : Cell.EMBER : Cell.GLOW;
             Motes.light(c, floor.add(Math.cos(a) * START, 0.12 + 0.25 * r().nextDouble(), Math.sin(a) * START)).fly(Math.cos(a) * v, 0, Math.sin(a) * v)
                     .upright(1.2).size(0.18, c == Cell.GLOW ? 0.75 : 0.4).tint(h.core(), h.body()).strength(0.75, 0.03).life(life);
         }
-        int flames = Motes.share(44);
+        int flames = h.isHot() ? Motes.share(44) : 0;
         for (int i = 0; i < flames; i++) {
             double a = i * Math.TAU / flames;
             Motes.fire(Film.FLAME, floor.add(Math.cos(a) * START, 0.3, Math.sin(a) * START)).fly(Math.cos(a) * PACE, 0, Math.sin(a) * PACE).upright(0.8)
@@ -682,8 +687,7 @@ public final class Spectacle {
         }
     }
 
-    private static void awake(Vec3 at, double size) {
-        Hues h = Hues.LEY;
+    private static void awake(Hues h, Vec3 at, double size) {
         Motes.light(Cell.GLOW, at).size(0.4 * size, 1.9 * size).ease(2).tint(h.core(), h.ember()).strength(0.95, 0.05).life(18);
         Motes.light(Cell.STAR, at).size(1.2 * size, 0.2).tint(h.core(), h.body()).strength(0.9, 0.05).life(10);
         for (int i = Motes.share(18 * size); i > 0; i--) {
@@ -710,8 +714,7 @@ public final class Spectacle {
         }
     }
 
-    private static void wardBlow(Vec3 at, double size) {
-        Hues h = Hues.LEY;
+    private static void wardBlow(Hues h, Vec3 at, double size) {
         boolean broken = size > 1.5;
         Motes.light(Cell.RING, at).size(0.2, 1.3 * size).ease(2.5).tint(h.core(), h.ember()).strength(0.85, 0.04).life(broken ? 16 : 9);
         Motes.light(Cell.GLOW, at).size(0.8 * size, 1.3 * size).tint(h.core(), h.ember()).strength(0.8, 0.04).life(10);
@@ -766,7 +769,11 @@ public final class Spectacle {
         }
     }
 
-    private static void rise(Vec3 at, double size) {
+    private static void rise(Hues h, Vec3 at, double size) {
+        if (h != Hues.LEY) {
+            unearth(h, at, size);
+            return;
+        }
         double g = at.y + 0.05;
         Motes.light(Cell.SURGE, new Vec3(at.x, g, at.z)).flat().size(0.2, 1.8 * size).ease(2).tint(0x9FD8F0, 0x1E4A6A).strength(0.7, 0.05).life(26);
         Motes.light(Cell.GLOW, new Vec3(at.x, g, at.z)).flat().size(1.4 * size, 1.8 * size).tint(Hues.LEY.body(), Hues.LEY.ember()).strength(0.6, 0.2).life(40);
@@ -781,7 +788,141 @@ public final class Spectacle {
         }
     }
 
+    /** Whoever does not come out of water comes out of the ground: earth, dust and the light of their place. */
+    private static void unearth(Hues h, Vec3 at, double size) {
+        double g = at.y + 0.05;
+        Vec3 floor = new Vec3(at.x, g, at.z);
+        Motes.light(Cell.SURGE, floor).flat().size(0.2, 1.8 * size).ease(2).tint(h.core(), h.ember()).strength(0.7, 0.05).life(26);
+        Motes.light(Cell.GLOW, floor).flat().size(1.4 * size, 1.8 * size).tint(h.body(), h.ember()).strength(0.6, 0.2).life(40);
+        for (int i = Motes.share(26 * size); i > 0; i--) {
+            double a = angle();
+            double d = 0.6 * r().nextDouble() * size;
+            Motes.light(i % 3 == 0 ? Cell.WISP : Cell.EMBER, at.add(Math.cos(a) * d, 0.1, Math.sin(a) * d)).fly(Math.cos(a) * 0.05, 0.12 + 0.16 * r().nextDouble(), Math.sin(a) * 0.05)
+                    .drag(0.94).lift(-0.006).after(r().nextInt(6)).size(i % 3 == 0 ? 0.24 : 0.05, 0.02).roll(i % 3 == 0 ? angle() : 0, 0).tint(h.core(), h.ember()).strength(0.9, 0.05)
+                    .life(20 + r().nextInt(14));
+        }
+        for (int i = Motes.share(16 * size); i > 0; i--) {
+            double a = angle();
+            double v = 0.03 + 0.06 * r().nextDouble();
+            Motes.mist(Cell.CLOUD, floor.add(Math.cos(a) * 0.4 * size, 0.1, Math.sin(a) * 0.4 * size)).fly(Math.cos(a) * v, 0.03, Math.sin(a) * v).drag(0.92).size(0.4, 1.3).roll(angle(), 0.012)
+                    .tint(0x9A8C78, 0x5A5046).strength(0.5, 0.1).life(34 + r().nextInt(16));
+        }
+    }
+
+    /** The ground stands open: a wound of light with a rim of dark earth, and what it breathes out goes straight up into the sky. */
+    private static void rift(Hues h, Vec3 at, double size) {
+        double g = ground(at.add(0, 0.8, 0));
+        Vec3 floor = new Vec3(at.x, (g > at.y - 3 ? g : at.y) + 0.04, at.z);
+        // It lies the same way each time, or it would look like something that turns.
+        double lie = (at.x * 0.7 + at.z * 1.3) % Math.PI;
+        for (int i = -4; i <= 4; i++) {
+            double bend = 0.35 * Math.sin(i * 1.9 + lie * 5);
+            double x = (Math.cos(lie) * i * 0.75 - Math.sin(lie) * bend) * size;
+            double z = (Math.sin(lie) * i * 0.75 + Math.cos(lie) * bend) * size;
+            double wide = (1.25 - 0.22 * Math.abs(i)) * size;
+            Vec3 p = floor.add(x, 0.01 * (i & 1), z);
+            Motes.light(Cell.GLOW, p).flat().size(wide * 1.5, wide * 1.6).tint(h.body(), h.ember()).strength(0.75, 0.55).life(26);
+            Motes.light(Cell.GLOW, p.add(0, 0.02, 0)).flat().size(wide * 0.6, wide * 0.6).tint(0xFFFFFF, h.core()).strength(0.95, 0.6).life(26);
+            if (Motes.share(3) > 0) {
+                Motes.light(Cell.WISP, p.add(0, 0.2, 0)).fly(0, 0.09 + 0.08 * r().nextDouble(), 0).after(r().nextInt(16)).size(0.5 * size, 0.1).roll(angle(), 0.04).tint(h.core(), h.ember()).strength(0.7, 0.03).life(34);
+            }
+        }
+        for (int i = 0; i < 7; i++) {
+            Motes.light(Cell.GLOW, floor.add(0, 1.5 + i * 2.6, 0)).size((1.5 - 0.12 * i) * size, (1.7 - 0.12 * i) * size).tint(h.body(), h.ember()).strength(0.34 - 0.035 * i, 0.2 - 0.02 * i).life(27);
+        }
+        for (int i = Motes.share(16 * size); i > 0; i--) {
+            double k = (r().nextDouble() * 2 - 1) * 3 * size;
+            Vec3 p = floor.add(Math.cos(lie) * k, 0.1, Math.sin(lie) * k);
+            Motes.light(i % 3 == 0 ? Cell.SHARD : Cell.EMBER, p).fly(0.02 * r().nextGaussian(), 0.12 + 0.2 * r().nextDouble(), 0.02 * r().nextGaussian()).drag(0.985).after(r().nextInt(20))
+                    .size(i % 3 == 0 ? 0.16 : 0.06, 0.02).roll(angle(), 0.1).tint(h.core(), h.ember()).strength(0.95, 0.04).life(40 + r().nextInt(26));
+        }
+    }
+
+    // ---- what is about to strike
+
+    /** Ticks for which an omen is seen; a little longer than it takes to strike. */
+    private static final int OMEN = 27;
+
+    /** The floor glows where something will strike: a rim that stands and a light that fills it. Once it is full, it is time to be elsewhere. */
+    private static void omen(Hues h, Vec3 at, double wide) {
+        double g = ground(at.add(0, 0.6, 0));
+        Vec3 floor = new Vec3(at.x, g > at.y - 3 ? g : at.y + 0.02, at.z);
+        Motes.light(Cell.RING, floor.add(0, 0.03, 0)).flat().size(wide * 1.06, wide * 1.06).tint(h.body(), h.core()).strength(0.95, 0.12).life(OMEN);
+        Motes.light(Cell.SURGE, floor.add(0, 0.02, 0)).flat().size(0.15, wide).ease(1).roll(angle(), 0.01).tint(h.ember(), h.body()).strength(0.85, 0.12).life(OMEN);
+        Motes.light(Cell.GLOW, floor.add(0, 0.05, 0)).flat().size(wide * 0.6, wide * 1.3).tint(h.ember(), h.body()).strength(0.5, 0.12).life(OMEN);
+        for (int i = Motes.share(7 * wide); i > 0; i--) {
+            double a = angle();
+            Motes.light(Cell.EMBER, floor.add(Math.cos(a) * wide, 0.05, Math.sin(a) * wide)).fly(-Math.cos(a) * 0.01, 0.03 + 0.04 * r().nextDouble(), -Math.sin(a) * 0.01).after(r().nextInt(14))
+                    .size(0.045, 0.01).tint(h.core(), h.ember()).strength(0.95, 0.1).life(12 + r().nextInt(8));
+        }
+    }
+
+    /** And there it strikes. */
+    private static void erupt(Hues h, Vec3 at, double wide) {
+        if (h == Hues.FIRE) {
+            explode(h, at.add(0, 0.4, 0), wide * 0.62);
+            return;
+        }
+        double g = ground(at.add(0, 0.6, 0));
+        Vec3 floor = new Vec3(at.x, g > at.y - 3 ? g : at.y + 0.02, at.z);
+        Motes.light(Cell.STAR, floor.add(0, 0.6, 0)).size(1.3 * wide, 0.3).tint(0xFFFFFF, h.body()).roll(angle(), 0.05).strength(1, 0.02).life(5);
+        Motes.light(Cell.SURGE, floor).flat().size(0.3, 1.7 * wide).ease(2.4).roll(angle(), 0).tint(h.core(), h.ember()).strength(0.85, 0.03).life(13);
+        Motes.light(Cell.GLOW, floor.add(0, 0.5, 0)).size(1.2 * wide, 1.9 * wide).tint(h.body(), h.ember()).strength(0.6, 0.02).life(9);
+        for (int i = Motes.share(16 * wide); i > 0; i--) {
+            double a = angle();
+            double d = Math.sqrt(r().nextDouble()) * wide * 0.8;
+            double v = 0.16 + 0.26 * r().nextDouble();
+            Cell c = i % 3 == 0 ? Cell.SHARD : i % 3 == 1 ? Cell.WISP : Cell.EMBER;
+            Motes.light(c, floor.add(Math.cos(a) * d, 0.1, Math.sin(a) * d)).fly(Math.cos(a) * 0.04, v, Math.sin(a) * 0.04).drag(0.93).lift(-0.012).floor(floor.y)
+                    .size(c == Cell.EMBER ? 0.06 : 0.22, 0.03).roll(angle(), 0.12).tint(h.core(), h.ember()).strength(0.95, 0.03).life(16 + r().nextInt(16));
+        }
+        for (int i = Motes.share(5 * wide); i > 0; i--) {
+            double a = angle();
+            Motes.mist(Cell.CLOUD, floor.add(Math.cos(a) * wide * 0.5, 0.1, Math.sin(a) * wide * 0.5)).fly(Math.cos(a) * 0.06, 0.04, Math.sin(a) * 0.06).drag(0.9).size(0.4, 1.3).roll(angle(), 0.015)
+                    .tint(0x9A8C78, 0x5A5046).strength(0.45, 0.06).life(26 + r().nextInt(12));
+        }
+        if (level != null && h == Hues.STONE) {
+            Clash.chips(level, BlockPos.containing(floor.x, floor.y - 0.5, floor.z), floor.add(0, 0.2, 0), new Vec3(0, 0.22, 0), (int) (14 * wide));
+        }
+    }
+
     // ---- quiet things
+
+    /** Something is always coming out of those who do not breathe. */
+    private static void seep(HumanoidNpc n) {
+        switch (n.role().nature()) {
+            case WATER -> drip(n);
+            case ASH -> {
+                Vec3 p = n.position().add((r().nextDouble() - 0.5) * 0.7, 0.5 + r().nextDouble() * 1.3, (r().nextDouble() - 0.5) * 0.7);
+                if (r().nextInt(2) == 0) {
+                    Motes.light(Cell.EMBER, p).fly(0, 0.02 + 0.02 * r().nextDouble(), 0).shake(0.003).size(0.04, 0.01).tint(0xFFD890, 0xC23A08).strength(0.95, 0.1).life(24 + r().nextInt(16));
+                }
+                if (n.tickCount % 7 == 0) {
+                    Motes.mist(Cell.SMOKE, p).fly(ball(0.008).add(0, 0.02, 0)).size(0.25, 0.9).roll(angle(), 0.01).tint(0x3A322E, 0x1C1816).strength(0.32, 0.2).life(40);
+                }
+            }
+            case DUST -> {
+                if (n.tickCount % 6 == 0) {
+                    Motes.mist(Cell.SMOKE, n.position().add((r().nextDouble() - 0.5) * 0.6, 0.3 + r().nextDouble(), (r().nextDouble() - 0.5) * 0.6)).fly(ball(0.008)).lift(-0.0008)
+                            .size(0.2, 0.6).roll(angle(), 0.01).tint(0xC2B28E, 0x7E705A).strength(0.22, 0.25).life(30);
+                }
+            }
+            case BLIGHT -> {
+                if (r().nextInt(4) == 0) {
+                    Vec3 p = n.position().add((r().nextDouble() - 0.5) * 0.9, 0.4 + r().nextDouble() * 1.4, (r().nextDouble() - 0.5) * 0.9);
+                    Motes.light(Cell.MOTE, p).fly(ball(0.012)).shake(0.004).size(0.05, 0.02).tint(0xE2FF9A, 0x5E7A1C).strength(0.8, 0.3).life(34 + r().nextInt(20));
+                }
+            }
+            case STAR -> {
+                if (r().nextInt(3) == 0) {
+                    Vec3 p = n.position().add((r().nextDouble() - 0.5) * 0.9, 0.3 + r().nextDouble() * 1.6, (r().nextDouble() - 0.5) * 0.9);
+                    Motes.light(r().nextInt(4) == 0 ? Cell.STAR : Cell.WISP, p).fly(0, 0.012, 0).size(0.14, 0.02).roll(angle(), 0.03).tint(0xF0E8FF, 0x5A48B8).strength(0.75, 0.3).life(26);
+                }
+            }
+            default -> {
+            }
+        }
+    }
 
     private static void drip(HumanoidNpc n) {
         if (r().nextInt(3) == 0) {
@@ -793,14 +934,25 @@ public final class Spectacle {
         }
     }
 
-    /** A body goes: the living leave a breath of dust, the drowned run away as the water they are made of. */
+    /** A body goes: the living leave a breath of dust, everybody else what they were made of. */
     private static void settle(HumanoidNpc n) {
-        boolean wet = n.role().side() == dev.dynasty.combat.Role.Side.DROWNED;
+        boolean wet = n.role().nature() == dev.dynasty.combat.Role.Nature.WATER;
+        boolean loose = !n.role().breathes();
         double wide = n.getBbHeight() * 0.45;
         for (int i = Motes.share(wet ? 14 : 22); i > 0; i--) {
             Vec3 p = n.position().add((r().nextDouble() - 0.5) * 2 * wide, 0.1 + 0.25 * r().nextDouble(), (r().nextDouble() - 0.5) * 2 * wide);
             Motes.mist(r().nextBoolean() ? Cell.SMOKE : Cell.CLOUD, p).fly(ball(0.018).add(0, 0.012, 0)).drag(0.95).after(r().nextInt(5)).size(0.45, 1.25).roll(angle(), 0.012)
                     .tint(wet ? 0x86A4B2 : 0xA49A8A, wet ? 0x4E6674 : 0x7A7266).strength(0.62, 0.15).life(26 + r().nextInt(18));
+        }
+        if (loose && !wet) {
+            Essence e = Essence.of(n);
+            Motes.light(Cell.GLOW, n.position().add(0, 0.1, 0)).flat().size(1.2 * wide, 2.4 * wide).tint(e.light(), e.late()).strength(0.45, 0.1).life(30);
+            for (int i = Motes.share(26); i > 0; i--) {
+                Vec3 p = n.position().add((r().nextDouble() - 0.5) * 2 * wide, 0.2 + 0.3 * r().nextDouble(), (r().nextDouble() - 0.5) * 2 * wide);
+                boolean soul = i % 4 == 0;
+                Motes.light(soul ? Cell.WISP : Cell.EMBER, p).fly(ball(0.03).add(0, soul ? 0.05 : 0.07, 0)).lift(soul ? 0 : -0.006).after(r().nextInt(6)).size(soul ? 0.3 : 0.05, 0.02)
+                        .roll(soul ? angle() : 0, 0).tint(e.light(), e.late()).strength(0.8, 0.1).life(22 + r().nextInt(16));
+            }
         }
         if (!wet) {
             return;

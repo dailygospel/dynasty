@@ -1,0 +1,9 @@
+{
+  "greetings": [["", "look"]],
+  "nodes": {
+    "look": {"say": "The crown has rolled against the step. It is whole, and quite light, and it looks at you, as far as a thing can. There are no voices in it any more. There is only room for one.", "answers": [{"say": "[Put it on]", "do": ["set crown_worn", "renown 30", "influence 150", "event choose:crown", "cue crown", "vanish"], "to": "worn"}, {"say": "[Break it, and let the well have it]", "do": ["set crown_broken", "honour 10", "renown 20", "event choose:crown", "cue crown_broken", "vanish", "mood freedom"], "to": "broken"}, {"say": "[Hold it out to Vesper]", "when": ["flag:vesper_ally"], "do": ["set crown_vesper", "honour 6", "teach starfall", "event choose:crown", "cue shard_won", "vanish", "mood honesty"], "to": "vesper"}, {"say": "[Not yet]", "to": "end"}]},
+    "worn": {"say": "It is cold, and then it is warm. You can hear rain on a roof in {village}, and a mill, and somebody laughing, a long way off. Nobody speaks. They are waiting to hear what you will say.", "answers": [{"say": "[Go up into the light]", "to": "end"}]},
+    "broken": {"say": "It breaks into a great many more pieces than twelve. The water takes them, and then the water does something you have never seen it do down here. It lies still.", "answers": [{"say": "[Go up into the light]", "to": "end"}]},
+    "vesper": {"say": "She takes it without a word, turns it over once, as if to check the signature, and sits down on the step. 'Somebody will have to come and tell me the news,' she says. 'Not every week.'", "answers": [{"say": "[Go up into the light]", "to": "end"}]}
+  }
+}

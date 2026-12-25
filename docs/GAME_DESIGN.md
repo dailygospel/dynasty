@@ -490,6 +490,16 @@ The Celestine Imperium shattered a century ago when its last emperor died withou
 
 Both great guards change as they weaken. The Warden calls two sentinels at 55% of his health and beats the floor again and again. The Prelate hides behind his ward and calls for help at 60%, and at 28% the floor bursts wherever somebody stands still. Both can take more for every companion who comes along. A new story of the main campaign keeps to this: smaller encounters first, one new thing at a time, the great fight last.
 
+**How it goes on (M10).** Three more stories carry it to its end, and each asks for a decision that stays:
+
+| Story | What happens | What it brings |
+|---|---|---|
+| **Twelve Bells** | A second shard in another vault, a third in a barrow, and Vesper, who wants them too | Imperial steel, allies or a rival |
+| **A Crown in Pieces** | A shard worn as a brooch, one at the bottom of a drowned well, and the archive that says what the crown was for | The Last Edict |
+| **The Thirteenth Stroke** | The ground opens across the land. The fires are held, the heart door opens to the crown, and somebody is already sitting on the throne | The crown is worn, broken or given away; one Crown-forged piece of the player's choice |
+
+**The peoples and the college.** Every people and the Lantern College have a story of three quests, each with a companion of its own; the college's second companion, Decimus, has one more. They ask for different things: a tourney and an open gate in Ostrane, beacons and a shield wall in Vaelmark, false coin in Sarith, a blighted mine in Druhmar, a cohort that was never dismissed in Celestine, signal fires in Grael, an examination and a well at the college. Each ends in a choice, and each pays with a storied piece.
+
 ### 13.3 Quest Engine
 
 - Quests are state machines defined in data: stages, objectives, triggers, rewards, failure conditions.
@@ -498,7 +508,7 @@ Both great guards change as they weaken. The Warden calls two sentinels at 55% o
 
 ### 13.4 Dungeons
 
-- Hand-authored room modules assembled procedurally (jigsaw), themed per dungeon type (Imperial vault, barrow, bandit cave, blighted mine).
+- Hand-authored room modules assembled procedurally (jigsaw), themed per dungeon type (Imperial vault, barrow, blighted mine, troll lair, drowned well, crypt).
 - Each dungeon: entrance, 6–20 rooms, mini-boss, boss/vault, loot table tier.
 - Traps, puzzles (rune doors, pressure plates, ley conduits) and environmental storytelling via lore books and notes.
 

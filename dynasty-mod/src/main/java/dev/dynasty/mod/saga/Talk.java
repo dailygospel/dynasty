@@ -193,6 +193,15 @@ final class Talk implements Facts {
         }
     }
 
+    Dialogue dialogue() {
+        return dialogue;
+    }
+
+    /** @return what has just been said */
+    Dialogue.Node node() {
+        return node;
+    }
+
     /** Name of an attempt to convince this very person. */
     private String attempt(int index) {
         return dialogue.id() + "/" + (lord == null ? "" : lord.value()) + "/" + node.id() + "/" + index;

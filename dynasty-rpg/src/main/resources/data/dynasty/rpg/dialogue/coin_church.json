@@ -1,0 +1,6 @@
+{
+  "greetings": [["", "look"]],
+  "nodes": {
+    "look": {"say": "The alms box is full, and a penny has been left on the lid. A paper lies beneath it. 'For my mother's knees.'", "answers": [{"say": "[Take it, and leave one of your own]", "do": ["coin -1", "event take:coin", "vanish", "honour 1"], "to": "end"}, {"say": "[Take it]", "do": ["event take:coin", "vanish"], "to": "end"}, {"say": "[Leave it for now]", "to": "end"}]}
+  }
+}

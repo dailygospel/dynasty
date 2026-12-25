@@ -7,6 +7,7 @@ import dev.dynasty.combat.Gear;
 import dev.dynasty.combat.Grade;
 import dev.dynasty.rpg.standing.Rank;
 import dev.dynasty.rpg.story.Deed;
+import dev.dynasty.rpg.work.Depth;
 import dev.dynasty.rpg.work.Smithing;
 import dev.dynasty.rpg.work.Ware;
 import java.util.List;
@@ -26,7 +27,7 @@ class SmithingTest {
             Rank rank = Rank.WANDERER;
             for (Grade g : Grade.values()) {
                 Optional<Smithing.Work> work = SMITH.work(item, g);
-                assertEquals(g == Grade.MASTERWORK, work.isEmpty(), item);
+                assertEquals(g.compareTo(Grade.MASTERWORK) >= 0, work.isEmpty(), item);
                 if (work.isPresent()) {
                     assertTrue(work.get().price() > price, item + " " + g);
                     assertTrue(work.get().rank().compareTo(rank) >= 0, item + " " + g);
@@ -65,10 +66,13 @@ class SmithingTest {
     }
 
     @Test
-    void everyCompanionsStoryEndsInAPieceOfItsOwn() {
+    void everyStoriedPieceIsEarnedSomewhere() {
         Set<String> given = RULES.companions().values().stream().map(c -> RULES.quests().get(c.quest()))
                 .map(q -> q.reward().stream().filter(d -> d.verb().equals("award")).map(Deed::args).map(List::getFirst).findFirst().orElseThrow(() -> new AssertionError(q.id())))
                 .collect(Collectors.toSet());
+        assertEquals(RULES.companions().size(), given.size(), "two companions give the same piece");
+        given.addAll(Depth.awards(RULES.depths()));
+        RULES.quests().values().stream().flatMap(q -> q.reward().stream()).filter(d -> d.verb().equals("award")).forEach(d -> given.add(d.args().getFirst()));
         assertEquals(SMITH.storied().keySet(), given);
     }
 }

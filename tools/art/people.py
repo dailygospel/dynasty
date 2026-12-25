@@ -708,9 +708,12 @@ ROLES = {}
 def make(job):
     """Builds one look and writes it; returns pictures of it if asked."""
     role, look, shots = job
+    from delvers import ROLES as DELVERS
+    from questfolk import ROLES as QUESTFOLK
     from soldiers import ROLES as SOLDIERS
+    from storyfolk import ROLES as STORYFOLK
     from townsfolk import ROLES as TOWNSFOLK
-    recipe = {**ROLES, **TOWNSFOLK, **SOLDIERS}[role][0]
+    recipe = {**ROLES, **TOWNSFOLK, **SOLDIERS, **DELVERS, **STORYFOLK, **QUESTFOLK}[role][0]
     name = f"{role}_{look}"
     meshes = []
     for detail, fine in ((1, 1), (0, 1)):
@@ -735,12 +738,15 @@ VIEWS = [((300, 470), -26, 7, 12.2, (0, 17.4, 0)), ((300, 470), 152, 7, 12.2, (0
 
 
 def main():
+    from delvers import ROLES as DELVERS
+    from questfolk import ROLES as QUESTFOLK
     from soldiers import ROLES as SOLDIERS
+    from storyfolk import ROLES as STORYFOLK
     from townsfolk import ROLES as TOWNSFOLK
     args = sys.argv[1:]
     only = [a for a in args if not a.startswith("--") and not a.endswith(".png")]
     picture = next((a for a in args if a.endswith(".png")), None)
-    jobs = [(role, look, VIEWS if picture else []) for role, (_, count) in {**ROLES, **TOWNSFOLK, **SOLDIERS}.items() if not only or role in only for look in range(count)]
+    jobs = [(role, look, VIEWS if picture else []) for role, (_, count) in {**ROLES, **TOWNSFOLK, **SOLDIERS, **DELVERS, **STORYFOLK, **QUESTFOLK}.items() if not only or role in only for look in range(count)]
     with ProcessPoolExecutor(4) as pool:
         done = list(pool.map(make, jobs))
     for _, line, _ in done:

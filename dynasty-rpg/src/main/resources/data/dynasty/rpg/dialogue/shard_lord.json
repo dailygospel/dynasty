@@ -1,0 +1,7 @@
+{
+  "greetings": [["", "look"]],
+  "nodes": {
+    "look": {"say": "It has been pinned to the back of your own high chair the whole time, among the other badges of whoever had the place before you. It hums when you say that you never noticed.", "answers": [{"say": "[Take it down]", "do": ["set shard_lord", "renown 8", "event take:shard_lord", "cue shard_won", "vanish"], "to": "taken"}, {"say": "[Leave it for now]", "to": "end"}]},
+    "taken": {"say": "The hall is very quiet without it. You hadn't known that it was making a sound.", "answers": [{"say": "[Go]", "to": "end"}]}
+  }
+}

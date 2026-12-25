@@ -5,6 +5,7 @@ import dev.dynasty.core.time.CampaignDate;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.people.Townsfolk;
+import dev.dynasty.mod.vault.DelveDirector;
 import dev.dynasty.strategy.realm.ChronicleEntry;
 import dev.dynasty.strategy.realm.Settlement;
 import dev.dynasty.strategy.realm.StateView;
@@ -12,6 +13,7 @@ import dev.dynasty.strategy.travel.OutlawBand;
 import dev.dynasty.strategy.travel.Party;
 import dev.dynasty.strategy.war.Host;
 import dev.dynasty.strategy.worldgen.PointOfInterest;
+import dev.dynasty.terrain.Delve;
 import dev.dynasty.terrain.SitePlan;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -33,7 +35,7 @@ final class Gossip {
             Map.entry("mood.well", 8), Map.entry("life.village", 8), Map.entry("life.town", 8), Map.entry("life.castle", 6), Map.entry("life.tax.light", 3),
             Map.entry("life.tax.standard", 3), Map.entry("life.tax.heavy", 3), Map.entry("life.spring", 3), Map.entry("life.summer", 3),
             Map.entry("life.autumn", 3), Map.entry("life.winter", 3), Map.entry("life.past", 3), Map.entry("dear", 4), Map.entry("danger.many", 3),
-            Map.entry("danger.few", 3), Map.entry("danger.none", 3), Map.entry("chat.night", 7), Map.entry("chat.town", 8), Map.entry("chat.village", 8),
+            Map.entry("danger.few", 3), Map.entry("danger.none", 3), Map.entry("delve.vault", 3), Map.entry("delve.barrow", 3), Map.entry("delve.mine", 3), Map.entry("delve.lair", 3), Map.entry("delve.well", 3), Map.entry("delve.crypt", 3), Map.entry("chat.night", 7), Map.entry("chat.town", 8), Map.entry("chat.village", 8),
             Map.entry("chat.castle", 5), Map.entry("chat.hurt", 4), Map.entry("chat.road", 5));
 
     private final Hero hero;
@@ -77,8 +79,8 @@ final class Gossip {
     static String money(long pence) {
         long crowns = pence / 100;
         long rest = pence % 100;
-        String line = rest == 0 ? "crowns" : crowns == 0 ? "pence" : "both";
-        return Line.of("dynasty.money." + line, line.equals("pence") ? rest : crowns, rest).nested();
+        String line = crowns == 0 ? rest == 1 ? "penny" : "pence" : rest != 0 ? "both" : crowns == 1 ? "crown" : "crowns";
+        return Line.of("dynasty.money." + line, crowns == 0 ? rest : crowns, rest).nested();
     }
 
     /** Every way of saying one thing. */
@@ -155,6 +157,13 @@ final class Gossip {
                 .max(Comparator.comparingInt(OutlawBand::strength));
     }
 
+    /** The nearest place under the land that nobody has cleared yet, if people here would know of it. */
+    private Optional<Delve> delve() {
+        List<PointOfInterest> places = c.sim().map().pointsOfInterest();
+        return c.land().delves().stream().filter(d -> far(places.get(d.place())) < NEAR && !DelveDirector.isCleared(c, d.place()))
+                .min(Comparator.comparingDouble(d -> far(places.get(d.place()))));
+    }
+
     private List<Line> danger() {
         List<PointOfInterest> places = c.sim().map().pointsOfInterest();
         return outlaws().map(b -> ways(b.strength() > 5 ? "danger.many" : "danger.few", places.get(b.hideout()).name(),
@@ -199,6 +208,12 @@ final class Gossip {
             }
         }
         all.add(fresh(danger()));
+        delve().ifPresent(d -> {
+            // What lies under a hill is a better story than any price.
+            Line tale = fresh(ways("delve." + d.kind(), map.pointsOfInterest().get(d.place()).name(), way(map.pointsOfInterest().get(d.place()))));
+            all.add(tale);
+            all.add(tale);
+        });
         all.add(fresh(dear()));
         List<ChronicleEntry> past = s.chronicle();
         for (int i = Math.max(0, past.size() - 5); i < past.size(); i++) {

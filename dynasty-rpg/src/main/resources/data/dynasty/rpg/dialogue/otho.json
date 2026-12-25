@@ -1,0 +1,9 @@
+{
+  "greetings": [["quest:rollcall = 1 & !flag:otho_found", "found"], ["", "idle"]],
+  "nodes": {
+    "found": {"say": "Keep your voice down. They think that I was a cook. ...The Fourth? Is it still there? Is HE still there? I left him on a Tuesday. I said that I was going out for bread. I've thought about that bread every day since. I was drunk, you see. I was always drunk. I didn't want him to have to write it down.", "gesture": "talk", "answers": [{"say": "He has you down as 'on leave'.", "do": ["set otho_found", "event find:otho"], "to": "leave"}, {"say": "And now?", "do": ["set otho_found", "event find:otho"], "to": "sober"}]},
+    "leave": {"say": "On... Nine years' leave? He could be flogged for that! By whom, I suppose. Seven years dry I am, this spring. In an inn. I thought, if I can do it here, I can do it anywhere, and then I found that I needn't be anywhere. Tell him I'm sorry about the bread.", "answers": [{"say": "I think that he had something else.", "to": "end"}]},
+    "sober": {"say": "Seven years dry, this spring. In an inn, mind you! If you want to give a thing up, sit down next to it and stare. He taught me that, only he meant the enemy. Tell him I'm sorry about the bread.", "answers": [{"say": "I'll tell him.", "to": "end"}]},
+    "idle": {"say": "Soup? It's only soup. That's what I tell them. You'd be surprised how few people ask for only soup.", "answers": [{"say": "Another time.", "to": "end"}]}
+  }
+}

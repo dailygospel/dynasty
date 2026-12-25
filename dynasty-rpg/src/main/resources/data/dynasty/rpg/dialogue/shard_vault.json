@@ -1,0 +1,7 @@
+{
+  "greetings": [["", "look"]],
+  "nodes": {
+    "look": {"say": "The bell is no bigger than a cup, and its clapper is blue glass. A sheet of paper lies folded underneath, quite clean. When you touch the glass you hear furnaces, and forty men breathing in time.", "answers": [{"say": "[Take the shard and the paper]", "do": ["set shard_vault", "renown 8", "event take:shard_vault", "cue shard_won", "vanish"], "to": "taken"}, {"say": "[Leave it for now]", "to": "end"}]},
+    "taken": {"say": "The furnaces stop. Somewhere above you, in the dark, a suit of armour falls over. Then all the others do, one after another.", "answers": [{"say": "[Go]", "to": "end"}]}
+  }
+}

@@ -8,6 +8,7 @@ import dev.dynasty.combat.brain.Brain;
 import dev.dynasty.combat.brain.Senses;
 import dev.dynasty.combat.brain.Steps;
 import dev.dynasty.mod.combat.Combat;
+import dev.dynasty.mod.magic.Repertoire;
 import java.util.EnumSet;
 import java.util.random.RandomGenerator;
 import net.minecraft.core.BlockPos;
@@ -30,6 +31,8 @@ final class FightGoal extends Goal {
 
     private final HumanoidNpc self;
     private Brain brain;
+    /** What they can throw; null for nearly everybody. */
+    private Repertoire magic;
     private int sight;
     private boolean clear;
     private boolean turn;
@@ -55,6 +58,7 @@ final class FightGoal extends Goal {
     public void start() {
         if (brain == null) {
             brain = new Brain(fighter(), self.role().temper(), RandomGenerator.of("L64X128MixRandom"));
+            magic = Repertoire.of(self);
         }
         // Whoever is not trained to fight in the saddle in a crowd gets off for a brawl.
         self.stopRiding();
@@ -95,6 +99,13 @@ final class FightGoal extends Goal {
         double haste = self.purpose().haste();
         Vec3 away = foe.getKnownMovement();
         boolean flees = haste > 0 && (away.x * dx + away.z * dz) / Math.max(distance, 0.01) > FLEEING;
+        if (magic != null) {
+            magic.tick(distance, clear);
+            if (magic.isShaping() || magic.keepsAway() && clear && distance > Repertoire.NEAR && distance < Repertoire.STAND) {
+                aloof(me, foe, distance, dx, dz);
+                return;
+            }
+        }
         // Out of sight, out of reach or on another floor: walk there first.
         if (!bow && (distance > (flees ? CAUGHT : ENGAGE) || !level) || !clear && distance > 2) {
             // Far from anybody's blade there are still arrows.
@@ -133,6 +144,22 @@ final class FightGoal extends Goal {
         self.feet(forward, left, speed);
         if (self.horizontalCollision && forward > 0 && self.onGround()) {
             self.getJumpControl().jump();
+        }
+    }
+
+    /** A mage lets nobody come close: they stand while they shape a spell, and give ground between two. */
+    private void aloof(Fighter me, LivingEntity foe, double distance, double dx, double dz) {
+        self.getNavigation().stop();
+        repath = 0;
+        Fighter other = Combat.fights(foe) ? Combat.of(foe).fighter() : null;
+        Steps steps = brain.think(new Senses(distance, other, Combat.angle(foe, self.position()), false, false));
+        if (me.act() == Act.DODGE) {
+            dash(me, dx / Math.max(distance, 0.01), dz / Math.max(distance, 0.01));
+        } else if (magic.isShaping()) {
+            self.feet(0, 0, 0);
+        } else {
+            double left = safe(0, steps.left()) ? steps.left() * 0.6 : 0;
+            self.feet(distance < Repertoire.STAND * 0.6 && safe(-1, 0) ? -0.7 : 0, left, self.role().speed() * 0.8 * me.pace());
         }
     }
 
