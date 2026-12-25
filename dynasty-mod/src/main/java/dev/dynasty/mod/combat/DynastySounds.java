@@ -123,6 +123,10 @@ public final class DynastySounds {
     public static final SoundEvent UI_NOTE = sound("ui.note");
     /** An oath is sworn. */
     public static final SoundEvent OATH = sound("ui.oath");
+    /** Somebody puts on a crown of their own. */
+    public static final SoundEvent CROWN = sound("ui.crown");
+    /** Two houses become one. */
+    public static final SoundEvent WEDDING = sound("ui.wedding");
     /** Somebody was convinced. */
     public static final SoundEvent UI_WON = sound("ui.won");
     /** Somebody was not. */

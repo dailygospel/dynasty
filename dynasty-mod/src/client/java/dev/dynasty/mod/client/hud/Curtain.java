@@ -1,5 +1,6 @@
 package dev.dynasty.mod.client.hud;
 
+import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.client.screen.Vow;
 import dev.dynasty.mod.client.sound.Chimes;
 import dev.dynasty.mod.client.ui.Lettering;
@@ -51,10 +52,29 @@ public final class Curtain {
                 Chimes.begin();
             }
             case "saved" -> saved = 0;
-            case "oath" -> Vow.begin();
+            case "oath" -> Vow.begin(Vow.Kind.OATH);
+            case "crown" -> Vow.begin(Vow.Kind.CROWN);
+            case "wedding" -> Vow.begin(Vow.Kind.WEDDING);
             default -> {
             }
         }
+    }
+
+    /** The hall shouts the name of a realm that did not exist this morning. */
+    private static void acclaim(GuiGraphicsExtractor g, float k) {
+        var realm = Known.throne();
+        if (k <= 0.02F || realm.realm().isEmpty()) {
+            return;
+        }
+        int mid = g.guiWidth() / 2;
+        // Above the face of whoever one speaks to.
+        int y = 54;
+        Skin.emblem(g, "crest_" + realm.arms(), mid - 16, y - 46, 32, ARGB.color((int) (255 * k), 0xFFFFFF));
+        Skin.centred(g, Lettering.CAPTION.key("dynasty.curtain.crown.over"), mid, y - 8, Notices.tint(Skin.PARCHMENT, k), true);
+        Skin.centred(g, Lettering.TITLE.plain(realm.realm()), mid, y + 6, Notices.tint(Skin.GOLD, k), true);
+        int half = Math.round(110 * k);
+        Skin.rule(g, mid - half, y + 22, 2 * half, Notices.tint(0xFFB08A44, k));
+        Skin.centred(g, Lettering.ITALIC.key("dynasty.curtain.crown.under"), mid, y + 30, Notices.tint(Skin.PARCHMENT, k), true);
     }
 
     private static void close(String say, float speed, float ticks) {
@@ -101,6 +121,9 @@ public final class Curtain {
             // The moment the hall answers, everything is a little brighter.
             float bright = oath < Vow.ANSWER ? Notices.smooth((oath - Vow.ANSWER + 8) / 8) : Notices.smooth((Vow.ANSWER + 34 - oath) / 34);
             g.fill(0, 0, w, h, ARGB.color((int) (44 * bright), 0xFFE9B0));
+            if (Vow.kind() == Vow.Kind.CROWN) {
+                acclaim(g, Math.min(Notices.smooth((oath - Vow.ANSWER) / 14), Notices.smooth((Vow.SILENCE + 4 - oath) / 16)));
+            }
         }
         if (saved >= 0) {
             saved += ticks;

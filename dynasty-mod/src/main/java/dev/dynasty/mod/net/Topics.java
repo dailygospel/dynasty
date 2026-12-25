@@ -168,6 +168,81 @@ public final class Topics {
     }
 
     /**
+     * The player's own crown.
+     *
+     * @param realm what it is called; empty if they wear none
+     * @param arms whose colours it wears
+     * @param land how many places bend the knee to it
+     * @param coffers pence in its treasury
+     * @param spouse whom the player is married to; empty if nobody
+     * @param laws laws by what they are about: all there are, made or not
+     * @param vassals houses that serve it, best friends first
+     * @param envoys who waits for an answer
+     * @param gifts land of the player's that they could give away
+     */
+    public record Throne(String realm, String arms, int land, long coffers, String spouse, Map<String, List<Bill>> laws, List<Vassal> vassals, List<Guest> envoys, List<Land> gifts) {
+        /** No crown. */
+        public static final Throne NONE = new Throne("", "", 0, 0, "", Map.of(), List.of(), List.of(), List.of());
+    }
+
+    /**
+     * A law one could make, or take back.
+     *
+     * @param id which
+     * @param on whether it is in force
+     * @param cost influence it takes to make it, or to take it back
+     * @param carried whether the lords agree to that
+     * @param boons what it changes, by name; shares and points
+     * @param voices what each lord says
+     */
+    public record Bill(String id, boolean on, int cost, boolean carried, Map<String, Double> boons, List<Voice> voices) {
+    }
+
+    /**
+     * A lord in council.
+     *
+     * @param name who
+     * @param aye whether they are for it
+     * @param weight how much their word counts
+     */
+    public record Voice(String name, boolean aye, int weight) {
+    }
+
+    /**
+     * A house that serves the player's crown.
+     *
+     * @param id number of the house
+     * @param name the house
+     * @param lord who leads it
+     * @param opinion what they think of the player, -100 to 100
+     * @param land what they hold
+     */
+    public record Vassal(int id, String name, String lord, int opinion, List<String> land) {
+    }
+
+    /**
+     * An envoy.
+     *
+     * @param from number of the crown that sent them
+     * @param name what it is called
+     * @param arms whose colours it wears
+     * @param what peace, alliance, pact or trade
+     * @param days how long they wait
+     */
+    public record Guest(int from, String name, String arms, String what, int days) {
+    }
+
+    /**
+     * A place to give away.
+     *
+     * @param id number of the settlement
+     * @param name what it is called
+     * @param kind what it is, as a text key
+     */
+    public record Land(int id, String name, String kind) {
+    }
+
+    /**
      * How the crowns get on, as far as everybody knows.
      *
      * @param mine the crown that concerns the player
@@ -210,7 +285,7 @@ public final class Topics {
     /**
      * Something one crown could propose to another.
      *
-     * @param kind war, peace, alliance, pact or trade
+     * @param kind war, peace, alliance, pact, trade or homage
      * @param cost influence it takes
      * @param no who would not have it: ours, theirs, or truce if it is too early; empty if it would be done
      * @param because what speaks for and against it, on either side

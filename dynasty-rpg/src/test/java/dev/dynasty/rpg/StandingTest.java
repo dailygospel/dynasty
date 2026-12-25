@@ -16,12 +16,13 @@ import org.junit.jupiter.api.Test;
 class StandingTest {
     @Test
     void rankFollowsRenownAndOath() {
-        assertEquals(Rank.WANDERER, Rank.of(49, false, false));
-        assertEquals(Rank.SELLSWORD, Rank.of(50, false, false));
-        assertEquals(Rank.SELLSWORD, Rank.of(500, false, false), "fame alone makes nobody a vassal");
-        assertEquals(Rank.VASSAL, Rank.of(0, true, false));
-        assertEquals(Rank.LORD, Rank.of(0, true, true));
-        assertEquals(Rank.SELLSWORD, Rank.of(500, false, true), "a castle one no longer holds makes no lord");
+        assertEquals(Rank.WANDERER, Rank.of(49, false, false, false));
+        assertEquals(Rank.SELLSWORD, Rank.of(50, false, false, false));
+        assertEquals(Rank.SELLSWORD, Rank.of(500, false, false, false), "fame alone makes nobody a vassal");
+        assertEquals(Rank.VASSAL, Rank.of(0, true, false, false));
+        assertEquals(Rank.LORD, Rank.of(0, true, true, false));
+        assertEquals(Rank.SOVEREIGN, Rank.of(0, true, true, true));
+        assertEquals(Rank.SELLSWORD, Rank.of(500, false, true, false), "a castle one no longer holds makes no lord");
         assertEquals(8, Rank.SELLSWORD.soldiers());
     }
 

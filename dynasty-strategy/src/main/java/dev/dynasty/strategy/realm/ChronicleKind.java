@@ -63,7 +63,15 @@ public enum ChronicleKind {
     /** {0} kingdom that pays, {1} kingdom that is paid. */
     TRIBUTE_AGREED(2),
     /** {0} ally, {1} whom it comes to help, {2} enemy. */
-    ALLY_JOINED(3);
+    ALLY_JOINED(3),
+    /** {0} kingdom, {1} law. */
+    LAW_MADE(2),
+    /** {0} kingdom, {1} law. */
+    LAW_REPEALED(2),
+    /** {0} lord, {1} clan, {2} spouse, {3} the spouse's clan. */
+    LORD_WED(4),
+    /** {0} kingdom that bends the knee, {1} its new liege. */
+    HOMAGE_DONE(2);
 
     private final int arguments;
 

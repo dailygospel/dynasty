@@ -46,6 +46,9 @@ public final class Secession {
         }
         double average = standing.stream().mapToInt(k -> Houses.weight(state.holdings(k.id()))).average().orElse(0);
         for (Kingdom k : standing) {
+            if (state.isPlayed(k.id())) {
+                continue;
+            }
             int w = Houses.weight(state.holdings(k.id()));
             boolean weak = state.lords().get(k.ruler()).ageOn(state.day()) < Lord.ADULT;
             double overgrown = w / (1.35 * average);

@@ -70,12 +70,14 @@ public final class Book extends Screen {
     private String story = "";
     private final Holdings holdings = new Holdings();
     private final Crowns crowns = new Crowns();
+    private final Throne throne = new Throne();
     private int slot;
     /** Skill whose perks are shown; null for the page of all skills. */
     private Skill studied;
     private Object seen;
     private Object seenCourt;
     private Object seenCrowns;
+    private Object seenThrone;
     private int left;
     private int top;
     private int wide;
@@ -124,7 +126,13 @@ public final class Book extends Screen {
             case COMPANY -> company();
             case BELONGINGS -> holdings.place(left, top, wide, tall, this::turn).forEach(this::addRenderableWidget);
             case JOURNAL -> journal();
-            case REALM -> seenCourt = Known.court();
+            case REALM -> {
+                seenCourt = Known.court();
+                seenThrone = Known.throne();
+                if (!Known.throne().realm().isEmpty()) {
+                    throne.place(left, top, wide, tall, this::rebuildWidgets).forEach(this::addRenderableWidget);
+                }
+            }
             case CROWNS -> {
                 seenCrowns = Known.crowns();
                 crowns.place(left, top, wide, tall, this::rebuildWidgets).forEach(this::addRenderableWidget);
@@ -167,7 +175,7 @@ public final class Book extends Screen {
     @Override
     public void tick() {
         // The server's answer to a wish.
-        if (seen != Known.saga() || page == Page.REALM && seenCourt != Known.court() || page == Page.CROWNS && seenCrowns != Known.crowns()) {
+        if (seen != Known.saga() || page == Page.REALM && (seenCourt != Known.court() || seenThrone != Known.throne()) || page == Page.CROWNS && seenCrowns != Known.crowns()) {
             rebuildWidgets();
         }
     }
@@ -842,7 +850,13 @@ public final class Book extends Screen {
                 case COMPANY -> drawCompany(g);
                 case BELONGINGS -> holdings.draw(g);
                 case JOURNAL -> drawJournal(g);
-                case REALM -> drawRealm(g);
+                case REALM -> {
+                    if (Known.throne().realm().isEmpty()) {
+                        drawRealm(g);
+                    } else {
+                        throne.draw(g, sheet().renown());
+                    }
+                }
                 case CROWNS -> crowns.draw(g);
                 case MAP -> Atlas.draw(g, left + 8, top + 8, wide - 16, tall - 16);
                 case GUIDE -> drawGuide(g);
@@ -868,6 +882,10 @@ public final class Book extends Screen {
 
     @Override
     public boolean mouseScrolled(double x, double y, double dx, double dy) {
+        if (page == Page.REALM && !Known.throne().realm().isEmpty() && throne.scroll(dy)) {
+            rebuildWidgets();
+            return true;
+        }
         if (page == Page.BELONGINGS && holdings.scroll(dy)) {
             rebuildWidgets();
             return true;

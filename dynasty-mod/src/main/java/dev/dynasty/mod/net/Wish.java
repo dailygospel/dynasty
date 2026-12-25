@@ -61,8 +61,10 @@ public record Wish(Kind kind, String what, int count) implements CustomPacketPay
         DONE,
         /** Give an order concerning land the player holds, in words: see {@link dev.dynasty.mod.holding.Ledger#order}. */
         RULE,
-        /** Urge the crown one serves to propose something to another: war, peace, alliance, pact or trade, and the number of that crown. */
-        COUNSEL
+        /** Urge the crown one serves to propose something to another: war, peace, alliance, pact, trade or homage, and the number of that crown. */
+        COUNSEL,
+        /** Give an order as somebody who wears a crown, in words: a law, land for a vassal, or an answer for an envoy. */
+        THRONE
     }
 
     private static final int LONGEST = 1024;

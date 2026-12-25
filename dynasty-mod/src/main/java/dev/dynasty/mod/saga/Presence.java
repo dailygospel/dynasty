@@ -45,6 +45,7 @@ final class Presence {
     private Topics.Realm realm;
     private Topics.Court court;
     private Topics.Crowns crowns;
+    private Topics.Throne throne = Topics.Throne.NONE;
     private int sinceSave;
     private boolean soon;
 
@@ -264,6 +265,11 @@ final class Presence {
         if (all != null && !all.equals(crowns)) {
             crowns = all;
             Topics.tell(hero.player(), all);
+        }
+        Topics.Throne own = hero.isMade() ? Throne.page(hero) : Topics.Throne.NONE;
+        if (!own.equals(throne)) {
+            throne = own;
+            Topics.tell(hero.player(), own);
         }
     }
 

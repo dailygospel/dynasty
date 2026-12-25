@@ -17,7 +17,7 @@ import net.minecraft.network.chat.MutableComponent;
 
 /** The page of the book on crowns: who rules what, who has sealed what with whom, and what one could have one's own crown propose. */
 final class Crowns {
-    private static final Map<String, String> ICONS = Map.of("war", "battle", "truce", "cease", "siege", "tower", "alliance", "shield", "pact", "contract", "trade", "market", "tribute", "coin", "peace", "cease");
+    private static final Map<String, String> ICONS = Map.ofEntries(Map.entry("war", "battle"), Map.entry("truce", "cease"), Map.entry("siege", "tower"), Map.entry("alliance", "shield"), Map.entry("pact", "contract"), Map.entry("trade", "market"), Map.entry("tribute", "coin"), Map.entry("peace", "cease"), Map.entry("homage", "throne"));
     private static final int ROW = 27;
     private static final int OFFER = 17;
 
@@ -146,6 +146,8 @@ final class Crowns {
         String key = o.no().equals("truce") ? "dynasty.crowns.no.truce" : o.no().isEmpty() ? dear ? "dynasty.crowns.dear" : "dynasty.crowns.yes" : null;
         Component word = key != null ? Component.translatable(key)
                 : o.because().stream().filter(b -> b.ours() == o.no().equals("ours") && b.weight() < 0).findFirst().map(b -> said(c, b)).orElse(Component.translatable("dynasty.crowns.no"));
+        // Nobody asks the other side before a war, only one's own lords.
+        word = o.no().isEmpty() && !dear ? o.because().stream().filter(b -> b.text().contains(".moot.")).findFirst().map(b -> Component.translatable(b.weight() > 0 ? "dynasty.crowns.lords.for" : "dynasty.crowns.lords.against")).orElse((MutableComponent) word) : word;
         int from = x + 24 + Skin.width(name);
         Skin.right(g, Skin.fit(word, end - 5 - from, Lettering.SMALL), end - 4, y + 4, o.no().isEmpty() ? dear ? Skin.FADED : Skin.MOSS : Skin.WAX, false);
     }

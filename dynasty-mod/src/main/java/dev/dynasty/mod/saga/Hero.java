@@ -474,6 +474,8 @@ public final class Hero implements Facts {
             case "served" -> saga.standing().served(campaign.day());
             case "hired" -> saga.standing().isHired() ? 1 : 0;
             case "sworn" -> saga.standing().isSworn() ? 1 : 0;
+            case "crowned" -> saga.standing().isCrowned() ? 1 : 0;
+            case "throne" -> Throne.isReady(this) ? 1 : 0;
             case "governs" -> Ledger.governs(campaign, of).isPresent() ? 1 : 0;
             case "fiefs" -> Court.fiefs(this).size();
             case "chest" -> Court.own(this) == null ? 0 : Court.own(this).treasury();

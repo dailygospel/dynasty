@@ -214,7 +214,7 @@ public final class Saga {
 
     /** @return what the world takes the player for */
     public Rank rank() {
-        return Rank.of(sheet == null ? 0 : sheet.renown(), standing.isSworn(), standing.isSeated());
+        return Rank.of(sheet == null ? 0 : sheet.renown(), standing.isSworn(), standing.isSeated(), standing.isCrowned());
     }
 
     /**

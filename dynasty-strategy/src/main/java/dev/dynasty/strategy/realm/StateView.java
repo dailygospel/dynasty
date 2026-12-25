@@ -14,6 +14,7 @@ import dev.dynasty.strategy.war.Host;
 import dev.dynasty.strategy.war.War;
 import dev.dynasty.strategy.war.Scars;
 import dev.dynasty.strategy.war.Siege;
+import dev.dynasty.strategy.diplomacy.Envoy;
 import dev.dynasty.strategy.diplomacy.Treaty;
 import java.util.List;
 import java.util.Optional;
@@ -75,6 +76,28 @@ public interface StateView {
 
     /** @return what crowns have agreed on, the oldest first */
     List<Treaty> treaties();
+
+    /** @return laws by the crown that made them, and by what they are about; crowns that made none are missing */
+    SortedMap<KingdomId, SortedMap<String, String>> laws();
+
+    /**
+     * @param k a kingdom
+     * @return its laws by what they are about
+     */
+    default SortedMap<String, String> laws(KingdomId k) {
+        return laws().getOrDefault(k, java.util.Collections.emptySortedMap());
+    }
+
+    /** @return envoys who wait for the answer of somebody who plays, the oldest first */
+    List<Envoy> envoys();
+
+    /**
+     * @param k a kingdom
+     * @return whether somebody who plays wears its crown; such a crown decides nothing by itself
+     */
+    default boolean isPlayed(KingdomId k) {
+        return clans().get(kingdoms().get(k).rulingClan()).player();
+    }
 
     /**
      * @param a a kingdom

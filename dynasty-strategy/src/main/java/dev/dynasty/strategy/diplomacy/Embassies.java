@@ -8,6 +8,7 @@ import dev.dynasty.strategy.realm.Kingdom;
 import dev.dynasty.strategy.realm.KingdomPair;
 import dev.dynasty.strategy.realm.Settlement;
 import dev.dynasty.strategy.realm.WorldState;
+import dev.dynasty.strategy.war.War;
 import dev.dynasty.strategy.worldgen.SettlementType;
 import java.util.Comparator;
 import java.util.List;
@@ -61,14 +62,37 @@ public final class Embassies {
             double tired = state.weariness().getOrDefault(k.id(), 0.0);
             state.tire(k.id(), state.warsOf(k.id()).isEmpty() ? tired * REST : tired + CAMPAIGN);
         }
+        for (Envoy e : List.copyOf(state.envoys())) {
+            // They ride home when nobody answers, and when there is nothing left to talk about.
+            boolean war = state.wars().get(KingdomPair.of(e.from(), e.to())) instanceof War w && w.open();
+            if (state.day() >= e.until() || state.kingdoms().get(e.from()).fallen() || state.kingdoms().get(e.to()).fallen() || !state.isPlayed(e.to()) || war != (e.what() == Proposal.PEACE)) {
+                state.dismiss(e);
+            }
+        }
         SplittableRandom rng = streams.stream("diplomacy/envoys", state.day());
         for (KingdomPair p : statecraft.borders(state)) {
             if (rng.nextDouble() < ENVOY) {
+                if (state.isPlayed(p.a()) || state.isPlayed(p.b())) {
+                    call(state, state.isPlayed(p.a()) ? p.b() : p.a(), state.isPlayed(p.a()) ? p.a() : p.b());
+                    continue;
+                }
                 for (Proposal what : List.of(Proposal.ALLIANCE, Proposal.PACT, Proposal.TRADE)) {
                     if (weigh(state, p.a(), p.b(), what).accepts() && weigh(state, p.b(), p.a(), what).accepts()) {
                         seal(state, p.a(), p.b(), what);
                         break;
                     }
+                }
+            }
+        }
+    }
+
+    /** An envoy rides to somebody who plays, with the best their own crown would agree to. */
+    private void call(WorldState state, KingdomId from, KingdomId to) {
+        if (!state.isPlayed(from) && state.envoys().stream().noneMatch(e -> e.from().equals(from) && e.to().equals(to))) {
+            for (Proposal what : List.of(Proposal.ALLIANCE, Proposal.PACT, Proposal.TRADE)) {
+                if (weigh(state, from, to, what).accepts()) {
+                    state.send(new Envoy(from, to, what, state.day() + Envoy.PATIENCE));
+                    return;
                 }
             }
         }
@@ -130,7 +154,7 @@ public final class Embassies {
                 state.seal(new Treaty(pair, Treaty.Kind.TRADE, state.day(), state.day() + TRADE, a, 0));
                 yield ChronicleKind.TRADE_AGREED;
             }
-            case WAR, PEACE -> throw new IllegalArgumentException(what + " is not a treaty");
+            case WAR, PEACE, HOMAGE -> throw new IllegalArgumentException(what + " is not a treaty");
         };
         state.changeRelation(pair, 6);
         state.record(new ChronicleEntry(state.day(), kind, List.of(state.kingdoms().get(a).name(), state.kingdoms().get(b).name())));

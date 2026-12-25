@@ -688,6 +688,20 @@ def oath(r, i):
                     (swell(choir(5.2), 0.45), 0.75, 1.5), (drum(0.9), 0.6, 2.6), (tune(cut(218354, 0.16, 3.2, 0.8), 0.9766), 0.55, 2.6), (glitter(4.9, 2.4), 0.13, 2.9), (rumble(1, 5), 0.2)), 3.4, 0.4)
 
 
+def coronation(r, i):
+    """Three bells peal, gold comes to rest on a brow, and horns and a hall full of people answer in E major."""
+    bells = [(great_bell(by, 6), k, at) for by, k, at in ((0.763, 0.5, 0.0), (0.9612, 0.34, 0.55), (1.1428, 0.3, 1.0), (0.763, 0.4, 2.6), (0.9612, 0.3, 3.2), (1.1428, 0.26, 3.8), (0.763, 0.3, 4.6))]
+    people = [(swell(tune(cut(764267, at, 3.4, 0.6, tight=False), by), 0.3), k, to) for at, by, k, to in ((0.4, 1.0, 0.42, 2.9), (4.2, 0.94, 0.36, 3.4))]
+    return hall(mix(*bells, *people, (tune(off(RING, 1), 0.62), 0.2, 1.1), (glitter(4.9, 1.6), 0.2, 1.15), (drum(0.7), 0.9, 2.6), (drum(0.9), 0.6, 3.1), (drum(0.7), 0.7, 3.6), (horn(0.21, 5.2, 1.042), 0.6, 2.6),
+                    (horn(0.21, 4.4, 1.561), 0.5, 3.1), (horn(0.21, 3.6, 2.084), 0.3, 3.7), (swell(choir(5.6), 0.4), 0.7, 2.2), (rumble(1, 6), 0.2)), 3.6, 0.4)
+
+
+def wedding(r, i):
+    """Two small bells chase each other over a warm choir."""
+    peal = [(great_bell([1.526, 1.9224, 2.2856, 1.9224][n % 4], 3), 0.24 + 0.05 * (n % 2), 0.36 * n) for n in range(12)]
+    return hall(mix(*peal, (swell(choir(6), 0.4), 0.7, 0.5), (tune(cut(218354, 0.16, 3.2, 0.8), 0.9766), 0.6, 2.6), (glitter(4.9, 2.4), 0.2, 2.5), (horn(0.21, 4.4, 1.042), 0.2, 2.7)), 3.2, 0.4)
+
+
 def won(r, i):
     """Two notes up, and a cup set down on the table: agreed."""
     low, high = [(B4, E5), (G4, B4)][i % 2]
@@ -716,7 +730,7 @@ def cold(r, i):
 
 UI = {"click": (click, 3, 0.45, ""), "tick": (tick, 3, 0.25, ""), "wheel": (wheel, 2, 0.4, ""), "refuse": (refuse, 2, 0.45, ""), "begin": (begin, 1, 0.82, ""), "quest": (quest, 1, 0.65, ""), "done": (done, 1, 0.68, ""),
       "level": (level_up, 1, 0.68, ""), "place": (place, 1, 0.6, ""), "spell": (spell, 1, 0.65, ""), "lost": (lost, 1, 0.62, ""), "note": (note, 3, 0.4, ""),
-      "oath": (oath, 1, 0.8, "An oath is sworn"), "won": (won, 2, 0.55, ""), "unmoved": (unmoved, 2, 0.5, ""), "warm": (warm, 2, 0.45, ""), "cold": (cold, 2, 0.45, "")}
+      "oath": (oath, 1, 0.8, "An oath is sworn"), "crown": (coronation, 1, 0.85, "A crown is put on"), "wedding": (wedding, 1, 0.7, "Bells ring for a wedding"), "won": (won, 2, 0.55, ""), "unmoved": (unmoved, 2, 0.5, ""), "warm": (warm, 2, 0.45, ""), "cold": (cold, 2, 0.45, "")}
 
 
 # ---- a day's work

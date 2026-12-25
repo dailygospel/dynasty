@@ -228,7 +228,17 @@ Whoever changes a weapon, an animation, a troop or a rule of battle has to do th
 - A village opens its gates to a host that has won. A castle or a town has to be besieged (§21). What has been taken stays taken: whoever led the host holds it, unless they have plenty.
 - Three things keep a realm from swallowing the continent. A crown with more than 27 % of all land makes everybody uneasy, its own lords included (`Statecraft.GREAT`); fewer of its lords answer a call to arms; and a strong vassal house may walk out with its lands (`Secession`).
 - A player who has sworn an oath can speak at court for war, peace or a treaty. It costs influence and becomes one more reason, `COUNSEL`, in the next decision.
-- Marriages, asking for vassalage and offers to change sides belong to sovereignty (M9). Prisoners are not exchanged, because there are none.
+- Prisoners are not exchanged, because there are none.
+
+### Crowns that are played (M9)
+
+- **Taking one.** `Sovereignty.refusal` is the only list of what stands in the way: no land with walls, a siege, or a crown already worn. The steward of a holding says it in words. `rpg` asks for the rank (`Rank.SOVEREIGN`: renown 400) and the influence, and `Allegiance.rebel` asks every other house of the realm whether it would ride along. `CrownCommand.Declare` founds the realm, moves those houses over and starts a war with `Cause.REBELLION`, which the old crown may win: a rebellion that has lost its last wall is over, and the house is buried as a crown (`Warfare.bury`).
+- **Laws.** `strategy/laws.json` has four subjects with two answers each. One law can hold for each subject, or none. A law is a set of the same boons that buildings give (`Stewardship.boons`), a factor on the levy, and what each `Trait` thinks of it. Only crowns that are played have laws, so a world in which nobody rules runs exactly as before.
+- **Council.** `Moot` lets the vassals vote on a law or a war. A vote weighs as much as the house's land. A crown may overrule its lords at twice the influence, and every lord remembers how the vote went. The page shows each voice before anything is spent.
+- **Envoys.** A crown that wants something of a player sends an `Envoy`, who waits six days for an answer; silence is a no. The player's own proposals are weighed by `Statecraft` like anybody's, homage included.
+- **Vassals.** `Allegiance.change` is what the head of a house answers when a sovereign asks them in person to change sides: regard, might, character, laws, borders. `CrownCommand.RaiseHouse` makes a new house for a holding. A vassal house that is unhappy with its sovereign may leave by the rules of `Secession`.
+- **Marriage.** A lord of good standing may give away a grown and unmarried relative (`Sovereignty.match`). It brings a dowry, renown, and better feelings between two crowns.
+- In the mod, `saga/Throne` turns answers and buttons into commands, and `screen/Throne` is the page of the book.
 
 ---
 

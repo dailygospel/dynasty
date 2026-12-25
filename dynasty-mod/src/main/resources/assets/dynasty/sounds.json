@@ -1151,5 +1151,17 @@
       "dynasty:magic/brand.light_2",
       "dynasty:magic/brand.light_3"
     ]
+  },
+  "ui.crown": {
+    "subtitle": "subtitles.dynasty.ui.crown",
+    "sounds": [
+      "dynasty:ui/crown_1"
+    ]
+  },
+  "ui.wedding": {
+    "subtitle": "subtitles.dynasty.ui.wedding",
+    "sounds": [
+      "dynasty:ui/wedding_1"
+    ]
   }
 }

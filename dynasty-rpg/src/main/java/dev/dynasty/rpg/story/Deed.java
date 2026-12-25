@@ -25,6 +25,8 @@ public record Deed(String verb, List<String> args) {
             Map.entry("tax", 1),
             // ruling: a castle or a town of one's own, and its books
             Map.entry("seat", 1), Map.entry("holding", 0), Map.entry("recall", 1),
+            // a crown of one's own: putting it on, winning lords over, and a wedding
+            Map.entry("crown", 0), Map.entry("woo", 0), Map.entry("wed", 0),
             // war: beside a marshal, and at the head of some of their people
             Map.entry("muster", 0), Map.entry("horn", 0), Map.entry("speech", 1), Map.entry("command", 1),
             // with the watch: pay it, go along, run for it, be let off; sit it out or break out; and selling silver
