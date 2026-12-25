@@ -16,7 +16,7 @@ public final class NightGameTests {
     private static final long DAY = 24000;
 
     /** Nobody loses a day, whatever the hour at which they lie down and however long they stay in bed. */
-    @GameTest(environment = "dynasty-gametest:nights")
+    @GameTest(maxTicks = 400, environment = "dynasty-gametest:nights")
     public void theRealmsLiveThroughEveryNight(GameTestHelper helper) {
         Campaign c = CampaignManager.campaign();
         Swordsman body = new Swordsman(c.level(), new Vec3(0, 0, 0), "arming_sword", "round_shield", 11);
@@ -40,6 +40,11 @@ public final class NightGameTests {
         } finally {
             body.leave();
         }
-        helper.succeed();
+        // The sun was turned on by hand between the nights, and the realms make up for that a day at a time. Until they have, work
+        // that somebody takes from a notice board is overdue before they get there.
+        helper.succeedWhen(() -> {
+            long sun = c.level().getOverworldClockTime() / 1000 + 6;
+            helper.assertTrue(c.sim().clock().tick() >= sun, "the realms are " + (sun - c.sim().clock().tick()) + " hours behind");
+        });
     }
 }
