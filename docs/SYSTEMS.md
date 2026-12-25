@@ -381,6 +381,18 @@ Spell definition (data):
 
 ---
 
+### Magic of a whole realm (M9)
+
+**As built.** `strategy/magic/Arcana` has the rules, `strategy/rituals.json` the rituals, `saga/Rites` turns them into orders and news, and `holding/Beacons` lights the tower.
+
+- **Aether** is kept by a house that is played, and by nobody else, so a world without a player runs as before. Each holding gives what the ley beneath it is worth (`ContinentMap.leyAt`), twice as much with a `mage_tower`, and the tower a little of its own. The jars of a house hold 40, and 60 more for each tower.
+- **A mage tower** stands in a castle or town. Books, a lectern, a ley crystal and 18 blocks of height make one, whoever built it. A magister keeps it, and its owner lays enchantments there for aether instead of crystals.
+- **Rituals** are `CrownCommand.Invoke`: a price in aether and influence, days in which the tower burns, and days in which it works. One is prepared at a time. A tower that falls takes the ritual with it. What a ritual gives are boons like those of a building or a law; a ward also stops plunder (`Warfare`). A curse falls on one region of a crown one is at war with, costs honour, and the cursed crown and all others remember it.
+- **Laws on magic** are a fifth subject in `laws.json`. Under `witch_hunts` no magister of the realm opens the table, except in a tower of one's own.
+- **To add a ritual**, write it into `rituals.json`, give it an emblem `rite_<id>`, its light in `Hues.of`, a cue `rite_<id>`, and its lines `dynasty.rite.<id>`, `.text` and `.held`.
+- The crystal in the corner of the campaign map lays the ley over it (`LeyLayer`).
+- A book pauses a game of one player. What an order in it changes is therefore sent with the answer (`Presence.answer`), not at the next look.
+
 ### Enchanting and work with one's own hands
 
 **As built.** `data/dynasty/rpg/crafts.json` holds both; `Enchantment` and `Toil` in `dynasty-rpg` are the rules, `Crafts` the two workshops, `Enchanted` what is noted on a piece and `Gifts` what it does.

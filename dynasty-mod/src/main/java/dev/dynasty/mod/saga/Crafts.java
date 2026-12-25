@@ -45,6 +45,8 @@ final class Crafts {
     private static final String CRYSTAL = "ley_crystal";
     /** What a magister asks for a crystal out of their own drawer, as a share of the usual price. Few markets ever see one. */
     private static final double DRAWER = 1.25;
+    /** Aether that does the work of one crystal in a tower of one's own. */
+    private static final int AETHER = 5;
 
     private Crafts() {
     }
@@ -196,12 +198,31 @@ final class Crafts {
     private record Quote(ItemStack stack, int crystals, long price, Line no) {
     }
 
+    /** Whether a tower of one's own has enough aether to do without crystals. */
+    private static boolean brims(Hero hero, SettlementId town, int crystals) {
+        return own(hero, Skill.ENCHANTING, town) && Rites.aether(hero) >= crystals * AETHER;
+    }
+
+    /** What the crystals come to. */
+    private static long crystals(Hero hero, SettlementId town, int crystals) {
+        return brims(hero, town, crystals) ? 0 : supply(hero, town, CRYSTAL, crystals).pence();
+    }
+
+    /** Nobody works at a table while such people are burnt next door. */
+    private static boolean isHunted(Hero hero, SettlementId town) {
+        var s = hero.campaign().sim().state();
+        return s.laws(s.kingdomOf(s.settlements().get(town))).containsValue("witch_hunts") && !own(hero, Skill.ENCHANTING, town);
+    }
+
     private static Quote quote(Hero hero, Enchantment e, SettlementId town) {
         if (!e.isWithin(hero.sheet())) {
             return new Quote(ItemStack.EMPTY, 0, 0, Line.of("dynasty.toil.skill", "@dynasty.skill.enchanting", e.needs()));
         }
         if (hero.saga().rank().compareTo(RANK) < 0) {
             return new Quote(ItemStack.EMPTY, 0, 0, Line.of("dynasty.enchant.rank", "@dynasty.rank." + RANK.key()));
+        }
+        if (isHunted(hero, town)) {
+            return new Quote(ItemStack.EMPTY, 0, 0, Line.of("dynasty.enchant.hunted"));
         }
         ItemStack stack = piece(hero, e);
         Smithing.Piece p = stack.isEmpty() ? null : Campaign.rules().smithing().pieces().get(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
@@ -210,7 +231,7 @@ final class Crafts {
         }
         int crystals = Math.max(1, e.crystals() - (int) boon(hero, Boon.SPARING, Skill.ENCHANTING));
         double work = p.worth() * e.price() * (1 - boon(hero, Boon.BARGAIN, Skill.ENCHANTING)) * (own(hero, Skill.ENCHANTING, town) ? OWN : 1);
-        return new Quote(stack, crystals, supply(hero, town, CRYSTAL, crystals).pence() + Counters.charmed(hero, Math.round(work)), Line.NONE);
+        return new Quote(stack, crystals, crystals(hero, town, crystals) + Counters.charmed(hero, Math.round(work)), Line.NONE);
     }
 
     /** @return one row for each enchantment */
@@ -219,8 +240,9 @@ final class Crafts {
         for (Enchantment e : Campaign.rules().enchantments().values()) {
             Quote q = quote(hero, e, town);
             Line does = Enchanted.text(new Enchanted.Mark(e.id(), (float) e.power(hero.sheet(), Campaign.rules())));
-            rows.add(new Topics.Row(LAY + e.id(), Line.of("dynasty.enchantment." + e.id()), q.no == Line.NONE ? Line.of("dynasty.enchant.text", does.nested(), Forge.name(q.stack).nested(), q.crystals)
-                    : Line.of("dynasty.enchant.not", does.nested(), q.no.nested()), 1, q.price, 0, 100, q.no == Line.NONE));
+            rows.add(new Topics.Row(LAY + e.id(), Line.of("dynasty.enchantment." + e.id()), q.no != Line.NONE ? Line.of("dynasty.enchant.not", does.nested(), q.no.nested())
+                    : brims(hero, town, q.crystals) ? Line.of("dynasty.enchant.aether", does.nested(), Forge.name(q.stack).nested(), q.crystals * AETHER, (int) Rites.aether(hero))
+                    : Line.of("dynasty.enchant.text", does.nested(), Forge.name(q.stack).nested(), q.crystals), 1, q.price, 0, 100, q.no == Line.NONE));
         }
         return rows;
     }
@@ -239,8 +261,12 @@ final class Crafts {
         if (q == null || q.no != Line.NONE || !hero.sheet().pay(-q.price)) {
             return false;
         }
-        long crystals = supply(hero, town, CRYSTAL, q.crystals).pence();
-        take(hero, town, CRYSTAL, q.crystals);
+        long crystals = crystals(hero, town, q.crystals);
+        if (brims(hero, town, q.crystals)) {
+            hero.campaign().sim().apply(new StrategicCommand.ShiftAether(Court.own(hero).id(), -q.crystals * AETHER));
+        } else {
+            take(hero, town, CRYSTAL, q.crystals);
+        }
         hero.campaign().sim().apply(new StrategicCommand.Spend(town, q.price - crystals));
         Enchanted.lay(q.stack, id, e.power(hero.sheet(), Campaign.rules()), 1 + (int) boon(hero, Boon.TWOFOLD, Skill.ENCHANTING));
         hero.player().getInventory().setChanged();

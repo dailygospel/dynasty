@@ -10,7 +10,6 @@ import dev.dynasty.rpg.standing.Standing;
 import dev.dynasty.strategy.diplomacy.Envoy;
 import dev.dynasty.strategy.diplomacy.Evaluation;
 import dev.dynasty.strategy.diplomacy.Proposal;
-import dev.dynasty.strategy.holding.Boon;
 import dev.dynasty.strategy.holding.Law;
 import dev.dynasty.strategy.id.ClanId;
 import dev.dynasty.strategy.id.KingdomId;
@@ -33,7 +32,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.TreeMap;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /** A crown of one's own: how it is won, the laws it makes, the lords who keep it up, and the envoys who come to it. */
@@ -209,7 +208,7 @@ final class Throne {
      *
      * @param hero who gives it
      * @param words {@code law <subject> <law or ->}, {@code envoy <crown> <proposal> <yes or no>}, {@code grant <settlement> <house>},
-     *     {@code raise <settlement>} or {@code coffers}
+     *     {@code raise <settlement>}, {@code rite <ritual> <settlement or ->} or {@code coffers}
      */
     static void order(Hero hero, String words) {
         String[] w = words.split(" ");
@@ -223,6 +222,7 @@ final class Throne {
                 case "envoy" -> answer(hero, k, new KingdomId(Integer.parseInt(w[1])), w[2], w[3].equals("yes"));
                 case "grant" -> grant(hero, k, new SettlementId(Integer.parseInt(w[1])), new ClanId(Integer.parseInt(w[2])));
                 case "raise" -> raise(hero, new SettlementId(Integer.parseInt(w[1])));
+                case "rite" -> Rites.begin(hero, k, w[1], w[2].equals("-") ? Optional.empty() : Optional.of(new SettlementId(Integer.parseInt(w[2]))));
                 case "coffers" -> {
                     if (hero.campaign().sim().apply(new StrategicCommand.PaySword(k.id(), k.treasury())).accepted()) {
                         hero.coin(k.treasury());
@@ -318,6 +318,7 @@ final class Throne {
             hero.saga().standing().influence(WHISPERS);
         }
         Kingdom k = own(hero);
+        Rites.daily(hero, k);
         if (k == null) {
             return;
         }
@@ -366,12 +367,7 @@ final class Throne {
             boolean on = l.id().equals(now);
             Moot m = about(hero, k.id(), on ? null : l, now);
             List<Topics.Voice> voices = m.voices().stream().map(v -> new Topics.Voice(Court.lord(hero, v.lord()).name(), v.aye(), 1 + v.land())).toList();
-            Map<String, Double> boons = new TreeMap<>();
-            for (Boon b : Boon.values()) {
-                if (l.boons().get(b) != 0) {
-                    boons.put(b.key(), l.boons().get(b));
-                }
-            }
+            Map<String, Double> boons = Rites.effects(l.boons());
             if (l.levy() != 1) {
                 boons.put("levy", l.levy() - 1);
             }
@@ -388,6 +384,6 @@ final class Throne {
         }
         Lord spouse = head(hero, Court.own(hero)).spouse().map(s.lords()::get).filter(Objects::nonNull).orElse(null);
         return new Topics.Throne(k.name(), Heraldry.arms(s, k.id(), k.culture()), s.holdings(k.id()).size(), k.treasury(), spouse == null ? "" : spouse.name(),
-                code, vassals, envoys, gifts(hero, k).stream().map(x -> new Topics.Land(x.id().value(), x.name(), "dynasty.zone." + x.type().name().toLowerCase(Locale.ROOT))).toList());
+                code, vassals, envoys, gifts(hero, k).stream().map(x -> new Topics.Land(x.id().value(), x.name(), "dynasty.zone." + x.type().name().toLowerCase(Locale.ROOT))).toList(), Rites.page(hero, k));
     }
 }

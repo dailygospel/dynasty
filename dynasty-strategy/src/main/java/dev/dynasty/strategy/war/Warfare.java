@@ -15,6 +15,7 @@ import dev.dynasty.strategy.id.ClanId;
 import dev.dynasty.strategy.id.KingdomId;
 import dev.dynasty.strategy.id.LordId;
 import dev.dynasty.strategy.id.SettlementId;
+import dev.dynasty.strategy.magic.Arcana;
 import dev.dynasty.strategy.realm.ChronicleEntry;
 import dev.dynasty.strategy.realm.ChronicleKind;
 import dev.dynasty.strategy.realm.Clan;
@@ -53,6 +54,8 @@ public final class Warfare {
     private static final DynastyId HOME = DynastyId.of("ostrane");
 
     private static final int GATHER = 44;
+    /** Days before a crown calls its lords against vassals who left it: time for the new one to see to its walls. */
+    private static final int RECKONING = 10;
     private static final int WAIT = 26;
     private static final double MEET = 420;
     private static final int MOST_LORDS = 6;
@@ -80,6 +83,7 @@ public final class Warfare {
     private final Resolver resolver;
     private final Statecraft statecraft;
     private final Map<String, Law> laws;
+    private final Arcana arcana;
     private final Sieges sieges;
 
     /**
@@ -88,9 +92,11 @@ public final class Warfare {
      * @param streams campaign randomness
      * @param statecraft how crowns decide
      * @param laws laws of realms, by id
+     * @param arcana wards that keep hosts out of barns
      */
-    public Warfare(GameContent content, ContinentMap map, RandomStreams streams, Statecraft statecraft, Map<String, Law> laws) {
+    public Warfare(GameContent content, ContinentMap map, RandomStreams streams, Statecraft statecraft, Map<String, Law> laws, Arcana arcana) {
         this.laws = laws;
+        this.arcana = arcana;
         this.content = content;
         this.map = map;
         this.streams = streams;
@@ -295,7 +301,7 @@ public final class Warfare {
      * @param rebels their new realm
      */
     public void rebellion(WorldState state, KingdomId crown, KingdomId rebels) {
-        begin(state, KingdomPair.of(crown, rebels), crown, Cause.REBELLION, 3);
+        begin(state, KingdomPair.of(crown, rebels), crown, Cause.REBELLION, RECKONING);
         record(state, ChronicleKind.WAR_DECLARED, name(state, crown), name(state, rebels));
     }
 
@@ -753,7 +759,7 @@ public final class Warfare {
 
     private void plunder(WorldState state, War w, Host a, long tick) {
         Settlement s = state.settlements().get(a.at());
-        if (!s.ruined() && state.kingdomOf(s).equals(w.invaded())) {
+        if (!s.ruined() && state.kingdomOf(s).equals(w.invaded()) && !arcana.isWarded(state, s.id())) {
             state.put(s.withSafer(-18));
             Clan owner = state.clans().get(s.owner());
             Kingdom to = state.kingdoms().get(a.crown());

@@ -69,7 +69,9 @@ public record SpellFx(Kind kind, String spell, int entity, Vec3 at, float size) 
         /** What is worked into a weapon flares up where it hits. */
         BRAND,
         /** An enchantment is laid on a piece of gear. */
-        INSCRIBE
+        INSCRIBE,
+        /** A mage tower burns for a ritual; the size is 2 while it is being held and 1 while it works. */
+        BEACON
     }
 
     /** Payload type. */

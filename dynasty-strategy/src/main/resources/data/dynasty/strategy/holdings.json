@@ -86,6 +86,13 @@
       "goods": {"timber": 50, "stone": 40, "tools": 5, "cloth": 4}, "wages": 18000, "hours": 144, "upkeep": 40,
       "boons": {"craft": 0.15, "dues": 0.12, "prosperity": 4},
       "needs": {"books": 6, "lectern": 1, "barrel": 4, "roof": 80}
+    },
+    "mage_tower": {
+      "most": {"castle": 1, "town": 1},
+      "plans": {"castle": {"town/mage_tower": 1}, "town": {"town/mage_tower": 1}},
+      "goods": {"timber": 24, "stone": 60, "tools": 4}, "wages": 15000, "hours": 132, "upkeep": 34,
+      "boons": {"aether": 3, "craft": 0.06, "security": 3},
+      "needs": {"books": 6, "lectern": 1, "ley": 1, "height": 18}
     }
   },
   "policies": {

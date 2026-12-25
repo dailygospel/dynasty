@@ -11,6 +11,7 @@ import dev.dynasty.strategy.economy.GoodVector;
 import dev.dynasty.strategy.economy.Market;
 import dev.dynasty.strategy.economy.Prices;
 import dev.dynasty.strategy.id.SettlementId;
+import dev.dynasty.strategy.magic.Arcana;
 import dev.dynasty.strategy.realm.Clan;
 import dev.dynasty.strategy.realm.Settlement;
 import dev.dynasty.strategy.realm.Skills;
@@ -79,7 +80,7 @@ public final class Stewardship {
     /**
      * @param state world
      * @param at holding
-     * @return everything that changes how it fares; nothing where nobody who plays has done anything and the crown made no laws
+     * @return everything that changes how it fares; nothing where nobody who plays has done anything
      */
     public Boons boons(StateView state, SettlementId at) {
         Boons sum = estate(state, at);
@@ -88,7 +89,7 @@ public final class Stewardship {
                 sum = sum.plus(rules.laws().get(law).boons(), 1);
             }
         }
-        return sum;
+        return state.rituals().isEmpty() ? sum : sum.plus(Arcana.boons(state, rules.rites(), map, at), 1);
     }
 
     private Boons estate(StateView state, SettlementId at) {

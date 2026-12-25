@@ -15,6 +15,7 @@ import dev.dynasty.strategy.war.War;
 import dev.dynasty.strategy.war.Scars;
 import dev.dynasty.strategy.war.Siege;
 import dev.dynasty.strategy.diplomacy.Envoy;
+import dev.dynasty.strategy.magic.Ritual;
 import dev.dynasty.strategy.diplomacy.Treaty;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -51,6 +52,8 @@ public final class WorldState implements StateView {
     private final List<Treaty> treaties = new ArrayList<>();
     private final TreeMap<KingdomId, SortedMap<String, String>> laws = new TreeMap<>();
     private final List<Envoy> envoys = new ArrayList<>();
+    private final TreeMap<ClanId, Double> aether = new TreeMap<>();
+    private final List<Ritual> rituals = new ArrayList<>();
     private final List<Aftermath> aftermaths = new ArrayList<>();
     private int raised;
     private final List<ChronicleEntry> chronicle = new ArrayList<>();
@@ -84,6 +87,8 @@ public final class WorldState implements StateView {
         c.treaties.addAll(treaties);
         c.laws.putAll(laws);
         c.envoys.addAll(envoys);
+        c.aether.putAll(aether);
+        c.rituals.addAll(rituals);
         c.aftermaths.addAll(aftermaths);
         c.raised = raised;
         c.chronicle.addAll(chronicle);
@@ -312,6 +317,38 @@ public final class WorldState implements StateView {
     @Override
     public SortedMap<KingdomId, SortedMap<String, String>> laws() {
         return Collections.unmodifiableSortedMap(laws);
+    }
+
+    @Override
+    public SortedMap<ClanId, Double> aether() {
+        return Collections.unmodifiableSortedMap(aether);
+    }
+
+    @Override
+    public List<Ritual> rituals() {
+        return Collections.unmodifiableList(rituals);
+    }
+
+    /**
+     * @param c a house
+     * @param amount aether it has from now on
+     */
+    public void keepAether(ClanId c, double amount) {
+        if (amount > 0) {
+            aether.put(c, amount);
+        } else {
+            aether.remove(c);
+        }
+    }
+
+    /** @param r ritual somebody has begun */
+    public void hold(Ritual r) {
+        rituals.add(r);
+    }
+
+    /** @param r ritual that is over */
+    public void release(Ritual r) {
+        rituals.remove(r);
     }
 
     @Override

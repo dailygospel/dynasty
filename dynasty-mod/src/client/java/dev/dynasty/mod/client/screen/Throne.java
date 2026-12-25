@@ -29,8 +29,17 @@ final class Throne {
     private static final int ENVOY = 26;
     private static final int SIGN = 15;
 
-    /** Whether the right half shows the lords instead of the laws. */
-    private boolean lords;
+    /** What the right half can show. */
+    private enum Side { LAWS, LORDS, MAGIC }
+
+    /** The law that has its place beside the rituals. */
+    private static final String MAGIC = "magic";
+    private static final int GAUGE = 25;
+    private static final int RITE = 27;
+
+    private Side side = Side.LAWS;
+    /** Which part of an enemy's land is on the table. */
+    private int field;
     /** Which of the places one could give away is on the table. */
     private int gift;
     private int from;
@@ -82,21 +91,21 @@ final class Throne {
             }
             y += ENVOY + 2;
         }
-        int each = (rightWide() - 4) / 2;
-        for (boolean l : new boolean[] {false, true}) {
-            out.add(new Area(right() + (l ? each + 4 : 0), top + 10, each, 15, Component.translatable(l ? "dynasty.throne.lords" : "dynasty.throne.laws"), (g, a, lit) -> {
-                Skin.well(g, a.getX(), a.getY(), a.getWidth(), a.getHeight(), l == lords, lit);
+        int each = (rightWide() - 8) / 3;
+        for (Side s : Side.values()) {
+            out.add(new Area(right() + s.ordinal() * (each + 4), top + 10, each, 15, Component.translatable("dynasty.throne." + s.name().toLowerCase(java.util.Locale.ROOT)), (g, a, lit) -> {
+                Skin.well(g, a.getX(), a.getY(), a.getWidth(), a.getHeight(), s == side, lit);
                 Component name = Lettering.CAPTION.of(a.getMessage());
-                Skin.ink(g, name, a.getX() + (a.getWidth() - Skin.width(name)) / 2, a.getY() + 4, l == lords ? Skin.WAX : Skin.FADED);
+                Skin.ink(g, name, a.getX() + (a.getWidth() - Skin.width(name)) / 2, a.getY() + 4, s == side ? Skin.WAX : Skin.FADED);
             }, () -> {
-                lords = l;
+                side = s;
                 again.run();
             }));
         }
-        if (lords) {
-            lords(out, t, again);
-        } else {
-            laws(out, t);
+        switch (side) {
+            case LAWS -> laws(out, t);
+            case LORDS -> lords(out, t, again);
+            case MAGIC -> magic(out, t, again);
         }
         return out;
     }
@@ -104,26 +113,123 @@ final class Throne {
     // ---- laws
 
     private int step(Topics.Throne t) {
-        return Math.min(50, (tall - 36) / Math.max(1, t.laws().size()));
+        return Math.min(50, (tall - 36) / Math.max(1, t.laws().size() - (t.laws().containsKey(MAGIC) ? 1 : 0)));
     }
 
     private void laws(List<AbstractWidget> out, Topics.Throne t) {
+        int y = top + 30;
+        for (String s : t.laws().keySet()) {
+            if (!s.equals(MAGIC)) {
+                subject(out, t, s, y, step(t) - 14);
+                y += step(t);
+            }
+        }
+    }
+
+    /** The answers a crown can give to one question. */
+    private void subject(List<AbstractWidget> out, Topics.Throne t, String subject, int y, int high) {
         int influence = Known.saga().standing().influence();
         int each = (rightWide() - 4) / 2;
-        int y = top + 30;
-        for (Map.Entry<String, List<Topics.Bill>> s : t.laws().entrySet()) {
-            int x = right();
-            for (Topics.Bill b : s.getValue()) {
-                boolean dear = influence < b.cost();
-                Area a = new Area(x, y + 11, each, step(t) - 14, Component.translatable("dynasty.law." + b.id()), (g, area, lit) -> bill(g, area, b, dear, lit),
-                        () -> Known.wish(Wish.Kind.THRONE, "law " + s.getKey() + " " + (b.on() ? "-" : b.id()), 0));
-                a.active = !dear;
-                a.setTooltip(Tooltip.create(debate(b, dear)));
-                out.add(a);
-                x += each + 4;
-            }
-            y += step(t);
+        int x = right();
+        for (Topics.Bill b : t.laws().getOrDefault(subject, List.of())) {
+            boolean dear = influence < b.cost();
+            Area a = new Area(x, y + 11, each, high, Component.translatable("dynasty.law." + b.id()), (g, area, lit) -> bill(g, area, b, dear, lit),
+                    () -> Known.wish(Wish.Kind.THRONE, "law " + subject + " " + (b.on() ? "-" : b.id()), 0));
+            a.active = !dear;
+            a.setTooltip(Tooltip.create(debate(b, dear)));
+            out.add(a);
+            x += each + 4;
         }
+    }
+
+    // ---- magic
+
+    private int ritesAt() {
+        return top + 30 + GAUGE + 46;
+    }
+
+    private void magic(List<AbstractWidget> out, Topics.Throne t, Runnable again) {
+        subject(out, t, MAGIC, top + 30 + GAUGE, 30);
+        List<Topics.Land> fields = t.arcane().fields();
+        field = fields.isEmpty() ? 0 : Math.floorMod(field, fields.size());
+        Topics.Land land = fields.isEmpty() ? null : fields.get(field);
+        int influence = Known.saga().standing().influence();
+        int y = ritesAt();
+        for (Topics.Ritual r : t.arcane().rituals()) {
+            String no = !r.stage().isEmpty() ? "" : !r.no().isEmpty() ? r.no() : influence < r.influence() ? "influence" : "";
+            boolean aims = r.curse() && land != null && r.stage().isEmpty();
+            int w = rightWide() - (aims ? 74 : 0);
+            Area a = new Area(right(), y, w, RITE - 2, Component.translatable("dynasty.rite." + r.id()), (g, area, lit) -> rite(g, area, r, no, lit),
+                    () -> Known.wish(Wish.Kind.THRONE, "rite " + r.id() + " " + (r.curse() && land != null ? land.id() : "-"), 0));
+            a.active = no.isEmpty() && r.stage().isEmpty();
+            a.setTooltip(Tooltip.create(omen(r, no)));
+            out.add(a);
+            if (aims) {
+                Area at = new Area(right() + w + 4, y, 70, RITE - 2, Component.literal(land.name()), (g, area, lit) -> {
+                    Skin.well(g, area.getX(), area.getY(), area.getWidth(), area.getHeight(), true, lit);
+                    Skin.ink(g, Skin.fit(Component.literal(land.name()), area.getWidth() - 8, Lettering.BOLD, Lettering.SMALL), area.getX() + 4, area.getY() + 4, Skin.INK);
+                    Skin.ink(g, Skin.fit(Component.literal(land.kind()), area.getWidth() - 8, Lettering.SMALL), area.getX() + 4, area.getY() + 14, Skin.FADED);
+                }, () -> {
+                    field++;
+                    again.run();
+                });
+                at.setTooltip(Tooltip.create(Lettering.BODY.key("dynasty.rite.field.tip", land.name(), land.kind())));
+                out.add(at);
+            }
+            y += RITE;
+        }
+    }
+
+    private static void rite(GuiGraphicsExtractor g, Area a, Topics.Ritual r, String no, boolean lit) {
+        int x = a.getX();
+        int y = a.getY();
+        boolean held = !r.stage().isEmpty();
+        boolean open = held || no.isEmpty();
+        Skin.well(g, x, y, a.getWidth(), a.getHeight(), held, lit);
+        Skin.emblem(g, "rite_" + r.id(), x + 3, y + 4, 16, open ? -1 : 0x90FFFFFF);
+        int w = a.getWidth() - 26;
+        Skin.ink(g, Skin.fit(Component.translatable("dynasty.rite." + r.id()), w, Lettering.BOLD, Lettering.SMALL), x + 22, y + 4, open ? Skin.INK : 0xFF9A8768);
+        if (held) {
+            Skin.ink(g, Skin.fit(Component.translatable("dynasty.rite." + r.stage(), r.days()), w, Lettering.SMALL), x + 22, y + 14, Skin.MOSS);
+            return;
+        }
+        int at = x + 21;
+        for (String what : new String[] {"aether", "influence"}) {
+            Skin.emblem(g, what, at, y + 12, 12, open ? -1 : 0x90FFFFFF);
+            Component cost = Lettering.SMALL.plain(Integer.toString(what.equals("aether") ? r.aether() : r.influence()));
+            Skin.ink(g, cost, at + 14, y + 14, no.equals(what) ? Skin.WAX : open ? Skin.MOSS : 0xFF9A8768);
+            at += 20 + Skin.width(cost);
+        }
+    }
+
+    /** What a ritual does, what it takes, and what stands in its way. */
+    private static Component omen(Topics.Ritual r, String no) {
+        MutableComponent out = Component.empty().append(Component.translatable("dynasty.rite." + r.id()).withColor(Skin.GOLD)).append("\n").append(Component.translatable("dynasty.rite." + r.id() + ".text"));
+        String before = "\n\n";
+        for (Map.Entry<String, Double> e : r.boons().entrySet()) {
+            out.append(before).append(HoldingScreen.effect(e.getKey(), e.getValue()).copy().withColor(e.getValue() > 0 ? GOOD : BAD));
+            before = ", ";
+        }
+        out.append("\n").append(Component.translatable("dynasty.rite.time", r.gathers(), r.lasts()).withColor(Skin.GOLD));
+        if (!no.isEmpty()) {
+            out.append("\n").append(Component.translatable("dynasty.rite.no." + no).withColor(BAD));
+        }
+        return Lettering.BODY.of(out);
+    }
+
+    private void gauge(GuiGraphicsExtractor g, Topics.Arcane a) {
+        int x = right();
+        int y = top + 30;
+        int w = rightWide();
+        Skin.emblem(g, "aether", x, y, 16);
+        Skin.ink(g, Lettering.BOLD.key("dynasty.throne.aether", (int) a.aether(), a.room()), x + 20, y, Skin.INK);
+        Skin.right(g, Lettering.SMALL.key("dynasty.throne.aether.flow", String.format(java.util.Locale.ROOT, "%.1f", a.flow())), x + w, y, Skin.FADED, false);
+        int bar = w - 20;
+        g.fill(x + 20, y + 11, x + w, y + 16, 0x50563A1C);
+        int full = a.room() == 0 ? 0 : (int) Math.round(bar * Math.min(1, a.aether() / a.room()));
+        g.fill(x + 20, y + 11, x + 20 + full, y + 16, 0xFF3C82B8);
+        g.fill(x + 20, y + 11, x + 20 + full, y + 13, 0xFF7CC4EC);
+        hint(g, Component.translatable("dynasty.throne.aether.tip"), x, y, w, 18);
     }
 
     private static void bill(GuiGraphicsExtractor g, Area a, Topics.Bill b, boolean dear, boolean lit) {
@@ -166,8 +272,8 @@ final class Throne {
 
     /** The first few of many. */
     private static Component names(List<String> who) {
-        Component few = Component.literal(String.join(", ", who.subList(0, Math.min(3, who.size()))));
-        return who.size() <= 3 ? few : Component.translatable("dynasty.throne.more", few, who.size() - 3);
+        Component few = Component.literal(String.join(", ", who.subList(0, Math.min(2, who.size()))));
+        return who.size() <= 2 ? few : Component.translatable("dynasty.throne.more", few, who.size() - 2);
     }
 
     // ---- lords
@@ -237,7 +343,7 @@ final class Throne {
     /** @param dy how far the wheel was turned @return whether there was anything to turn */
     boolean scroll(double dy) {
         int next = Math.clamp(from - (int) Math.signum(dy), 0, Math.max(0, Known.throne().vassals().size() - rows()));
-        if (!lords || next == from) {
+        if (side != Side.LORDS || next == from) {
             return false;
         }
         from = next;
@@ -294,16 +400,22 @@ final class Throne {
             y += ENVOY + 2;
         }
         g.fill(right() - 9, top + 12, right() - 8, top + tall - 12, 0x60A8752A);
-        if (lords) {
+        if (side == Side.LORDS) {
             if (t.vassals().isEmpty()) {
                 Skin.paragraph(g, Component.translatable("dynasty.throne.no_lords"), Lettering.ITALIC, right(), top + 32, rightWide(), Skin.FADED, false);
             }
             if (t.gifts().isEmpty()) {
                 Skin.ink(g, Skin.fit(Component.translatable("dynasty.throne.no_gifts"), rightWide(), Lettering.ITALIC, Lettering.SMALL), right(), top + tall - 18, Skin.FADED);
             }
+        } else if (side == Side.MAGIC) {
+            gauge(g, t.arcane());
+            Skin.ink(g, Skin.fit(Component.translatable("dynasty.law.about.magic"), rightWide(), Lettering.SMALL), right(), top + 31 + GAUGE, Skin.FADED);
         } else {
             int at = top + 30;
             for (String subject : t.laws().keySet()) {
+                if (subject.equals(MAGIC)) {
+                    continue;
+                }
                 Skin.ink(g, Skin.fit(Component.translatable("dynasty.law.about." + subject), rightWide(), Lettering.SMALL), right(), at + 1, Skin.FADED);
                 at += step(t);
             }

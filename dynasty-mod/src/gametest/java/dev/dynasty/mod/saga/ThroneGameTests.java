@@ -1,19 +1,26 @@
 package dev.dynasty.mod.saga;
 
+import dev.dynasty.combat.Grade;
 import dev.dynasty.mod.campaign.Campaign;
+import dev.dynasty.mod.combat.DynastyItems;
+import dev.dynasty.mod.combat.Make;
 import dev.dynasty.mod.gametest.Swordsman;
 import dev.dynasty.mod.net.Topics;
 import dev.dynasty.rpg.character.Attribute;
 import dev.dynasty.rpg.character.Creation;
+import dev.dynasty.rpg.character.Skill;
 import dev.dynasty.rpg.standing.Rank;
 import dev.dynasty.strategy.diplomacy.Proposal;
+import dev.dynasty.strategy.holding.Box;
 import dev.dynasty.strategy.id.LordId;
+import dev.dynasty.strategy.magic.Arcana;
 import dev.dynasty.strategy.realm.Clan;
 import dev.dynasty.strategy.realm.Kingdom;
 import dev.dynasty.strategy.realm.KingdomPair;
 import dev.dynasty.strategy.realm.Sovereignty;
 import dev.dynasty.strategy.realm.StateView;
 import dev.dynasty.strategy.sim.CrownCommand;
+import dev.dynasty.strategy.sim.HoldingCommand;
 import dev.dynasty.strategy.sim.Invariants;
 import dev.dynasty.strategy.sim.StrategicCommand;
 import dev.dynasty.strategy.worldgen.SettlementType;
@@ -21,6 +28,8 @@ import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /** From a castle held for somebody else to a crown of one's own, and what it takes to keep it. */
@@ -34,6 +43,7 @@ public final class ThroneGameTests {
             seat(hero);
             crown(helper, hero);
             laws(helper, hero);
+            magic(helper, hero);
             lords(helper, hero);
             helper.assertTrue(Invariants.violations(world(hero)).isEmpty(), "the world is broken: " + Invariants.violations(world(hero)));
         } finally {
@@ -82,7 +92,7 @@ public final class ThroneGameTests {
 
     private static void laws(GameTestHelper helper, Hero hero) {
         Topics.Throne page = Throne.page(hero);
-        helper.assertTrue(page.laws().size() == 4 && page.laws().values().stream().allMatch(l -> l.size() == 2), "the book of laws has " + page.laws().keySet());
+        helper.assertTrue(page.laws().size() == 5 && page.laws().values().stream().allMatch(l -> l.size() == 2), "the book of laws has " + page.laws().keySet());
         Topics.Bill bill = page.laws().get("soil").getFirst();
         hero.saga().standing().influence(-hero.saga().standing().influence());
         Throne.order(hero, "law soil " + bill.id());
@@ -98,6 +108,42 @@ public final class ThroneGameTests {
         for (Topics.Crown c : Council.page(hero).crowns()) {
             helper.assertTrue(c.offers().size() <= 5 && (c.offers().isEmpty() || c.offers().stream().anyMatch(o -> o.kind().equals(Proposal.HOMAGE.key()))), "to the " + c.name() + ": " + c.offers());
         }
+    }
+
+    private static Topics.Ritual ritual(Hero hero, String id) {
+        return Throne.page(hero).arcane().rituals().stream().filter(r -> r.id().equals(id)).findFirst().orElseThrow();
+    }
+
+    /** No tower, no ritual; with one it takes aether and influence, one at a time, and a curse costs a good name. */
+    private static void magic(GameTestHelper helper, Hero hero) {
+        Kingdom mine = Throne.own(hero);
+        var sim = hero.campaign().sim();
+        hero.saga().standing().influence(500 - hero.saga().standing().influence());
+        helper.assertTrue(ritual(hero, "ward").no().equals("tower"), "without a tower: " + ritual(hero, "ward"));
+        Throne.order(hero, "rite ward -");
+        helper.assertTrue(world(hero).rituals().isEmpty(), "a ritual in the open");
+        var at = hero.campaign().plan(mine.capital()).info().site();
+        helper.assertTrue(sim.apply(new HoldingCommand.Register(mine.capital(), Arcana.TOWER, new Box(at.x(), 250, at.z(), at.x() + 8, 275, at.z() + 8))).accepted(), "no tower");
+        helper.assertTrue(ritual(hero, "ward").no().equals("aether"), "without aether: " + ritual(hero, "ward"));
+        sim.apply(new StrategicCommand.ShiftAether(mine.rulingClan(), 95));
+        double had = Rites.aether(hero);
+        // A magister of one's own takes aether instead of crystals.
+        hero.sheet().practise(Skill.ENCHANTING, 1e6);
+        hero.sheet().pay(5_000_000);
+        hero.player().setItemSlot(EquipmentSlot.MAINHAND, Make.set(new ItemStack(DynastyItems.get("arming_sword")), Grade.MASTERWORK));
+        helper.assertTrue(Crafts.lay(hero, "emberbrand", mine.capital()) && Rites.aether(hero) < had, "had " + had + " and has " + Rites.aether(hero));
+        sim.apply(new StrategicCommand.ShiftAether(mine.rulingClan(), 95));
+        List<Topics.Land> fields = Throne.page(hero).arcane().fields();
+        helper.assertTrue(!fields.isEmpty() && ritual(hero, "blight").no().isEmpty(), "nobody to curse: " + ritual(hero, "blight") + " in " + fields);
+        Throne.order(hero, "rite blight");
+        Throne.order(hero, "rite blight x");
+        Throne.order(hero, "rite blight " + mine.capital().value());
+        Throne.order(hero, "rite nonsense -");
+        helper.assertTrue(world(hero).rituals().isEmpty() && hero.saga().standing().influence() == 500, "nonsense was held");
+        int honour = hero.saga().standing().honour();
+        Throne.order(hero, "rite blight " + fields.getFirst().id());
+        helper.assertTrue(ritual(hero, "blight").stage().equals("gathers") && hero.saga().standing().influence() == 500 - ritual(hero, "blight").influence() && hero.saga().standing().honour() < honour, "is " + ritual(hero, "blight"));
+        helper.assertTrue(ritual(hero, "ward").no().equals("busy"), "two at once");
     }
 
     /** A new house is grateful; one that is badly treated leaves. */

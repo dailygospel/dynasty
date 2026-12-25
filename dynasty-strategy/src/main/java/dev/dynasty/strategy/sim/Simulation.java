@@ -24,6 +24,7 @@ import dev.dynasty.strategy.holding.Law;
 import dev.dynasty.strategy.holding.Stewardship;
 import dev.dynasty.strategy.id.KingdomId;
 import dev.dynasty.strategy.id.SettlementId;
+import dev.dynasty.strategy.magic.Arcana;
 import dev.dynasty.strategy.realm.ChronicleEntry;
 import dev.dynasty.strategy.realm.ChronicleKind;
 import dev.dynasty.strategy.realm.Clan;
@@ -72,6 +73,7 @@ public final class Simulation implements StrategicWorld {
     private final Allegiance allegiance;
     private final Sovereignty sovereignty;
     private final Stewardship stewardship;
+    private final Arcana arcana;
     private final GameContent content;
     private final RandomStreams streams;
     private final EventBus events;
@@ -97,7 +99,8 @@ public final class Simulation implements StrategicWorld {
         this.wayfaring = new Wayfaring(map, streams);
         this.statecraft = new Statecraft(map);
         this.embassies = new Embassies(statecraft, streams);
-        this.warfare = new Warfare(content, map, streams, statecraft, stewardship.rules().laws());
+        this.arcana = new Arcana(map, stewardship);
+        this.warfare = new Warfare(content, map, streams, statecraft, stewardship.rules().laws(), arcana);
         this.allegiance = new Allegiance(map, stewardship.rules());
         this.sovereignty = new Sovereignty(content, state, houses);
         this.secession = new Secession(content, state, houses, map.roads(), map.settings().kingdomCount() + 1);
@@ -154,6 +157,11 @@ public final class Simulation implements StrategicWorld {
         return statecraft;
     }
 
+    /** @return aether, and the rituals it is burnt for */
+    public Arcana arcana() {
+        return arcana;
+    }
+
     /** @return how lords think about whom they serve */
     public Allegiance allegiance() {
         return allegiance;
@@ -194,6 +202,7 @@ public final class Simulation implements StrategicWorld {
             if (tick % CampaignDate.HOURS_PER_DAY == 0) {
                 state.setDay(tick / CampaignDate.HOURS_PER_DAY);
                 stewardship.day(state);
+                arcana.day(state);
                 economy.day(state);
                 houses.birthdays(streams.stream("houses/day", state.day()));
                 wayfaring.day(state, tick);
@@ -286,6 +295,14 @@ public final class Simulation implements StrategicWorld {
                 }
                 state.put(clan.withTreasury(clan.treasury() + c.pence()));
                 balance(c.pence());
+                yield new CommandResult.Accepted();
+            }
+            case StrategicCommand.ShiftAether c -> {
+                double then = state.aether().getOrDefault(c.clan(), 0.0) + c.amount();
+                if (!state.clans().containsKey(c.clan()) || !(then >= 0)) {
+                    yield new CommandResult.Rejected("There is not enough aether");
+                }
+                state.keepAether(c.clan(), Math.min(then, arcana.room(state, c.clan())));
                 yield new CommandResult.Accepted();
             }
             case CrownCommand c -> crown(c);
@@ -414,6 +431,13 @@ public final class Simulation implements StrategicWorld {
                 }
                 sovereignty.raise(s.id(), streams.stream("realm/raised", clock.tick()));
                 yield "";
+            }
+            case CrownCommand.Invoke c -> {
+                String why = arcana.refusal(state, c.kingdom(), c.rite(), c.at());
+                if (why.isEmpty()) {
+                    arcana.begin(state, c.kingdom(), c.rite(), c.at());
+                }
+                yield why;
             }
             case CrownCommand.Wed c -> {
                 if (!Sovereignty.canWed(state, c.clan(), c.spouse())) {

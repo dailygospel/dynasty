@@ -15,6 +15,7 @@ import dev.dynasty.strategy.war.War;
 import dev.dynasty.strategy.war.Scars;
 import dev.dynasty.strategy.war.Siege;
 import dev.dynasty.strategy.diplomacy.Envoy;
+import dev.dynasty.strategy.magic.Ritual;
 import dev.dynasty.strategy.diplomacy.Treaty;
 import java.util.List;
 import java.util.Optional;
@@ -87,6 +88,12 @@ public interface StateView {
     default SortedMap<String, String> laws(KingdomId k) {
         return laws().getOrDefault(k, java.util.Collections.emptySortedMap());
     }
+
+    /** @return aether that houses which are played have gathered */
+    SortedMap<ClanId, Double> aether();
+
+    /** @return rituals that are being held or still work, the oldest first */
+    List<Ritual> rituals();
 
     /** @return envoys who wait for the answer of somebody who plays, the oldest first */
     List<Envoy> envoys();

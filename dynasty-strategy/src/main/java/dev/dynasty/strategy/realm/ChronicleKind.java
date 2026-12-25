@@ -71,7 +71,13 @@ public enum ChronicleKind {
     /** {0} lord, {1} clan, {2} spouse, {3} the spouse's clan. */
     LORD_WED(4),
     /** {0} kingdom that bends the knee, {1} its new liege. */
-    HOMAGE_DONE(2);
+    HOMAGE_DONE(2),
+    /** {0} kingdom, {1} ritual. */
+    RITUAL_HELD(2),
+    /** {0} kingdom, {1} ritual. */
+    RITUAL_BROKEN(2),
+    /** {0} kingdom, {1} the kingdom whose land it is, {2} curse. */
+    LAND_CURSED(3);
 
     private final int arguments;
 

@@ -122,7 +122,18 @@ public final class Magic {
      * @param fx what
      */
     public static void show(ServerLevel level, SpellFx fx) {
-        for (ServerPlayer p : PlayerLookup.around(level, fx.at(), 80)) {
+        show(level, fx, 80);
+    }
+
+    /**
+     * Shows something that can be seen from far away.
+     *
+     * @param level level
+     * @param fx what
+     * @param distance blocks from which it is seen
+     */
+    public static void show(ServerLevel level, SpellFx fx, double distance) {
+        for (ServerPlayer p : PlayerLookup.around(level, fx.at(), distance)) {
             ServerPlayNetworking.send(p, fx);
         }
     }

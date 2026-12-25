@@ -1,6 +1,7 @@
 package dev.dynasty.mod.client.campaign;
 
 import dev.dynasty.mod.client.saga.Known;
+import dev.dynasty.mod.client.ui.Area;
 import dev.dynasty.mod.client.ui.Lettering;
 import dev.dynasty.mod.client.ui.Skin;
 import dev.dynasty.mod.net.Topics;
@@ -17,6 +18,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
@@ -29,7 +31,13 @@ public final class Atlas {
     private static final int FULL = RealmMap.SIZE;
     private static final double[] ZOOMS = {1, 1.5, 2.25, 3.4, 5};
 
+    private static final double WEAK = 0.1;
+    private static final double STRONG = 0.45;
+    private static final int KNOB = 20;
+
     private static @Nullable MapPreview map;
+    /** The ley over it; null while nobody wants to see it. */
+    private static @Nullable LeyLayer ley;
     private static int zoom = 2;
     /** What is in the middle, in pixels of the painting. */
     private static double midX;
@@ -49,6 +57,7 @@ public final class Atlas {
                 map.close();
                 map = null;
             }
+            hideLey();
         }));
     }
 
@@ -65,6 +74,35 @@ public final class Atlas {
         LocalPlayer me = client.player;
         midX = pixel(settings, me.getX());
         midY = pixel(settings, me.getZ());
+    }
+
+    private static void hideLey() {
+        if (ley != null) {
+            ley.close();
+            ley = null;
+        }
+    }
+
+    /**
+     * What shows the ley or hides it.
+     *
+     * @param right right edge of the map
+     * @param top upper edge of the map
+     * @return a crystal in the corner of the map
+     */
+    public static Area crystal(int right, int top) {
+        Area a = new Area(right - KNOB - 6, top + 6, KNOB, KNOB, Component.translatable("dynasty.map.ley"), (g, area, lit) -> {
+            Skin.well(g, area.getX(), area.getY(), KNOB, KNOB, ley != null, lit);
+            Skin.emblem(g, "aether", area.getX() + 2, area.getY() + 2, 16);
+        }, () -> {
+            if (ley != null) {
+                hideLey();
+            } else if (LiveLand.isBound()) {
+                ley = new LeyLayer(Minecraft.getInstance(), LiveLand.model().map());
+            }
+        });
+        a.setTooltip(Tooltip.create(Lettering.BODY.key("dynasty.map.ley")));
+        return a;
     }
 
     private static double pixel(CampaignSettings s, double block) {
@@ -129,6 +167,9 @@ public final class Atlas {
         } else {
             int side = (int) Math.round(FULL * scale());
             g.blit(GuiPipeline.TEXTURED, m.texture(), (int) Math.round(sx(0)), (int) Math.round(sy(0)), 0, 0, side, side, FULL, FULL, FULL, FULL, -1);
+            if (ley != null) {
+                g.blit(GuiPipeline.TEXTURED, LeyLayer.TEXTURE, (int) Math.round(sx(0)), (int) Math.round(sy(0)), 0, 0, side, side, FULL, FULL, FULL, FULL, -1);
+            }
             places(g);
         }
         Skin.sprite(g, "panel/vignette", x, y, w, h, 0xA0FFFFFF);
@@ -165,6 +206,10 @@ public final class Atlas {
                 tip.add(Lettering.BOLD.plain(p.info().name()).withColor(Skin.GOLD));
                 String owner = Known.realm().owners().get(site.id().value());
                 tip.add(Lettering.SMALL.key("dynasty.zone." + site.type().name().toLowerCase(java.util.Locale.ROOT)).append(owner == null ? "" : ", " + owner));
+                if (ley != null) {
+                    double under = LiveLand.model().map().leyAt(site.x(), site.z());
+                    tip.add(Lettering.SMALL.key("dynasty.map.ley." + (under > STRONG ? "strong" : under > WEAK ? "faint" : "none")).withColor(under > WEAK ? 0xFF8FD0F4 : Skin.DIM));
+                }
                 if (!been) {
                     tip.add(Lettering.SMALL.key("dynasty.map.unseen").withColor(Skin.DIM));
                 }

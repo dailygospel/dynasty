@@ -531,6 +531,129 @@ def tub(b):
     b.set(0, 2, 0, "flowering_azalea_leaves")
 
 
+def octagon(r):
+    """Cells of a disc with eight sides round the origin."""
+    span = range(-r, r + 1)
+    return {(x, z) for x in span for z in span if abs(x) + abs(z) <= r + (r + 1) // 2 - (r < 3)}
+
+
+def rim(r):
+    disc = octagon(r)
+    return {(x, z) for x, z in disc if any((x + i, z + j) not in disc for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+
+
+def inwards(x, z):
+    """The side a stair on a rim climbs to."""
+    return ("west" if x > 0 else "east") if abs(x) >= abs(z) else ("north" if z > 0 else "south")
+
+
+@building("town/mage_tower", "mage_tower", 15, 15, door=7)
+def mage_tower(b):
+    """An eight-sided tower that carries a crystal under an open lantern, where everybody can see it burn."""
+    m = 7
+    crown = 18
+
+    def ring(r, y0, y1, block):
+        for x, z in rim(r):
+            b.box(m + x, y0, m + z, m + x, y1, m + z, block)
+
+    def disc(r, y, block):
+        for x, z in octagon(r):
+            b.set(m + x, y, m + z, block)
+
+    # Footing, walls and floors.
+    disc(6, 0, flags)
+    for y in range(1, crown):
+        disc(4, y, AIR)
+    ring(5, 0, crown - 1, ashlar)
+    for x, z in rim(6) - rim(5):
+        b.set(m + x, 1, m + z, ashlar)
+        b.stair(m + x, 2, m + z, "stone_brick_stairs", inwards(x, z))
+    for y in (6, 12):
+        disc(4, y, boards)
+        ring(5, y, y, "chiseled_stone_bricks")
+    # Tall windows, one above the other, in the four broad sides.
+    for y in (2, 8, 14):
+        for x, z in ((5, 0), (-5, 0), (0, -5), (0, 5)):
+            if y > 2 or z != 5:
+                b.box(m + x, y, m + z, m + x, y + 2, m + z, "light_blue_stained_glass_pane")
+                b.set(m + x, y + 3, m + z, "chiseled_stone_bricks")
+    # The door, with a sconce on either side of it.
+    for x in (-1, 0, 1):
+        for z in (12, 13):
+            b.box(m + x, 1, z, m + x, 3, z, AIR if z == 13 or x == 0 else ashlar)
+        b.set(m + x, 0, 13, "polished_andesite")
+    b.set(m, 0, 14, "polished_andesite")
+    b.door(m, 1, 12, "south", "dark_oak_door")
+    b.set(m, 3, 12, "chiseled_stone_bricks")
+    for x in (-2, 2):
+        b.set(m + x, 1, 13, "stone_brick_wall")
+        b.set(m + x, 2, 13, "dynasty:ley_sconce", lit="true")
+    # The gallery under the lantern.
+    for x, z in rim(6):
+        b.stair(m + x, crown - 1, m + z, "stone_brick_stairs", inwards(x, z), "top")
+    disc(6, crown, flags)
+    for i, (x, z) in enumerate(sorted(rim(6))):
+        b.set(m + x, crown + 1, m + z, "stone_brick_wall")
+    posts = [(x, z) for x, z in rim(5) if min(abs(x), abs(z)) == 2 and max(abs(x), abs(z)) == 5 or abs(x) == abs(z)]
+    for x, z in posts:
+        b.box(m + x, crown + 1, m + z, m + x, crown + 7, m + z, "stone_brick_wall")
+        b.set(m + x, crown + 1, m + z, "polished_andesite")
+        b.set(m + x, crown + 7, m + z, "chiseled_stone_bricks")
+    # What it is all for: a crystal as tall as three people.
+    b.box(m - 1, crown + 1, m - 1, m + 1, crown + 1, m + 1, "polished_andesite_slab", type="bottom")
+    b.set(m, crown + 1, m, "chiseled_stone_bricks")
+    b.box(m, crown + 2, m, m, crown + 6, m, "dynasty:ley_crystal")
+    for x, z in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        b.box(m + x, crown + 3, m + z, m + x, crown + 5 - (x + z < 0), m + z, "dynasty:ley_crystal")
+    for x, z in ((3, 0), (-3, 0), (0, 3)):
+        b.set(m + x, crown + 1, m + z, "dynasty:ley_sconce", lit="true")
+    # A spire of slate, one storey and a half higher than any house.
+    stairs, block, _ = SLATE
+    y = crown + 8
+    ring(5, y, y, "dark_oak_planks")
+    for x, z in rim(6):
+        b.stair(m + x, y, m + z, stairs, inwards(x, z))
+    y += 1
+    for r, tall in ((5, 1), (4, 2), (3, 3), (2, 3), (1, 3)):
+        ring(r, y, y + tall - 1, block)
+        for x, z in rim(r):
+            b.stair(m + x, y + tall - 1, m + z, stairs, inwards(x, z))
+        for x, z in rim(r - 1) if r > 1 else ((0, 0),):
+            b.set(m + x, y + tall - 1, m + z, block)
+        y += tall
+    b.box(m, y, m, m, y + 1, m, "polished_blackstone_wall")
+    b.box(m, y + 2, m, m, y + 3, m, "lightning_rod", facing="up")
+    # One ladder runs all the way up behind the north wall's inner face.
+    ladder(b, m - 3, 1, m - 3, crown, "south")
+    b.box(m - 3, 1, m - 4, m - 3, crown, m - 4, ashlar)
+    # A study.
+    b.set(m, 1, m, "enchanting_table")
+    b.box(m - 1, 0, m - 1, m + 1, 0, m + 1, "polished_andesite")
+    for z in (-1, 1):
+        b.box(m + 4, 1, m + z, m + 4, 3, m + z, "bookshelf")
+        b.box(m - 4, 1, m + z, m - 4, 3, m + z, "bookshelf")
+    b.set(m + 2, 1, m - 3, "lectern", facing="south")
+    b.set(m, 5, m, "lantern", hanging="true")
+    # Books up to the ceiling.
+    for s in (-1, 1):
+        for t in (-1, 1):
+            b.box(m + 4 * s, 7, m + t, m + 4 * s, 10, m + t, "bookshelf")
+            if (s, t) != (-1, -1):
+                b.box(m + 3 * s, 7, m + 3 * t, m + 3 * s, 9, m + 3 * t, "bookshelf")
+    b.table(m, 7, m)
+    b.chair(m + 1, 7, m, "east")
+    b.chair(m - 1, 7, m, "west")
+    b.set(m, 11, m, "lantern", hanging="true")
+    # Where the magister sleeps, if they do.
+    b.bed(m + 3, 13, m, "north", "blue")
+    b.set(m + 3, 13, m + 2, "chest", facing="west")
+    b.set(m + 1, 13, m - 4, "brewing_stand")
+    b.set(m - 1, 13, m + 4, "cauldron")
+    b.set(m - 4, 13, m, "barrel", facing="up")
+    b.set(m, 17, m, "lantern", hanging="true")
+
+
 # --- Mirror images ---------------------------------------------------------------------------------------------------
 
 FLIP = {"east": "west", "west": "east", "left": "right", "right": "left"}

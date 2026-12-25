@@ -183,6 +183,7 @@ public final class WandererTour implements FabricClientGameTest {
         chapter("war", this::war);
         chapter("rule", this::rule);
         chapter("throne", this::throne);
+        chapter("arcane", this::arcane);
         chapter("meal", this::meal);
         chapter("theft", this::theft);
         chapter("lodging", this::lodging);
@@ -2020,6 +2021,100 @@ public final class WandererTour implements FabricClientGameTest {
         over();
     }
 
+    /** Has a mage tower put up behind walls of one's own, holds rituals in it and sees what the land makes of them. */
+    private void arcane() {
+        List.of("coin 900000", "renown 900", "influence 900").forEach(this::deed);
+        Guide.onServer(context, (server, player) -> {
+            Hero h = Heroes.of(player);
+            if (h.value("crowned") == 0) {
+                Answers.enthrone(h);
+            }
+        });
+        context.waitTicks(20);
+        SettlementId seat = new SettlementId(standing(h -> h.campaign().sim().state().kingdoms().get(h.campaign().sim().state().clans().get(house(h)).kingdom()).capital().value()));
+        Guide.onServer(context, (server, player) -> {
+            var site = CampaignManager.campaign().plan(seat).info().site();
+            BlockPos g = Footing.ground(player.level(), site.x(), site.z());
+            turn(player, Vec3.atBottomCenterOf(g), Vec3.atBottomCenterOf(g).add(0, 1.6, -5));
+        });
+        context.waitTicks(100);
+        context.setScreen(() -> new Book(Book.Page.REALM));
+        context.waitTicks(8);
+        pick(Component.translatable("dynasty.throne.magic").getString());
+        shoot("m9-magic-bare");
+        over();
+        AtomicReference<Box> plot = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            Campaign c = CampaignManager.campaign();
+            Box b = Grounds.room(c, seat, "mage_tower", "town/mage_tower", 0).orElseThrow();
+            var own = c.sim().state().clans().get(house(Heroes.of(player)));
+            c.sim().apply(new dev.dynasty.strategy.sim.StrategicCommand.FillChest(own.id(), 500_000));
+            if (!c.sim().apply(new dev.dynasty.strategy.sim.HoldingCommand.Raise(seat, "mage_tower", "town/mage_tower", b, 0, 4)).accepted()) {
+                throw new AssertionError("No builders for the tower");
+            }
+            plot.set(b);
+        });
+        context.waitFor(m -> plot.get() != null, 400);
+        Box b = plot.get();
+        for (int i = 0; i < 300 && standing(h -> built(h, seat).getLast().stands() ? 1 : 0) == 0; i++) {
+            hour();
+        }
+        require("the tower stands", h -> built(h, seat).getLast().stands());
+        context.waitTicks(300);
+        while (standing(h -> (int) (h.player().level().getOverworldClockTime() % 24000)) / 1000 != 4) {
+            hour();
+        }
+        afoot();
+        go(middle(b, b.y0() + 1), 0);
+        talk(n -> n.role().id().equals("magister") && b.has(n.getBlockX(), n.getBlockY(), n.getBlockZ()));
+        context.waitTicks(60);
+        shoot("m9-magister");
+        over();
+        context.runOnClient(m -> m.gui.hud.toggle());
+        behold(b, 40, 0);
+        shoot("m9-tower");
+        Guide.onServer(context, (server, player) -> {
+            Campaign c = CampaignManager.campaign();
+            c.sim().apply(new dev.dynasty.strategy.sim.StrategicCommand.ShiftAether(house(Heroes.of(player)), 100));
+        });
+        deed("influence 300");
+        context.waitTicks(40);
+        context.setScreen(() -> new Book(Book.Page.REALM));
+        context.waitTicks(8);
+        pick(Component.translatable("dynasty.throne.magic").getString());
+        shoot("m9-magic");
+        pick(Component.translatable("dynasty.rite.ward").getString());
+        context.waitTicks(20);
+        shoot("m9-magic-begun");
+        over();
+        film("m9-invoke");
+        behold(b, 48, 12);
+        shoot("m9-beacon-day");
+        while (standing(h -> (int) (h.player().level().getOverworldClockTime() % 24000)) / 1000 != 16) {
+            hour();
+        }
+        context.waitTicks(60);
+        for (int i = 0; i < 4; i++) {
+            context.waitTicks(13);
+            shoot("m9-beacon-night-" + i);
+        }
+        behold(b, 90, 14);
+        context.waitTicks(40);
+        shoot("m9-beacon-far");
+        for (int i = 0; i < 48 && standing(h -> h.campaign().sim().state().rituals().stream().anyMatch(r -> r.works(h.campaign().day())) ? 1 : 0) == 0; i++) {
+            hour();
+        }
+        context.waitTicks(20);
+        context.runOnClient(m -> m.gui.hud.toggle());
+        shoot("m9-ward-held");
+        context.setScreen(() -> new Book(Book.Page.MAP));
+        context.waitTicks(100);
+        pick(Component.translatable("dynasty.map.ley").getString());
+        context.waitTicks(4);
+        shoot("m9-ley");
+        over();
+    }
+
     /** A moment that is over soon, as whoever lives through it sees it. */
     private void film(String name) {
         for (int i = 0; i < 18; i++) {
@@ -2059,6 +2154,48 @@ public final class WandererTour implements FabricClientGameTest {
     private void leaf(String page) {
         pick(Component.translatable("dynasty.holding.page." + page).getString());
         context.waitTicks(4);
+    }
+
+    /** Somewhere in the air from which most of a building can be seen, from its door to its roof. */
+    private void behold(Box b, double away, double lift) {
+        AtomicReference<Boolean> done = new AtomicReference<>();
+        Vec3 at = middle(b, (b.y0() + b.y1()) / 2);
+        Vec3 aim = at.add(0, lift, 0);
+        double wall = (b.x1() - b.x0() + 1) / 2.0 + 1;
+        Guide.onServer(context, (server, player) -> {
+            Vec3 best = null;
+            int most = 0;
+            for (int up = -4; up < 14; up += 6) {
+                for (int i = 0; i < 24; i++) {
+                    double a = i * Math.PI / 12;
+                    Vec3 out = new Vec3(Math.sin(a), 0, Math.cos(a));
+                    Vec3 eye = at.add(out.scale(away)).add(0, up, 0);
+                    if (!player.level().noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(eye.subtract(0, 1.62, 0)).inflate(0.5))) {
+                        continue;
+                    }
+                    int seen = 0;
+                    for (int y = b.y0() + 2; y <= b.y1(); y += 3) {
+                        Vec3 face = new Vec3(at.x, y, at.z).add(out.scale(wall));
+                        seen += player.level().clip(new ClipContext(eye, face, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS ? 1 : 0;
+                    }
+                    if (seen > most) {
+                        most = seen;
+                        best = eye;
+                    }
+                }
+            }
+            if (best != null) {
+                player.getAbilities().flying = player.getAbilities().mayfly = true;
+                player.onUpdateAbilities();
+                turn(player, best.subtract(0, 1.62, 0), aim);
+            }
+            done.set(best != null);
+        });
+        context.waitFor(m -> done.get() != null, 100);
+        if (!done.get()) {
+            throw new AssertionError("Nobody can see " + b);
+        }
+        context.waitTicks(60);
     }
 
     /** Somewhere with a clear view of a place on the ground. */

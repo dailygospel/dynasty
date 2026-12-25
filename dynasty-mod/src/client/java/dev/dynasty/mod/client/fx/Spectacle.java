@@ -219,7 +219,12 @@ public final class Spectacle {
                 Feel.shake(fx.size() * 2);
             }
             case RISE -> rise(at, fx.size());
+            case BEACON -> beacon(h, at, fx.size() > 1);
             case OATH -> {
+                if (fx.spell().startsWith("rite_")) {
+                    invocation(h, at);
+                    return;
+                }
                 oath(who, at);
                 if (fx.spell().equals("crown")) {
                     crowning(who, at);
@@ -444,6 +449,54 @@ public final class Spectacle {
                 Motes.light(Cell.EMBER, rest).fly(Math.cos(a) * 0.1 * r().nextDouble(), 0.08 + 0.1 * r().nextDouble(), Math.sin(a) * 0.1 * r().nextDouble()).drag(0.95).lift(-0.004)
                         .after(Vow.ANSWER + r().nextInt(6)).size(0.05, 0.01).tint(h.core(), h.ember()).strength(1, 0.05).life(34 + r().nextInt(26));
             }
+        }
+    }
+
+    /**
+     * A mage tower at work, as one sees it across the valley: a shaft of light out of its crystal, and while the ritual is still being held also rings that
+     * climb it, signs that turn over the roof and light that is drawn in from the hills. Shown anew every two seconds.
+     */
+    private static void beacon(Hues h, Vec3 at, boolean held) {
+        double k = held ? 1 : 0.45;
+        Motes.light(Cell.GLOW, at).size(held ? 8 : 5, held ? 10 : 6.5).tint(h.body(), h.ember()).strength(0.6 * k, 0.4).life(56);
+        Motes.light(Cell.GLOW, at.add(0, 38, 0)).upright(26).size(held ? 2.6 : 1.5, held ? 3 : 1.7).tint(h.body(), h.ember()).strength(0.7 * k, 0.4).life(58);
+        Motes.light(Cell.GLOW, at.add(0, 32, 0)).upright(60).size(held ? 0.9 : 0.5, held ? 1.1 : 0.6).tint(h.core(), h.body()).strength(0.95 * k, 0.4).life(58);
+        for (int i = Motes.share(held ? 46 : 14); i > 0; i--) {
+            double a = angle();
+            double d = 0.6 + 1.6 * r().nextDouble();
+            Motes.light(i % 3 == 0 ? Cell.STAR : Cell.MOTE, at.add(Math.cos(a) * d, 2 + 10 * r().nextDouble(), Math.sin(a) * d)).fly(-Math.sin(a) * 0.05, 0.16 + 0.2 * r().nextDouble(), Math.cos(a) * 0.05)
+                    .after(r().nextInt(40)).size(i % 3 == 0 ? 0.4 : 0.16, 0.05).roll(angle(), 0.05).tint(h.core(), h.body()).strength(0.95, 0.2).life(40 + r().nextInt(30));
+        }
+        if (!held) {
+            return;
+        }
+        for (int i = 0; i < 4; i++) {
+            Motes.light(Cell.RING, at.add(0, 2, 0)).flat().fly(0, 0.55, 0).after(i * 10).size(1.4, 5.5).ease(1.6).tint(h.core(), h.ember()).strength(0.7, 0.02).life(48);
+        }
+        Motes.light(Cell.SIGNS, at.add(0, 16, 0)).flat().size(12, 12.8).roll(level.getGameTime() * 0.012, 0.012).tint(h.core(), h.body()).strength(0.85, 0.5).life(54);
+        Motes.light(Cell.SIGNS, at.add(0, 22, 0)).flat().size(7, 7.5).roll(-level.getGameTime() * 0.02, -0.02).tint(h.core(), h.body()).strength(0.85, 0.5).life(54);
+        for (int i = Motes.share(30); i > 0; i--) {
+            double a = angle();
+            Vec3 from = at.add(Math.cos(a) * 24, -8 + 20 * r().nextDouble(), Math.sin(a) * 24);
+            Motes.light(Cell.WISP, from).pull(at, 0.012, 0.1).drag(0.97).after(r().nextInt(40)).size(0.6, 0.2).roll(angle(), 0.05).tint(h.core(), h.body()).strength(0.7, 0.3).life(60);
+        }
+    }
+
+    /** Whoever orders a ritual stands for a moment in a circle of signs. */
+    private static void invocation(Hues h, Vec3 at) {
+        Vec3 floor = new Vec3(at.x, Math.max(at.y - 1, ground(at.add(0, 0.3, 0))) + 0.03, at.z);
+        Motes.light(Cell.GLOW, floor).flat().size(1, 4.4).ease(2).tint(h.body(), h.ember()).strength(0.6, 0.1).life(80);
+        Motes.light(Cell.SIGNS, floor.add(0, 0.02, 0)).flat().size(0.6, 3.4).ease(2.4).roll(0, 0.02).tint(h.core(), h.ember()).strength(0.9, 0.1).life(90);
+        Motes.light(Cell.SIGNS, floor.add(0, 0.04, 0)).flat().after(8).size(0.4, 2).ease(2.4).roll(1, -0.03).tint(h.core(), h.body()).strength(0.8, 0.1).life(80);
+        for (int i = 0; i < 3; i++) {
+            Motes.light(Cell.RING, floor).flat().after(12 + i * 10).size(0.4, 5.5).ease(2.2).tint(h.core(), h.ember()).strength(0.6 - 0.12 * i, 0.02).life(36);
+        }
+        for (int i = Motes.share(130); i > 0; i--) {
+            double a = angle();
+            double d = 1.6 + 1.6 * r().nextDouble();
+            boolean sign = i % 5 == 0;
+            Motes.light(sign ? Cell.STAR : Cell.MOTE, floor.add(Math.cos(a) * d, 0.1, Math.sin(a) * d)).fly(-Math.sin(a) * 0.03, 0.03 + 0.05 * r().nextDouble(), Math.cos(a) * 0.03).drag(0.985)
+                    .after(r().nextInt(50)).size(sign ? 0.14 : 0.05, 0.02).roll(angle(), 0.05).tint(h.core(), h.body()).strength(0.95, 0.15).life(36 + r().nextInt(30));
         }
     }
 

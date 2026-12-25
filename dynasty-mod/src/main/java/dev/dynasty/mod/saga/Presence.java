@@ -57,6 +57,11 @@ final class Presence {
         soon = true;
     }
 
+    /** The answer to an order goes out at once: with a book open the game may stand still, and nothing would tell of it. */
+    void answer() {
+        realm();
+    }
+
     /** Everything is told again, to a player who has just come. */
     void reset() {
         told = null;

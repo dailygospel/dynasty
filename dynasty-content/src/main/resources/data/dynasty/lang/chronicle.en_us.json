@@ -33,5 +33,8 @@
   "law_made": "{0} has a new law: {1}.",
   "law_repealed": "{0} goes back to old custom. No more of {1}.",
   "lord_wed": "{0} of House {1} weds {2} of House {3}.",
-  "homage_done": "{0} bends the knee. {1} is its liege."
+  "homage_done": "{0} bends the knee. {1} is its liege.",
+  "ritual_held": "For days the towers of {0} burnt blue. Its magisters have finished their work: {1}.",
+  "ritual_broken": "The tower fell silent before the last word. {0} has lost its ritual: {1}.",
+  "land_cursed": "{0} lays a curse on the fields of {1}. People call it {2}."
 }
