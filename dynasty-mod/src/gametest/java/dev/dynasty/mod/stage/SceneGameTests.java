@@ -110,6 +110,22 @@ public final class SceneGameTests {
         helper.succeed();
     }
 
+    /** A penny beside an anvil does not lie in the furnace. */
+    @GameTest(environment = "dynasty-gametest:alone")
+    public void whatLiesInARoomCanBeSeen(GameTestHelper helper) {
+        BlockPos floor = helper.absolutePos(new BlockPos(3, 1, 3));
+        BlockPos.betweenClosedStream(floor.offset(-2, 0, -2), floor.offset(2, 0, 2)).forEach(b -> helper.getLevel().setBlockAndUpdate(b, Blocks.STONE.defaultBlockState()));
+        helper.getLevel().setBlockAndUpdate(floor.above(), Blocks.BLAST_FURNACE.defaultBlockState());
+        helper.getLevel().setBlockAndUpdate(floor.above().east(), Blocks.BLAST_FURNACE.defaultBlockState());
+        helper.getLevel().setBlockAndUpdate(floor.above().west(), Blocks.BLAST_FURNACE.defaultBlockState());
+        helper.getLevel().setBlockAndUpdate(floor.above().north(), Blocks.BLAST_FURNACE.defaultBlockState());
+        Vec3 at = Scenery.clear(CampaignManager.campaign(), Vec3.atBottomCenterOf(floor.above()));
+        helper.assertTrue(BlockPos.containing(at).equals(floor.above().south()), "it lies at " + at);
+        Vec3 there = Scenery.clear(CampaignManager.campaign(), at);
+        helper.assertTrue(there.equals(at), "moved without need to " + there);
+        helper.succeed();
+    }
+
     /** Whether the people a place belongs to live in this land. */
     private static boolean isHome(Campaign c, Scenes.Place p) {
         Scenes.Place of = p;

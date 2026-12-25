@@ -30,6 +30,7 @@ import java.util.Optional;
 import java.util.Set;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -299,11 +300,19 @@ public final class Scenery {
         return out;
     }
 
+    /** Beside a place in a house there may be a wall or a furnace: the nearest spot on the same floor where a thing can be seen. */
+    static Vec3 clear(Campaign c, Vec3 at) {
+        BlockPos b = BlockPos.containing(at);
+        return BlockPos.betweenClosedStream(b.offset(-2, 0, -2), b.offset(2, 0, 2)).map(BlockPos::immutable)
+                .filter(x -> c.level().getBlockState(x).getCollisionShape(c.level(), x).isEmpty() && c.level().getBlockState(x.below()).isFaceSturdy(c.level(), x.below(), Direction.UP))
+                .min(Comparator.comparingDouble(x -> x.distSqr(b))).filter(x -> !x.equals(b)).map(Vec3::atBottomCenterOf).orElse(at);
+    }
+
     private static Entity enter(Campaign c, Scenes.Part p) {
         Vec3 at = where(c, p);
         if (p.role().isEmpty()) {
             boolean open = rules().place(p.at()).kind() == Scenes.Kind.OPEN;
-            return Cast.thing(c, open ? Vec3.atBottomCenterOf(Footing.ground(c.level(), (int) Math.floor(at.x), (int) Math.floor(at.z))) : at, p.item(), p.talk());
+            return Cast.thing(c, open ? Vec3.atBottomCenterOf(Footing.ground(c.level(), (int) Math.floor(at.x), (int) Math.floor(at.z))) : clear(c, at), p.item(), p.talk());
         }
         Spot s = Crown.beside(spot(c, p.at()), p.right(), p.back());
         if (rules().place(p.at()).kind() == Scenes.Kind.OPEN) {
