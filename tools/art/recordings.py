@@ -864,8 +864,9 @@ def collapse(r, i):
     return field(mix((tune(cut(*pick(ROCKS, i), 0.4), 1.1), 0.35), *rocks, *hits, (boom(2.4, 0.6), 1.2, 0.45), (boom(2.0, 0.75), 0.9, 1.05), (thump(0, 0.45), 1, 0.5), (thump(0, 0.5), 0.9, 1.1)), 0.36)
 
 
-WAR = {"horn_charge": (horn_charge, 2, 0.9, "Horns call to the charge"), "horn_reserve": (horn_reserve, 2, 0.85, "Horns call up the reserve"), "horn_retreat": (horn_retreat, 2, 0.85, "Horn calls the retreat"),
-       "horn_short": (horn_short, 2, 0.8, "Horn sounds"), "lance": (lance, 4, 0.95, "Lance shatters"), "trample": (trample, 4, 0.88, "Someone is ridden down"), "roar": (roar, 3, 0.8, "Soldiers roar"),
+# A horn holds its note, and is far louder to an ear than a blow with the same peak.
+WAR = {"horn_charge": (horn_charge, 2, 0.38, "Horns call to the charge"), "horn_reserve": (horn_reserve, 2, 0.5, "Horns call up the reserve"), "horn_retreat": (horn_retreat, 2, 0.36, "Horn calls the retreat"),
+       "horn_short": (horn_short, 2, 0.48, "Horn sounds"), "lance": (lance, 4, 0.95, "Lance shatters"), "trample": (trample, 4, 0.88, "Someone is ridden down"), "roar": (roar, 3, 0.8, "Soldiers roar"),
        "victory": (victory, 2, 0.8, "Soldiers cheer"), "volley": (volley, 3, 0.7, "Arrows fly"), "din": (din, 3, 0.6, "Battle rages far off"),
        "ram": (ram, 3, 0.95, "Battering ram strikes"), "gate": (gate, 2, 0.97, "Gate gives way"), "roll": (roll, 3, 0.5, "Heavy wheels roll"), "ladder": (ladder, 3, 0.75, "Ladder meets the wall"), "topple": (topple, 2, 0.85, "Ladder is pushed over"),
        "bridge": (bridge, 2, 0.92, "Siege tower lets down its bridge"), "stone": (stone, 3, 0.8, "Stone drops from the wall"), "trebuchet": (trebuchet, 3, 0.85, "Trebuchet lets go"), "impact": (impact, 3, 0.97, "Stone strikes the wall"),
