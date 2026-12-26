@@ -62,6 +62,16 @@ public final class SettlementBuilder {
      * @return every block of it but the air, whether or not it is still there
      */
     public static Map<BlockPos, BlockState> parts(ServerLevel level, SitePlan.Piece p) {
+        return parts(level, p, false);
+    }
+
+    /**
+     * @param level level
+     * @param p a building
+     * @param air whether to count what is cleared for it as well
+     * @return every block it is made of, whether or not it is there
+     */
+    static Map<BlockPos, BlockState> parts(ServerLevel level, SitePlan.Piece p, boolean air) {
         Map<BlockPos, BlockState> out = new HashMap<>();
         StructureTemplate template = level.getServer().getStructureTemplateManager().get(Identifier.fromNamespaceAndPath(DynastyMod.MOD_ID, p.blueprint().id())).orElse(null);
         if (template != null) {
@@ -71,7 +81,7 @@ public final class SettlementBuilder {
             if (!p.look().isPlain()) {
                 settings.addProcessor(LookProcessor.of(p.look()));
             }
-            settings.addProcessor(new Survey(out, turn));
+            settings.addProcessor(new Survey(out, turn, air));
             template.placeInWorld(level, origin, new BlockPos(p.x(), p.y(), p.z()), settings, RandomSource.create(origin.asLong()), QUIET);
         }
         return out;
@@ -107,16 +117,19 @@ public final class SettlementBuilder {
         StructureTemplate template = level.getServer().getStructureTemplateManager().get(Identifier.fromNamespaceAndPath(DynastyMod.MOD_ID, p.blueprint().id())).orElseThrow();
         Rotation turn = TURNS[p.turns()];
         BlockPos origin = template.getZeroPositionWithTransform(new BlockPos(p.x(), p.y() - p.blueprint().sink(), p.z()), Mirror.NONE, turn);
-        template.placeInWorld(level, origin, new BlockPos(p.x(), p.y(), p.z()),
-                new StructurePlaceSettings().setRotation(turn).setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING).setKnownShape(true), RandomSource.create(origin.asLong()), QUIET);
+        StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(turn).setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING).setKnownShape(true);
+        if (!p.look().isPlain()) {
+            settings.addProcessor(LookProcessor.of(p.look()));
+        }
+        template.placeInWorld(level, origin, new BlockPos(p.x(), p.y(), p.z()), settings, RandomSource.create(origin.asLong()), QUIET);
     }
 
     /** Writes down what would be built, and builds none of it. */
-    private record Survey(Map<BlockPos, BlockState> out, Rotation turn) implements StructureProcessor {
+    private record Survey(Map<BlockPos, BlockState> out, Rotation turn, boolean air) implements StructureProcessor {
         @Override
         public StructureTemplate.@Nullable StructureBlockInfo processBlock(LevelReader level, BlockPos targetPosition, BlockPos referencePos, BlockPos templateRelativePos,
                 StructureTemplate.StructureBlockInfo info, StructurePlaceSettings settings) {
-            if (!info.state().isAir()) {
+            if (air || !info.state().isAir()) {
                 out.put(info.pos().immutable(), info.state().rotate(turn));
             }
             return null;

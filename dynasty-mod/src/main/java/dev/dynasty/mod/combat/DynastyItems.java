@@ -40,6 +40,9 @@ public final class DynastyItems {
     /** A bitter draught that closes wounds and clears the head. */
     public static final Item TONIC = item("tonic", TonicItem::new, 8);
 
+    /** Everybody is given one when they set out. */
+    public static final Item STAR_CLOCK = item("star_clock", StarClockItem::new, 1);
+
     /** Good steel from any forge. */
     public static final Item STEEL = item("steel_billet", Item::new, 16);
     /** Steel of the old Imperium, which nobody can make any more. */

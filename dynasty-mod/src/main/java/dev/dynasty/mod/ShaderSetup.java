@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.fabricmc.api.EnvType;
@@ -20,12 +21,16 @@ import org.slf4j.LoggerFactory;
  * launcher unpacks the settings of a modpack, and without them Velumbra starts at a quality that few graphics cards can
  * keep up with. Never touches settings that somebody has changed, and sets up each pack only once. Velumbra's own
  * nights are too dark to see a street in, so packs that were set up before DYNASTY knew better get the lighter nights
- * added, once too. Runs before Iris reads its files, and lives with the common code because Fabric calls it on servers
+ * added, once too. The first of those were as bright as a rainy day; whoever still has them gets the ones of today. Runs before Iris reads its files, and lives with the common code because Fabric calls it on servers
  * too.
  */
 public final class ShaderSetup implements PreLaunchEntrypoint {
     /** Follows the name of a pack that has got the lighter nights. */
     private static final String NIGHTS = " nights";
+    /** Follows the name of a pack whose nights are neither black nor as bright as a rainy day. */
+    private static final String MOONLIT = " moonlit";
+    /** What DYNASTY itself once wrote into the settings and would not write any more. */
+    private static final Set<String> OUTDATED = Set.of("NIGHT_BRIGHTNESS=100.0", "MIN_LIGHT=2.0");
 
     @Override
     public void onPreLaunch() {
@@ -61,7 +66,10 @@ public final class ShaderSetup implements PreLaunchEntrypoint {
             if (known.contains(pack)) {
                 if (!known.contains(pack + NIGHTS)) {
                     lighten(settings, nights);
-                    Files.writeString(done, pack + NIGHTS + "\n", StandardOpenOption.APPEND);
+                    Files.writeString(done, pack + NIGHTS + "\n" + pack + MOONLIT + "\n", StandardOpenOption.APPEND);
+                } else if (!known.contains(pack + MOONLIT)) {
+                    darken(settings, nights);
+                    Files.writeString(done, pack + MOONLIT + "\n", StandardOpenOption.APPEND);
                 }
                 continue;
             }
@@ -75,7 +83,7 @@ public final class ShaderSetup implements PreLaunchEntrypoint {
             if (Files.notExists(iris)) {
                 Files.writeString(iris, "enableShaders=true\nshaderPack=" + pack + "\nmaxShadowRenderDistance=32\n");
             }
-            Files.writeString(done, pack + "\n" + pack + NIGHTS + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            Files.writeString(done, pack + "\n" + pack + NIGHTS + "\n" + pack + MOONLIT + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         }
     }
 
@@ -86,6 +94,17 @@ public final class ShaderSetup implements PreLaunchEntrypoint {
                 .map(n -> n + "\n").collect(Collectors.joining());
         String end = now.isEmpty() || now.endsWith("\n") ? "" : "\n";
         Files.writeString(settings, now + end + missing, StandardCharsets.ISO_8859_1);
+    }
+
+    /** Replaces what DYNASTY wrote there before. A value that somebody has moved since is theirs. */
+    private static void darken(Path settings, String nights) throws IOException {
+        if (Files.notExists(settings)) {
+            return;
+        }
+        String now = Files.readAllLines(settings, StandardCharsets.ISO_8859_1).stream()
+                .map(l -> OUTDATED.contains(l.strip()) ? nights.lines().filter(n -> n.startsWith(l.substring(0, l.indexOf('=') + 1))).findFirst().orElse(l) : l)
+                .map(l -> l + "\n").collect(Collectors.joining());
+        Files.writeString(settings, now, StandardCharsets.ISO_8859_1);
     }
 
     private static List<String> velumbra(Path folder) throws IOException {

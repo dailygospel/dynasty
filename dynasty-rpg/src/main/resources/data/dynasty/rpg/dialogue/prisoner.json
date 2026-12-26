@@ -1,0 +1,51 @@
+{
+ "greetings": [
+  [
+   "",
+   "hello"
+  ]
+ ],
+ "nodes": {
+  "hello": {
+   "say": "Visitors! I'd offer you the straw, but I'm using it.",
+   "answers": [
+    {
+     "say": "What did you do?",
+     "to": "crime"
+    },
+    {
+     "say": "Any advice?",
+     "to": "advice"
+    },
+    {
+     "say": "[Leave] Good luck.",
+     "to": "end"
+    }
+   ]
+  },
+  "crime": {
+   "say": "I took one cup from a chest while a guard was looking at me. Two of those three things were fine.",
+   "gesture": "talk",
+   "answers": [
+    {
+     "say": "Any advice?",
+     "to": "advice"
+    },
+    {
+     "say": "[Leave] Good luck.",
+     "to": "end"
+    }
+   ]
+  },
+  "advice": {
+   "say": "Crouch. Go when it's dark, and wait until they have turned their backs. Under a castle there are chests with real silver in them, and a drain that leads out past the walls. I hear. From in here.",
+   "gesture": "talk",
+   "answers": [
+    {
+     "say": "[Leave] I'll remember that.",
+     "to": "end"
+    }
+   ]
+  }
+ }
+}

@@ -15,6 +15,12 @@ final class SitePlanner {
     private static final int TOWN_WALL = 62;
     /** Distance from a town's axis to its inner ring street. */
     private static final int RING_STREET = 38;
+    /** Half of what stays free before and behind a gate, where carts pass. */
+    private static final int PASSAGE = 2;
+    /** How far before and behind a gate that is. */
+    private static final int APPROACH = 26;
+    /** A street is not wider than this, so what goes on for longer is its length. */
+    private static final int WIDEST = 11;
 
     /** Which edition of the plans this land was laid out by, see {@link LandModel#LAYOUT}. */
     private final int layout;
@@ -27,6 +33,7 @@ final class SitePlanner {
     private final byte[] cover;
     private final List<SitePlan.Piece> pieces = new ArrayList<>();
     private final List<SitePlan.Lot> lots = new ArrayList<>();
+    private final List<SitePlan.Piece> misplaced = new ArrayList<>();
 
     /** The land as it is before settlements cover it. */
     interface Lie {
@@ -88,7 +95,8 @@ final class SitePlanner {
             p.lamps(streams.stream("terrain/lamps", frame.info().site().id().value()));
         }
         p.verges();
-        return new SitePlan(frame.info(), frame.palette().base(), p.pieces, p.reach, p.cover, p.lots);
+        SitePlan plan = new SitePlan(frame.info(), frame.palette().base(), p.pieces, p.reach, p.cover, p.lots, List.of(), p.misplaced);
+        return plan.over(Undercroft.dig(frame, kit, lie, plan));
     }
 
     /** Takes over a place that was drawn up before the roads were. */
@@ -651,6 +659,7 @@ final class SitePlanner {
                 lit.add(new int[] {p.x() - frame.x(), p.z() - frame.z()});
             }
         }
+        int before = lit.size();
         List<int[]> spots = new ArrayList<>();
         for (int z = -frame.plateau(); z <= frame.plateau(); z++) {
             for (int x = -frame.plateau(); x <= frame.plateau(); x++) {
@@ -659,15 +668,75 @@ final class SitePlanner {
                 }
             }
         }
+        // Where people walk is known before the first lamp stands, for a lamp counts as a building from then on.
+        List<int[]> better = spots.stream().filter(q -> !inTheWay(q[0], q[1])).toList();
+        List<int[]> chosen = light(spots, lit, every, random);
+        // A lamp that would stand in the way is left out rather than never drawn, or all the others would move with it.
+        for (int[] q : chosen) {
+            if (!better.contains(q)) {
+                misplaced.add(new SitePlan.Piece(lamp, frame.x() + q[0], frame.z() + q[1], frame.groundY(), 0, frame.palette().base()));
+            }
+        }
+        chosen.removeIf(q -> !better.contains(q));
+        lit.subList(before, lit.size()).clear();
+        lit.addAll(chosen);
+        // Its light is made up for from the side of the road.
+        chosen.addAll(light(new ArrayList<>(better), lit, every, random));
+        for (int[] at : chosen) {
+            pieces.add(new SitePlan.Piece(lamp, frame.x() + at[0], frame.z() + at[1], frame.groundY(), 0, frame.palette().base()));
+            set(at[0], at[1], Ground.BUILDING);
+        }
+    }
+
+    /** Draws lots among the spots until every one of them has a lamp nearby. Uses up the spots and adds to what is lit. */
+    private static List<int[]> light(List<int[]> spots, List<int[]> lit, int every, SplittableRandom random) {
+        List<int[]> out = new ArrayList<>();
         while (!spots.isEmpty()) {
             int[] at = spots.get(random.nextInt(spots.size()));
             if (lit.stream().allMatch(l -> Math.hypot(l[0] - at[0], l[1] - at[1]) >= every)) {
-                pieces.add(new SitePlan.Piece(lamp, frame.x() + at[0], frame.z() + at[1], frame.groundY(), 0, frame.palette().base()));
-                set(at[0], at[1], Ground.BUILDING);
+                out.add(at);
                 lit.add(at);
             }
             spots.removeIf(q -> Math.hypot(q[0] - at[0], q[1] - at[1]) < every || q == at);
         }
+        return out;
+    }
+
+    /** Whether a lamp there would have to be walked around: before or behind a gate, or in the middle of a street's end. */
+    private boolean inTheWay(int x, int z) {
+        for (SitePlan.Piece p : pieces) {
+            if (p.blueprint().function().equals("gate")) {
+                int[] to = GroundPlan.unspin(frame.x() + x - p.doorX(), frame.z() + z - p.doorZ(), p.turns());
+                if (Math.abs(to[0]) <= PASSAGE && to[1] >= -APPROACH && to[1] <= APPROACH) {
+                    return true;
+                }
+            }
+        }
+        if (!at(x, z).isRoad()) {
+            return false;
+        }
+        for (int s = 0; s < 4; s++) {
+            int dx = SiteFrame.DX[s];
+            int dz = SiteFrame.DZ[s];
+            if (!at(x + dx, z + dz).isRoad() && at(x - dx, z - dz).isRoad()) {
+                // Along the edge the street goes on for long; across its end it is soon over on both sides.
+                int left = run(x, z, dz, dx);
+                int right = run(x, z, -dz, -dx);
+                if (left + right < WIDEST && left > 0 && right > 0 && Math.min(left, right) > (left + right) / 4) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** How far the street goes on in a direction. */
+    private int run(int x, int z, int dx, int dz) {
+        int n = 0;
+        while (n < WIDEST && at(x + (n + 1) * dx, z + (n + 1) * dz).isRoad()) {
+            n++;
+        }
+        return n;
     }
 
     /** Whether a column is the edge of a street that stays wide enough to pass. */

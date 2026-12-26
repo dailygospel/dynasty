@@ -23,6 +23,8 @@ public enum Pref {
     HINTS(Page.READING, 1, 0, 1),
     /** Whether words over the world lie on a dark ground. */
     GROUND(Page.READING, 0, 0, 1),
+    /** Whether the star clock is on the screen. */
+    CLOCK(Page.READING, 1, 0, 1),
     /** Whether good and bad are blue and orange rather than green and red. */
     COLOURS(Page.READING, 0, 0, 1),
     /** Pictures a second to be held; 0 to leave everything as it is. */

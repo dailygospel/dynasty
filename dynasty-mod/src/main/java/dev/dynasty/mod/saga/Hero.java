@@ -5,6 +5,7 @@ import dev.dynasty.combat.Prowess;
 import dev.dynasty.combat.WeaponClass;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.combat.Combat;
+import dev.dynasty.mod.combat.DynastyItems;
 import dev.dynasty.mod.entity.Guise;
 import dev.dynasty.mod.holding.Ledger;
 import dev.dynasty.mod.net.Line;
@@ -63,6 +64,8 @@ public final class Hero implements Facts {
 
     private static final int SYNC = 10;
     private static final int LOOK = 20;
+    /** Noted in the saga of whoever has been given a star clock, so that nobody gets a second one. */
+    private static final String CLOCK = "star_clock";
 
     private final Campaign campaign;
     private final ServerPlayer player;
@@ -152,6 +155,8 @@ public final class Hero implements Facts {
         saga.begin(new Sheet(choice, Campaign.rules()));
         Campaign.rules().backgrounds().get(choice.background()).items().forEach(this::give);
         harden(true);
+        saga.flags().add(CLOCK);
+        give(new ItemStack(DynastyItems.STAR_CLOCK));
         saga.mana(sheet().maxMana());
         stable.first();
         sync();
@@ -200,6 +205,11 @@ public final class Hero implements Facts {
             gifts.tick();
             if (player.tickCount % LOOK == 7) {
                 warpath.look();
+                if (!saga.rap().isLocked() && player.isAlive() && saga.flags().add(CLOCK)) {
+                    // They set out before there were any.
+                    give(new ItemStack(DynastyItems.STAR_CLOCK));
+                    notice("clock", Line.of("dynasty.notice.clock"), Line.of("dynasty.notice.clock.text"));
+                }
             }
         }
         if (talk != null && !talk.stands()) {

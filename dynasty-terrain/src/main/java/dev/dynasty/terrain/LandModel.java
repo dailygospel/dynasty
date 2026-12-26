@@ -328,6 +328,11 @@ public final class LandModel {
                     out.add(new Placed(p, plans.get(s).info().ruined(), true));
                 }
             }
+            for (SitePlan.Piece p : plans.get(s).below()) {
+                if (reaches(p, x0, z0)) {
+                    out.add(new Placed(p, false, false));
+                }
+            }
         }
         for (SitePlan.Piece p : vault.pieces()) {
             if (reaches(p, x0, z0)) {
@@ -671,6 +676,13 @@ public final class LandModel {
                 if (built != Ground.WILD && (cover == Ground.WILD || cover == Ground.VERGE || built.isRoad() && cover.isRoad()
                         && built.ordinal() > cover.ordinal())) {
                     cover = built;
+                }
+            }
+            if (cover == Ground.WILD) {
+                for (int s : sites) {
+                    if (plans.get(s).surfaces(x, z)) {
+                        cover = Ground.VERGE;
+                    }
                 }
             }
             if (cover == Ground.WILD && Math.hypot(x - vault.x(), z - vault.z()) < Vault.PLATEAU - 2) {

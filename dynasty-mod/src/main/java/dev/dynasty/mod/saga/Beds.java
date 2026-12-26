@@ -1,5 +1,6 @@
 package dev.dynasty.mod.saga;
 
+import com.google.common.collect.Iterables;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.dynasty.mod.DynastyMod;
@@ -80,7 +81,7 @@ final class Beds {
             if (plan.info().ruined() || Math.abs(pos.getX() - plan.info().site().x()) > plan.reach() || Math.abs(pos.getZ() - plan.info().site().z()) > plan.reach()) {
                 continue;
             }
-            for (SitePlan.Piece p : plan.pieces()) {
+            for (SitePlan.Piece p : Iterables.concat(plan.below(), plan.pieces())) {
                 if (pos.getX() >= p.x() && pos.getX() <= p.maxX() && pos.getZ() >= p.z() && pos.getZ() <= p.maxZ()
                         && PLACES.computeIfAbsent(p, q -> SettlementBuilder.find(c.level(), q, KINDS)).contains(pos)) {
                     return new Bed(plan, p.blueprint().function().equals("inn"));

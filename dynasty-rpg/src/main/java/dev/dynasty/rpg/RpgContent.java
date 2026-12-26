@@ -85,7 +85,7 @@ public record RpgContent(Map<String, Background> backgrounds, Map<String, Perk> 
             "arrest", "beacon_fire", "brannoc", "cael", "caldren", "captain", "captive", "cassian", "cell", "cohort_standard", "coin_church", "coin_exchange", "coin_smithy", "corin", "corvane",
             "crown", "dace", "decimus", "esmeray", "evander", "found", "grain", "grove", "guard", "hale", "hob", "idris", "innkeeper", "isolde", "journal", "ketil", "letter", "lord", "maelis",
             "magister", "marcia", "marshal", "maud", "merchant", "mine_heart", "mint_die", "oath_ring", "odo", "orm", "otho", "pell", "pell_purse", "perrin", "petro", "pim", "prelate", "priest",
-            "provost", "reeve", "roll", "rook", "sallow", "seal", "shard", "shard_barrow", "shard_lord", "shard_vault", "shard_well", "shieldmate", "signal_fire", "sigrun", "smith", "soldier",
+            "prisoner", "provost", "reeve", "roll", "rook", "sallow", "seal", "servant", "shard", "shard_barrow", "shard_lord", "shard_vault", "shard_well", "shieldmate", "signal_fire", "sigrun", "smith", "soldier",
             "steward", "tamsin", "tome", "trooper", "vane", "vesper", "villager", "wanted", "watch", "wren", "ysolt", "yusra");
 
     /**

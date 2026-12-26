@@ -1,6 +1,7 @@
 package dev.dynasty.terrain;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Everything built at one settlement: which template stands where, and what covers the ground between.
@@ -11,8 +12,10 @@ import java.util.List;
  * @param reach half the edge of the covered square
  * @param cover {@link Ground} ordinals over the square, row-major by z
  * @param lots level ground inside the walls on which nothing stands, for a lord to build on; empty before the fifth edition
+ * @param below gaol or undercroft and the ways down to it, in the order in which they are built; never in the way of anything above
+ * @param misplaced lamps that earlier versions of the game put in the way of people, and that are to be taken down where they stand
  */
-public record SitePlan(SettlementInfo info, Look look, List<Piece> pieces, int reach, byte[] cover, List<Lot> lots) {
+public record SitePlan(SettlementInfo info, Look look, List<Piece> pieces, int reach, byte[] cover, List<Lot> lots, List<Piece> below, List<Piece> misplaced) {
     /**
      * A building plot.
      *
@@ -77,11 +80,37 @@ public record SitePlan(SettlementInfo info, Look look, List<Piece> pieces, int r
     public SitePlan {
         pieces = List.copyOf(pieces);
         lots = List.copyOf(lots);
+        below = List.copyOf(below);
+        misplaced = List.copyOf(misplaced);
+    }
+
+    /** The same place with something under it. */
+    SitePlan over(List<Piece> under) {
+        return new SitePlan(info, look, pieces, reach, cover, lots, under, misplaced);
+    }
+
+    /**
+     * @param function what a room is for, e.g. {@code gaol}
+     * @return the one below the ground that is for it, if there is any
+     */
+    public Optional<Piece> below(String function) {
+        return below.stream().filter(p -> p.blueprint().function().equals(function)).findFirst();
     }
 
     /** Ordinal of the {@link LandChunk.Paving} of its streets. */
     byte paving() {
         return (byte) LandChunk.Paving.valueOf(look.stone().toUpperCase(java.util.Locale.ROOT)).ordinal();
+    }
+
+    /** Whether something from below comes up at a column or right beside it, so that no tree may grow there. */
+    boolean surfaces(int bx, int bz) {
+        for (Piece p : below) {
+            if (p.y() - p.blueprint().sink() + p.blueprint().height() > info.site().groundY() && bx >= p.x() - 2 && bx <= p.maxX() + 2 && bz >= p.z() - 2 && bz <= p.maxZ() + 2
+                    || p.blueprint().id().endsWith("drain_mouth") && bx >= p.x() - 1 && bx <= p.maxX() + 1 && bz >= p.z() - 1 && bz <= p.maxZ() + 1) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

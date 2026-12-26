@@ -11,6 +11,7 @@ import dev.dynasty.mod.net.Line;
 import dev.dynasty.mod.war.Leaguer;
 import dev.dynasty.mod.saga.Law;
 import dev.dynasty.mod.stage.Cast;
+import dev.dynasty.mod.worldgen.Cellars;
 import dev.dynasty.strategy.id.LordId;
 import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.realm.Lord;
@@ -181,6 +182,9 @@ public final class Townsfolk {
             }
             for (Resident r : c.folk(plan)) {
                 Seat seat = new Seat(plan.info().site().id(), r.slot());
+                if (r.isBelow(plan) && !Cellars.isOpen(plan)) {
+                    continue;
+                }
                 if (room > 0 && !HERE.containsKey(seat) && !mourned(c, r, seat) && arrive(c, plan, r, seat)) {
                     room--;
                 }
@@ -225,7 +229,7 @@ public final class Townsfolk {
         boolean home = plan.info().site().id().equals(c.homeland().home());
         boolean town = plan.info().site().id().equals(c.homeland().town());
         String dialogue = switch (r.role()) {
-            case "commoner" -> "villager";
+            case "commoner" -> !r.isBelow(plan) ? "villager" : r.rhythm() == Resident.Rhythm.FIXTURE ? "prisoner" : "servant";
             case "reeve" -> home ? "maud" : "reeve";
             case "magister" -> town ? "corvane" : "magister";
             default -> r.role();
@@ -335,7 +339,7 @@ public final class Townsfolk {
      */
     public static Addressee addressee(Campaign c, SettlementId where, int dice) {
         SitePlan plan = c.plan(where);
-        List<Resident> all = c.folk(plan).stream().filter(r -> READING.contains(r.role())).toList();
+        List<Resident> all = c.folk(plan).stream().filter(r -> READING.contains(r.role()) && !r.isBelow(plan)).toList();
         if (all.isEmpty()) {
             all = c.folk(plan).stream().filter(r -> PAYING.contains(r.role())).toList();
         }

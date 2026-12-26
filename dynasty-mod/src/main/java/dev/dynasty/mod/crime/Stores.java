@@ -1,5 +1,6 @@
 package dev.dynasty.mod.crime;
 
+import com.google.common.collect.Iterables;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.dynasty.mod.DynastyMod;
@@ -168,11 +169,11 @@ public final class Stores {
             if (Math.abs(pos.getX() - plan.info().site().x()) > plan.reach() || Math.abs(pos.getZ() - plan.info().site().z()) > plan.reach()) {
                 continue;
             }
-            for (SitePlan.Piece p : plan.pieces()) {
-                if (pos.getX() >= p.x() && pos.getX() <= p.maxX() && pos.getZ() >= p.z() && pos.getZ() <= p.maxZ()
+            for (SitePlan.Piece p : Iterables.concat(plan.below(), plan.pieces())) {
+                if (pos.getX() >= p.x() && pos.getX() <= p.maxX() && pos.getZ() >= p.z() && pos.getZ() <= p.maxZ() && pos.getY() >= p.y() - p.blueprint().sink() && pos.getY() < p.y() - p.blueprint().sink() + p.blueprint().height()
                         && PLACES.computeIfAbsent(p, q -> SettlementBuilder.find(c.level(), q, Blocks.BARREL, Blocks.CHEST)).contains(pos)) {
                     return plan.info().ruined() ? new Store(Owner.NOBODY, plan, -1, Loot.RUIN)
-                            : new Store(Owner.TOWN, plan, -1, loot.kind(p.blueprint().function()));
+                            : new Store(Owner.TOWN, plan, -1, stash(loot, p, world.getBlockState(pos).is(Blocks.CHEST)));
                 }
             }
         }
@@ -185,6 +186,12 @@ public final class Stores {
             }
         }
         return null;
+    }
+
+    /** Barrels under a castle hold what its kitchen needs. The chests down there are another matter. */
+    static String stash(Loot loot, SitePlan.Piece p, boolean chest) {
+        String use = p.blueprint().function();
+        return loot.kind(chest && use.equals("undercroft") ? "treasury" : use);
     }
 
     // ---- what is in it

@@ -208,8 +208,8 @@ final class Surveyor {
     private List<AABB> solid(BlockPos p) {
         return solids.computeIfAbsent(p, q -> {
             BlockState s = level.getBlockState(q);
-            // Doors and gates open.
-            if (s.getBlock() instanceof DoorBlock || s.getBlock() instanceof FenceGateBlock) {
+            // Doors, gates and hatches open.
+            if (s.getBlock() instanceof DoorBlock || s.getBlock() instanceof FenceGateBlock || isHatch(q)) {
                 return List.of();
             }
             return s.getCollisionShape(level, q).toAabbs().stream().map(b -> b.move(q)).toList();
@@ -244,7 +244,13 @@ final class Surveyor {
     }
 
     private boolean climbs(double x, double y, double z) {
-        return level.getBlockState(BlockPos.containing(x, y + EPS, z)).is(BlockTags.CLIMBABLE);
+        BlockPos p = BlockPos.containing(x, y + EPS, z);
+        return level.getBlockState(p).is(BlockTags.CLIMBABLE) || isHatch(p);
+    }
+
+    /** A trapdoor over a ladder, which one climbs through once it is open. */
+    private boolean isHatch(BlockPos p) {
+        return level.getBlockState(p).is(BlockTags.WOODEN_TRAPDOORS) && level.getBlockState(p.below()).is(Blocks.LADDER);
     }
 
     private static Feet feet(double x, double y, double z) {
@@ -330,7 +336,7 @@ final class Surveyor {
                 continue;
             }
             BlockPos p = at.immutable();
-            boolean off = reached.contains(p) && BlockPos.betweenClosedStream(p.offset(-1, 0, -1), p.offset(1, 1, 1))
+            boolean off = reached.contains(p) && BlockPos.betweenClosedStream(p.offset(-1, 0, -1), p.offset(1, isHatch(p.above()) ? 2 : 1, 1))
                     .anyMatch(q -> !level.getBlockState(q).is(BlockTags.CLIMBABLE) && reached.contains(q) && standable(q));
             if (!off) {
                 out.add(new Flaw("dead ladder", p, reached.contains(p) ? "no way off" : "no way up"));

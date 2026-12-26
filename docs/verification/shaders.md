@@ -15,6 +15,7 @@ Versions: Minecraft 26.4.1, Iris 1.12.5, Sodium 0.9.4, Velumbra Shaders 1.0.0, V
 | 8 | First start with Velumbra and no settings, and a start after Velumbra had only been switched on | Pass: shaders on, profile LOW with materials (`ShaderSetupTest` and the `.mrpack` in a production client) |
 | 9 | Nights in a town square, a village, open country and a town from above, at full and new moon, dusk, dawn and midday | Pass after two fixes: with Velumbra's own settings everything outside lamplight was black, even at full moon, so DYNASTY now sets lighter nights (`velumbra_night.properties`); and side streets, villages and castles had hardly any lamps. Midday looks the same as before |
 | 10 | An install that was set up before the lighter nights | Pass: gets them once, keeps settings that were changed (`ShaderSetupTest`) |
+| 10b | 2026-12-26, after a play test found nights far too bright: a street and open country at full and new moon at 100, 25, 9 and 4 times Velumbra's own brightness (`-Ddynasty.tour=nights`) | Changed from 100 to 35. At 100 a full moon looks like a rainy day; at 9 the ground outside lamplight is black. Packs that still have the old values get the new ones once (`ShaderSetupTest`). Whether it feels right on a real screen is for a person to say |
 | 11 | The spells of M9 and the light over a mage tower, by day and by night | Pass after a fix: faint light became solid discs, so packs now get dimmed copies of the pictures (`Glow.dimmed`) |
 
 ![Velumbra in the game](shaders.jpg)

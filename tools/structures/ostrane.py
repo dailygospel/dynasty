@@ -19,6 +19,7 @@ from kit import AIR, RIGHT, SIDES, Build  # noqa: E402
 RESOURCES = Path("dynasty-terrain/src/main/resources/data/dynasty/blueprints")
 TEMPLATES = Path("dynasty-mod/src/main/resources/data/dynasty/structure")
 BUILDINGS = {}
+SINKS = {}  # Layers that belong below the ground, where it is not just the floor.
 WALK = 7  # Layer of the wall-walk's paving, shared by every wall, tower and gate.
 
 
@@ -1417,8 +1418,8 @@ def main():
     for name, (function, make, width, depth, door) in BUILDINGS.items():
         b = make()
         b.save(TEMPLATES / "ostrane" / f"{name}.nbt")
-        index[name] = {"function": function, "size": [width, b.height(), depth], "sink": 1, "door": door,
-                       "anchors": [] if function in ("yard", "green", "street") else anchors(b, door, EXTRA.get(name, ()))}
+        index[name] = {"function": function, "size": [width, b.height(), depth], "sink": SINKS.get(name, 1), "door": door,
+                       "anchors": [] if function in ("yard", "green", "street", "passage") else anchors(b, door, EXTRA.get(name, ()))}
     RESOURCES.mkdir(parents=True, exist_ok=True)
     lines = [json.dumps(n) + ": " + json.dumps(v, separators=(",", ": ")) for n, v in index.items()]
     (RESOURCES / "ostrane.json").write_text("{\n " + ",\n ".join(lines) + "\n}\n")
@@ -1429,4 +1430,5 @@ if __name__ == "__main__":
     import ostrane_town  # noqa: F401
     import ostrane_walls  # noqa: F401
     import ostrane_castles  # noqa: F401
+    import ostrane_under  # noqa: F401
     ostrane.main()

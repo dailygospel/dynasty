@@ -97,6 +97,9 @@ public final class Overlay {
             if (Orders.shown() < 0.95F) {
                 compass(g, me, 1 - Orders.shown());
             }
+            if (!BattleHud.isOn()) {
+                Clock.draw(g, 1 - Math.max(Orders.shown(), Wheel.shown()));
+            }
             // On a battlefield stories can wait.
             // They make way for whatever is written large across the screen, if there is no room for both.
             int edge = LEFT + 13 + taleWide(g);
@@ -138,7 +141,7 @@ public final class Overlay {
         boolean above = BattleHud.isOn() ? y0 < BattleHud.UNDER && x1 > BattleHud.beside(g) && x0 < g.guiWidth() - BattleHud.beside(g) : y0 < 32 && off < TAPE / 2 + 9;
         boolean beside = x0 < LEFT + 13 + taleWide(g) && y0 < columnFoot;
         boolean great = isGreatShown() && off < GREAT_WIDTH / 2 + 2 && y1 > g.guiHeight() - 94 && y0 < g.guiHeight() - 67;
-        return above || beside || great || Notices.isTaken(y0, x1, y1);
+        return above || beside || great || !BattleHud.isOn() && Clock.isTaken(y0, x1) || Notices.isTaken(y0, x1, y1);
     }
 
     // ---- compass
