@@ -41,6 +41,12 @@ class SimulationTest {
                 141, 211, 348, 84834, 3668, 27, 37, 127, 276, 44, 1005, 29722, 275, 346, 10207, 13, 819, 25785, 83841, 76435));
     }
 
+    /** On day 111 a besieged place changes hands while its besiegers face an army that has come to its rescue. */
+    @Test
+    void besiegersFightTheirBattleEvenIfThePlaceIsGone() {
+        invariantsHoldEveryDay(2668288609L, List.of(38, 91222, 407, 2441, 388, 24, 1862, 16836, 428, 0, 24722, 65980));
+    }
+
     /** Every tenth day a holding changes hands or its taxes, by the next of the choices. */
     private static void invariantsHoldEveryDay(long seed, List<Integer> choices) {
         Simulation sim = Worlds.create(Worlds.small(seed));
