@@ -1632,7 +1632,7 @@ public final class WandererTour implements FabricClientGameTest {
     private void friends() {
         go(campaignMark("maud"), 5);
         meet("brannoc", "I need somebody who can swing that axe", "For people who can't pay for help", "Welcome, Brannoc");
-        go(campaignMark("corvane"), 4);
+        go(seat("town/guild_hall"), 3);
         meet("esmeray", "How|four thousand|I lost count", "I could use somebody who sees far", "Both. I go places", "Welcome, Esmeray");
         go(seat("town/church"), 0);
         meet("evander", "What do I owe you|Why aren't you", "I could use a healer", "It isn't", "Welcome, Evander");
@@ -4714,13 +4714,13 @@ public final class WandererTour implements FabricClientGameTest {
         return at.get();
     }
 
-    /** The first seat in some building of the town; whoever waits in one only comes in once somebody is near. */
+    /** The first seat or bench in some building of the town; whoever waits in one only comes in once somebody is near. */
     private Vec3 seat(String building) {
         AtomicReference<Vec3> at = new AtomicReference<>();
         Guide.onServer(context, (server, player) -> {
             var plan = campaign().plan(campaign().homeland().town());
             var piece = plan.pieces().stream().filter(p -> p.blueprint().id().contains(building)).findFirst().orElseThrow();
-            var spot = piece.spot(piece.blueprint().anchors().stream().filter(a -> a.kind().equals("seat")).findFirst().orElseThrow());
+            var spot = piece.spot(piece.blueprint().anchors().stream().filter(a -> List.of("seat", "bench").contains(a.kind())).findFirst().orElseThrow());
             at.set(new Vec3(spot.x() + 0.5, spot.y(), spot.z() + 0.5));
         });
         context.waitFor(m -> at.get() != null, 100);
