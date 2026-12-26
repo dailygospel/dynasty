@@ -796,6 +796,8 @@ public final class WandererTour implements FabricClientGameTest {
 
     /** With every story told, there is still something to do next. */
     private void next() {
+        // Work from the board would come first. Whether what was taken in the inn has been done by the way depends on the world.
+        Guide.onServer(context, (server, player) -> List.copyOf(Heroes.of(player).saga().contracts()).forEach(Heroes.of(player).saga()::close));
         context.waitTicks(200);
         pointed("dynasty.lead.");
         shoot("next");
