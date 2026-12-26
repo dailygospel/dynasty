@@ -6,6 +6,7 @@ import dev.dynasty.combat.anim.Bone;
 import dev.dynasty.mod.client.fx.ShaderPacks;
 import dev.dynasty.mod.client.mixin.ItemLayerAccessor;
 import dev.dynasty.mod.client.mixin.ItemStackRenderStateAccessor;
+import dev.dynasty.mod.client.prefs.Pace;
 import java.io.InputStream;
 import java.util.Arrays;
 import java.util.IdentityHashMap;
@@ -112,7 +113,7 @@ final class Gear {
     private void submit(PoseStack stack, SubmitNodeCollector out, double distance, int light) {
         boolean shadow = ShaderPacks.inShadows();
         PersonMesh.View view = PersonMesh.View.now(distance > 0);
-        if (distance > (shadow ? FAR_SHADOW : FAR)) {
+        if (distance > (shadow ? FAR_SHADOW : FAR) * Pace.sight()) {
             PersonMesh.Place place = Sheet.AFAR.place(this, Afar.WIDE, sides.high(), resources -> {
                 try (InputStream in = resources.open(picture); NativeImage big = NativeImage.read(in)) {
                     return sides.paint(big);

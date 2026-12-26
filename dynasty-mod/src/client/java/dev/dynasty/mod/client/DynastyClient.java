@@ -6,6 +6,7 @@ import dev.dynasty.mod.client.fx.Ruin;
 import dev.dynasty.mod.client.fx.Spectacle;
 import dev.dynasty.mod.client.holding.Siting;
 import dev.dynasty.mod.client.hud.Overlay;
+import dev.dynasty.mod.client.prefs.Pace;
 import dev.dynasty.mod.client.render.CombatRendering;
 import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.client.screen.DefeatScreen;
@@ -24,6 +25,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 public final class DynastyClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        Pace.register();
         Siting.register();
         ClientCombat.register();
         CombatRendering.register();

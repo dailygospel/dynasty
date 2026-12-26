@@ -268,11 +268,11 @@ public final class HoldingScreen extends Screen {
             price.append(Coins.of(o.coin()));
         }
         o.goods().forEach((good, n) -> price.append(price.getSiblings().isEmpty() ? "" : ", ").append(Component.translatable("dynasty.holding.goods", n, Component.translatable("dynasty.good." + good))));
-        Skin.right(g, Lettering.SMALL.of(price), a.getX() + a.getWidth() - 8, a.getY() + 4, o.refusal().isEmpty() ? Skin.FADED : Skin.WAX, false);
+        Skin.right(g, Lettering.SMALL.of(price), a.getX() + a.getWidth() - 8, a.getY() + 4, o.refusal().isEmpty() ? Skin.FADED : Skin.bad(), false);
         int y = Skin.paragraph(g, Component.translatable(matter(m) + "." + o.id() + ".text"), Lettering.SMALL, x, a.getY() + 15, w, Skin.FADED, false);
         Component chance = !o.refusal().isEmpty() ? Component.translatable("dynasty.holding.no." + o.refusal())
                 : o.odds() < 0 ? Component.translatable("dynasty.holding.certain") : Component.translatable("dynasty.holding.odds", o.odds());
-        Skin.ink(g, Lettering.SMALL.of(chance), x, y + 1, !o.refusal().isEmpty() || o.odds() >= 0 && o.odds() < 40 ? Skin.WAX : o.odds() < 0 ? Skin.FADED : Skin.MOSS);
+        Skin.ink(g, Lettering.SMALL.of(chance), x, y + 1, !o.refusal().isEmpty() || o.odds() >= 0 && o.odds() < 40 ? Skin.bad() : o.odds() < 0 ? Skin.FADED : Skin.good());
         if (!o.skill().isEmpty() && o.odds() >= 0) {
             Skin.right(g, Lettering.SMALL.key("dynasty.holding.helps", Component.translatable("dynasty.holding.skill." + o.skill())), a.getX() + a.getWidth() - 8, y + 1, Skin.FADED, false);
         }
@@ -370,7 +370,7 @@ public final class HoldingScreen extends Screen {
             Skin.paragraph(g, Component.translatable("dynasty.holding.unsold"), Lettering.SMALL, x, y, w, Skin.WAX, false);
         } else {
             long all = b.materials() + c.wages();
-            Skin.ink(g, Skin.fit(Component.translatable("dynasty.holding.price", Coins.of(all), time(c.hours())), w, Lettering.SMALL), x, y, now.chest() + now.purse() >= all ? Skin.INK : Skin.WAX);
+            Skin.ink(g, Skin.fit(Component.translatable("dynasty.holding.price", Coins.of(all), time(c.hours())), w, Lettering.SMALL), x, y, now.chest() + now.purse() >= all ? Skin.INK : Skin.bad());
             Skin.ink(g, Skin.fit(Component.translatable("dynasty.holding.after", Coins.of(p.upkeep())), w, Lettering.SMALL), x, y + Lettering.SMALL.line(), Skin.FADED);
         }
     }
@@ -416,7 +416,7 @@ public final class HoldingScreen extends Screen {
             }
             if (g != null) {
                 Skin.emblem(g, "boon_" + e.getKey(), at, y - 2, 12);
-                Skin.ink(g, text, at + 14, y, e.getValue() > 0 ? Skin.MOSS : Skin.WAX);
+                Skin.ink(g, text, at + 14, y, e.getValue() > 0 ? Skin.good() : Skin.bad());
             }
             at += room + 4;
         }
@@ -449,7 +449,7 @@ public final class HoldingScreen extends Screen {
                 y += LOW;
             }
             Skin.emblem(g, e.getKey(), at, y - 2, 12);
-            Skin.ink(g, text, at + 14, y, b.lacking().containsKey(e.getKey()) ? Skin.WAX : Skin.INK);
+            Skin.ink(g, text, at + 14, y, b.lacking().containsKey(e.getKey()) ? Skin.bad() : Skin.INK);
             at += room + 6;
         }
         return y + LOW;
@@ -466,7 +466,7 @@ public final class HoldingScreen extends Screen {
         int row = 0;
         for (Topics.House o : now.houses()) {
             Component note = o.state().equals("raising") ? Lettering.SMALL.plain(o.percent() + "%") : Component.empty();
-            entry(row++, building(o.function()), o.function(), o == h, note, o.state().equals("broken") ? Skin.WAX : Skin.INK, () -> {
+            entry(row++, building(o.function()), o.function(), o == h, note, o.state().equals("broken") ? Skin.bad() : Skin.INK, () -> {
                 house = o.id();
                 sure = -1;
                 rebuildWidgets();
@@ -664,7 +664,7 @@ public final class HoldingScreen extends Screen {
         for (Topics.Store s : now.stores()) {
             Skin.emblem(g, s.good(), x(), y, 16);
             Skin.ink(g, Lettering.BOLD.key("dynasty.good." + s.good()), x() + 21, y + 5, Skin.INK);
-            Skin.right(g, Lettering.BOLD.plain(Integer.toString(s.units())), right() - 116, y + 5, s.units() > 0 ? Skin.MOSS : Skin.FADED, false);
+            Skin.right(g, Lettering.BOLD.plain(Integer.toString(s.units())), right() - 116, y + 5, s.units() > 0 ? Skin.good() : Skin.FADED, false);
             y += 20;
         }
         Skin.paragraph(g, Component.translatable("dynasty.holding.stores.text"), Lettering.SMALL, x(), y + 4, right() - x(), Skin.FADED, false);
@@ -702,7 +702,7 @@ public final class HoldingScreen extends Screen {
             Skin.ink(g, Lettering.SMALL.of(ago <= 0 ? Component.translatable("dynasty.holding.ago.today") : ago == 1 ? Component.translatable("dynasty.holding.ago.yesterday") : Component.translatable("dynasty.holding.ago", ago)), x2, at, 0xFF9A7A4A);
             at += Lettering.SMALL.line();
             for (FormattedCharSequence l : lines) {
-                g.text(font, l, x2, at, List.of("broken", "unrest", "unpaid").contains(t.kind()) ? Skin.WAX : Skin.INK, false);
+                g.text(font, l, x2, at, List.of("broken", "unrest", "unpaid").contains(t.kind()) ? Skin.bad() : Skin.INK, false);
                 at += Lettering.SMALL.line();
             }
             at += 4;
@@ -712,7 +712,7 @@ public final class HoldingScreen extends Screen {
     private int gauge(GuiGraphicsExtractor g, String key, int value, int x, int y, int w) {
         Skin.emblem(g, "boon_" + key, x, y - 1, 12);
         Skin.ink(g, Lettering.BOLD.key("dynasty.holding." + key), x + 16, y, Skin.INK);
-        int ink = value < 30 ? Skin.WAX : value < 55 ? 0xFFA8752A : Skin.MOSS;
+        int ink = value < 30 ? Skin.bad() : value < 55 ? 0xFFA8752A : Skin.good();
         Skin.right(g, Lettering.BOLD.plain(Integer.toString(value)), x + w, y, ink, false);
         bar(g, x + 16, y + 11, w - 16, value, ink);
         return y + 20;
@@ -727,7 +727,7 @@ public final class HoldingScreen extends Screen {
 
     private int fact(GuiGraphicsExtractor g, String key, Component value, int x, int y, int w, boolean bad) {
         Skin.ink(g, Lettering.SMALL.key("dynasty.holding." + key), x, y, Skin.FADED);
-        Skin.right(g, Lettering.SMALL.of(value), x + w, y, bad ? Skin.WAX : Skin.INK, false);
+        Skin.right(g, Lettering.SMALL.of(value), x + w, y, bad ? Skin.bad() : Skin.INK, false);
         return y + 11;
     }
 

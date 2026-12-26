@@ -85,7 +85,7 @@ final class Larder {
             Skin.emblem(g, "meal_" + m.id(), x, y, SIZE, ARGB.color((int) (255 * shown), 0xFFFFFF));
             Component time = left >= MINUTE ? Component.translatable("dynasty.meal.minutes", Mth.positiveCeilDiv((int) left, MINUTE))
                     : Component.translatable("dynasty.meal.seconds", Mth.positiveCeilDiv((int) left, SECOND));
-            Skin.text(g, Lettering.SMALL.of(time), x + SIZE + 2, y + 3, left < 30 * SECOND ? 0xFFE8907A : Skin.PARCHMENT);
+            Skin.text(g, Lettering.SMALL.of(time), x + SIZE + 2, y + 3, left < 30 * SECOND ? Skin.foul() : Skin.PARCHMENT);
         });
     }
 }

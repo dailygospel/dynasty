@@ -12,25 +12,14 @@ import dev.dynasty.mod.mount.Horses;
 import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.war.Battles;
 import dev.dynasty.mod.war.FieldBattle;
-import java.io.IOException;
-import java.io.PrintWriter;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.StringJoiner;
-import java.util.TreeMap;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.locks.LockSupport;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -306,9 +295,6 @@ public final class BattleTour implements FabricClientGameTest {
      * in every other millisecond go into {@code pace-*.txt}, for {@code tools/verify/pace.py}. {@code -Dtour.side=100} sets the size of a side.
      */
     private static void pace(ClientGameTestContext context, TestSingleplayerContext world) {
-        AtomicInteger frames = new AtomicInteger();
-        LevelRenderEvents.END_MAIN.register(c -> frames.incrementAndGet());
-        Thread draws = context.computeOnClient(m -> Thread.currentThread());
         int side = Integer.getInteger("tour.side", 50);
         double x = 7000;
         server(world, (s, p) -> {
@@ -316,10 +302,12 @@ public final class BattleTour implements FabricClientGameTest {
             p.teleportTo(s.overworld(), x + 0.5, GROUND + 0.6, -6, Set.of(), 0, 4, true);
         });
         context.waitTicks(80);
-        sample(context, draws, frames, "empty", 60);
+        shoot(context, "pace-empty");
+        Stacks.sample(context, "empty", 60);
         server(world, (s, p) -> Guide.command(s, "execute positioned " + x + " -60 0 rotated 0 0 run dynasty battle " + side + " ostrane vaelmark"));
         context.waitTicks(60);
-        sample(context, draws, frames, "lines", 60);
+        shoot(context, "pace-lines");
+        Stacks.sample(context, "lines", 60);
         server(world, (s, p) -> Guide.command(s, "dynasty horn"));
         context.waitTicks(200);
         server(world, (s, p) -> {
@@ -327,47 +315,10 @@ public final class BattleTour implements FabricClientGameTest {
             p.teleportTo(s.overworld(), heart.x, GROUND + 0.6, heart.z - 6, Set.of(), 0, 4, true);
         });
         context.waitTicks(10);
-        sample(context, draws, frames, "fight", 100);
+        shoot(context, "pace-fight");
+        Stacks.sample(context, "fight", 100);
         server(world, (s, p) -> Guide.command(s, "kill @e[type=!player]"));
         context.waitTicks(40);
-    }
-
-    private static void sample(ClientGameTestContext context, Thread draws, AtomicInteger frames, String name, int ticks) {
-        shoot(context, "pace-" + name);
-        Map<String, Integer> where = new TreeMap<>();
-        AtomicBoolean on = new AtomicBoolean(true);
-        Thread watch = Thread.ofPlatform().daemon().start(() -> {
-            while (on.get()) {
-                StringJoiner stack = new StringJoiner(";");
-                for (StackTraceElement e : draws.getStackTrace()) {
-                    stack.add(e.getClassName().substring(e.getClassName().lastIndexOf('.') + 1) + "." + e.getMethodName());
-                }
-                where.merge(stack.toString(), 1, Integer::sum);
-                LockSupport.parkNanos(1_000_000);
-            }
-        });
-        frames.set(0);
-        long from = System.nanoTime();
-        context.waitTicks(ticks);
-        double ms = (System.nanoTime() - from) / 1e6;
-        int seen = frames.get();
-        on.set(false);
-        join(watch);
-        System.out.printf("[tour] %s: %d pictures, %.1f ms each%n", name, seen, ms / seen);
-        try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(Path.of("pace-" + name + ".txt")))) {
-            out.println(ms / seen);
-            where.forEach((k, n) -> out.println(n + " " + k));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    private static void join(Thread t) {
-        try {
-            t.join();
-        } catch (InterruptedException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     /** Where the fight is thickest: who has the most enemies and friends within reach. */

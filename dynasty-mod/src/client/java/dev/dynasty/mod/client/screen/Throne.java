@@ -190,14 +190,14 @@ final class Throne {
         int w = a.getWidth() - 26;
         Skin.ink(g, Skin.fit(Component.translatable("dynasty.rite." + r.id()), w, Lettering.BOLD, Lettering.SMALL), x + 22, y + 4, open ? Skin.INK : 0xFF9A8768);
         if (held) {
-            Skin.ink(g, Skin.fit(Component.translatable("dynasty.rite." + r.stage(), r.days()), w, Lettering.SMALL), x + 22, y + 14, Skin.MOSS);
+            Skin.ink(g, Skin.fit(Component.translatable("dynasty.rite." + r.stage(), r.days()), w, Lettering.SMALL), x + 22, y + 14, Skin.good());
             return;
         }
         int at = x + 21;
         for (String what : new String[] {"aether", "influence"}) {
             Skin.emblem(g, what, at, y + 12, 12, open ? -1 : 0x90FFFFFF);
             Component cost = Lettering.SMALL.plain(Integer.toString(what.equals("aether") ? r.aether() : r.influence()));
-            Skin.ink(g, cost, at + 14, y + 14, no.equals(what) ? Skin.WAX : open ? Skin.MOSS : 0xFF9A8768);
+            Skin.ink(g, cost, at + 14, y + 14, no.equals(what) ? Skin.bad() : open ? Skin.good() : 0xFF9A8768);
             at += 20 + Skin.width(cost);
         }
     }
@@ -241,10 +241,10 @@ final class Throne {
         int w = a.getWidth() - 26;
         Skin.ink(g, Skin.fit(a.getMessage(), w, Lettering.BOLD, Lettering.SMALL), x + 22, y + h / 2 - 9, b.on() || !dear ? Skin.INK : 0xFF9A8768);
         if (b.on()) {
-            Skin.ink(g, Skin.fit(Component.translatable("dynasty.throne.law.on"), w, Lettering.SMALL), x + 22, y + h / 2 + 2, Skin.MOSS);
+            Skin.ink(g, Skin.fit(Component.translatable("dynasty.throne.law.on"), w, Lettering.SMALL), x + 22, y + h / 2 + 2, Skin.good());
         } else {
             Skin.emblem(g, "influence", x + 21, y + h / 2, 12, dear ? 0x90FFFFFF : -1);
-            Skin.ink(g, Lettering.SMALL.plain(Integer.toString(b.cost())), x + 35, y + h / 2 + 2, dear || !b.carried() ? Skin.WAX : Skin.MOSS);
+            Skin.ink(g, Lettering.SMALL.plain(Integer.toString(b.cost())), x + 35, y + h / 2 + 2, dear || !b.carried() ? Skin.bad() : Skin.good());
         }
     }
 
@@ -336,7 +336,7 @@ final class Throne {
         int mid = x + w - 31;
         g.fill(mid - 25, y + 12, mid + 25, y + 14, 0x40A8752A);
         int to = v.opinion() / 4;
-        g.fill(Math.min(mid, mid + to), y + 11, Math.max(mid, mid + to), y + 15, to < 0 ? Skin.WAX : Skin.MOSS);
+        g.fill(Math.min(mid, mid + to), y + 11, Math.max(mid, mid + to), y + 15, to < 0 ? Skin.bad() : Skin.good());
         g.fill(mid, y + 10, mid + 1, y + 16, Skin.INK);
     }
 

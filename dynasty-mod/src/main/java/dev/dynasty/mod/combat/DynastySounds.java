@@ -289,10 +289,10 @@ public final class DynastySounds {
     /** Forces class init. */
     public static void register() {
         Voice.values();
-        for (String air : List.of("day", "night", "town", "vault")) {
+        for (String air : List.of("day", "night", "town", "vault", "shore", "heights", "woods", "sands", "marsh")) {
             sound("air." + air);
         }
-        for (String piece : List.of("title", "road", "fields", "hearth", "night", "vault", "battle", "prelate")) {
+        for (String piece : List.of("title", "road", "fields", "hearth", "night", "vault", "battle", "prelate", "war", "court", "vaelmark", "sarith", "druhmar", "grael", "celestine")) {
             sound("music." + piece);
         }
         for (String kind : List.of("fire", "frost", "light", "bell", "storm", "star", "ward", "stone", "call")) {

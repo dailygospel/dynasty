@@ -2,6 +2,7 @@ package dev.dynasty.mod.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import dev.dynasty.mod.client.prefs.Pace;
 import dev.dynasty.mod.entity.Baggage;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -52,7 +53,7 @@ public final class BaggageRenderer extends EntityRenderer<Baggage, BaggageRender
     @Override
     public void submit(State state, PoseStack stack, SubmitNodeCollector out, CameraRenderState camera) {
         if (!state.colours.isEmpty()) {
-            boolean far = state.distanceToCameraSq > FAR;
+            boolean far = state.distanceToCameraSq > FAR * Pace.sight();
             stack.pushPose();
             stack.rotateDegrees(Axis.YP, -state.facing);
             if (state.flag != null) {

@@ -1,5 +1,6 @@
 package dev.dynasty.mod.client.hud;
 
+import dev.dynasty.mod.client.prefs.Pref;
 import dev.dynasty.mod.client.screen.TalkScreen;
 import dev.dynasty.mod.client.sound.Chimes;
 import dev.dynasty.mod.client.sound.Score;
@@ -64,6 +65,7 @@ public final class Notices {
     /** @param n something to show */
     public static void add(Topics.Notice n) {
         Shown s = new Shown(n);
+        Minecraft.getInstance().getNarrator().saySystemQueued(Component.empty().append(s.title).append(". ").append(s.text));
         if (GREAT.contains(n.icon())) {
             BANNERS.add(s);
         } else {
@@ -133,7 +135,7 @@ public final class Notices {
             }
             s.age += ticks;
             float in = smooth(s.age / 8);
-            float out = smooth((STAY - s.age) / 14);
+            float out = smooth((stay(STAY) - s.age) / 14);
             float k = Math.min(in, out);
             if (k > 0.01F) {
                 Component title = Lettering.BOLD.of(s.title);
@@ -144,16 +146,16 @@ public final class Notices {
                 sideTop = sideFoot == 0 ? y : sideTop;
                 sideFoot = y + h;
                 sideLeft = Math.min(sideLeft, x - 5);
-                Skin.sprite(g, "hud/plate", x - 5, y, w + 16, h, fade);
+                Skin.plate(g, x - 5, y, w + 16, h, fade);
                 Skin.emblem(g, s.what.icon(), x, y + (h - 16) / 2, 16, fade);
-                Skin.text(g, title, x + 20, y + 3, tint(BAD.contains(s.what.icon()) ? 0xFFE8907A : Skin.PARCHMENT, k));
+                Skin.text(g, title, x + 20, y + 3, tint(BAD.contains(s.what.icon()) ? Skin.foul() : Skin.PARCHMENT, k));
                 for (int i = 0; i < lines.size(); i++) {
                     g.text(font, lines.get(i), x + 20, y + 14 + 10 * i, tint(Skin.DIM, k), true);
                 }
             }
             y += Math.round((h + 3) * Math.min(1, out));
         }
-        SIDE.removeIf(s -> s.age > STAY);
+        SIDE.removeIf(s -> s.age > stay(STAY));
     }
 
     private static void banner(GuiGraphicsExtractor g, float ticks) {
@@ -167,8 +169,8 @@ public final class Notices {
             Chimes.notice(s.what.icon());
         }
         s.age += ticks;
-        float k = Math.min(smooth(s.age / 12), smooth((GREAT_STAY - s.age) / 16));
-        if (s.age > GREAT_STAY) {
+        float k = Math.min(smooth(s.age / 12), smooth((stay(GREAT_STAY) - s.age) / 16));
+        if (s.age > stay(GREAT_STAY)) {
             BANNERS.poll();
             return;
         }
@@ -178,7 +180,7 @@ public final class Notices {
         int spread = Math.round(24 * (1 - smooth(s.age / 26)));
         int half = Math.max(114, Math.max(Skin.width(Lettering.TITLE.of(s.title)), Skin.width(Lettering.ITALIC.of(s.text))) / 2) + 12;
         bannerLeft = mid - half;
-        Skin.sprite(g, "hud/plate", mid - half, y - 9, 2 * half, BANNER_HEIGHT, ARGB.color((int) (255 * k), 0xFFFFFF));
+        Skin.plate(g, mid - half, y - 9, 2 * half, BANNER_HEIGHT, ARGB.color((int) (255 * k), 0xFFFFFF));
         Skin.emblem(g, s.what.icon(), mid - 10, y - 18, 20, ARGB.color((int) (255 * k), 0xFFFFFF));
         Skin.centred(g, Lettering.TITLE.of(s.title), mid, y + 4, tint(Skin.GOLD, k), true);
         Skin.rule(g, mid - 90 - spread, y + 21, 180 + 2 * spread, tint(0xFFB08A44, k));
@@ -191,6 +193,14 @@ public final class Notices {
 
     static int tint(int argb, float k) {
         return ARGB.color(Math.clamp((int) ((argb >>> 24) * k), 4, 255), argb);
+    }
+
+    /**
+     * @param ticks how long something is meant to be read
+     * @return how long this player wants to have for it
+     */
+    static float stay(float ticks) {
+        return ticks * Pref.NEWS.share();
     }
 
     static float smooth(float t) {

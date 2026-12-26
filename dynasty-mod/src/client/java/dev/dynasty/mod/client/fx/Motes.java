@@ -2,6 +2,7 @@ package dev.dynasty.mod.client.fx;
 
 import dev.dynasty.mod.client.fx.Glow.Cell;
 import dev.dynasty.mod.client.fx.Glow.Film;
+import dev.dynasty.mod.client.prefs.Pace;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
@@ -32,7 +33,7 @@ public final class Motes {
     }
 
     /**
-     * How many specks to make: all of them, or fewer if the player asked for fewer particles.
+     * How many specks to make: all of them, or fewer if the player asked for fewer particles or the machine cannot keep up.
      *
      * @param full number at full splendour
      * @return number to make
@@ -43,7 +44,7 @@ public final class Motes {
             case DECREASED -> 0.5;
             case MINIMAL -> 0.25;
         };
-        double n = full * k;
+        double n = full * k * Pace.sparks();
         return (int) n + (RANDOM.nextDouble() < n - (int) n ? 1 : 0);
     }
 

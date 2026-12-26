@@ -64,6 +64,6 @@ record Horseflesh(String kind, int coat, Breed breed) {
             int notch = from + Math.min(wide - 1, wide * own / 100);
             g.fill(notch, y, notch + 1, y + 9, Skin.INK);
         }
-        Skin.right(g, Lettering.SMALL.plain(Integer.toString(points)), x + w, y, own == 0 || points == own ? Skin.INK : points > own ? Skin.MOSS : Skin.WAX, false);
+        Skin.right(g, Lettering.SMALL.plain(Integer.toString(points)), x + w, y, own == 0 || points == own ? Skin.INK : points > own ? Skin.good() : Skin.bad(), false);
     }
 }

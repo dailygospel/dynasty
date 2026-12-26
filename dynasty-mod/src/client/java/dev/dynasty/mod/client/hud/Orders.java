@@ -1,5 +1,6 @@
 package dev.dynasty.mod.client.hud;
 
+import dev.dynasty.mod.client.prefs.Pref;
 import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.client.sound.Chimes;
 import dev.dynasty.mod.client.ui.Lettering;
@@ -27,6 +28,8 @@ public final class Orders {
     private static final List<String> WHEEL = List.of("charge", "wedge", "line", "wall", "loose", "retreat", "delegate", "fire", "follow", "hold");
 
     private static int held;
+    /** Whether the key has been let go since it opened. */
+    private static boolean let;
     private static float open;
     private static double x;
     private static double y;
@@ -101,9 +104,14 @@ public final class Orders {
             close();
             return;
         }
+        // Some would rather not hold a key down: then it stays open until the key is struck once more.
+        let = isOpen() && (let || !key.isDown());
+        boolean struck = false;
         while (key.consumeClick()) {
             if (held == 0) {
                 held = 1;
+            } else if (let) {
+                struck = true;
             }
         }
         if (isOpen()) {
@@ -117,7 +125,7 @@ public final class Orders {
                 }
             }
         }
-        if (held > 0 && key.isDown()) {
+        if (held > 0 && !struck && (key.isDown() || Pref.WHEEL.isOn() && isOpen())) {
             held++;
             if (held == TAP + 1) {
                 x = 0;

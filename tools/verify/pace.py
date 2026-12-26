@@ -21,7 +21,7 @@ GROUPS = [
 
 def main():
     run = Path(sys.argv[1])
-    for name in ("empty", "lines", "fight"):
+    for name in sorted(p.stem[5:] for p in run.glob("pace-*.txt")):
         lines = (run / f"pace-{name}.txt").read_text().splitlines()
         ms, stacks = float(lines[0]), [(int(n), s) for n, s in (x.split(" ", 1) for x in lines[1:] if " " in x)]
         total = sum(n for n, _ in stacks)

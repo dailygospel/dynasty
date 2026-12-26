@@ -11,6 +11,8 @@ import dev.dynasty.mod.client.hud.Notices;
 import dev.dynasty.mod.client.hud.Orders;
 import dev.dynasty.mod.client.hud.Overlay;
 import dev.dynasty.mod.client.hud.Wheel;
+import dev.dynasty.mod.client.prefs.Pref;
+import dev.dynasty.mod.client.prefs.Prefs;
 import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.client.saga.Lore;
 import dev.dynasty.mod.client.saga.Tales;
@@ -21,6 +23,7 @@ import dev.dynasty.mod.client.screen.DefeatScreen;
 import dev.dynasty.mod.client.screen.DynastyTitleScreen;
 import dev.dynasty.mod.client.screen.LoadScreen;
 import dev.dynasty.mod.client.screen.PauseMenu;
+import dev.dynasty.mod.client.screen.SettingsScreen;
 import dev.dynasty.mod.client.screen.TalkScreen;
 import dev.dynasty.mod.client.ui.Area;
 import dev.dynasty.mod.client.ui.TextField;
@@ -47,6 +50,7 @@ import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -281,10 +285,29 @@ public final class ScreensTour implements FabricClientGameTest {
         show("defeat-last", () -> new DefeatScreen(true));
         look("defeat-last-shown", 30);
         show("pause", PauseMenu::new);
+        settings();
         show("load", () -> new LoadScreen(new PauseMenu()));
         look("load-listed", 20);
         context.setScreen(() -> null);
         display();
+    }
+
+    /** The settings with every choice of every one of them, and what differs elsewhere when they are changed. */
+    private void settings() {
+        for (Pref.Page page : Pref.Page.values()) {
+            context.runOnClient(m -> SettingsScreen.turn(page));
+            show("settings-" + page.name().toLowerCase(Locale.ROOT), () -> new SettingsScreen(new PauseMenu()));
+        }
+        int most = Arrays.stream(Pref.values()).mapToInt(p -> p.choices().size()).max().orElse(0);
+        for (int i = 0; i < most; i++) {
+            int nth = i;
+            context.runOnClient(m -> Arrays.stream(Pref.values()).forEach(p -> Prefs.set(p, p.choices().get(Math.min(nth, p.choices().size() - 1)))));
+            for (Pref.Page page : Pref.Page.values()) {
+                context.runOnClient(m -> SettingsScreen.turn(page));
+                show("settings-" + page.name().toLowerCase(Locale.ROOT) + "-" + i, () -> new SettingsScreen(new PauseMenu()));
+            }
+        }
+        context.runOnClient(m -> Arrays.stream(Pref.values()).forEach(p -> Prefs.set(p, p.normal())));
     }
 
     private void counters() {
@@ -366,7 +389,7 @@ public final class ScreensTour implements FabricClientGameTest {
     }
 
     private static Topics.Holding books(HoldingRules rules, String matter) {
-        Map<String, Double> all = effects(new Boons(java.util.Arrays.stream(Boon.values()).collect(java.util.stream.Collectors.toMap(b -> b, b -> b.isShare() ? -0.125 : 12.5))));
+        Map<String, Double> all = effects(new Boons(Arrays.stream(Boon.values()).collect(java.util.stream.Collectors.toMap(b -> b, b -> b.isShare() ? -0.125 : 12.5))));
         List<Topics.Order> orders = rules.policies().entrySet().stream().map(e -> new Topics.Order(e.getKey().key(), true, e.getValue().price() > 0 ? 12_345 : 0, effects(e.getValue().boons()))).toList();
         List<Topics.Official> officials = IntStream.range(0, 9).mapToObj(i -> new Topics.Official("lord:" + i, LORD, Line.of("dynasty.holding.lord", 100),
                 Map.of("martial", 20, "stewardship", 20, "diplomacy", 20, "learning", 20), all)).toList();

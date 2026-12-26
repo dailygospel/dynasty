@@ -4,6 +4,8 @@ import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.client.combat.Onlooker;
 import dev.dynasty.mod.client.combat.Onlookers;
 import dev.dynasty.mod.client.holding.Siting;
+import dev.dynasty.mod.client.prefs.Pref;
+import dev.dynasty.mod.client.prefs.Stopwatch;
 import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.client.saga.Tales;
 import dev.dynasty.mod.client.screen.Book;
@@ -39,10 +41,10 @@ public final class Overlay {
     private static final float DEGREES = 130;
     private static final int LEFT = 8;
     private static final int GREAT_WIDTH = 240;
-    private static final int DANGER = 0xFFE8907A;
 
     /** Where the story, the company and the groups of a battle ended in the last frame. */
     private static int columnFoot;
+    private static int taleFoot;
     private static float mana = 1;
     private static HumanoidNpc boss;
     private static float bossShown;
@@ -114,6 +116,9 @@ public final class Overlay {
             BattleHud.aftermath(g, ticks);
             Siting.draw(g);
         }
+        if (Stopwatch.isRunning()) {
+            Skin.right(g, Lettering.SMALL.key("dynasty.pace.running", Stopwatch.left()), g.guiWidth() - 6, g.guiHeight() - 12, Skin.DIM, true);
+        }
         Notices.draw(g, ticks);
         if (!talking) {
             Hints.draw(g, ticks);
@@ -141,7 +146,7 @@ public final class Overlay {
     private static void compass(GuiGraphicsExtractor g, LocalPlayer me, float all) {
         int mid = g.guiWidth() / 2;
         int y = 5;
-        Skin.sprite(g, "hud/plate", mid - TAPE / 2 - 9, y, TAPE + 18, 15, Notices.tint(-1, all));
+        Skin.plate(g, mid - TAPE / 2 - 9, y, TAPE + 18, 15, Notices.tint(-1, all));
         float yaw = me.getViewYRot(1) + 180;
         List<Pin> pins = new ArrayList<>();
         // Only what lies straight ahead gets words, or two names would be written over each other.
@@ -215,7 +220,7 @@ public final class Overlay {
     // ---- story and company
 
     private static int taleWide(GuiGraphicsExtractor g) {
-        return Math.min(150, g.guiWidth() / 2 - TAPE / 2 - 20);
+        return Math.min(150, g.guiWidth() / 2 - TAPE / 2 - 24);
     }
 
     private static int tale(GuiGraphicsExtractor g, LocalPlayer me) {
@@ -225,6 +230,10 @@ public final class Overlay {
             return y;
         }
         int w = taleWide(g);
+        if (Pref.GROUND.isOn() && taleFoot > y) {
+            // As tall as it was in the last frame.
+            Skin.plate(g, LEFT - 6, y - 6, w + 24, taleFoot - y + 8, -1);
+        }
         Skin.emblem(g, t.icon(), LEFT - 2, y - 2, 12);
         // A long name takes up less room in Minecraft's letters than in ours.
         var title = Skin.lines(t.title(), Lettering.CAPTION, w);
@@ -240,7 +249,8 @@ public final class Overlay {
             g.fill(LEFT + 3, y + 4, LEFT + 5, y + 6, Skin.GOLD);
             y = Skin.paragraph(g, goal.text(), Lettering.SMALL, LEFT + 10, y, w, Skin.PARCHMENT, true) + 2;
         }
-        return y + 4;
+        taleFoot = y;
+        return y + (Pref.GROUND.isOn() ? 9 : 4);
     }
 
     /** Up to this many soldiers are called by their names. */
@@ -255,7 +265,9 @@ public final class Overlay {
         }
         // Beside the bar of a battle there may be no room for names.
         int room = BattleHud.isOn() ? BattleHud.beside(g) - LEFT : Integer.MAX_VALUE;
-        boolean slim = people.stream().anyMatch(f -> Skin.width(Lettering.SMALL.plain(f.name())) > room);
+        // Nor may a long list of them run down to what stands at the foot of the screen.
+        long named = people.stream().filter(Follower::isCompanion).count();
+        boolean slim = people.stream().anyMatch(f -> Skin.width(Lettering.SMALL.plain(f.name())) > room) || named * 16 > g.guiHeight() * 2 / 5;
         List<Follower> ranks = people.stream().filter(f -> slim || !f.isCompanion()).toList();
         boolean many = slim || ranks.size() > NAMED;
         int abreast = Math.min(ABREAST, room / 15);
@@ -265,7 +277,7 @@ public final class Overlay {
             }
             int health = Known.world().company().getOrDefault(f.id(), Math.round((float) f.health() * 100));
             boolean down = health < 0;
-            Skin.text(g, Lettering.SMALL.plain(f.name()), LEFT, y, down ? 0xFFE8907A : f.isCompanion() ? Skin.GOLD : Skin.PARCHMENT);
+            Skin.text(g, Lettering.SMALL.plain(f.name()), LEFT, y, down ? Skin.foul() : f.isCompanion() ? Skin.GOLD : Skin.PARCHMENT);
             g.fill(LEFT, y + 10, LEFT + 60, y + 13, 0xC0181211);
             g.fill(LEFT + 1, y + 11, LEFT + 1 + Math.round(58 * Math.max(0, health) / 100F), y + 12, health < 30 ? 0xFFD85A4A : 0xFFB4302A);
             y += 16;
@@ -420,8 +432,8 @@ public final class Overlay {
                 promptName = client.level.getBlockState(hit.getBlockPos()).getBlock().getName();
                 promptTitle = r.seen() ? Component.translatable("dynasty.hud.watched")
                         : r.kind().equals("band") ? Component.translatable("dynasty.hud.band") : Component.translatable("dynasty.hud.whose", r.whose());
-                promptInk = r.seen() ? DANGER : Skin.DIM;
-                promptVerb = DANGER;
+                promptInk = r.seen() ? Skin.foul() : Skin.DIM;
+                promptVerb = Skin.foul();
                 promptIcon = "steal";
             }
             case "bed" -> {
@@ -434,8 +446,8 @@ public final class Overlay {
                 // Guests are told the price even while somebody is looking; the red says the rest.
                 promptTitle = r.kind().equals("inn") ? Component.translatable("dynasty.hud.bed.price")
                         : r.seen() ? Component.translatable("dynasty.hud.watched") : Component.translatable("dynasty.hud.whose", r.whose());
-                promptInk = r.seen() ? DANGER : Skin.DIM;
-                promptVerb = DANGER;
+                promptInk = r.seen() ? Skin.foul() : Skin.DIM;
+                promptVerb = Skin.foul();
                 promptIcon = "trespass";
             }
             case "search" -> {

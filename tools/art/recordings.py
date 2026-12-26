@@ -1051,7 +1051,27 @@ def vault(r, s):
     return bed(177958, 3, s, 80) + 0.9 * bed(553080, 3, s, 30, 1200) + 0.9 * dotted(r, s, moan, 16, 1.4)
 
 
-AIR = {"day": day, "night": night, "town": town, "vault": vault}
+def shore(r, s):
+    return bed(412308, 6, s, 70, 7000) + 0.12 * bed(723913, 0, s, 300)
+
+
+def heights(r, s):
+    return bed(165526, 4, s, 90, 3500) + 0.35 * bed(335889, 60, s, 200, 5000)
+
+
+def woods(r, s):
+    return 0.8 * bed(335889, 40, s, 110) + 0.6 * bed(274175, 60, s, 700)
+
+
+def sands(r, s):
+    return bed(645305, 2, s, 140, 4500)
+
+
+def marsh(r, s):
+    return 0.8 * bed(447819, 8, s, 250, 5200) + 0.5 * bed(203598, 30, s, 120)
+
+
+AIR = {"day": day, "night": night, "town": town, "vault": vault, "shore": shore, "heights": heights, "woods": woods, "sands": sands, "marsh": marsh}
 
 
 # ---- into the game

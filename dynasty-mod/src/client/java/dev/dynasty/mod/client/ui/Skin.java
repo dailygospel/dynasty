@@ -1,6 +1,7 @@
 package dev.dynasty.mod.client.ui;
 
 import dev.dynasty.mod.DynastyMod;
+import dev.dynasty.mod.client.prefs.Pref;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -23,12 +24,30 @@ public final class Skin {
     public static final int INK = 0xFF3A2A1C;
     /** Quiet text on parchment. */
     public static final int FADED = 0xFF6A5236;
-    /** Headings on parchment, and warnings. */
+    /** Headings on parchment. */
     public static final int WAX = 0xFF8E1F1C;
-    /** Good news on parchment. */
-    public static final int MOSS = 0xFF3F6B2A;
 
     private Skin() {
+    }
+
+    /** @return what is good, on parchment */
+    public static int good() {
+        return Pref.COLOURS.isOn() ? 0xFF1D4F91 : 0xFF3F6B2A;
+    }
+
+    /** @return what is bad, on parchment */
+    public static int bad() {
+        return Pref.COLOURS.isOn() ? 0xFFA34A00 : WAX;
+    }
+
+    /** @return what is good, on dark ground */
+    public static int fair() {
+        return Pref.COLOURS.isOn() ? 0xFF8CC4F5 : 0xFF9CC98A;
+    }
+
+    /** @return what is bad, on dark ground */
+    public static int foul() {
+        return Pref.COLOURS.isOn() ? 0xFFF5A742 : 0xFFE8907A;
     }
 
     /** The backdrop behind menus. */
@@ -92,6 +111,14 @@ public final class Skin {
         int whole = size < 14 ? 12 : size < 26 ? 16 : 32;
         int off = Math.floorDiv(size - whole, 2);
         g.blitSprite(GuiPipeline.TEXTURED, id((whole == 12 ? "emblem/12/" : "emblem/") + name), x + off, y + off, whole, whole, tint);
+    }
+
+    /** What lies behind words over the world. Whoever wants to read more easily has it dark. */
+    public static void plate(GuiGraphicsExtractor g, int x, int y, int width, int height, int tint) {
+        if (Pref.GROUND.isOn()) {
+            g.fill(x + 1, y + 1, x + width - 1, y + height - 1, ARGB.color((tint >>> 24) * 225 / 255, 0x0C0807));
+        }
+        sprite(g, "hud/plate", x, y, width, height, tint);
     }
 
     /** Any sprite. */

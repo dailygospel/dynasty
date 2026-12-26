@@ -89,7 +89,7 @@ final class Crowns {
     }
 
     private static int mood(int feeling) {
-        return feeling < -15 ? Skin.WAX : feeling > 15 ? Skin.MOSS : Skin.FADED;
+        return feeling < -15 ? Skin.bad() : feeling > 15 ? Skin.good() : Skin.FADED;
     }
 
     /** What a crown is to one's own, in a word. */
@@ -117,8 +117,8 @@ final class Crowns {
         Skin.ink(g, Skin.fit(Component.literal(c.name()), a.getWidth() - 27, Lettering.BOLD, Lettering.SMALL), x + 23, two ? y + 3 : y + (h - 8) / 2, Skin.INK);
         String tie = tie(c);
         int colour = switch (tie) {
-            case "war" -> Skin.WAX;
-            case "alliance", "pact", "trade" -> Skin.MOSS;
+            case "war" -> Skin.bad();
+            case "alliance", "pact", "trade" -> Skin.good();
             case "own", "truce", "tribute" -> Skin.FADED;
             default -> mood(c.feeling());
         };
@@ -139,7 +139,7 @@ final class Crowns {
         Skin.ink(g, name, x + 18, y + 4, open ? Skin.INK : 0xFF9A8768);
         int end = x + a.getWidth() - 4;
         Component cost = Lettering.SMALL.plain(Integer.toString(o.cost()));
-        Skin.right(g, cost, end, y + 4, dear ? Skin.WAX : Skin.FADED, false);
+        Skin.right(g, cost, end, y + 4, dear ? Skin.bad() : Skin.FADED, false);
         end -= Skin.width(cost) + 14;
         Skin.emblem(g, "influence", end, y + 1, 12);
         // The weightiest reason against it says more than a bare no.
@@ -149,7 +149,7 @@ final class Crowns {
         // Nobody asks the other side before a war, only one's own lords.
         word = o.no().isEmpty() && !dear ? o.because().stream().filter(b -> b.text().contains(".moot.")).findFirst().map(b -> Component.translatable(b.weight() > 0 ? "dynasty.crowns.lords.for" : "dynasty.crowns.lords.against")).orElse((MutableComponent) word) : word;
         int from = x + 24 + Skin.width(name);
-        Skin.right(g, Skin.fit(word, end - 5 - from, Lettering.SMALL), end - 4, y + 4, o.no().isEmpty() ? dear ? Skin.FADED : Skin.MOSS : Skin.WAX, false);
+        Skin.right(g, Skin.fit(word, end - 5 - from, Lettering.SMALL), end - 4, y + 4, o.no().isEmpty() ? dear ? Skin.FADED : Skin.good() : Skin.bad(), false);
     }
 
     private static MutableComponent said(Topics.Crown c, Topics.Because b) {

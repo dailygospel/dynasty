@@ -1,7 +1,9 @@
 package dev.dynasty.mod.client.hud;
 
+import dev.dynasty.combat.Grade;
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.client.combat.OwnFight;
+import dev.dynasty.mod.client.prefs.Pref;
 import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.client.saga.Lore;
 import dev.dynasty.mod.client.saga.Tales;
@@ -10,13 +12,17 @@ import dev.dynasty.mod.client.sound.Score;
 import dev.dynasty.mod.client.ui.Lettering;
 import dev.dynasty.mod.client.ui.Skin;
 import dev.dynasty.mod.combat.DynastyItems;
+import dev.dynasty.mod.combat.Make;
 import dev.dynasty.mod.combat.ShieldItem;
 import dev.dynasty.mod.combat.WeaponItem;
 import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.saga.Meals;
+import dev.dynasty.rpg.character.Skill;
+import dev.dynasty.rpg.standing.Rank;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -61,6 +67,11 @@ public final class Hints {
             new Hint("wild", Lore.HORSES, () -> !CLIENT.level.getEntitiesOfClass(Warhorse.class, CLIENT.player.getBoundingBox().inflate(24), Warhorse::isWild).isEmpty(),
                     () -> List.of(CLIENT.options.keyUse.getTranslatedKeyMessage())),
             new Hint("points", Lore.GROWTH, () -> Known.sheet().orElseThrow().points() > 0, () -> List.of(Keys.page(Book.Page.CHARACTER))),
+            new Hint("perk", Lore.GROWTH, () -> Known.sheet().filter(s -> Arrays.stream(Skill.values()).anyMatch(k -> s.open(k) > 0)).isPresent(), () -> List.of(Keys.page(Book.Page.CHARACTER))),
+            new Hint("delve", Lore.DELVES, () -> Known.world().zone().equals("delve"), List::of),
+            new Hint("enchant", Lore.GEAR, () -> Known.saga().rank().compareTo(Rank.LORD) >= 0 && Make.of(CLIENT.player.getMainHandItem()).compareTo(Grade.MASTERWORK) >= 0, List::of),
+            new Hint("realm", Lore.REALM, () -> !Known.throne().realm().isEmpty(), () -> List.of(Keys.page(Book.Page.REALM))),
+            new Hint("aether", Lore.REALM, () -> Known.throne().arcane().aether() > 0, () -> List.of(Keys.page(Book.Page.REALM))),
             new Hint("belongings", Lore.BELONGINGS, () -> !Known.saga().chronicle().stashes().isEmpty(), () -> List.of(Keys.page(Book.Page.BELONGINGS))),
             new Hint("order", Lore.COMPANY, () -> !Known.saga().company().people().isEmpty(), () -> List.of(Keys.order())),
             new Hint("crown", Lore.CROWNS, () -> Known.saga().standing().isHired(), List::of),
@@ -117,10 +128,14 @@ public final class Hints {
         return now == null ? 0 : bottom;
     }
 
+    private static Component words(Hint h) {
+        return Lettering.BODY.key("dynasty.hint." + h.id, h.keys.get().stream().map(c -> Component.literal("[").append(c).append("]").withColor(Skin.GOLD)).toArray());
+    }
+
     static void draw(GuiGraphicsExtractor g, float ticks) {
         if (now == null) {
             quiet -= ticks;
-            if (quiet > 0 || CLIENT.gui.screen() != null || Notices.hasAny() || Score.isFighting() || BattleHud.isOn() || BattleHud.read() > 0) {
+            if (quiet > 0 || !Pref.HINTS.isOn() || CLIENT.gui.screen() != null || Notices.hasAny() || Score.isFighting() || BattleHud.isOn() || BattleHud.read() > 0) {
                 return;
             }
             quiet = 20;
@@ -131,6 +146,7 @@ public final class Hints {
             }
             learn(now.id);
             Lore.latest(now.more);
+            CLIENT.getNarrator().saySystemQueued(words(now));
         }
         if (Wheel.shown() > 0) {
             // It lies where the words are, and is soon closed.
@@ -139,16 +155,15 @@ public final class Hints {
         age += ticks;
         if (BattleHud.isOn() || BattleHud.read() > 0) {
             // The state of a battle stands in the same place, and matters more.
-            age = Math.max(age, STAY - 16);
+            age = Math.max(age, Notices.stay(STAY) - 16);
         }
-        float k = Math.min(Notices.smooth(age / 10), Notices.smooth((STAY - age) / 16));
-        if (age > STAY) {
+        float k = Math.min(Notices.smooth(age / 10), Notices.smooth((Notices.stay(STAY) - age) / 16));
+        if (age > Notices.stay(STAY)) {
             now = null;
             quiet = 100;
             return;
         }
-        Component text = Lettering.BODY.key("dynasty.hint." + now.id,
-                now.keys.get().stream().map(c -> Component.literal("[").append(c).append("]").withColor(Skin.GOLD)).toArray());
+        Component text = words(now);
         // Between the story on the left and the news on the right.
         int room = Math.clamp(g.guiWidth() - 226, 200, 350);
         int w = Math.min(room, Skin.width(text));
@@ -157,7 +172,7 @@ public final class Hints {
         var lines = Skin.lines(text, Lettering.BODY, room);
         int h = 13 + Math.max(2, lines.size()) * Lettering.BODY.line();
         bottom = y - 8 + h + 3;
-        Skin.sprite(g, "hud/plate", x - 9, y - 8, w + 18, h, Notices.tint(0xFFFFFFFF, k));
+        Skin.plate(g, x - 9, y - 8, w + 18, h, Notices.tint(0xFFFFFFFF, k));
         y += lines.size() > 1 ? -2 : 3;
         for (var line : lines) {
             g.text(CLIENT.font, line, (g.guiWidth() - CLIENT.font.width(line)) / 2, y, Notices.tint(Skin.PARCHMENT, k), true);

@@ -9,7 +9,7 @@ The instrument library is not kept here: Debian and Ubuntu ship it as `musescore
 
 ## Recordings
 
-All from [Freesound](https://freesound.org), each published by its author under Creative Commons 0 1.0 as read on the sound's own page on 2026-12-22, 2026-12-23 and 2026-12-25.
+All from [Freesound](https://freesound.org), each published by its author under Creative Commons 0 1.0 as read on the sound's own page on 2026-12-22, 2026-12-23, 2026-12-25 and 2026-12-26.
 `recordings/<number>.ogg` is Freesound's high-quality preview of the sound; the longest are cut short.
 
 | Sound | Title | Author |
@@ -32,6 +32,7 @@ All from [Freesound](https://freesound.org), each published by its author under 
 | [159498](https://freesound.org/s/159498/) | sfx-horse-steps-1.wav | davilca |
 | [159725](https://freesound.org/s/159725/) | Fire Magic Spell Sound Effect | qubodup |
 | [160421](https://freesound.org/s/160421/) | Electrical Shock (Zap).wav | BigKahuna360 |
+| [165526](https://freesound.org/s/165526/) | Wind singing in the mountain, some night cricket in background | felix.blume |
 | [170779](https://freesound.org/s/170779/) | OneHmm-question.wav | esperar |
 | [170781](https://freesound.org/s/170781/) | Hmm Ahh.wav | esperar |
 | [174629](https://freesound.org/s/174629/) | Coins | altfuture |
@@ -66,6 +67,7 @@ All from [Freesound](https://freesound.org), each published by its author under 
 | [321889](https://freesound.org/s/321889/) | Hammer and anvil | Duasun |
 | [325267](https://freesound.org/s/325267/) | Wood impact 1.wav | deleted_user_2104797 |
 | [329744](https://freesound.org/s/329744/) | Ice break | humanoide9000 |
+| [335889](https://freesound.org/s/335889/) | Wind Through Trees | Yoyodaman234 |
 | [335976](https://freesound.org/s/335976/) | metal-gate-slam | newagesoup |
 | [336004](https://freesound.org/s/336004/) | Sharp Explosion 3 (of 5) | Rudmer_Rotteveel |
 | [336888](https://freesound.org/s/336888/) | Gate-Heavy-OpenClose-WAV.wav | Omnisis |
@@ -89,6 +91,7 @@ All from [Freesound](https://freesound.org), each published by its author under 
 | [398274](https://freesound.org/s/398274/) | Electricity | FlashTrauma |
 | [399588](https://freesound.org/s/399588/) | Clothes Movement | WolffVisuals |
 | [408141](https://freesound.org/s/408141/) | Cinematic Low Pitch Impact | Jofae |
+| [412308](https://freesound.org/s/412308/) | Big waves hit land.wav | straget |
 | [417994](https://freesound.org/s/417994/) | Body fall.wav | DylanTheFish |
 | [421829](https://freesound.org/s/421829/) | Bell Tibetan Bowl | dersinnsspace |
 | [422633](https://freesound.org/s/422633/) | Break something (ice/glass/...) | Aurelon |
@@ -108,6 +111,7 @@ All from [Freesound](https://freesound.org), each published by its author under 
 | [443293](https://freesound.org/s/443293/) | Wood Break.wav | Deathscyp |
 | [445983](https://freesound.org/s/445983/) | Zombie gargles | Breviceps |
 | [445991](https://freesound.org/s/445991/) | Zombie gargles 2 | Breviceps |
+| [447819](https://freesound.org/s/447819/) | Frogs in North Carolina Marshes | courter |
 | [449607](https://freesound.org/s/449607/) | Page Turning.wav | SMuntsinger |
 | [449955](https://freesound.org/s/449955/) | Wooden Thud (Mono) | Breviceps |
 | [450793](https://freesound.org/s/450793/) | door wood hits impacts small break through clumsy metal thing dall.wav | kyles |
@@ -168,6 +172,7 @@ All from [Freesound](https://freesound.org), each published by its author under 
 | [616493](https://freesound.org/s/616493/) | block3.wav | Empiremonkey |
 | [617012](https://freesound.org/s/617012/) | Short Loud Whistle.wav | kirmm |
 | [631895](https://freesound.org/s/631895/) | Gore sounds | Duasun |
+| [645305](https://freesound.org/s/645305/) | desert_wind.wav | DarkShroom |
 | [656661](https://freesound.org/s/656661/) | horse | dontwanttobehere |
 | [675103](https://freesound.org/s/675103/) | S12-03 Small group men cheering; encouraging.wav | craigsmith |
 | [677888](https://freesound.org/s/677888/) | Man Gasping | ranman22 |

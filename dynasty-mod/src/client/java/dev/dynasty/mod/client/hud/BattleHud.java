@@ -28,7 +28,6 @@ public final class BattleHud {
     static final int UNDER = TOP + 51;
     /** Under the bar: how much courage each side has left. */
     private static final int COURAGE = 3;
-    private static final int BAD = 0xFFE8604A;
     private static final int PAGE_WIDTH = 300;
     private static final int PAGE_HEIGHT = 168;
     private static final float WAIT = 70;
@@ -69,7 +68,7 @@ public final class BattleHud {
 
     /** @return how much of the page about a battle's end is to be seen, 0 to 1 */
     static float read() {
-        return page == null || age < WAIT ? 0 : Math.min(Notices.smooth((age - WAIT) / 12), Notices.smooth((WAIT + STAY - age) / 18));
+        return page == null || age < WAIT ? 0 : Math.min(Notices.smooth((age - WAIT) / 12), Notices.smooth((WAIT + Notices.stay(STAY) - age) / 18));
     }
 
     /** @return where the page begins at its left */
@@ -138,7 +137,7 @@ public final class BattleHud {
         int mid = g.guiWidth() / 2;
         int fade = ARGB.color((int) (255 * k), 0xFFFFFF);
         Component word = word(ours, theirs);
-        Skin.sprite(g, "hud/plate", mid - HALF - 6, TOP - 6, 2 * HALF + 12, word != null ? 56 : 45, fade);
+        Skin.plate(g, mid - HALF - 6, TOP - 6, 2 * HALF + 12, word != null ? 56 : 45, fade);
         balance = Mth.lerp(Math.min(1, 0.12F * ticks), balance, ours.left() / (float) Math.max(1, ours.left() + theirs.left()));
         int bar = TOP + 11;
         int from = mid - HALF + CREST + 3;
@@ -161,7 +160,7 @@ public final class BattleHud {
         count(g, ours, from, under + COURAGE + 4, false, k);
         count(g, theirs, from + wide, under + COURAGE + 4, true, k);
         if (word != null) {
-            Skin.centred(g, word, mid, under + COURAGE + 15, Notices.tint(!shown.stage().equals("forming") && ours.courage() <= Coach.LOW ? BAD : Skin.GOLD, k), true);
+            Skin.centred(g, word, mid, under + COURAGE + 15, Notices.tint(!shown.stage().equals("forming") && ours.courage() <= Coach.LOW ? Skin.foul() : Skin.GOLD, k), true);
         }
         return bands(g, shown.bands(), y, all);
     }
@@ -194,7 +193,7 @@ public final class BattleHud {
         boolean low = h.courage() <= Coach.LOW;
         // It beats faster than one would like.
         float pulse = low ? 0.5F + 0.5F * Mth.sin(beat * 0.45F) : 0;
-        int colour = low ? ARGB.srgbLerp(pulse, BAD, 0xFFFFD9C0) : 0xFFE8C468;
+        int colour = low ? ARGB.srgbLerp(pulse, Skin.foul(), 0xFFFFD9C0) : 0xFFE8C468;
         int from = which == 0 ? left : left + wide - part;
         g.fill(from, y, from + part, y + COURAGE, Notices.tint(colour, k));
     }
@@ -243,7 +242,7 @@ public final class BattleHud {
         boolean told = 62 + widest + 20 < g.guiWidth() / 2 - HALF - 8;
         int wide = told ? 62 + widest + 20 : 85;
         for (Topics.Band b : bands) {
-            Skin.sprite(g, "hud/plate", -4, y - 1, wide + 4, 18, ARGB.color((int) (190 * k), 0xFFFFFF));
+            Skin.plate(g, -4, y - 1, wide + 4, 18, ARGB.color((int) (190 * k), 0xFFFFFF));
             // Whoever is marked hears the next order.
             if (Orders.isMeant(b)) {
                 g.fill(0, y - 1, 3, y + 17, Notices.tint(Skin.GOLD, k));
@@ -291,7 +290,7 @@ public final class BattleHud {
             Chimes.notice(page.won() ? "triumph" : "lost");
         }
         float k = read();
-        if (age > WAIT + STAY) {
+        if (age > WAIT + Notices.stay(STAY)) {
             page = null;
             return;
         }

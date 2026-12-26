@@ -10,7 +10,6 @@ import java.util.Comparator;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.storage.LevelStorageException;
 import net.minecraft.world.level.storage.LevelStorageSource;
@@ -37,7 +36,7 @@ public final class DynastyTitleScreen extends Screen {
         resume.active = latest != null;
         button(y + STEP, "new_campaign", () -> minecraft.gui.setScreen(new NewCampaignScreen(this)));
         button(y + 2 * STEP, "load_campaign", () -> minecraft.gui.setScreen(new LoadScreen(this)));
-        button(y + 3 * STEP, "settings", () -> minecraft.gui.setScreen(new OptionsScreen(this, minecraft.options)));
+        button(y + 3 * STEP, "settings", () -> minecraft.gui.setScreen(new SettingsScreen(this)));
         button(y + 4 * STEP, "quit", minecraft::stop);
         if (latest != null) {
             resume.setTooltip(Tooltip.create(Component.literal(latest.getLevelName())));

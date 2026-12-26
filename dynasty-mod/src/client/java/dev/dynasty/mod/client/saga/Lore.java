@@ -41,6 +41,8 @@ public enum Lore {
     HORSES("horse", () -> List.of(Keys.whistle())),
     /** Companions and soldiers. */
     COMPANY("company", () -> List.of(Keys.order())),
+    /** Barrows, mines, lairs, and what lies in them. */
+    DELVES("delve", List::of),
     /** Hosts and orders. */
     BATTLES("battle", () -> List.of(Keys.order())),
     /** Walls, and how to get over them. */
@@ -51,6 +53,8 @@ public enum Lore {
     COURT("influence", List::of),
     /** Ruling and building. */
     HOLDING("castle", () -> List.of(Keys.holding())),
+    /** A crown of one's own. */
+    REALM("throne", () -> List.of(Keys.page(Book.Page.REALM))),
     /** Digging, building, crafting. */
     LAND("tools", List::of);
 

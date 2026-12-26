@@ -1,5 +1,6 @@
 package dev.dynasty.mod.client.hud;
 
+import dev.dynasty.mod.client.prefs.Pref;
 import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.client.saga.Lore;
 import dev.dynasty.mod.client.sound.Chimes;
@@ -122,7 +123,7 @@ final class Coach {
         boolean on = b.hosts().size() > 1 && (forming(b) || fighting(b));
         if (now == null) {
             quiet -= on ? ticks : 0;
-            if (!on || quiet > 0) {
+            if (!on || quiet > 0 || !Pref.HINTS.isOn()) {
                 return;
             }
             now = ALL.stream().filter(l -> !Hints.knows("battle." + l.id) && l.fits.test(b)).findFirst().orElse(null);
@@ -139,7 +140,7 @@ final class Coach {
         age += ticks;
         if (learned >= 0) {
             learned += ticks;
-        } else if (age > (now.deed ? ASK : READ)) {
+        } else if (age > (now.deed ? ASK : Notices.stay(READ))) {
             learned = DONE;
             Hints.learn("battle." + now.id);
         } else if (!on || now.deed && !now.fits.test(b)) {
@@ -181,7 +182,7 @@ final class Coach {
         }
         if (!now.deed) {
             int all = width - 2 * EDGE;
-            int rest = Math.round(all * Math.clamp(1 - age / READ, 0F, 1F));
+            int rest = Math.round(all * Math.clamp(1 - age / Notices.stay(READ), 0F, 1F));
             g.fill(x + EDGE, at + 1, x + EDGE + rest, at + 2, ARGB.color(150, 0xA8752A));
         }
     }

@@ -480,7 +480,8 @@ public final class Book extends Screen {
             b.active = c.order() != o && !c.people().isEmpty();
         }
         Map<String, Troop> troops = Campaign.rules().troops();
-        for (int i = 0; i < c.people().size(); i++) {
+        companyFrom = Math.clamp(companyFrom, 0, Math.max(0, rows() - rowsShown()));
+        for (int i = 2 * companyFrom; i < Math.min(c.people().size(), 2 * (companyFrom + rowsShown())); i++) {
             Follower f = c.people().get(i);
             int x = cellX(i) + cellWide() - 20;
             int y = cellY(i) + (cellTall() - 18) / 2;
@@ -519,10 +520,22 @@ public final class Book extends Screen {
         }
     }
 
+    /** How low a row can get. A company that needs more room can be scrolled through. */
+    private static final int LOWEST = 22;
+    /** The first row that is shown. */
+    private int companyFrom;
+
     /** Two to a row; the rows grow narrower as the company grows. */
     private int cellTall() {
-        int rows = Math.max(1, (Known.saga().company().people().size() + 1) / 2);
-        return Math.clamp((tall - 58) / rows, 22, 34);
+        return Math.clamp((tall - 58) / Math.max(1, rows()), LOWEST, 34);
+    }
+
+    private static int rows() {
+        return (Known.saga().company().people().size() + 1) / 2;
+    }
+
+    private int rowsShown() {
+        return (tall - 58) / cellTall();
     }
 
     private int cellWide() {
@@ -534,7 +547,7 @@ public final class Book extends Screen {
     }
 
     private int cellY(int i) {
-        return top + 36 + i / 2 * cellTall();
+        return top + 36 + (i / 2 - companyFrom) * cellTall();
     }
 
     private void drawCompany(GuiGraphicsExtractor g) {
@@ -543,7 +556,7 @@ public final class Book extends Screen {
         Map<String, Troop> troops = Campaign.rules().troops();
         int h = cellTall() - 2;
         boolean slim = h < 28;
-        for (int i = 0; i < c.people().size(); i++) {
+        for (int i = 2 * companyFrom; i < Math.min(c.people().size(), 2 * (companyFrom + rowsShown())); i++) {
             Follower f = c.people().get(i);
             int x = cellX(i);
             int y = cellY(i);
@@ -579,6 +592,13 @@ public final class Book extends Screen {
                             .append(Lettering.BODY.key("dynasty.book.approval", approval).copy().withColor(Skin.GOLD)), 200), g.mouseX(), g.mouseY());
                 }
             }
+        }
+        if (rows() > rowsShown()) {
+            int high = rowsShown() * cellTall() - 2;
+            int bar = Math.max(12, high * rowsShown() / rows());
+            int at = top + 36 + (high - bar) * companyFrom / (rows() - rowsShown());
+            g.fill(left + wide - 9, top + 36, left + wide - 7, top + 36 + high, 0x40A8752A);
+            g.fill(left + wide - 9, at, left + wide - 7, at + bar, 0xFFA8752A);
         }
         if (c.people().isEmpty()) {
             Skin.paragraph(g, Component.translatable("dynasty.book.no_company"), Lettering.ITALIC, left + 16, top + 42, wide - 40, Skin.FADED, false);
@@ -676,7 +696,7 @@ public final class Book extends Screen {
             int mid = x + w - 32;
             g.fill(mid - 25, y + 7, mid + 25, y + 9, 0x40A8752A);
             int to = l.opinion() / 4;
-            g.fill(Math.min(mid, mid + to), y + 6, Math.max(mid, mid + to), y + 10, to < 0 ? Skin.WAX : Skin.MOSS);
+            g.fill(Math.min(mid, mid + to), y + 6, Math.max(mid, mid + to), y + 10, to < 0 ? Skin.bad() : Skin.good());
             g.fill(mid, y + 5, mid + 1, y + 11, Skin.INK);
             y += h + 2;
         }
@@ -891,6 +911,15 @@ public final class Book extends Screen {
         }
         if (page == Page.BELONGINGS && holdings.scroll(dy)) {
             rebuildWidgets();
+            return true;
+        }
+        if (page == Page.COMPANY) {
+            int next = Math.clamp(companyFrom - (int) Math.signum(dy), 0, Math.max(0, rows() - rowsShown()));
+            if (next != companyFrom) {
+                companyFrom = next;
+                Chimes.tick();
+                rebuildWidgets();
+            }
             return true;
         }
         if (page == Page.GUIDE) {

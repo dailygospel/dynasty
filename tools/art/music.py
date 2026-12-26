@@ -24,7 +24,7 @@ LIBRARY = Path(os.environ.get("SOUNDFONT", "/usr/share/sounds/sf3/MuseScore_Gene
 MUSIC = OUT / "sounds/music"
 
 STEPS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
-CHORDS = {"Dm": "D F A", "C": "C E G", "F": "F A C", "Bb": "Bb D F", "Am": "A C E", "Gm": "G Bb D", "G": "G B D", "A": "A C# E", "D5": "D A D", "A5": "A E A", "Eb": "Eb G Bb"}
+CHORDS = {"Dm": "D F A", "C": "C E G", "F": "F A C", "Bb": "Bb D F", "Am": "A C E", "Gm": "G Bb D", "G": "G B D", "A": "A C# E", "D5": "D A D", "A5": "A E A", "Eb": "Eb G Bb", "Ab": "Ab C Eb", "Cm": "C Eb G", "Em": "E G B", "Bm": "B D F#", "D": "D F# A"}
 
 
 def pitch(name):
@@ -68,6 +68,10 @@ drone = Player([(51, 49, 1, 0), (41, 49, 0.6, 1)], 1, True, late=0.1, legato=0.5
 horn = Player([(17, 60, 1, 0), (17, 57, 0.35, 0)], 1, True, late=0.05, legato=0.05)
 choir = Player([(17, 52, 1, 0), (17, 53, 0.6, 0)], 1, True, 8, late=0.12, legato=0.3)
 timpani = Player([(0, 47, 1, 0)], force=112)
+oud = Player([(0, 25, 1, 0), (0, 24, 0.5, 0)], force=96)
+reed = Player([(17, 68, 1, 0), (17, 71, 0.3, 0)], 1, True, 18, late=0.03, legato=0.04)
+pipes = Player([(0, 109, 1, 0)], late=0.03, legato=0.06)
+chimes = Player([(0, 14, 1, 0)], force=78)
 taiko = Player([(0, 116, 1, 0), (8, 116, 0.8, 0)], force=116)
 hand = Player([(8, 117, 1, 0), (0, 116, 0.4, 1)], force=92)
 kit = Player([(128, 48, 1, 0)], force=100)
@@ -450,7 +454,166 @@ def prelate():
     return p.finish(2.4, True)
 
 
-PIECES = {"title": title, "road": road, "fields": fields, "hearth": hearth, "night": night, "vault": vault, "battle": battle, "prelate": prelate}
+def war():
+    """Armies in the field: the tune as a march, first far off, then with everybody in it."""
+    p = Page(104, 4 * 48, 9)
+    march = "D4:1.5 D4:.5 A4:2 | G4:1.5 F4:.5 E4:2 | F4:1.5 F4:.5 D4:2 | C4:3 C4:1 | D4:1.5 E4:.5 F4:2 | G4:1.5 A4:.5 C5:2 | Bb4:1 A4:1 G4:1 E4:1 | A4:4"
+    answer = "D5:3 C5:1 | A4:3 F4:1 | G4:2 C5:2 | E4:4 | F4:1.5 G4:.5 A4:2 | Bb4:1.5 A4:.5 G4:2 | F4:2 E4:2 | D4:4"
+    c1, c2 = "Dm C Dm C Bb C Gm A5", "Dm F C Am Dm Gm Am Dm"
+    step, tread = "O..oO.oo", "O...o.xoO..oo.xx"
+    p.beats(step, 0.5, 4, 0, 0.55)
+    p.chords(drone, "D5 D5 D5 D5", 4, 0, 0.24, 2)
+    p.tune(horn, "-:4 A3:3 D4:1 | -:4 A3:2 D4:1 E4:1", 0, 0.34, 0.3, 0.9)
+    for at, lead, other, choirs, loud in ((16, horn, None, 0, 0.42), (80, horn, violins, 0.26, 0.5), (144, horn, violins, 0.3, 0.5)):
+        p.tune(lead, march, at, loud, 0.42, 0.55)
+        if other:
+            p.tune(other, march, at, 0.36, 0.62, 0.5, 2)
+        p.chords(strings, c1, 4, at, 0.28)
+        if choirs:
+            p.chords(choir, c1, 4, at, choirs)
+        p.ostinato(c1, 4, "r.r.rr5.", 0.5, at, 0.36)
+        p.beats(tread, 0.25, 8, at, 0.58)
+        p.beats("C", 1, 1, at, 0.28, 0.5)
+    for at, lead in ((48, violins), (112, choir)):
+        p.tune(lead, answer, at, 0.42, 0.55, 0.6)
+        p.tune(horn, "D3:4 | F3:4 | E3:4 | E3:4 | D3:4 | G3:4 | A3:4 | D3:4", at, 0.3, 0.4, 0.6)
+        p.chords(strings, c2, 4, at, 0.3)
+        p.ostinato(c2, 4, "r..rr.5.", 0.5, at, 0.34)
+        p.beats(step, 0.5, 8, at, 0.5)
+        p.beats("T.....t.", 0.5, 8, at, 0.34, 0.45)
+    p.beats("tttttTTT", 0.25, 1, 78, 0.34, 0.4)
+    p.beats("tttttTTT", 0.25, 1, 142, 0.34, 0.4)
+    p.beats("T...t...T..tT.tt", 0.25, 8, 144, 0.34, 0.4)
+    p.beats(step, 0.5, 4, 176, 0.55)
+    p.chords(drone, "D5 D5 D5 D5", 4, 176, 0.24, 2)
+    return p.finish(2.2, True)
+
+
+def court():
+    """A pavane for the halls of lords: slow steps, bowed low."""
+    p = Page(72, 4 * 34, 10)
+    first = "D4:2 A4:2 | G4:1 F4:1 E4:2 | F4:1.5 G4:.5 A4:1 F4:1 | E4:4 | D4:2 F4:2 | G4:1 A4:1 Bb4:2 | A4:1.5 G4:.5 F4:1 E4:1 | D4:4"
+    second = "A4:2 C5:2 | Bb4:1 A4:1 G4:2 | A4:1.5 Bb4:.5 C5:1 A4:1 | G4:4 | F4:2 A4:2 | D5:1 C5:1 Bb4:2 | A4:1 G4:1 E4:2 | D4:4"
+    c1, c2 = "Dm C F A Dm Gm A Dm", "F Gm F C Dm Bb A Dm"
+    slow, walk = "O...o.o.", "0.2.4323"
+    p.pick("Dm Dm", 4, walk, 0.5, 0, 0.34, voice=harp)
+    p.beats(slow, 0.5, 2, 0, 0.22, 0.4)
+    for at, tune, c, lead, under in ((8, first, c1, reed, None), (40, second, c2, violins, reed), (72, first, c1, violins, horn), (104, second[:second.rindex("A4:1 G4:1")] + "A4:2 C#5:2 | D5:4", c2, violins, horn)):
+        p.tune(lead, tune, at, 0.34, 0.58, 0.6)
+        if under:
+            p.tune(under, tune, at, 0.22, 0.4, 0.7, 0.5 if under is horn else 1)
+        p.chords(strings, c, 4, at, 0.24 if at < 72 else 0.32)
+        p.pick(c, 4, walk, 0.5, at, 0.3, voice=harp if at % 64 == 8 else lute)
+        p.beats(slow, 0.5, 8, at, 0.24, 0.4)
+    p.beats("T.....tt", 0.5, 8, 72, 0.2, 0.5)
+    return p.finish(2.8, False)
+
+
+def vaelmark():
+    """The holds in the north: a fiddle over a drone, and nobody in a hurry."""
+    p = Page(84, 3 * 40, 11)
+    tune = "D4:1 E4:.5 F4:.5 A4:1 | G4:1.5 F4:.5 E4:1 | D4:1 F4:1 G4:1 | A4:3 | C5:1 A4:.5 G4:.5 A4:1 | F4:1.5 E4:.5 D4:1 | E4:1 C4:1 E4:1 | D4:3"
+    turn = "D5:1.5 C5:.5 D5:1 | A4:2 G4:1 | F4:1 G4:1 A4:1 | C5:3 | D5:1.5 C5:.5 A4:1 | G4:1 F4:1 E4:1 | F4:1 E4:1 C4:1 | D4:3"
+    p.tune(drone, "D3:24 D3:24 D3:24 D3:24 D3:24", 0, 0.2, 0.5, 0.5)
+    p.tune(drone, "-:3 A3:21 A3:24 A3:24 A3:24 A3:21", 0, 0.12, 0.6, 0.5)
+    for at, line, second in ((12, tune, 0), (36, turn, 1), (60, tune, 1), (84, turn, 1)):
+        p.tune(fiddle, line, at, 0.38, 0.4, 0.6)
+        if second:
+            p.tune(fiddle, line, at, 0.2, 0.68, 0.7, 0.5)
+            p.beats("o....x", 0.5, 8, at, 0.26, 0.4)
+        if at >= 60:
+            p.chords(strings, "Dm C Dm F F Gm C Dm" if line is tune else "Dm F Dm F Dm C C Dm", 3, at, 0.24)
+            p.tune(horn, "D3:3 | C3:3 | D3:3 | F3:3 | F3:3 | G3:3 | C3:3 | D3:3" if line is tune else "D3:3 | F3:3 | D3:3 | F3:3 | D3:3 | C3:3 | C3:3 | D3:3", at, 0.22, 0.45, 0.8)
+    p.tune(horn, "A3:3 | D3:6", 108, 0.24, 0.45, 0.9)
+    return p.finish(3, False)
+
+
+def sarith():
+    """The Concord in the south: strings plucked close to the bridge, a reed, hands on a drum, and the second step a half one."""
+    p = Page(112, 4 * 48, 12)
+    tune = "D4:1.5 Eb4:.5 F#4:1 G4:1 | A4:2 G4:.5 F#4:.5 Eb4:1 | F#4:1.5 G4:.5 A4:1 Bb4:1 | A4:4 | C5:1 Bb4:.5 A4:.5 Bb4:1 A4:1 | G4:1.5 F#4:.5 G4:2 | F#4:1 Eb4:.5 F#4:.5 Eb4:1 D4:1 | D4:4"
+    turn = "A4:1 Bb4:.5 C5:.5 D5:2 | C5:1 Bb4:1 A4:2 | Bb4:1 C5:.5 Bb4:.5 A4:1 G4:1 | A4:4 | D5:1.5 C5:.5 Bb4:1 A4:1 | G4:1 A4:.5 Bb4:.5 A4:1 G4:1 | F#4:1 G4:.5 F#4:.5 Eb4:2 | D4:4"
+    c1, c2 = "D Eb D D Cm Gm Eb D", "D Cm Gm D Gm Cm Eb D"
+    hands, busy = "O.x.o.x.", "O.xxo.x*"
+    p.tune(drone, "D3:32 D3:32 D3:32 D3:32 D3:32 D3:32", 0, 0.16, 0.5, 0.4)
+    p.tune(oud, "D4:.5 Eb4:.5 D4:1 A3:1 D4:1 | Eb4:.5 F#4:.5 Eb4:1 D4:2 | A3:.5 Bb3:.5 A3:1 G3:1 A3:1 | D4:4", 0, 0.42, 0.4, 0.35)
+    for at, line, c, lead, drum in ((16, tune, c1, oud, hands), (48, turn, c2, oud, hands), (80, tune, c1, reed, busy), (112, turn, c2, reed, busy), (144, tune, c1, None, busy)):
+        if lead is not reed:
+            p.tune(oud, line, at, 0.44, 0.4, 0.35)
+        if lead is not oud:
+            p.tune(reed, line, at, 0.3, 0.6, 0.55)
+        p.pick(c, 4, "0..2.4.2", 0.5, at, 0.24, 2 if at < 80 else 3, 0.68)
+        if at >= 80:
+            p.chords(strings, c, 4, at, 0.18)
+        p.beats(drum, 0.5, 8, at, 0.34, 0.25)
+    p.tune(oud, "D4:1 Eb4:.5 F#4:.5 Eb4:1 D4:1 | D4:4", 176, 0.42, 0.4, 0.4)
+    p.beats(hands, 0.5, 2, 176, 0.24, 0.3)
+    return p.finish(1.8, False)
+
+
+def druhmar():
+    """The moots of the green wood: harp and whistle, nearly without a beat."""
+    p = Page(96, 6 * 26, 13)
+    tune = "D5:2 E5:1 F5:2 D5:1 | C5:2 A4:1 C5:3 | D5:2 A4:1 G4:1 A4:1 C5:1 | A4:6 | F4:2 G4:1 A4:2 C5:1 | D5:2 C5:1 A4:3 | G4:1 A4:1 G4:1 F4:1 E4:1 C4:1 | D4:6"
+    c = "Dm Am Dm F F Dm C Dm"
+    p.pick("Dm C Dm C", 6, "0.2.43", 1, 0, 0.42, voice=harp)
+    for at, leads in ((24, ((whistle, 0.26, 0.6),)), (72, ((whistle, 0.24, 0.6), (fiddle, 0.24, 0.36)))):
+        for lead, level, pan in leads:
+            p.tune(lead, tune, at, level, pan, 0.8)
+        p.pick(c, 6, "024354", 1, at, 0.38, voice=harp)
+        p.chords(strings, c, 6, at, 0.16 if at == 24 else 0.24)
+    p.chords(choir, c, 6, 72, 0.14)
+    p.beats("o.....", 1, 8, 72, 0.24, 0.5)
+    p.pick("Bb C Dm Dm", 6, "0.2.43", 1, 120, 0.38, voice=harp)
+    p.tune(whistle, "D5:4 C5:2 | A4:4 G4:2 | A4:6", 120, 0.2, 0.6, 1)
+    return p.finish(3.2, False)
+
+
+def grael():
+    """The marches on the steppe: horn calls and a drum that rides."""
+    p = Page(126, 4 * 48, 14)
+    ride = "O.ooo.oo"
+    call = "D4:1 D4:.5 E4:.5 F4:1 G4:1 | A4:3 G4:1 | F4:1 F4:.5 G4:.5 A4:1 C5:1 | D5:4 | C5:1 A4:.5 G4:.5 A4:1 F4:1 | G4:3 E4:1 | F4:1 E4:.5 D4:.5 E4:1 C4:1 | D4:4"
+    c1, c2 = "Dm F F Dm F C Am Dm", "Bb F Gm Dm Bb C Am Dm"
+    sky = "D5:3 C5:1 | A4:4 | Bb4:2 G4:2 | A4:4 | D5:3 F5:1 | E5:2 C5:2 | A4:2 C5:2 | D5:4"
+    p.beats(ride, 0.5, 4, 0, 0.3, 0.3)
+    p.pick("Dm Dm Dm Dm", 4, "0.020.24", 0.5, 0, 0.32)
+    for at, line, c, leads in ((16, call, c1, ((fiddle, 0.34, 0.4),)), (48, sky, c2, ((violins, 0.3, 0.6),)), (80, call, c1, ((horn, 0.36, 0.42), (fiddle, 0.24, 0.62))), (112, sky, c2, ((violins, 0.32, 0.6), (horn, 0.24, 0.4))), (144, call, c1, ((horn, 0.36, 0.42), (fiddle, 0.28, 0.62)))):
+        for lead, level, pan in leads:
+            p.tune(lead, line, at, level, pan, 0.5, 0.5 if lead is horn and line is sky else 1)
+        p.pick(c, 4, "0.020.24", 0.5, at, 0.32)
+        p.chords(strings, c, 4, at, 0.18 if line is call else 0.26)
+        p.beats(ride, 0.5, 8, at, 0.32, 0.3)
+    p.beats(ride, 0.5, 2, 176, 0.28, 0.3)
+    p.tune(horn, "D4:1 A3:1 D4:6", 176, 0.3, 0.42, 0.8)
+    return p.finish(2.2, False)
+
+
+def celestine():
+    """What is left of the Imperium: a hymn, and bells nobody has rung for long."""
+    p = Page(63, 4 * 30, 15)
+    hymn = "D4:2 F4:1 G4:1 | A4:3 G4:1 | F4:2 E4:1 D4:1 | E4:4 | F4:2 A4:1 Bb4:1 | C5:3 A4:1 | G4:2 F4:1 E4:1 | D4:4"
+    c = "Dm F Bb A F F C Dm"
+    p.tune(chimes, "D5:2 A5:2 | G5:1 F5:1 E5:2", 0, 0.24, 0.6, 0.9)
+    p.chords(choir, "D5 D5", 4, 0, 0.16)
+    p.tune(choir, hymn, 8, 0.34, 0.45, 0.9)
+    p.chords(choir, c, 4, 8, 0.14)
+    p.tune(violins, hymn, 40, 0.3, 0.6, 0.8)
+    p.pick(c, 4, "02435342", 0.5, 40, 0.28, voice=harp)
+    p.chords(strings, c, 4, 40, 0.24)
+    p.tune(chimes, "-:14 E5:2 | -:14 A5:2", 40, 0.18, 0.7, 1)
+    p.tune(choir, hymn, 72, 0.34, 0.45, 0.9)
+    p.tune(violins, hymn, 72, 0.24, 0.62, 0.8, 2)
+    p.chords(strings, c, 4, 72, 0.28)
+    p.pick(c, 4, "02435342", 0.5, 72, 0.24, voice=harp)
+    p.put(big_bell(146.8, 6, 1), 72, 0.2, 0.55, 1)
+    p.tune(chimes, "D5:2 A5:2 | G5:1 F5:1 E5:1 D5:3", 104, 0.24, 0.6, 1)
+    p.chords(choir, "Dm D5 D5", 4, 104, 0.16)
+    return p.finish(4, False)
+
+
+PIECES = {"title": title, "road": road, "fields": fields, "hearth": hearth, "night": night, "vault": vault, "battle": battle, "prelate": prelate,
+          "war": war, "court": court, "vaelmark": vaelmark, "sarith": sarith, "druhmar": druhmar, "grael": grael, "celestine": celestine}
 
 
 def play(name):
@@ -472,4 +635,4 @@ if __name__ == "__main__":
     with ProcessPoolExecutor(4) as pool:
         for line in pool.map(play, sys.argv[1:] or PIECES):
             print(line, flush=True)
-    enter({f"music.{name}": {"sounds": [{"name": f"dynasty:music/{name}", "stream": True}]} for name in PIECES}, {})
+    enter({f"music.{name}": {"sounds": [{"name": f"dynasty:music/{name}", "stream": True}]} for name in sys.argv[1:] or PIECES}, {})

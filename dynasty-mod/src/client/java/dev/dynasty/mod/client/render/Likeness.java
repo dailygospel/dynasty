@@ -3,6 +3,7 @@ package dev.dynasty.mod.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.dynasty.mod.client.fx.ShaderPacks;
+import dev.dynasty.mod.client.prefs.Pace;
 import java.util.Optional;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -68,7 +69,7 @@ record Likeness(String who, Matrix4f[] bones, int parts, boolean shines) {
 
     private void submit(PoseStack stack, SubmitNodeCollector out, double distance, boolean seen, int light, int overlay) {
         boolean shadow = ShaderPacks.inShadows();
-        Dress.Sight sight = distance > (shadow ? AFAR_SHADOW : AFAR) ? Dress.Sight.AFAR : shadow || distance > FAR ? Dress.Sight.FAR : Dress.Sight.NEAR;
+        Dress.Sight sight = distance > (shadow ? AFAR_SHADOW : AFAR) * Pace.sight() ? Dress.Sight.AFAR : shadow || distance > FAR * Pace.sight() ? Dress.Sight.FAR : Dress.Sight.NEAR;
         submit(stack, out, sight, false, PersonMesh.View.now(seen), light, overlay);
     }
 

@@ -2,6 +2,7 @@ package dev.dynasty.mod.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import dev.dynasty.mod.client.prefs.Pace;
 import dev.dynasty.mod.entity.SiegeEngine;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -66,7 +67,7 @@ public final class SiegeEngineRenderer extends EntityRenderer<SiegeEngine, Siege
 
     @Override
     public void submit(State state, PoseStack stack, SubmitNodeCollector out, CameraRenderState camera) {
-        boolean far = state.distanceToCameraSq > FAR;
+        boolean far = state.distanceToCameraSq > FAR * Pace.sight();
         stack.pushPose();
         stack.rotateDegrees(Axis.YP, -state.facing);
         switch (state.kind) {
