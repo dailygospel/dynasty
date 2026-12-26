@@ -638,12 +638,12 @@ public final class Book extends Screen {
                     break;
                 }
                 Skin.emblem(g, "village", x, y - 1, 16);
-                Skin.ink(g, Skin.fit(Component.literal(f.name() + ", ").append(Component.translatable("dynasty.realm.tax." + f.tax())), w - 22, Lettering.BOLD, Lettering.SMALL), x + 20, y - 1, Skin.INK);
-                Skin.ink(g, Skin.fit(Component.translatable("dynasty.realm.fief", f.loyalty(), f.prosperity()), w - 22, Lettering.SMALL), x + 20, y + 9, Skin.FADED);
+                Skin.ink(g, Skin.fit(Component.literal(f.name() + ", ").append(Component.translatable("dynasty.realm.tax." + f.tax())), w - 16, Lettering.BOLD, Lettering.SMALL), x + 20, y - 1, Skin.INK);
+                Skin.ink(g, Skin.fit(Component.translatable("dynasty.realm.fief", f.loyalty(), f.prosperity()), w - 16, Lettering.SMALL), x + 20, y + 9, Skin.FADED);
                 y += 21;
             }
             Skin.emblem(g, "tax", x, top + tall - 19, 12);
-            Skin.ink(g, Skin.fit(Component.translatable("dynasty.realm.chest", Coins.of(c.chest())), w - 18, Lettering.SMALL), x + 16, top + tall - 16, Skin.INK);
+            Skin.ink(g, Skin.fit(Component.translatable("dynasty.realm.chest", Coins.of(c.chest())), w - 12, Lettering.SMALL), x + 16, top + tall - 16, Skin.INK);
         }
         lords(g, c, x + w + 16, wide - w - 42);
     }
