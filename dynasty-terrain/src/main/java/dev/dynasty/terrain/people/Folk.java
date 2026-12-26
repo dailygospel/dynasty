@@ -68,6 +68,8 @@ public final class Folk {
             case TOWN -> f.town();
             case CASTLE -> f.castle();
         }
+        // Last of all, so that nobody above comes out differently for it.
+        f.below();
         return List.copyOf(f.out);
     }
 
@@ -322,6 +324,42 @@ public final class Folk {
         add("commoner", Rhythm.LABOUR, "barracks", join(all("stable", "fodder", "work_field"), all("stable", "floor", "work_sweep")));
         add("commoner", Rhythm.LABOUR, "keep", join(all("great_hall", "hearth", "warm_hands"), all("great_hall", "floor", "work_sweep")));
         watch(pieces("barracks").size() > 1 ? 16 : 8, "barracks", List.of(square(2), square(5)));
+    }
+
+    /** Who works, watches and waits under the ground. */
+    private void below() {
+        plan.below("gaol").filter(p -> plan.info().site().id().value() % 3 != 0)
+                .ifPresent(p -> add("commoner", Rhythm.FIXTURE, "", stops(p, "prisoner", "arms_crossed")));
+        SitePlan.Piece vault = plan.below("undercroft").orElse(null);
+        if (vault == null) {
+            return;
+        }
+        List<Stop> seats = stops(vault, "seat", "sit");
+        List<Stop> fires = stops(vault, "hearth", "warm_hands");
+        List<Stop> benches = stops(vault, "bench", "work_counter");
+        List<Stop> stores = join(stops(vault, "cellarer", "work_counter"), stops(vault, "fodder", "work_field"));
+        List<Stop> rounds = stops(vault, "round", "");
+        beds.clear();
+        int i = 0;
+        for (Stop b : stops(vault, "bed", "sleep")) {
+            beds.add(new Bed(vault, b, seats.get(i++ % seats.size())));
+        }
+        List<Bed> guards = List.copyOf(beds.subList(beds.size() - 2, beds.size()));
+        beds.removeAll(guards);
+        // A cook and a helper, two who see to the stores, and somebody who sweeps up after all of them.
+        add("commoner", Rhythm.LABOUR, "", join(fires, benches), seats);
+        add("commoner", Rhythm.LABOUR, "", join(benches, stores), seats);
+        add("commoner", Rhythm.LABOUR, "", stores, seats);
+        add("commoner", Rhythm.LABOUR, "", join(stores, benches), seats);
+        add("commoner", Rhythm.LABOUR, "", stops(vault, "round", "work_sweep"), seats);
+        // One looks after the prisoners and one after the silver, and both walk the galleries. Neither can be in two places.
+        beds.clear();
+        beds.addAll(guards);
+        add("guard", Rhythm.WATCH, "", join(stops(vault, "warder", "arms_crossed"), rounds), seats);
+        add("guard", Rhythm.WATCH, "", join(stops(vault, "sentry", ""), rounds), seats);
+        for (Stop cell : stops(vault, "prisoner", "arms_crossed")) {
+            add("commoner", Rhythm.FIXTURE, "", List.of(cell));
+        }
     }
 
     /** Guards: pairs on every gate, then on the rounds. */

@@ -117,7 +117,7 @@ public final class SettingsScreen extends Screen {
 
     private static Component value(Pref p, int v) {
         return switch (p) {
-            case HINTS, GROUND -> onOff(v);
+            case HINTS, GROUND, CLOCK -> onOff(v);
             case WHEEL, FLASH, SPEECH, COLOURS -> Component.translatable(KEY + p.key() + "." + v);
             case PACE -> v == 0 ? Component.translatable("options.off") : Component.translatable(KEY + "pace.value", v);
             default -> Component.translatable(KEY + "percent", v);

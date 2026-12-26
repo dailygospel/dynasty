@@ -5,7 +5,7 @@ plugins {
 
 allprojects {
     group = "dev.dynasty"
-    version = "1.0.0-rc.1"
+    version = "1.0.0-rc.2"
 }
 
 val catalog = the<org.gradle.accessors.dm.LibrariesForLibs>()
@@ -41,6 +41,8 @@ configure(listOf("core", "persistence", "content", "strategy", "terrain", "comba
     }
 
     tasks.withType<Test>().configureEach {
+        // Ten continents at once are more than the half gigabyte a test gets by itself.
+        maxHeapSize = "1g"
         useJUnitPlatform { includeEngines("junit-jupiter", "jqwik", "archunit") }
         testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     }

@@ -7,7 +7,7 @@
  ],
  "nodes": {
   "hello": {
-   "say": "Iron, and older than anybody who has sat behind it. Somebody scratched a calendar into the wall and gave up in spring. You owe {fine}, or {sentence}. Your weapons are in the box by the ladder.",
+   "say": "Iron, and older than anybody who has sat behind it. Somebody scratched a calendar into the wall and gave up in spring. You owe {fine}, or {sentence}. Your weapons are in the box beyond the bars.",
    "answers": [
     {
      "say": "[Sit it out] Straw is straw.",
@@ -55,7 +55,7 @@
    ]
   },
   "open": {
-   "say": "It gives, with a sound you are sure they heard in the next valley. Nobody comes. The ladder goes up to the wall, and what is yours is in the box beside it.",
+   "say": "It gives, with a sound you are sure they heard in the next valley. Nobody comes yet. What is yours is in the box out there, and after that there is only the way up.",
    "answers": [
     {
      "say": "[Go] Quietly now.",

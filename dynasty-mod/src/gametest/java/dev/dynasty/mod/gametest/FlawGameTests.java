@@ -39,6 +39,7 @@ import java.util.stream.Stream;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -77,12 +78,20 @@ public final class FlawGameTests {
             all.addAll(eye.looseTimber());
             all.addAll(eye.restless());
             all.addAll(eye.halves());
-            // Walls and towers are entered from each other; the settlements' test walks those.
-            boolean entered = !b.function().equals("wall") && !b.function().equals("tower");
+            // Walls and towers are entered from each other, and passages are only lengths of wall and air; the settlements' test walks those.
+            boolean entered = !Set.of("wall", "tower", "passage").contains(b.function());
+            if (b.function().equals("passage")) {
+                // The lamp hangs from a vault that is another piece.
+                all.removeIf(f -> f.pos().getY() == at.getY() + b.height() - 1);
+            }
             if (entered) {
                 List<BlockPos> outside = new ArrayList<>();
                 for (int x = -1; x <= b.width(); x++) {
                     outside.add(at.offset(x, 1, b.depth()));
+                }
+                if (Set.of("gaol", "undercroft", "stair").contains(b.function())) {
+                    // These lie in the ground, and are entered from a door in the grass or from each other.
+                    outside = List.of(at.offset(b.anchors().stream().filter(a -> Set.of("foot", "round").contains(a.kind())).findFirst().map(a -> new Vec3i(a.x(), a.y(), a.z())).orElseThrow()));
                 }
                 Set<BlockPos> walk = eye.walk(outside, Surveyor.STEP);
                 all.addAll(eye.deadLadders(walk));
@@ -108,7 +117,7 @@ public final class FlawGameTests {
         if (walk.contains(p)) {
             return true;
         }
-        if (!Set.of("bed", "seat", "throne", "relic").contains(kind)) {
+        if (!Set.of("bed", "seat", "throne", "relic", "box").contains(kind)) {
             return false;
         }
         for (Direction d : Direction.Plane.HORIZONTAL) {
@@ -309,7 +318,7 @@ public final class FlawGameTests {
         }
         Set<BlockPos> walk = eye.walk(start, Surveyor.JUMP);
         all.addAll(eye.deadLadders(walk));
-        for (SitePlan.Piece p : plan.pieces()) {
+        for (SitePlan.Piece p : Stream.concat(plan.pieces().stream(), plan.below().stream()).toList()) {
             for (Anchor a : p.blueprint().anchors()) {
                 Spot s = p.spot(a);
                 BlockPos at = new BlockPos(s.x(), s.y(), s.z());

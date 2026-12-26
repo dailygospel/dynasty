@@ -45,7 +45,8 @@ def inside(b, x, y, z):
 
 def flood(b, door):
     """Cells one can walk to from around the plot, without a jump."""
-    todo = [(door, 1, b.d - 1)]
+    # Under the ground there is no plot to walk around; one begins in the middle.
+    todo = [getattr(b, "entry", (door, 1, b.d - 1))]
     todo += [(x, 1, z) for x in range(b.w) for z in range(b.d) if (x in (0, b.w - 1) or z in (0, b.d - 1)) and stands(b, x, 1, z)]
     seen = {c for c in todo if passable(b, *c)}
     todo = list(seen)

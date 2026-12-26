@@ -2,7 +2,9 @@ package dev.dynasty.mod.crime;
 
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.people.Footing;
+import dev.dynasty.mod.people.Townsfolk.Neighbour;
 import dev.dynasty.mod.saga.Law;
+import dev.dynasty.mod.worldgen.Cellars;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -126,6 +128,10 @@ public final class ArrestGoal extends Goal {
     }
 
     private void towards(Vec3 to, double blocks) {
+        BlockPos stair = self.purpose() instanceof Neighbour b ? Cellars.by(b.home(), self.position(), to).orElse(null) : null;
+        if (stair != null) {
+            to = Vec3.atBottomCenterOf(stair);
+        }
         double d = Math.hypot(self.getX() - to.x, self.getZ() - to.z);
         BlockPos at = BlockPos.containing(to);
         if (d > LEG) {

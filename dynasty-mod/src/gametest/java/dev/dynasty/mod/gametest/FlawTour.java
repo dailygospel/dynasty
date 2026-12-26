@@ -54,7 +54,7 @@ public final class FlawTour implements FabricClientGameTest {
         shoot(context, name);
     }
 
-    private static double[] turn(SitePlan.Piece p, double x, double y, double z) {
+    static double[] turn(SitePlan.Piece p, double x, double y, double z) {
         Spot o = p.spot(new Anchor("", 0, 0, 0, 0, true));
         Spot i = p.spot(new Anchor("", 1, 0, 0, 0, true));
         Spot k = p.spot(new Anchor("", 0, 0, 1, 0, true));
@@ -83,7 +83,7 @@ public final class FlawTour implements FabricClientGameTest {
         }
     }
 
-    private static SitePlan near(SettlementType type) {
+    static SitePlan near(SettlementType type) {
         LandModel land = LiveLand.model();
         return land.plans().stream().filter(p -> p.info().site().type() == type && !p.info().ruined())
                 .min(Comparator.comparingDouble(p -> Math.hypot(p.info().site().x(), p.info().site().z()))).orElseThrow();

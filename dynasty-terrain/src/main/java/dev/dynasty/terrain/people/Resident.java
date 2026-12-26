@@ -1,5 +1,6 @@
 package dev.dynasty.terrain.people;
 
+import dev.dynasty.terrain.SitePlan;
 import java.util.List;
 
 /**
@@ -34,6 +35,14 @@ public record Resident(int slot, String role, String name, boolean woman, int lo
     public Resident {
         work = List.copyOf(work);
         leisure = List.copyOf(leisure);
+    }
+
+    /**
+     * @param plan where they live
+     * @return whether they live under the ground, where nobody looks for them
+     */
+    public boolean isBelow(SitePlan plan) {
+        return work.getFirst().spot().y() < plan.info().site().groundY() - 5;
     }
 
     /**

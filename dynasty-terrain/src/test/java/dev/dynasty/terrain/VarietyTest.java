@@ -124,10 +124,13 @@ class VarietyTest {
         return p.pieces().stream().mapToInt(SitePlan.Piece::maxX).max().orElseThrow() - p.pieces().stream().mapToInt(SitePlan.Piece::x).min().orElseThrow() + 1;
     }
 
-    /** Whoever began a campaign earlier finds every house where it was. */
+    /**
+     * Whoever began a campaign earlier finds every house where it was. The numbers of the third and fourth edition changed once,
+     * when lamps that stood in gateways were taken away; see {@link UndercroftTest}.
+     */
     @ParameterizedTest
     @CsvSource({"1, 1, 223211473", "1, 2, -2106010193", "2, 1, -1155289947", "2, 2, 1547593057", "3, 1, 1009150041", "3, 2, 42692510",
-            "1, 3, 411784886", "2, 3, 15573276", "3, 3, 814006199", "1, 4, 172924464", "2, 4, -1443222684", "3, 4, 591751444"})
+            "1, 3, -1366523469", "2, 3, -1539781877", "3, 3, 1847928700", "1, 4, 474201579", "2, 4, -1687051595", "3, 4, 1855979920"})
     void earlierEditionsNeverChange(long seed, int layout, int print) {
         int h = 1;
         for (SitePlan p : Worlds.build(seed, layout).plans()) {

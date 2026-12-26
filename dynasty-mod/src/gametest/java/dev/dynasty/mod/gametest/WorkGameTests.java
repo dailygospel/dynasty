@@ -9,9 +9,12 @@ import dev.dynasty.mod.saga.Answers;
 import dev.dynasty.mod.saga.Talks;
 import dev.dynasty.mod.work.Hired;
 import dev.dynasty.mod.work.Worksites;
+import dev.dynasty.mod.worldgen.LiveLand;
 import dev.dynasty.rpg.work.Contract;
 import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.worldgen.SettlementSite;
+import dev.dynasty.terrain.LandChunk;
+import dev.dynasty.terrain.SitePlan;
 import java.util.List;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
@@ -266,6 +269,31 @@ public final class WorkGameTests {
                 helper.assertTrue(j.outlaws().isEmpty(), "they came twice");
                 j.end();
             }));
+        });
+    }
+
+    /** Between neighbours the road is nowhere lonely, and those who lie in wait come all the same, before the end of it. */
+    @GameTest(maxTicks = 4000, environment = "dynasty-gametest:work")
+    public void workAmbushBetweenNeighbours(GameTestHelper helper) {
+        Job j = new Job(helper, 9, w -> w.kind() == Contract.Kind.ESCORT && w.band() > 0);
+        j.step("escort");
+        SitePlan to = j.c.plan(new SettlementId(j.w.to()));
+        SettlementSite s = to.info().site();
+        int[] at = {0, 0};
+        for (int k = 0; k < 32 && at[0] == 0; k++) {
+            int x = s.x() + (int) (Math.cos(k * Math.PI / 16) * (to.reach() + 25));
+            int z = s.z() + (int) (Math.sin(k * Math.PI / 16) * (to.reach() + 25));
+            var land = LiveLand.chunk(x >> 4, z >> 4);
+            if (j.c.planAt(new BlockPos(x, 64, z), 0) == null && land.water(LiveLand.column(x, z)) == LandChunk.DRY) {
+                at = new int[] {x, z};
+            }
+        }
+        j.p.put(at[0], at[1]);
+        helper.assertTrue(j.c.planAt(j.p.body.player.blockPosition(), 30) == to, "that is no place near " + to.info().name());
+        j.p.until("somebody blocks the last stretch", 900, () -> !j.outlaws().isEmpty(), j::healthy, () -> {
+            helper.assertTrue(j.w.left() == 0 && j.w.hasGuest(), "it could happen again");
+            helper.assertTrue(j.outlaws().size() >= j.w.band(), "only " + j.outlaws().size() + " of " + j.w.band() + " came");
+            j.end();
         });
     }
 

@@ -141,7 +141,7 @@ public final class Law {
     public static void register() {
         UseBlockCallback.EVENT.register((player, world, hand, hit) -> hand == InteractionHand.MAIN_HAND && player instanceof ServerPlayer p
                 && use(p, hit.getBlockPos()) ? InteractionResult.SUCCESS : InteractionResult.PASS);
-        // Nobody digs through a tower's foot with a spoon.
+        // Nobody digs their way out with a spoon.
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, entity) -> !(player instanceof ServerPlayer p) || p.isCreative()
                 || !(Heroes.of(p) instanceof Hero h) || !cell(h).filter(c -> c.holds(pos)).isPresent());
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> TROUBLE.clear());
@@ -176,7 +176,11 @@ public final class Law {
 
     /** The cell the player sits in. */
     private static Optional<Cell> cell(Hero h) {
-        return h.saga().rap().isLocked() ? Cell.of(h.campaign(), new SettlementId(h.saga().rap().cell())) : Optional.empty();
+        if (!h.saga().rap().isLocked()) {
+            return Optional.empty();
+        }
+        SettlementId at = new SettlementId(h.saga().rap().cell());
+        return Cell.at(h.campaign(), at, h.player().blockPosition()).or(() -> Cell.of(h.campaign(), at));
     }
 
     // ---- eyes
@@ -457,6 +461,11 @@ public final class Law {
             alarm(h, town);
         }
         List<HumanoidNpc> guards = people.stream().filter(n -> n.purpose() instanceof Neighbour b && b.isGuard()).toList();
+        if (p.getY() < h.campaign().plan(new SettlementId(town)).info().site().groundY() - 5) {
+            // Under the ground nobody is out of reach, it only takes the guards a while to come down.
+            t.aloft = 0;
+            return;
+        }
         if (h.talk() != null || now(p) - t.seenAt >= WARM || !aloft(p, guards)) {
             t.aloft = Math.max(0, t.aloft - 40);
             return;
@@ -627,7 +636,7 @@ public final class Law {
         t.asked = 0;
         Cell cell = Cell.near(h.campaign(), new SettlementId(by)).orElse(null);
         if (cell == null) {
-            // A land without towers settles things on the spot.
+            // A land without cells settles things on the spot.
             h.coin(-Math.min(h.sheet().purse(), fine(h, by)));
             settle(h, by);
             return;
@@ -718,7 +727,7 @@ public final class Law {
         if (!door && !(s.getBlock() instanceof Strongbox) || !(Heroes.of(p) instanceof Hero h) || !h.isMade()) {
             return false;
         }
-        Cell cell = cell(h).orElseGet(() -> Optional.ofNullable(h.campaign().planAt(pos, 0)).flatMap(plan -> Cell.of(h.campaign(), plan.info().site().id())).orElse(null));
+        Cell cell = cell(h).orElseGet(() -> Optional.ofNullable(h.campaign().planAt(pos, 0)).flatMap(plan -> Cell.at(h.campaign(), plan.info().site().id(), pos)).orElse(null));
         if (cell == null || !cell.holds(pos)) {
             return false;
         }

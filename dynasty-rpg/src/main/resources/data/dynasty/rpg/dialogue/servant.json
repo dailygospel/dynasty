@@ -1,0 +1,64 @@
+{
+ "greetings": [
+  [
+   "night",
+   "night"
+  ],
+  [
+   "",
+   "hello"
+  ]
+ ],
+ "nodes": {
+  "hello": {
+   "say": "You're not from the kitchen. Nobody comes down here who isn't from the kitchen, unless they've taken a wrong turn or a right one.",
+   "answers": [
+    {
+     "say": "What is this place?",
+     "to": "place"
+    },
+    {
+     "say": "Is there another way out?",
+     "to": "drain"
+    },
+    {
+     "say": "I was never here.",
+     "to": "end"
+    }
+   ]
+  },
+  "place": {
+   "say": "The half of the castle that does the work. Bread, ale, laundry, and whoever has annoyed the captain. The silver sleeps next to the guards, and it sleeps better than they do.",
+   "gesture": "talk",
+   "answers": [
+    {
+     "say": "Is there another way out?",
+     "to": "drain"
+    },
+    {
+     "say": "Good day.",
+     "to": "end"
+    }
+   ]
+  },
+  "drain": {
+   "say": "There's the old drain. It comes up under a heap of mossy boulders outside the walls, with a hatch in it. Every castle has one, and every lord thinks that nobody knows.",
+   "gesture": "talk",
+   "answers": [
+    {
+     "say": "Neither do I.",
+     "to": "end"
+    }
+   ]
+  },
+  "night": {
+   "say": "Some of us bake before dawn. Whatever you're looking for, look for it quietly.",
+   "answers": [
+    {
+     "say": "Good night.",
+     "to": "end"
+    }
+   ]
+  }
+ }
+}

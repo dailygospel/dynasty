@@ -13,7 +13,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ShaderSetupTest {
     private static final String PRESET = "GI_MODE=0\n";
-    private static final String NIGHTS = "MOON_INTENSITY=2.0\nMIN_LIGHT=2.0\n";
+    private static final String NIGHTS = "NIGHT_BRIGHTNESS=25.0\nMOON_INTENSITY=2.0\nMIN_LIGHT=1.0\n";
 
     @TempDir
     Path game;
@@ -36,7 +36,7 @@ class ShaderSetupTest {
     @Test
     void firstStartSwitchesVelumbraOnWithOurSettings() throws IOException {
         start();
-        assertEquals("GI_MODE=0\nMOON_INTENSITY=2.0\nMIN_LIGHT=2.0\nMATERIAL_MODE=0\n", Files.readString(settings));
+        assertEquals("GI_MODE=0\nNIGHT_BRIGHTNESS=25.0\nMOON_INTENSITY=2.0\nMIN_LIGHT=1.0\nMATERIAL_MODE=0\n", Files.readString(settings));
         assertTrue(Files.readString(iris).contains("shaderPack=Velumbra-Shaders-v1.0.0.zip"));
     }
 
@@ -78,10 +78,31 @@ class ShaderSetupTest {
         Files.writeString(game.resolve("config/dynasty_shaders.txt"), "Velumbra-Shaders-v1.0.0.zip\n");
         Files.writeString(settings, "GI_RAYS=4\nMIN_LIGHT=0.25");
         start();
-        assertEquals("GI_RAYS=4\nMIN_LIGHT=0.25\nMOON_INTENSITY=2.0\n", Files.readString(settings));
+        assertEquals("GI_RAYS=4\nMIN_LIGHT=0.25\nNIGHT_BRIGHTNESS=25.0\nMOON_INTENSITY=2.0\n", Files.readString(settings));
         Files.writeString(settings, "GI_RAYS=4\n");
         start();
         assertEquals("GI_RAYS=4\n", Files.readString(settings));
+    }
+
+    @Test
+    void brightNightsOfAnEarlierVersionAreDarkenedOnce() throws IOException {
+        Files.createDirectories(iris.getParent());
+        Files.writeString(game.resolve("config/dynasty_shaders.txt"), "Velumbra-Shaders-v1.0.0.zip\nVelumbra-Shaders-v1.0.0.zip nights\n");
+        Files.writeString(settings, "GI_RAYS=4\nNIGHT_BRIGHTNESS=100.0\nMOON_INTENSITY=0.45\nMIN_LIGHT=2.0\n");
+        start();
+        assertEquals("GI_RAYS=4\nNIGHT_BRIGHTNESS=25.0\nMOON_INTENSITY=0.45\nMIN_LIGHT=1.0\n", Files.readString(settings));
+        Files.writeString(settings, "NIGHT_BRIGHTNESS=100.0\n");
+        start();
+        assertEquals("NIGHT_BRIGHTNESS=100.0\n", Files.readString(settings));
+    }
+
+    @Test
+    void nightsThatSomebodyHasChangedStay() throws IOException {
+        Files.createDirectories(iris.getParent());
+        Files.writeString(game.resolve("config/dynasty_shaders.txt"), "Velumbra-Shaders-v1.0.0.zip\nVelumbra-Shaders-v1.0.0.zip nights\n");
+        Files.writeString(settings, "NIGHT_BRIGHTNESS=3.0\n");
+        start();
+        assertEquals("NIGHT_BRIGHTNESS=3.0\n", Files.readString(settings));
     }
 
     @Test

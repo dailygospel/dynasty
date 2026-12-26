@@ -31,6 +31,10 @@ import net.minecraft.server.level.ServerPlayer;
 public final class Campaign {
     /** Minutes of a day. */
     public static final int MINUTES = 1440;
+    /** Minute of the day at which honest people go to bed. */
+    public static final int DUSK = 1230;
+    /** Minute of the day at which they are up again. */
+    public static final int DAWN = 330;
     private static final RpgContent RULES = RpgContent.loadBundled();
     /** Under this name the world itself keeps what stories changed in it. */
     private static final String WORLD = "*world";
@@ -144,7 +148,7 @@ public final class Campaign {
     /** @return whether honest people are in bed */
     public boolean isNight() {
         int m = minute();
-        return m >= 1230 || m < 330;
+        return m >= DUSK || m < DAWN;
     }
 
     /**

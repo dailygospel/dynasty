@@ -36,7 +36,7 @@ public final class CrimeGameTests {
             }
             Map<String, Integer> full = new HashMap<>();
             for (SitePlan.Piece p : plan.pieces()) {
-                if (Cell.of(CampaignManager.campaign(), plan.info().site().id()).filter(cell -> cell.tower().equals(p)).isPresent()) {
+                if (Cell.of(CampaignManager.campaign(), plan.info().site().id()).filter(cell -> cell.room().equals(p)).isPresent()) {
                     // The other test may have made a cell of it already, and a cell has no chests.
                     continue;
                 }
@@ -69,26 +69,33 @@ public final class CrimeGameTests {
         Set<String> tried = new HashSet<>();
         for (SitePlan plan : c.land().plans()) {
             helper.assertTrue(Cell.near(c, plan.info().site().id()).isPresent(), "thieves go free in " + plan.info().name());
-            Cell cell = Cell.of(c, plan.info().site().id()).orElse(null);
-            // Every kind of tower, turned every way there is.
-            if (plan.info().ruined() || cell == null || tried.size() >= 6 || !tried.add(cell.tower().blueprint().id() + cell.tower().turns())) {
+            if (plan.info().ruined() || tried.size() >= 10) {
                 continue;
             }
+            // Those under the ground first, and then the towers of campaigns in which nobody could dig, each kind turned every way there is.
+            Cell cell = Cell.every(c, plan.info().site().id()).stream().filter(x -> !tried.contains(x.room().blueprint().id() + x.room().turns())).findFirst().orElse(null);
+            if (cell == null) {
+                continue;
+            }
+            tried.add(cell.room().blueprint().id() + cell.room().turns());
             // Twice: the second prisoner finds it as the first did.
             for (int i = 0; i < 2; i++) {
                 cell.prepare(level);
                 BlockPos in = BlockPos.containing(cell.inside());
-                String where = cell.tower().blueprint().id() + " in " + plan.info().name();
+                String where = cell.room().blueprint().id() + " in " + plan.info().name();
                 helper.assertTrue(cell.holds(in) && free(level, in) && free(level, in.above()), "no room in " + where);
                 Set<BlockPos> shut = reach(level, in);
-                helper.assertFalse(shut.contains(cell.ladder()), "one can walk out of " + where);
+                helper.assertFalse(shut.contains(cell.outside()), "one can walk out of " + where);
                 helper.assertTrue(shut.size() >= 12 && shut.stream().allMatch(cell::holds), "the cell of " + where + " has " + shut.size() + " blocks of room");
                 cell.open(level, true);
                 Set<BlockPos> open = reach(level, in);
-                helper.assertTrue(open.contains(cell.ladder()), "the open door of " + where + " leads nowhere");
+                helper.assertTrue(open.contains(cell.outside()), "the open door of " + where + " leads nowhere");
                 helper.assertTrue(open.stream().anyMatch(p -> p.distManhattan(cell.box()) == 1), "nobody gets to the box in " + where);
-                helper.assertTrue(level.getBlockState(cell.ladder()).canSurvive(level, cell.ladder()), "the ladder of " + where + " hangs in the air");
-                for (BlockPos up = cell.ladder(); up.getY() < cell.ladder().getY() + 7; up = up.above()) {
+                if (!cell.isTower()) {
+                    continue;
+                }
+                helper.assertTrue(level.getBlockState(cell.outside()).canSurvive(level, cell.outside()), "the ladder of " + where + " hangs in the air");
+                for (BlockPos up = cell.outside(); up.getY() < cell.outside().getY() + 7; up = up.above()) {
                     helper.assertTrue(level.getBlockState(up).getBlock() instanceof LadderBlock, "the ladder of " + where + " ends at " + up.toShortString());
                 }
             }

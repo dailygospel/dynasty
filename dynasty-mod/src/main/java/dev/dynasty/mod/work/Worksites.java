@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -72,7 +73,9 @@ public final class Worksites {
     /** Ticks on a lonely road until those who lie in wait show themselves. */
     private static final int LURK = 240;
     /** Blocks around a settlement in which nobody is waylaid. */
-    private static final int PEACE = 110;
+    private static final int PEACE = 30;
+    /** Blocks before a traveller's destination at which those who have not come yet have no time left to lose. */
+    private static final int LAST = 60;
     /** Ticks of night in a guarded settlement until the raiders come. */
     private static final int CALM = 260;
     /** Ticks after which raiders who have lost their way are helped along. */
@@ -530,28 +533,41 @@ public final class Worksites {
 
     // ---- on the road
 
-    /** Whoever is after the traveller waits until nobody can hear them shout. */
+    /**
+     * Whoever is after the traveller waits until nobody can hear them shout. Where the villages lie so close together that it
+     * never gets that quiet, they strike on the last stretch, for nobody they were paid to stop may arrive unchallenged.
+     */
     private static void road(Campaign c, Hero h, Contract w, Site s) {
         s.bury();
         ServerPlayer p = h.player();
-        if (w.left() == 0 || p.level() != c.level() || !p.isAlive() || p.isSpectator() || c.planAt(p.blockPosition(), PEACE) != null
+        BlockPos at = p.blockPosition();
+        if (w.left() == 0 || p.level() != c.level() || !p.isAlive() || p.isSpectator() || c.planAt(at, 0) != null
                 || c.land().vault().holds(p.getBlockX(), p.getBlockY(), p.getBlockZ()) || c.land().delveAt(p.getBlockX(), p.getBlockY(), p.getBlockZ()) != null) {
-            s.waited = 0;
             return;
         }
-        s.waited += CHECK;
-        if (s.waited < LURK) {
+        SitePlan to = c.plan(new SettlementId(w.to()));
+        boolean last = Math.hypot(p.getX() - to.info().site().x(), p.getZ() - to.info().site().z()) < to.reach() + LAST;
+        if (c.planAt(at, PEACE) == null) {
+            s.waited += CHECK;
+        }
+        if (s.waited < LURK && !last) {
             return;
         }
         Vec3 ahead = p.getLookAngle().multiply(1, 0, 1).normalize();
-        BlockPos from = hideaway(c.level(), p, Math.atan2(ahead.z, ahead.x), 24, 34);
+        // In a wood or on a slope one takes whatever hiding place there is.
+        BlockPos from = hideaway(c.level(), p, Math.atan2(ahead.z, ahead.x), 24, 34, q -> c.planAt(q, 0) == null);
         if (from == null) {
-            s.waited -= CHECK * 4;
+            from = hideaway(c.level(), p, p.getRandom().nextDouble() * Math.PI * 2, 14, 40, q -> true);
+        }
+        if (from == null) {
+            return;
+        }
+        come(c, h, w, s, w.band() + more(h), from);
+        if (s.band.isEmpty()) {
+            // Not a foot of ground to stand on: a few steps further on they try again.
             return;
         }
         w.halfway();
-        s.left = w.band() + more(h);
-        come(c, h, w, s, s.left, from);
         Magic.sound(c.level(), Vec3.atCenterOf(from), DynastySounds.HORN_SHORT, 2);
         h.notice("battle_foe", Line.of("dynasty.notice.waylaid"), Line.of("dynasty.notice.waylaid.text", w.who()));
     }
@@ -631,6 +647,10 @@ public final class Worksites {
 
     /** Open ground at some distance from a player, out of their sight if there is any. */
     private static BlockPos hideaway(ServerLevel level, ServerPlayer p, double towards, int from, int to) {
+        return hideaway(level, p, towards, from, to, q -> true);
+    }
+
+    private static BlockPos hideaway(ServerLevel level, ServerPlayer p, double towards, int from, int to, Predicate<BlockPos> allowed) {
         BlockPos best = null;
         double least = Double.MAX_VALUE;
         for (int i = 0; i < 32; i++) {
@@ -642,7 +662,7 @@ public final class Worksites {
                 continue;
             }
             BlockPos g = Footing.ground(level, x, z);
-            if (!level.getFluidState(g).isEmpty() || !level.getFluidState(g.below()).isEmpty() || Math.abs(g.getY() - p.getY()) > 10 || !Footing.outside(level, g.above())
+            if (!allowed.test(g) || !level.getFluidState(g).isEmpty() || !level.getFluidState(g.below()).isEmpty() || Math.abs(g.getY() - p.getY()) > 10 || !Footing.outside(level, g.above())
                     || !level.getBlockState(g).getCollisionShape(level, g).isEmpty()) {
                 continue;
             }

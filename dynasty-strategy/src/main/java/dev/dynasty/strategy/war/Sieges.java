@@ -201,7 +201,8 @@ public final class Sieges {
                         state.disbandHost(b.defender());
                     }
                 }
-                if (h != null) {
+                // Whoever faces an army that came to the rescue fights it first; what becomes of them is settled there.
+                if (h != null && state.battles().values().stream().noneMatch(b -> b.attacker() == h.id() || b.defender() == h.id())) {
                     state.put(warfare.homeward(state, h, g.at(), tick));
                 }
                 continue;

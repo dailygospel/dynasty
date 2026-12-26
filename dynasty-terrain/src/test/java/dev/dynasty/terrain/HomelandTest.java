@@ -141,6 +141,7 @@ class HomelandTest {
             for (SitePlan.Piece p : plan.pieces()) {
                 p.blueprint().anchors().forEach(a -> places.add(p.spot(a)));
             }
+            plan.below().forEach(p -> p.blueprint().anchors().forEach(a -> places.add(p.spot(a))));
             for (Resident r : folk(land, plan.info().site().id().value())) {
                 for (Stop s : Stream.concat(r.work().stream(), r.leisure().stream()).toList()) {
                     boolean gate = plan.pieces().stream().anyMatch(p -> p.blueprint().function().equals("gate") && s.spot().x() >= p.x()
