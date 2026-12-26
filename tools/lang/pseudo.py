@@ -31,7 +31,7 @@ def main():
     pack = game / "resourcepacks/dynasty-pseudo"
     (pack / "assets/dynasty/lang").mkdir(parents=True, exist_ok=True)
     (pack / "assets/dynasty/lang/xx_dy.json").write_text(json.dumps({k: strange(v, more) for k, v in words.items()}, ensure_ascii=False, indent=1))
-    (pack / "pack.mcmeta").write_text(json.dumps({"pack": {"description": "DYNASTY in a language nobody speaks", "min_format": 0, "max_format": 9999},
+    (pack / "pack.mcmeta").write_text(json.dumps({"pack": {"description": "DYNASTY in a language nobody speaks", "min_format": [104, 0], "max_format": [104, 99]},
                                                   "language": {"xx_dy": {"name": "Pseudo", "region": "DYNASTY", "bidirectional": False}}}))
     options = game / "options.txt"
     kept = [x for x in options.read_text().splitlines() if not x.startswith(("lang:", "resourcePacks:"))] if options.exists() else []

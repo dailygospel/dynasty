@@ -204,7 +204,8 @@ public final class Overlay {
             Skin.emblem(g, p.kind, p.x - p.size / 2, y + 8 - p.size / 2, p.size, ARGB.color((int) (255 * p.shown * all), 0xFFFFFF));
         }
         if (words != null && !BattleHud.isOn()) {
-            Skin.centred(g, words, mid, y + 17, Notices.tint(ink, all), true);
+            // On a small screen the page about a battle's end reaches up to here.
+            Skin.centred(g, words, mid, y + 17, Notices.tint(ink, all * (1 - BattleHud.read())), true);
         }
         g.fill(mid, y + 13, mid + 1, y + 16, Notices.tint(Skin.GOLD, all));
     }
@@ -220,7 +221,8 @@ public final class Overlay {
     // ---- story and company
 
     private static int taleWide(GuiGraphicsExtractor g) {
-        return Math.min(150, g.guiWidth() / 2 - TAPE / 2 - 24);
+        // Up to the plate of the compass, which is a little wider than its tape.
+        return Math.min(150, g.guiWidth() / 2 - TAPE / 2 - 34);
     }
 
     private static int tale(GuiGraphicsExtractor g, LocalPlayer me) {

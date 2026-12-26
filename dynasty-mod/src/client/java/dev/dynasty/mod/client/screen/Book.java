@@ -286,7 +286,7 @@ public final class Book extends Screen {
         double v = sheet().get(k);
         int line = y + Math.max(3, a.getHeight() / 2 - 11);
         Skin.right(g, Lettering.BOLD.plain(Integer.toString((int) v)), x + w - 6, line, Skin.INK, false);
-        Skin.ink(g, Skin.fit(Component.translatable("dynasty.skill." + k.key()), w - 46, Lettering.BOLD, Lettering.SMALL), x + 25, line, Skin.INK);
+        Skin.ink(g, Skin.fit(Component.translatable("dynasty.skill." + k.key()), w - 38 - Skin.width(Lettering.BOLD.plain(Integer.toString((int) v))), Lettering.BOLD, Lettering.SMALL), x + 25, line, Skin.INK);
         int bar = w - 31;
         int by = line + 12;
         g.fill(x + 25, by, x + 25 + bar, by + 3, 0x40A8752A);
@@ -329,15 +329,15 @@ public final class Book extends Screen {
         Skin.ink(g, Skin.fit(Component.literal(s.name()), half, Lettering.TITLE, Lettering.BOLD), x, top + 11, Skin.WAX);
         Component who = Component.translatable("dynasty.book.who", s.level(), Component.translatableWithFallback("dynasty.background." + s.background(),
                 Optional.ofNullable(Campaign.rules().backgrounds().get(s.background())).map(b -> b.title()).orElse("")));
-        Skin.ink(g, Lettering.SMALL.of(who), x, top + 27, Skin.FADED);
+        Skin.ink(g, Skin.fit(who, half, Lettering.SMALL), x, top + 27, Skin.FADED);
         g.fill(x, top + 39, x + half, top + 42, 0x40A8752A);
         g.fill(x, top + 39, x + (int) Math.round(half * s.progress()), top + 42, 0xFFA8752A);
-        Skin.ink(g, Lettering.SMALL.key(s.points() > 0 ? "dynasty.book.points" : "dynasty.book.next", s.points()), x, top + 46, s.points() > 0 ? Skin.WAX : Skin.FADED);
+        Skin.ink(g, Skin.fit(Component.translatable(s.points() > 0 ? "dynasty.book.points" : "dynasty.book.next", s.points()), half, Lettering.SMALL), x, top + 46, s.points() > 0 ? Skin.WAX : Skin.FADED);
         for (int i = 0; i < Attribute.values().length; i++) {
             Attribute a = Attribute.values()[i];
             int y = top + 58 + i * 20;
             Skin.emblem(g, a.key(), x, y + 2, 16);
-            Skin.ink(g, Lettering.BOLD.key("dynasty.attribute." + a.key()), x + 20, y + 5, Skin.INK);
+            Skin.ink(g, Skin.fit(Component.translatable("dynasty.attribute." + a.key()), half - 60, Lettering.BOLD, Lettering.SMALL), x + 20, y + 5, Skin.INK);
             Skin.right(g, Lettering.TITLE.plain(Integer.toString(s.get(a))), x + half - 24, y + 5, Skin.INK, false);
             if (g.mouseX() >= x && g.mouseX() < x + half - 20 && g.mouseY() >= y && g.mouseY() < y + 20) {
                 g.setTooltipForNextFrame(Lettering.BODY.key("dynasty.attribute." + a.key() + ".text"), g.mouseX(), g.mouseY());
@@ -462,7 +462,7 @@ public final class Book extends Screen {
             int y = top + 34 + row * spellTall();
             Skin.emblem(g, k.key(), left + 14, y + 1, 16);
             Skin.right(g, Lettering.BOLD.plain(Integer.toString((int) sheet().get(k))), left + 70, y + 5, Skin.INK, false);
-            Skin.ink(g, Lettering.SMALL.key("dynasty.skill." + k.key()), left + 14, y + 20, Skin.FADED);
+            Skin.ink(g, Skin.fit(Component.translatable("dynasty.skill." + k.key()), 60, Lettering.SMALL), left + 14, y + 20, Skin.FADED);
         }
         Skin.sprite(g, "hud/wheel", wheelX() - 80, wheelY() - 80, 160, 160);
         Skin.centred(g, Lettering.SMALL.key(sheet().spells().isEmpty() ? "dynasty.book.no_spells.short" : "dynasty.book.wheel"), wheelX(), top + 13, Skin.FADED, false);
@@ -567,7 +567,7 @@ public final class Book extends Screen {
             int room = cellWide() - size - 30 - 20 * Company.ready(f, troops).size();
             Skin.ink(g, Lettering.BOLD.plain(f.name()), tx, y + (slim ? 1 : 3), Skin.INK);
             Component role = f.isCompanion() ? Component.translatable("dynasty.role." + f.kind()) : Component.translatable("dynasty.troop." + f.kind());
-            g.text(font, font.split(Lettering.SMALL.of(role), room).getFirst(), tx, y + (slim ? 10 : 14), Skin.FADED, false);
+            g.text(font, Skin.fit(role, room, Lettering.SMALL), tx, y + (slim ? 10 : 14), Skin.FADED, false);
             int health = Known.world().company().getOrDefault(f.id(), Math.round((float) f.health() * 100));
             // Where there is little room, health runs along the lower edge of the card and practice stands beside the name.
             int bar = y + h - (slim ? 1 : 6);
@@ -594,11 +594,7 @@ public final class Book extends Screen {
             }
         }
         if (rows() > rowsShown()) {
-            int high = rowsShown() * cellTall() - 2;
-            int bar = Math.max(12, high * rowsShown() / rows());
-            int at = top + 36 + (high - bar) * companyFrom / (rows() - rowsShown());
-            g.fill(left + wide - 9, top + 36, left + wide - 7, top + 36 + high, 0x40A8752A);
-            g.fill(left + wide - 9, at, left + wide - 7, at + bar, 0xFFA8752A);
+            bar(g, left + wide - 9, top + 36, rowsShown() * cellTall() - 2, companyFrom, rowsShown(), rows());
         }
         if (c.people().isEmpty()) {
             Skin.paragraph(g, Component.translatable("dynasty.book.no_company"), Lettering.ITALIC, left + 16, top + 42, wide - 40, Skin.FADED, false);
@@ -642,12 +638,12 @@ public final class Book extends Screen {
                     break;
                 }
                 Skin.emblem(g, "village", x, y - 1, 16);
-                Skin.ink(g, Lettering.BOLD.of(Component.literal(f.name() + ", ").append(Component.translatable("dynasty.realm.tax." + f.tax()))), x + 20, y - 1, Skin.INK);
-                Skin.ink(g, Lettering.SMALL.key("dynasty.realm.fief", f.loyalty(), f.prosperity()), x + 20, y + 9, Skin.FADED);
+                Skin.ink(g, Skin.fit(Component.literal(f.name() + ", ").append(Component.translatable("dynasty.realm.tax." + f.tax())), w - 22, Lettering.BOLD, Lettering.SMALL), x + 20, y - 1, Skin.INK);
+                Skin.ink(g, Skin.fit(Component.translatable("dynasty.realm.fief", f.loyalty(), f.prosperity()), w - 22, Lettering.SMALL), x + 20, y + 9, Skin.FADED);
                 y += 21;
             }
             Skin.emblem(g, "tax", x, top + tall - 19, 12);
-            Skin.ink(g, Lettering.SMALL.key("dynasty.realm.chest", Coins.of(c.chest())), x + 16, top + tall - 16, Skin.INK);
+            Skin.ink(g, Skin.fit(Component.translatable("dynasty.realm.chest", Coins.of(c.chest())), w - 18, Lettering.SMALL), x + 16, top + tall - 16, Skin.INK);
         }
         lords(g, c, x + w + 16, wide - w - 42);
     }
@@ -682,7 +678,7 @@ public final class Book extends Screen {
             Skin.ink(g, Lettering.BOLD.plain(l.name()), x + 21, y + 3, Skin.INK);
             Component about = Component.translatable("dynasty.realm.lord", l.crown(), Component.translatable(l.trait().substring(1)), l.where().show());
             if (slim) {
-                g.text(font, font.split(Lettering.SMALL.of(l.where().show()), w - 24).getFirst(), x + 21, y + 14, Skin.FADED, false);
+                g.text(font, Skin.fit(l.where().show(), w - 24, Lettering.SMALL), x + 21, y + 14, Skin.FADED, false);
                 if (g.mouseX() >= x && g.mouseX() < x + w && g.mouseY() >= y && g.mouseY() < y + h) {
                     g.setTooltipForNextFrame(font, font.split(Lettering.BODY.of(about), 200), g.mouseX(), g.mouseY());
                 }
@@ -748,7 +744,7 @@ public final class Book extends Screen {
                 g.text(font, small.get(i), a.getX() + 19, a.getY() + (small.size() > 1 ? 1 + i * 8 : 5), ink, false);
             }
         } else {
-            g.text(font, whole.getFirst(), a.getX() + 19, a.getY() + (a.getHeight() - 9) / 2, ink, false);
+            g.text(font, Skin.fit(t.title(), room, Lettering.BOLD, Lettering.SMALL), a.getX() + 19, a.getY() + (a.getHeight() - 9) / 2, ink, false);
         }
     }
 
@@ -801,13 +797,28 @@ public final class Book extends Screen {
 
     /** The first line that is shown of what the guide says, and what it says it about. */
     private int guideFrom;
+    /** The first subject in the list that is shown. */
+    private int entriesFrom;
     private Lore guided;
 
+    /** Room for a line of small letters and its emblem. What does not fit then has to be scrolled to. */
+    private int entryTall() {
+        return Math.clamp((tall - 36) / Lore.values().length, 12, 17);
+    }
+
+    private int entriesShown() {
+        return Math.min(Lore.values().length, (tall - 36) / entryTall());
+    }
+
     private void guide() {
-        Lore[] all = Lore.values();
-        int row = Math.clamp((tall - 36) / all.length, 9, 17);
-        for (Lore l : all) {
-            addRenderableWidget(new Area(left + 12, top + 28 + l.ordinal() * row, ENTRIES, row - 1, l.title(), (g, a, lit) -> entry(g, a, l, lit), () -> Lore.latest(l)));
+        int row = entryTall();
+        if (guided == null) {
+            // The book opens where one was sent to.
+            entriesFrom = Lore.latest().ordinal() - entriesShown() / 2;
+        }
+        entriesFrom = Math.clamp(entriesFrom, 0, Lore.values().length - entriesShown());
+        for (Lore l : List.of(Lore.values()).subList(entriesFrom, entriesFrom + entriesShown())) {
+            addRenderableWidget(new Area(left + 12, top + 28 + (l.ordinal() - entriesFrom) * row, ENTRIES, row - 1, l.title(), (g, a, lit) -> entry(g, a, l, lit), () -> Lore.latest(l)));
         }
         addRenderableWidget(new OakButton(left + wide - 124, top + tall - 30, 110, Component.translatable("dynasty.guide.again"), () -> {
             Hints.again();
@@ -819,13 +830,16 @@ public final class Book extends Screen {
         Skin.well(g, a.getX(), a.getY(), a.getWidth(), a.getHeight(), l == Lore.latest(), lit);
         int size = Math.min(12, a.getHeight() - 1);
         Skin.emblem(g, l.icon(), a.getX() + 3, a.getY() + (a.getHeight() - size) / 2, size);
-        Skin.ink(g, Lettering.SMALL.of(l.title()), a.getX() + 18, a.getY() + (a.getHeight() - 8) / 2, Skin.INK);
+        Skin.ink(g, Skin.fit(l.title(), a.getWidth() - 20, Lettering.SMALL), a.getX() + 18, a.getY() + (a.getHeight() - 8) / 2, Skin.INK);
     }
 
     private void drawGuide(GuiGraphicsExtractor g) {
         Skin.ink(g, Lettering.TITLE.key("dynasty.guide"), left + 14, top + 11, Skin.WAX);
         int x = left + ENTRIES + 24;
         g.fill(x - 8, top + 12, x - 7, top + tall - 12, 0x60A8752A);
+        if (entriesShown() < Lore.values().length) {
+            bar(g, x - 8, top + 28, entriesShown() * entryTall() - 1, entriesFrom, entriesShown(), Lore.values().length);
+        }
         Skin.ink(g, Lettering.TITLE.of(Lore.latest().title()), x, top + 14, Skin.WAX);
         List<FormattedCharSequence> lines = told();
         int fit = guideFit();
@@ -838,13 +852,16 @@ public final class Book extends Screen {
             y += Lettering.BODY.line();
         }
         if (lines.size() > fit) {
-            int high = fit * Lettering.BODY.line();
-            int bar = Math.max(12, high * fit / lines.size());
-            int at = top + 30 + (high - bar) * guideFrom / (lines.size() - fit);
-            int right = left + wide - 10;
-            g.fill(right, top + 30, right + 2, top + 30 + high, 0x40A8752A);
-            g.fill(right, at, right + 2, at + bar, 0xFFA8752A);
+            bar(g, left + wide - 10, top + 30, fit * Lettering.BODY.line(), guideFrom, fit, lines.size());
         }
+    }
+
+    /** Shows how much of a list there is above and below what one sees of it. */
+    private static void bar(GuiGraphicsExtractor g, int x, int y, int high, int from, int shown, int all) {
+        int part = Math.max(12, high * shown / all);
+        int at = y + (high - part) * from / (all - shown);
+        g.fill(x, y, x + 2, y + high, 0x40A8752A);
+        g.fill(x, at, x + 2, at + part, 0xFFA8752A);
     }
 
     private List<FormattedCharSequence> told() {
@@ -917,6 +934,15 @@ public final class Book extends Screen {
             int next = Math.clamp(companyFrom - (int) Math.signum(dy), 0, Math.max(0, rows() - rowsShown()));
             if (next != companyFrom) {
                 companyFrom = next;
+                Chimes.tick();
+                rebuildWidgets();
+            }
+            return true;
+        }
+        if (page == Page.GUIDE && x < left + ENTRIES + 16) {
+            int next = Math.clamp(entriesFrom - (int) Math.signum(dy) * 2, 0, Lore.values().length - entriesShown());
+            if (next != entriesFrom) {
+                entriesFrom = next;
                 Chimes.tick();
                 rebuildWidgets();
             }

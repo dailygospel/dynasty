@@ -198,7 +198,7 @@ final class Crowns {
             Skin.ink(g, Lettering.SMALL.key("dynasty.crowns.feeling"), x, y, Skin.FADED);
             Skin.right(g, word, x + w, y, mood(c.feeling()), false);
             int from = x + Skin.width(Lettering.SMALL.key("dynasty.crowns.feeling")) + 8;
-            int mid = (from + x + w - 56) / 2;
+            int mid = (from + x + w - Math.max(56, Skin.width(word) + 8)) / 2;
             int half = mid - from;
             g.fill(from, y + 3, mid + half, y + 5, 0x40A8752A);
             int to = half * c.feeling() / 100;

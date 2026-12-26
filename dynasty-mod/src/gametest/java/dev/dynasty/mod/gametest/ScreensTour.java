@@ -141,6 +141,12 @@ public final class ScreensTour implements FabricClientGameTest {
         context.waitTicks(2);
         Guide.finish(context);
         troubles.forEach(t -> System.out.println("[screens] " + t));
+        // With tools/lang/pseudo.py: whatever stands in here in plain English has been forgotten.
+        try {
+            Files.write(FabricLoader.getInstance().getGameDir().resolve("said.txt"), Ledger.said().stream().map(l -> l.replace('\n', ' ')).toList());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
         if (!troubles.isEmpty()) {
             throw new AssertionError(troubles.size() + " places where words touch something, the first: " + troubles.iterator().next());
         }

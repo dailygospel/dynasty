@@ -52,6 +52,7 @@ public final class Ledger {
     private static List<Drawn> last = List.of();
     private static final Deque<float[]> CLIPS = new ArrayDeque<>();
     private static int paused;
+    private static final Set<String> SAID = new LinkedHashSet<>();
 
     private Ledger() {
     }
@@ -96,8 +97,16 @@ public final class Ledger {
             c = new float[] {Math.max(c[0], in[0]), Math.max(c[1], in[1]), Math.min(c[2], in[2]), Math.min(c[3], in[3])};
         }
         if (c[2] > c[0] && c[3] > c[1]) {
+            if (kind == Kind.TEXT) {
+                SAID.add(what);
+            }
             now.add(new Drawn(kind, what, c[0], c[1], c[2], c[3]));
         }
+    }
+
+    /** @return every line of text there has been so far */
+    static Set<String> said() {
+        return SAID;
     }
 
     /** A sprite was drawn. */

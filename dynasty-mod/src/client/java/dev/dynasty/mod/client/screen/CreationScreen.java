@@ -217,10 +217,10 @@ public final class CreationScreen extends Screen {
         int x = left + 14 + PORTRAIT + 14;
         int w = left + wide - 14 - x;
         int y = top + 34;
-        Skin.ink(g, Lettering.BOLD.key(KEY + "body"), x, y + 5, Skin.INK);
+        Skin.ink(g, Skin.fit(Component.translatable(KEY + "body"), LABEL, Lettering.BOLD, Lettering.SMALL), x, y + 5, Skin.INK);
         for (Trait t : traits()) {
             y += ROW;
-            Skin.ink(g, Lettering.BOLD.key(KEY + "trait." + t.list), x, y + 5, Skin.INK);
+            Skin.ink(g, Skin.fit(Component.translatable(KEY + "trait." + t.list), LABEL, Lettering.BOLD, Lettering.SMALL), x, y + 5, Skin.INK);
             int wx = x + LABEL + 20;
             int ww = w - LABEL - 40;
             Skin.well(g, wx, y, ww, 18, false, false);
@@ -296,7 +296,7 @@ public final class CreationScreen extends Screen {
         Skin.well(g, a.getX(), a.getY(), a.getWidth(), a.getHeight(), n == past, lit);
         Skill best = b.skills().entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(Skill.ONE_HANDED);
         Skin.emblem(g, b.id().equals("pedlar") ? "purse" : best.key(), a.getX() + 2, a.getY() + 1, 14);
-        Skin.ink(g, Lettering.BOLD.of(title(b)), a.getX() + 19, a.getY() + 3, Skin.INK);
+        Skin.ink(g, Skin.fit(title(b), a.getWidth() - 21, Lettering.BOLD, Lettering.SMALL), a.getX() + 19, a.getY() + 3, Skin.INK);
     }
 
     @Override
@@ -326,7 +326,7 @@ public final class CreationScreen extends Screen {
             Attribute a = ATTRIBUTES.get(i);
             int ry = top + 48 + i * GIFT;
             Skin.emblem(g, a.key(), x, ry + 2, 16);
-            Skin.ink(g, Lettering.BOLD.key("dynasty.attribute." + a.key()), x + 18, ry + 5, Skin.INK);
+            Skin.ink(g, Skin.fit(Component.translatable("dynasty.attribute." + a.key()), column - 60, Lettering.BOLD, Lettering.SMALL), x + 18, ry + 5, Skin.INK);
             Skin.centred(g, Lettering.TITLE.plain(Integer.toString(value(a))), x + column - 23, ry + 5, spent.getOrDefault(a, 0) > 0 ? Skin.WAX : Skin.INK, false);
         }
         Background b = pasts.get(past);

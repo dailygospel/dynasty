@@ -625,7 +625,7 @@ public final class HoldingScreen extends Screen {
         y = Skin.paragraph(g, rules ? Component.translatable("dynasty.holding.governs") : o.about().show(), Lettering.SMALL, x, y, w, Skin.FADED, false) + 5;
         for (String skill : List.of("martial", "stewardship", "diplomacy", "learning")) {
             int points = o.skills().getOrDefault(skill, 0);
-            Skin.ink(g, Lettering.SMALL.key("dynasty.holding.skill." + skill), x, y, Skin.INK);
+            Skin.ink(g, Skin.fit(Component.translatable("dynasty.holding.skill." + skill), 67, Lettering.SMALL), x, y, Skin.INK);
             bar(g, x + 70, y + 1, w - 90, points * 5, 0xFFA8752A);
             Skin.right(g, Lettering.BOLD.plain(Integer.toString(points)), x + w, y, Skin.INK, false);
             y += 12;
@@ -726,7 +726,7 @@ public final class HoldingScreen extends Screen {
     }
 
     private int fact(GuiGraphicsExtractor g, String key, Component value, int x, int y, int w, boolean bad) {
-        Skin.ink(g, Lettering.SMALL.key("dynasty.holding." + key), x, y, Skin.FADED);
+        Skin.ink(g, Skin.fit(Component.translatable("dynasty.holding." + key), w - 4 - Skin.width(Lettering.SMALL.of(value)), Lettering.SMALL), x, y, Skin.FADED);
         Skin.right(g, Lettering.SMALL.of(value), x + w, y, bad ? Skin.bad() : Skin.INK, false);
         return y + 11;
     }
@@ -738,7 +738,7 @@ public final class HoldingScreen extends Screen {
         Skin.well(g, a.getX(), a.getY(), a.getWidth(), a.getHeight(), on, lit);
         Skin.emblem(g, p.icon, a.getX() + 3, a.getY() + 3, 12);
         boolean calls = p == Page.MATTER;
-        Skin.ink(g, Lettering.BOLD.key(p.key()), a.getX() + 19, a.getY() + 5, on || calls ? Skin.WAX : Skin.INK);
+        Skin.ink(g, Skin.fit(Component.translatable(p.key()), a.getWidth() - 21, Lettering.BOLD, Lettering.SMALL), a.getX() + 19, a.getY() + 5, on || calls ? Skin.WAX : Skin.INK);
     }
 
     @Override

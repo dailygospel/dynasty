@@ -53,17 +53,17 @@ final class Milestones {
         y += 13;
         Chronicle c = Known.saga().chronicle();
         int half = w / 2;
-        deed(g, "one_handed", Component.translatable("dynasty.road.foes", c.times(Chronicle.Feat.FOES)), x, y);
-        deed(g, "work", Component.translatable("dynasty.road.work", c.times(Chronicle.Feat.WORK)), x + half, y);
+        deed(g, "one_handed", Component.translatable("dynasty.road.foes", c.times(Chronicle.Feat.FOES)), x, y, half);
+        deed(g, "work", Component.translatable("dynasty.road.work", c.times(Chronicle.Feat.WORK)), x + half, y, half);
         if (y + 26 <= end) {
-            deed(g, "battle", Component.translatable("dynasty.road.battles", c.times(Chronicle.Feat.BATTLES), c.times(Chronicle.Feat.VICTORIES)), x, y + 14);
-            deed(g, "you", Component.translatable("dynasty.road.days", Known.world().day() + 1), x + half, y + 14);
+            deed(g, "battle", Component.translatable("dynasty.road.battles", c.times(Chronicle.Feat.BATTLES), c.times(Chronicle.Feat.VICTORIES)), x, y + 14, half);
+            deed(g, "you", Component.translatable("dynasty.road.days", Known.world().day() + 1), x + half, y + 14, half);
         }
     }
 
-    private static void deed(GuiGraphicsExtractor g, String icon, Component text, int x, int y) {
+    private static void deed(GuiGraphicsExtractor g, String icon, Component text, int x, int y, int half) {
         Skin.emblem(g, icon, x, y - 2, 12);
-        Skin.ink(g, Lettering.SMALL.of(text), x + 16, y, Skin.INK);
+        Skin.ink(g, Skin.fit(text, half - 20, Lettering.SMALL), x + 16, y, Skin.INK);
     }
 
     private static void row(GuiGraphicsExtractor g, Progress p, int x, int y, int w) {

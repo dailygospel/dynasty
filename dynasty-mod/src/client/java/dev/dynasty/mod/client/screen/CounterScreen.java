@@ -449,9 +449,9 @@ public final class CounterScreen extends Screen {
         y = Skin.paragraph(g, r.text().show(), Lettering.SMALL, x, y + 3, w, Skin.FADED, false) + 3;
         if (isMarket()) {
             int load = Known.saga().weight(Campaign.rules());
-            Skin.ink(g, Lettering.SMALL.key("dynasty.counter.load", load, Known.saga().capacity()), x, y, load >= Known.saga().capacity() ? Skin.WAX : Skin.FADED);
+            Skin.paragraph(g, Component.translatable("dynasty.counter.load", load, Known.saga().capacity()), Lettering.SMALL, x, y, w, load >= Known.saga().capacity() ? Skin.WAX : Skin.FADED, false);
         } else if (counter.kind().equals("hire")) {
-            Skin.ink(g, Lettering.SMALL.key("dynasty.counter.company", Known.saga().company().soldiers(), Known.saga().rank().soldiers()), x, y, Skin.FADED);
+            Skin.paragraph(g, Component.translatable("dynasty.counter.company", Known.saga().company().soldiers(), Known.saga().rank().soldiers()), Lettering.SMALL, x, y, w, Skin.FADED, false);
         }
     }
 
@@ -460,9 +460,10 @@ public final class CounterScreen extends Screen {
         List<Component> lines = new ArrayList<>();
         stack.getItem().appendHoverText(stack, Item.TooltipContext.EMPTY, TooltipDisplay.DEFAULT, lines::add, TooltipFlag.NORMAL);
         for (Component line : lines) {
-            Component ink = Lettering.SMALL.of(Component.literal(line.getString()));
-            Skin.ink(g, ink, x + (w - Skin.width(ink)) / 2, y, Skin.FADED);
-            y += Lettering.SMALL.line();
+            for (var part : Skin.lines(Component.literal(line.getString()), Lettering.SMALL, w)) {
+                g.text(font, part, x + (w - font.width(part)) / 2, y, Skin.FADED, false);
+                y += Lettering.SMALL.line();
+            }
         }
         return y;
     }
