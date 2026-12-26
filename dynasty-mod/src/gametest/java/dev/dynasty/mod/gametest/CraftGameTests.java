@@ -194,4 +194,25 @@ public final class CraftGameTests {
             helper.succeed();
         });
     }
+
+    /** Whoever sets out has a star clock, whoever set out before there were any is given one, and nobody gets two. */
+    @GameTest(maxTicks = 200)
+    public void craftEverybodyHasOneStarClock(GameTestHelper helper) {
+        Smith s = new Smith(helper);
+        helper.assertTrue(clocks(s, 0) == 1, "sets out with " + clocks(s, 0));
+        clocks(s, 1);
+        helper.runAfterDelay(45, () -> {
+            helper.assertTrue(clocks(s, 0) == 0, "another one for whoever has lost theirs");
+            s.hero.saga().flags().remove("star_clock");
+            helper.runAfterDelay(45, () -> {
+                helper.assertTrue(clocks(s, 0) == 1, "an old hand has " + clocks(s, 0));
+                s.leave();
+                helper.succeed();
+            });
+        });
+    }
+
+    private static int clocks(Smith s, int remove) {
+        return s.body.player.getInventory().clearOrCountMatchingItems(i -> i.is(DynastyItems.STAR_CLOCK), remove == 0, remove, s.body.player.inventoryMenu.getCraftSlots());
+    }
 }
