@@ -7,6 +7,7 @@ import dev.dynasty.mod.client.ui.Lettering;
 import dev.dynasty.mod.client.ui.OakButton;
 import dev.dynasty.mod.client.ui.Skin;
 import java.util.Comparator;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -18,6 +19,7 @@ import org.jspecify.annotations.Nullable;
 
 /** DYNASTY's main menu, replacing the vanilla title screen. */
 public final class DynastyTitleScreen extends Screen {
+    private static final String VERSION = "DYNASTY " + FabricLoader.getInstance().getModContainer(DynastyMod.MOD_ID).map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("");
     private static final int BUTTON_W = 160;
     private static final int STEP = 23;
 
@@ -85,7 +87,7 @@ public final class DynastyTitleScreen extends Screen {
         Backdrop.logo(g, width / 2, top, wide);
         Skin.centred(g, Lettering.CAPTION.key("dynasty.menu.subtitle"), width / 2, top + wide / 4 + 1, Skin.PARCHMENT, true);
         super.extractRenderState(g);
-        Skin.text(g, Lettering.SMALL.key("dynasty.menu.prealpha"), 6, height - 12, 0xFFB49A74);
+        Skin.text(g, Lettering.SMALL.plain(VERSION), 6, height - 12, 0xFFB49A74);
     }
 
     @Override

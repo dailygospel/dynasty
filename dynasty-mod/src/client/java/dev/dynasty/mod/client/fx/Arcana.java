@@ -220,7 +220,8 @@ final class Arcana {
         // It strikes, dies down, and strikes once more along another way.
         bolt(start, at, h, 0.09, 0, 0.55);
         bolt(start, at, h, 0.065, 3, 0.35);
-        bolt(start, at, h, 0.04, 7, 0.2);
+        bolt(start, at, h, 0.075, 7, 0.3);
+        bolt(start, at, h, 0.035, 12, 0.1);
         double g = Spectacle.ground(at);
         Motes.light(Cell.STAR, at).size(1.1 * size, 0.2).tint(0xFFFFFF, h.body()).roll(angle(), 0.3).strength(1, 0.01).life(5);
         Motes.light(Cell.GLOW, at).size(1.2 * size, 1.7 * size).tint(h.body(), h.ember()).strength(0.75, 0.02).life(9);
@@ -233,6 +234,20 @@ final class Arcana {
         }
         if (at.y - g < 1.8) {
             Motes.light(Cell.GLOW, new Vec3(at.x, g, at.z)).flat().size(1.8 * size, 1.1 * size).tint(h.body(), h.ember()).strength(0.5, 0.02).life(12);
+            // Where it went into the ground.
+            Motes.mist(Cell.CLOUD, new Vec3(at.x, g + 0.005, at.z)).flat().size(0.6 * size, 0.7 * size).roll(angle(), 0).tint(0x17131C, 0x221C28).strength(0.6, 0.03).life(80);
+            for (int i = 0; i < 3; i++) {
+                double a = angle();
+                bolt(at, new Vec3(at.x + Math.cos(a) * size, g + 0.05, at.z + Math.sin(a) * size), h, 0.03, 1 + i * 3, 0);
+            }
+        }
+        // It goes on crackling over whoever was hit, and they smoke.
+        for (int i = Motes.share(6 * size); i > 0; i--) {
+            Motes.light(Cell.ARC, at.add(ball(0.42 * size))).size(0.34 * size, 0.28 * size).roll(angle(), 0).tint(h.core(), h.body()).after(8 + r().nextInt(20)).strength(0.9, 0.05).life(3);
+        }
+        for (int i = Motes.share(5 * size); i > 0; i--) {
+            Motes.cloud(at.add(ball(0.3 * size))).fly(ball(0.012).add(0, 0.035, 0)).drag(0.96).after(4 + r().nextInt(12)).size(0.18 * size, 0.6 * size).ease(1.6).roll(angle(), 0.012)
+                    .tint(0x57505F, 0x8A8494).strength(0.5, 0.1).life(26 + r().nextInt(16));
         }
         shake(at, 2.4 * size, 2);
     }
@@ -297,7 +312,19 @@ final class Arcana {
             Motes.light(Cell.SURGE, floor.add(0, tall * 1.12 * up, 0)).with(who).flat().size(wide * 1.5, wide).ease(2).roll(angle(), 0.06).tint(h.core(), h.ember())
                     .strength(own ? 0.3 : 0.62, 0.15).after(i * 2).life(16);
         }
-        if (!own) {
+        if (own) {
+            // From within: plates that close around the view, one after the other, and are gone before they are in the way.
+            double facing = Math.toRadians(who.getYRot() + 90);
+            for (int i = 0; i < 9; i++) {
+                double a = facing + (i - 4) * 0.27;
+                for (double up : new double[] {0.75, 1.55, 2.35}) {
+                    Vec3 p = at.add(ring(a, 1.75, up + (i % 2) * 0.22));
+                    int after = 3 + Math.abs(i - 4) * 2 + (int) (up * 1.5);
+                    Motes.light("mirror".equals(spell) ? Cell.SHARD : Cell.SIGNS, p).with(who).size(0.34, 0.24).tint(h.core(), h.ember()).roll("mirror".equals(spell) ? some(-0.4, 0.4) : angle(), 0.01)
+                            .strength(up > 1 && up < 2 && Math.abs(i - 4) < 2 ? 0.25 : 0.6, 0.12).after(after).life(16);
+                }
+            }
+        } else {
             Motes.light(Cell.RING, mid).with(who).size(1.9, 1.2).ease(2).tint(h.core(), h.body()).strength(0.85, 0.1).after(6).life(18);
             Motes.light(Cell.STAR, mid).with(who).size(0.2, 1.3).tint(0xFFFFFF, h.body()).roll(0, 0).strength("mirror".equals(spell) ? 0.9 : 0.5, 0.4).after(12).life(9);
         }
