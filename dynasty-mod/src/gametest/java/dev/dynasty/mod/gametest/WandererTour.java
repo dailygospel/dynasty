@@ -2096,6 +2096,12 @@ public final class WandererTour implements FabricClientGameTest {
         }
         if (standing(h -> h.saga().standing().isSeated() ? 1 : 0) == 0) {
             say("favour to ask of the crown");
+            context.waitTicks(40);
+            if (offered(SEAT == SettlementType.TOWN ? "Is there no town" : "Is there no castle")) {
+                over();
+                System.out.println("[tour] no walls to wear a crown behind: the old one has none to give");
+                return;
+            }
             say(SEAT == SettlementType.TOWN ? "A town, with its walls" : "A castle.");
             context.waitTicks(40);
         }
