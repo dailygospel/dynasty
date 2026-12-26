@@ -830,7 +830,7 @@ public final class Book extends Screen {
         Skin.well(g, a.getX(), a.getY(), a.getWidth(), a.getHeight(), l == Lore.latest(), lit);
         int size = Math.min(12, a.getHeight() - 1);
         Skin.emblem(g, l.icon(), a.getX() + 3, a.getY() + (a.getHeight() - size) / 2, size);
-        Skin.ink(g, Skin.fit(l.title(), a.getWidth() - 20, Lettering.SMALL), a.getX() + 18, a.getY() + (a.getHeight() - 8) / 2, Skin.INK);
+        Skin.ink(g, Skin.fit(l.title(), a.getWidth() - 18, Lettering.SMALL), a.getX() + 18, a.getY() + (a.getHeight() - 8) / 2, Skin.INK);
     }
 
     private void drawGuide(GuiGraphicsExtractor g) {
