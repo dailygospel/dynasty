@@ -57,13 +57,13 @@ record Horseflesh(String kind, int coat, Breed breed) {
     private static void bar(GuiGraphicsExtractor g, String key, int points, int own, int x, int y, int w) {
         int from = x + 58;
         int wide = w - 58 - 20;
-        Skin.ink(g, Lettering.SMALL.key("dynasty.horse.points." + key), x, y, Skin.INK);
+        Skin.ink(g, Skin.fit(Component.translatable("dynasty.horse.points." + key), 55, Lettering.SMALL), x, y, Skin.INK);
         g.fill(from, y + 2, from + wide, y + 7, 0x50583A18);
         g.fill(from, y + 2, from + Math.max(1, wide * points / 100), y + 7, 0xFFA8752A);
         if (own > 0) {
             int notch = from + Math.min(wide - 1, wide * own / 100);
             g.fill(notch, y, notch + 1, y + 9, Skin.INK);
         }
-        Skin.right(g, Lettering.SMALL.plain(Integer.toString(points)), x + w, y, own == 0 || points == own ? Skin.INK : points > own ? Skin.MOSS : Skin.WAX, false);
+        Skin.right(g, Lettering.SMALL.plain(Integer.toString(points)), x + w, y, own == 0 || points == own ? Skin.INK : points > own ? Skin.good() : Skin.bad(), false);
     }
 }

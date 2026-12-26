@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import dev.dynasty.mod.DynastyMod;
 import dev.dynasty.mod.client.fx.ShaderPacks;
 import dev.dynasty.mod.client.mount.Canter;
+import dev.dynasty.mod.client.prefs.Pace;
 import dev.dynasty.mod.mount.Horses;
 import dev.dynasty.mod.mount.Warhorse;
 import java.util.Map;
@@ -82,7 +83,7 @@ public final class HorseRenderer extends EntityRenderer<Warhorse, HorseState> {
             stack.scale(state.size, state.size, state.size);
             stack.translate(0, -0.7F * state.sunk, 0);
             // A shadow shows no more than an outline.
-            boolean far = ShaderPacks.inShadows() || state.distanceToCameraSq > FAR;
+            boolean far = ShaderPacks.inShadows() || state.distanceToCameraSq > FAR * Pace.sight();
             // Nobody stands in the world whose picture is drawn in a book.
             PersonMesh.View view = PersonMesh.View.now(state.distanceToCameraSq > 0);
             boolean clad = !state.colours.isEmpty();

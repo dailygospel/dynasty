@@ -9,6 +9,8 @@ import dev.dynasty.mod.client.combat.Onlooker;
 import dev.dynasty.mod.client.combat.Onlookers;
 import dev.dynasty.mod.client.hud.Overlay;
 import dev.dynasty.mod.client.mount.Canter;
+import dev.dynasty.mod.client.prefs.Pace;
+import dev.dynasty.mod.client.prefs.Pref;
 import dev.dynasty.mod.client.screen.Gaze;
 import dev.dynasty.mod.client.screen.TalkScreen;
 import dev.dynasty.mod.combat.WeaponItem;
@@ -133,7 +135,7 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
         // Stone skin is pale, and whoever was called back shines a little out of themselves.
         boolean called = Halos.has(person, AuraState.Mark.CALLED);
         float pale = called ? 0.3F : Halos.has(person, AuraState.Mark.STONE) ? 0.24F : 0;
-        state.overlay = OverlayTexture.pack(OverlayTexture.u(person.hurtTime > 8 ? 0.16F + pale : pale), OverlayTexture.v(false));
+        state.overlay = OverlayTexture.pack(OverlayTexture.u(person.hurtTime > 8 && Pref.FLASH.isOn() ? 0.16F + pale : pale), OverlayTexture.v(false));
         if (called) {
             state.lightCoords = LightCoordsUtil.pack(Math.max(LightCoordsUtil.block(state.lightCoords), 12), LightCoordsUtil.sky(state.lightCoords));
         }
@@ -206,7 +208,7 @@ public final class PersonRenderer extends EntityRenderer<HumanoidNpc, PersonStat
         stack.translate(fist.x, Mth.lerp(down, fist.y, 0.1F), fist.z);
         stack.rotateDegrees(Axis.XP, state.tilt);
         stack.translate(0, -GRIP * (1 - down), 0);
-        Flag.submit(state.flag, state.standard, false, state.distanceToCameraSq > FAR, state.lightCoords, stack, out);
+        Flag.submit(state.flag, state.standard, false, state.distanceToCameraSq > FAR * Pace.sight(), state.lightCoords, stack, out);
         stack.popPose();
     }
 

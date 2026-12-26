@@ -38,7 +38,7 @@ public final class OakButton extends AbstractButton {
     protected void extractContents(GuiGraphicsExtractor g) {
         Skin.sprite(g, !active ? "widget/button_disabled" : isHighlighted() ? "widget/button_highlighted" : "widget/button",
                 getX(), getY(), getWidth(), getHeight());
-        Skin.centred(g, getMessage(), getX() + getWidth() / 2, getY() + (getHeight() - 9) / 2, !active ? 0xFF8C8074 : isHighlighted() ? 0xFFFFF0C8 : Skin.PARCHMENT, true);
+        Skin.centred(g, Skin.fit(getMessage(), getWidth() - 6, Lettering.BODY, Lettering.SMALL), getX() + getWidth() / 2, getY() + (getHeight() - 9) / 2, !active ? 0xFF8C8074 : isHighlighted() ? 0xFFFFF0C8 : Skin.PARCHMENT, true);
     }
 
     @Override

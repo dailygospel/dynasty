@@ -6,7 +6,6 @@ import dev.dynasty.mod.client.ui.OakButton;
 import dev.dynasty.mod.client.ui.Skin;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.network.chat.Component;
 
 /** The game holds its breath. */
@@ -25,7 +24,7 @@ public final class PauseMenu extends Screen {
         button(y, "resume", this::onClose);
         OakButton book = button(y + STEP, "book", () -> minecraft.gui.setScreen(new Book(Book.Page.JOURNAL)));
         book.active = Known.sheet().isPresent();
-        button(y + 2 * STEP, "settings", () -> minecraft.gui.setScreen(new OptionsScreen(this, minecraft.options)));
+        button(y + 2 * STEP, "settings", () -> minecraft.gui.setScreen(new SettingsScreen(this)));
         button(y + 3 * STEP, "leave", () -> minecraft.disconnectFromWorld(Component.translatable("dynasty.pause.saving")));
     }
 

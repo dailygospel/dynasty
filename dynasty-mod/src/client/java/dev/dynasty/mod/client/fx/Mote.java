@@ -2,6 +2,7 @@ package dev.dynasty.mod.client.fx;
 
 import dev.dynasty.mod.client.fx.Glow.Cell;
 import dev.dynasty.mod.client.fx.Glow.Film;
+import dev.dynasty.mod.client.prefs.Pref;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -11,6 +12,11 @@ import org.joml.Vector3f;
 
 /** One speck of light or smoke, or one ring on the ground: where it is, where it goes and how it fades. */
 public final class Mote {
+    /** Light larger than this, in blocks, that is gone within so many ticks is a flash. Who asked for none sees this much of it. */
+    private static final float GLARE = 0.4F;
+    private static final int BRIEF = 14;
+    private static final float SOFTENED = 0.3F;
+
     private enum Facing {
         EYE, STREAK, FLAT, UPRIGHT, BEAM
     }
@@ -259,6 +265,9 @@ public final class Mote {
         float s = Mth.lerp(k, from, to);
         if (a <= 0.004F || s <= 0) {
             return;
+        }
+        if (!mist && film == null && s > GLARE && life <= BRIEF && !Pref.FLASH.isOn()) {
+            a *= SOFTENED;
         }
         Vector3f c = new Vector3f((float) (Mth.lerp(partial, px, x) - eye.x), (float) (Mth.lerp(partial, py, y) - eye.y),
                 (float) (Mth.lerp(partial, pz, z) - eye.z));

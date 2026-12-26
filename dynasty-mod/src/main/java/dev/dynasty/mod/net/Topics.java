@@ -32,13 +32,14 @@ public final class Topics {
      * @param minute minute of the day
      * @param place name of the settlement or place one stands in; {@link Line#NONE} in the wilds
      * @param zone what kind of place it is: wild, village, town, castle, camp, vault
+     * @param people whose settlement it is, such as sarith; empty in the wilds
      * @param marks what the compass points at
      * @param names what the names in texts stand for
      * @param company health of the company, 0 to 100, by follower number; below 0 while knocked down
      * @param works work taken on
      * @param leads what else could be done, the most important first
      */
-    public record World(long day, int minute, Line place, String zone, List<Mark> marks, Map<String, String> names, Map<Integer, Integer> company,
+    public record World(long day, int minute, Line place, String zone, String people, List<Mark> marks, Map<String, String> names, Map<Integer, Integer> company,
                         List<Work> works, List<Lead> leads) {
     }
 

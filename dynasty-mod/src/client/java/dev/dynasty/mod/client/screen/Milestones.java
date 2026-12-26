@@ -53,17 +53,17 @@ final class Milestones {
         y += 13;
         Chronicle c = Known.saga().chronicle();
         int half = w / 2;
-        deed(g, "one_handed", Component.translatable("dynasty.road.foes", c.times(Chronicle.Feat.FOES)), x, y);
-        deed(g, "work", Component.translatable("dynasty.road.work", c.times(Chronicle.Feat.WORK)), x + half, y);
+        deed(g, "one_handed", Component.translatable("dynasty.road.foes", c.times(Chronicle.Feat.FOES)), x, y, half);
+        deed(g, "work", Component.translatable("dynasty.road.work", c.times(Chronicle.Feat.WORK)), x + half, y, half);
         if (y + 26 <= end) {
-            deed(g, "battle", Component.translatable("dynasty.road.battles", c.times(Chronicle.Feat.BATTLES), c.times(Chronicle.Feat.VICTORIES)), x, y + 14);
-            deed(g, "you", Component.translatable("dynasty.road.days", Known.world().day() + 1), x + half, y + 14);
+            deed(g, "battle", Component.translatable("dynasty.road.battles", c.times(Chronicle.Feat.BATTLES), c.times(Chronicle.Feat.VICTORIES)), x, y + 14, half);
+            deed(g, "you", Component.translatable("dynasty.road.days", Known.world().day() + 1), x + half, y + 14, half);
         }
     }
 
-    private static void deed(GuiGraphicsExtractor g, String icon, Component text, int x, int y) {
+    private static void deed(GuiGraphicsExtractor g, String icon, Component text, int x, int y, int half) {
         Skin.emblem(g, icon, x, y - 2, 12);
-        Skin.ink(g, Lettering.SMALL.of(text), x + 16, y, Skin.INK);
+        Skin.ink(g, Skin.fit(text, half - 20, Lettering.SMALL), x + 16, y, Skin.INK);
     }
 
     private static void row(GuiGraphicsExtractor g, Progress p, int x, int y, int w) {
@@ -71,10 +71,10 @@ final class Milestones {
         Skin.emblem(g, icon(p.of()), x, y, 16);
         Component value = value(p);
         Skin.ink(g, Lettering.BOLD.of(name(p, key)), x + 21, y + 1, Skin.INK);
-        Skin.right(g, Lettering.SMALL.of(value), x + w, y + 1, p.isDone() ? Skin.MOSS : Skin.FADED, false);
+        Skin.right(g, Lettering.SMALL.of(value), x + w, y + 1, p.isDone() ? Skin.good() : Skin.FADED, false);
         int full = w - 21;
         g.fill(x + 21, y + 12, x + w, y + 15, 0x40A8752A);
-        g.fill(x + 21, y + 12, x + 21 + (int) Math.round(full * p.share()), y + 15, p.isDone() ? Skin.MOSS : 0xFFA8752A);
+        g.fill(x + 21, y + 12, x + 21 + (int) Math.round(full * p.share()), y + 15, p.isDone() ? Skin.good() : 0xFFA8752A);
         if (g.mouseX() >= x && g.mouseX() < x + w && g.mouseY() >= y && g.mouseY() < y + ROW) {
             String tip = key + (p.of() == Progress.Matter.RANK && p.isDone() ? ".done" : ".tip");
             g.setTooltipForNextFrame(Minecraft.getInstance().font, Skin.lines(Component.translatable(tip), Lettering.BODY, 200), g.mouseX(), g.mouseY());

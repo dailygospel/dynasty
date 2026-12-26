@@ -184,6 +184,7 @@ Status: built; see [verification/M10.md](verification/M10.md). Battle-mages and 
 
 Deliverables: audio pass, VFX pass, UI polish, tutorials, accessibility options, localisation pipeline, packaged game instance, full regression.
 Acceptance: 3 complete external playthroughs (Wanderer → Sovereign) without blockers; crash rate < 1 per 10 hours.
+Status: built; see [verification/M11.md](verification/M11.md). Acceptance is open: it needs three people who play it from beginning to end.
 
 ---
 

@@ -232,7 +232,7 @@ public final class Atlas {
             if (Math.hypot(g.mouseX() - px, g.mouseY() - py) < 8) {
                 tip.add(Lettering.BOLD.plain(LiveLand.model().map().pointsOfInterest().get(d.place()).name()).withColor(Skin.GOLD));
                 tip.add(Lettering.SMALL.key("dynasty.zone." + d.kind()));
-                tip.add(Lettering.SMALL.key(cleared ? "dynasty.map.cleared" : "dynasty.map.danger." + d.tier()).withColor(cleared ? 0xFF9CCB7A : 0xFFE8907A));
+                tip.add(Lettering.SMALL.key(cleared ? "dynasty.map.cleared" : "dynasty.map.danger." + d.tier()).withColor(cleared ? Skin.fair() : Skin.foul()));
             }
         }
         for (Topics.Rider r : Known.realm().parties()) {
@@ -255,7 +255,7 @@ public final class Atlas {
             boolean fights = a.stage().equals("facing");
             Skin.emblem(g, fights ? a.side() == 0 ? "battle_foe" : "battle" : "crest_" + a.arms(), px - 8, py - 8, 16);
             if (Math.hypot(g.mouseX() - px, g.mouseY() - py) < 9) {
-                tip.add(Lettering.BOLD.key("dynasty.map.host", a.crown()).withColor(a.side() > 0 ? 0xFF9CCB7A : a.side() < 0 ? 0xFFE8907A : Skin.GOLD));
+                tip.add(Lettering.BOLD.key("dynasty.map.host", a.crown()).withColor(a.side() > 0 ? Skin.fair() : a.side() < 0 ? Skin.foul() : Skin.GOLD));
                 tip.add(Lettering.SMALL.key("dynasty.map.host.led", a.marshal(), a.soldiers()));
                 tip.add(Lettering.SMALL.key("dynasty.map.host." + a.stage(), a.against()));
                 if (a.hours() >= 0) {

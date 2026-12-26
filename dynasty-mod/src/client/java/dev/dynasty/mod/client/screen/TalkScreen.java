@@ -1,6 +1,7 @@
 package dev.dynasty.mod.client.screen;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.dynasty.mod.client.prefs.Pref;
 import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.client.sound.Chimes;
 import dev.dynasty.mod.client.ui.Area;
@@ -22,7 +23,8 @@ import net.minecraft.world.entity.Entity;
 
 /** A conversation: the words appear as they are spoken, the answers once they are said. */
 public final class TalkScreen extends Screen {
-    private static final float LETTERS = 2.1F;
+    /** Letters that appear in a tick, by how fast the player wants people to speak. */
+    private static final float[] SPEED = {1.1F, 2.1F, 4.5F};
     /** Letters between one sound of a voice and the next. */
     private static final int BREATH = 70;
     private static final int ROW = 15;
@@ -60,6 +62,7 @@ public final class TalkScreen extends Screen {
             t.answered = false;
             t.spoken = 0;
             t.rebuildWidgets();
+            t.triggerImmediateNarration(false);
         } else {
             client.gui.setScreen(new TalkScreen(say));
         }
@@ -69,6 +72,12 @@ public final class TalkScreen extends Screen {
     /** @return what is being said */
     public String words() {
         return say.text().show().getString();
+    }
+
+    /** A narrator reads out who speaks and what they say. */
+    @Override
+    public Component getNarrationMessage() {
+        return Component.empty().append(say.name().show()).append(": ").append(say.text().show());
     }
 
     /** Ends the conversation. */
@@ -153,11 +162,11 @@ public final class TalkScreen extends Screen {
             for (String need : a.needs().split(",")) {
                 needs.append(needs.getSiblings().isEmpty() ? Component.empty() : Component.literal(", ")).append(need(need));
             }
-            out.append(Lettering.SMALL.of(needs.append("] ")).copy().withColor(a.open() ? 0xFF9CC58A : 0xFFC06A56));
+            out.append(Lettering.SMALL.of(needs.append("] ")).copy().withColor(a.open() ? Skin.fair() : Skin.foul()));
         }
         if (!a.way().isEmpty()) {
             Component way = a.odds() == 0 ? Component.translatable("dynasty.way." + a.way() + ".spent") : Component.translatable("dynasty.way." + a.way(), a.odds());
-            int hue = a.odds() == 0 ? 0xFF7C7064 : a.odds() >= 60 ? 0xFF9CC58A : a.odds() >= 35 ? 0xFFE3BE6A : 0xFFD9825F;
+            int hue = a.odds() == 0 ? 0xFF7C7064 : a.odds() >= 60 ? Skin.fair() : a.odds() >= 35 ? 0xFFE3D6A8 : Skin.foul();
             out.append(Lettering.SMALL.of(Component.literal("[").append(way).append("] ")).copy().withColor(hue));
         }
         return out.append(Lettering.BODY.of(a.text().show()));
@@ -265,7 +274,7 @@ public final class TalkScreen extends Screen {
         g.fillGradient(0, height / 2, width, height - bar, 0x00000000, 0xA0000000);
         if (!isSaid() && !Vow.isSilent()) {
             float before = spoken;
-            spoken += LETTERS * ticks;
+            spoken += Pref.SPEECH.get() == 3 ? letters : SPEED[Pref.SPEECH.get()] * ticks;
             Entity who = partner(minecraft);
             if (who != null && (before == 0 || (int) (before / BREATH) != (int) (spoken / BREATH))) {
                 Chimes.murmur(who);

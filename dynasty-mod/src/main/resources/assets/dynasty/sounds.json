@@ -1176,5 +1176,101 @@
     "sounds": [
       "dynasty:ui/rite_1"
     ]
+  },
+  "air.shore": {
+    "sounds": [
+      {
+        "name": "dynasty:air/shore",
+        "stream": true
+      }
+    ]
+  },
+  "air.heights": {
+    "sounds": [
+      {
+        "name": "dynasty:air/heights",
+        "stream": true
+      }
+    ]
+  },
+  "air.woods": {
+    "sounds": [
+      {
+        "name": "dynasty:air/woods",
+        "stream": true
+      }
+    ]
+  },
+  "air.sands": {
+    "sounds": [
+      {
+        "name": "dynasty:air/sands",
+        "stream": true
+      }
+    ]
+  },
+  "air.marsh": {
+    "sounds": [
+      {
+        "name": "dynasty:air/marsh",
+        "stream": true
+      }
+    ]
+  },
+  "music.celestine": {
+    "sounds": [
+      {
+        "name": "dynasty:music/celestine",
+        "stream": true
+      }
+    ]
+  },
+  "music.war": {
+    "sounds": [
+      {
+        "name": "dynasty:music/war",
+        "stream": true
+      }
+    ]
+  },
+  "music.court": {
+    "sounds": [
+      {
+        "name": "dynasty:music/court",
+        "stream": true
+      }
+    ]
+  },
+  "music.vaelmark": {
+    "sounds": [
+      {
+        "name": "dynasty:music/vaelmark",
+        "stream": true
+      }
+    ]
+  },
+  "music.sarith": {
+    "sounds": [
+      {
+        "name": "dynasty:music/sarith",
+        "stream": true
+      }
+    ]
+  },
+  "music.druhmar": {
+    "sounds": [
+      {
+        "name": "dynasty:music/druhmar",
+        "stream": true
+      }
+    ]
+  },
+  "music.grael": {
+    "sounds": [
+      {
+        "name": "dynasty:music/grael",
+        "stream": true
+      }
+    ]
   }
 }

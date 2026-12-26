@@ -91,6 +91,7 @@ final class Presence {
         Campaign c = hero.campaign();
         BlockPos at = hero.player().blockPosition();
         String z = "wild";
+        String people = "";
         String kind = "";
         String known = "";
         Line name = Line.NONE;
@@ -107,6 +108,7 @@ final class Presence {
             SitePlan plan = c.planAt(at, 6);
             if (plan != null) {
                 z = Townsfolk.zone(plan);
+                people = plan.info().culture().path();
                 known = Chronicle.settlement(plan.info().site().id().value());
                 name = Line.plain(plan.info().name());
             } else {
@@ -147,7 +149,7 @@ final class Presence {
         }
         List<Lead> leads = hero.isMade() ? Lead.open(Campaign.rules().leads().values(), hero) : List.of();
         Map<String, String> names = hero.names();
-        Topics.World now = new Topics.World(c.day(), c.minute(), name, z, marks(at, leads), names, hero.company().health(),
+        Topics.World now = new Topics.World(c.day(), c.minute(), name, z, people, marks(at, leads), names, hero.company().health(),
                 hero.saga().contracts().stream().map(w -> new Topics.Work(w.id(), Counters.title(hero, w), Counters.text(hero, w), Counters.step(hero, w), w.isReady())).toList(),
                 leads.stream().map(l -> new Topics.Lead(Line.fill("dynasty.lead." + l.id(), l.text(), names), Line.fill("dynasty.lead." + l.id() + ".how", l.how(), names))).toList());
         if (!now.equals(told)) {

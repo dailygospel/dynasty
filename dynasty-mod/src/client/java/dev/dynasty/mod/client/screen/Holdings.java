@@ -149,7 +149,7 @@ final class Holdings {
         int tx = a.getX() + 23;
         int end = a.getX() + a.getWidth() - 5;
         Skin.right(g, far, end, a.getY() + 3, sought(s) ? Skin.WAX : Skin.FADED, false);
-        g.text(font(), font().split(Lettering.BOLD.of(where(s)), end - tx - Skin.width(far) - 4).getFirst(), tx, a.getY() + 3, Skin.INK, false);
+        g.text(font(), Skin.fit(where(s), end - tx - Skin.width(far) - 4, Lettering.BOLD, Lettering.SMALL), tx, a.getY() + 3, Skin.INK, false);
         int room = (end - tx) / 18;
         boolean all = s.things().size() <= room;
         for (int i = 0; i < (all ? s.things().size() : room - 1); i++) {
@@ -185,7 +185,7 @@ final class Holdings {
     private static void line(GuiGraphicsExtractor g, Area a, String icon, Component text, boolean lit) {
         Skin.well(g, a.getX(), a.getY(), a.getWidth(), a.getHeight(), false, lit);
         Skin.emblem(g, icon, a.getX() + 3, a.getY() + 2, 16);
-        g.text(font(), font().split(Lettering.BOLD.of(text), a.getWidth() - 28).getFirst(), a.getX() + 23, a.getY() + 6, Skin.INK, false);
+        g.text(font(), Skin.fit(text, a.getWidth() - 28, Lettering.BOLD, Lettering.SMALL), a.getX() + 23, a.getY() + 6, Skin.INK, false);
     }
 
     // ---- the page
@@ -224,7 +224,7 @@ final class Holdings {
             }
             g.item(s, lx, at);
             // The colours of the grades are made for dark ground.
-            g.text(font(), font().split(Lettering.BOLD.plain(s.getHoverName().getString()), LEFT - 22).getFirst(), lx + 21, at + 4, Skin.INK, false);
+            g.text(font(), Skin.fit(s.getHoverName(), LEFT - 22, Lettering.BOLD, Lettering.SMALL), lx + 21, at + 4, Skin.INK, false);
             if (over(g, lx, at, LEFT, 17)) {
                 g.setTooltipForNextFrame(font(), s, g.mouseX(), g.mouseY());
             }

@@ -104,6 +104,11 @@ public final class TownTour implements FabricClientGameTest {
         double d = Math.max(1, Math.hypot(dx, dz));
         Guide.look(context, s.x() + 0.5 + 6 * dx / d, eye, s.z() + 0.5 + 6 * dz / d, landmark.doorX(), eye + 4, landmark.doorZ());
         shoot(context, name + "-3-square");
+        if (Boolean.getBoolean("tour.pace")) {
+            // People need a while to come out and go about their day.
+            context.waitTicks(200);
+            Stacks.sample(context, name, 160);
+        }
         SitePlan.Piece keep = plan.pieces().stream().filter(p -> p.blueprint().function().equals("keep")).findFirst().orElse(null);
         Spot throne = keep == null ? null : keep.blueprint().anchors().stream().filter(a -> a.kind().equals("throne")).findFirst().map(keep::spot).orElse(null);
         if (throne != null) {

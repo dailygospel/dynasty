@@ -61,6 +61,12 @@ tasks.processResources {
 
 tasks.test { useJUnitPlatform() }
 
+// Unit tests see the client as well: what it decides without the game running can be tested without one.
+sourceSets.test {
+    compileClasspath += sourceSets["client"].output
+    runtimeClasspath += sourceSets["client"].output
+}
+
 // Headless server GameTests (`./gradlew :dynasty-mod:runGameTest`), in their own `gametest` source set so test
 // code never ships in the mod jar. eula=true accepts the Minecraft EULA for the throwaway test server only.
 fabricApi {

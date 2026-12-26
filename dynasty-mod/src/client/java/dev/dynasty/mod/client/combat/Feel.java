@@ -1,6 +1,7 @@
 package dev.dynasty.mod.client.combat;
 
 import dev.dynasty.mod.client.fx.Clash;
+import dev.dynasty.mod.client.prefs.Pref;
 import dev.dynasty.mod.combat.Combat;
 import dev.dynasty.mod.combat.net.CombatFx;
 import net.minecraft.client.Minecraft;
@@ -55,9 +56,9 @@ public final class Feel {
         return ROLL.at(partial) * scale();
     }
 
-    /** Goes by the game's own setting for being shaken, for those whom it makes ill. */
+    /** Goes by the settings for being shaken, Minecraft's and ours, for those whom it makes ill. */
     private static float scale() {
-        return Minecraft.getInstance().options.damageTiltStrength().get().floatValue();
+        return Minecraft.getInstance().options.damageTiltStrength().get().floatValue() * Pref.SHAKE.share();
     }
 
     /** Kicks the view: to the right and down, in degrees. */

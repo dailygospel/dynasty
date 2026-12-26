@@ -7,6 +7,7 @@ inscriptions; the name of the game and of great places is Cinzel, large enough t
 Everything that is read uses Minecraft's own letters (see the providers below); only titles have a face of their own.
 """
 import json
+import unicodedata
 from pathlib import Path
 
 import numpy as np
@@ -74,10 +75,40 @@ def lettered(high):
     return out
 
 
+# What other languages put over their letters, two pixels high and one above the letter.
+MARKS = {"\u0300": "##.,.##", "\u0301": ".##,##.", "\u0302": ".##.,#..#", "\u0303": ".#.#,#.#.", "\u0304": "....,####", "\u0306": "#..#,.##.", "\u0307": "##,##", "\u0308": "##.##,##.##",
+         "\u030a": ".##.,.##.", "\u030b": ".#.#,#.#.", "\u030c": "#..#,.##."}
+BELOW = {"\u0327", "\u0328", "\u0326"}
+
+
+def marked(letters):
+    """All letters of the Latin alphabets of Europe that are one of `letters` with a mark: (sign, rows of bits, three rows of it above the letter and one below)."""
+    out = []
+    for sign in map(chr, range(0xC0, 0x180)):
+        parts = unicodedata.normalize("NFD", sign)
+        if len(parts) != 2 or parts[0] not in letters or parts[1] not in MARKS and parts[1] not in BELOW:
+            continue
+        a = np.pad(letters[parts[0]], ((3, 1), (0, 0)))
+        middle = a.shape[1] / 2
+        if parts[1] in BELOW:
+            a[-1, int(middle):int(middle) + 2] = True
+        else:
+            m = np.array([[c == "#" for c in r] for r in MARKS[parts[1]].split(",")])
+            wide = max(a.shape[1], m.shape[1])
+            a = np.pad(a, ((0, 0), (0, wide - a.shape[1])))
+            left = round((wide - m.shape[1]) / 2)
+            a[:2, left:left + m.shape[1]] = m
+        out.append((sign, a))
+    return out
+
+
 def headings(name, tall, small, gap):
     """Capitals of two sizes instead of large and small letters. What is not among them comes from Minecraft's own font."""
-    glyphs = [(k, v) for k, v in lettered(tall).items()] + [(k.lower(), v) for k, v in lettered(small).items() if k.isalpha()]
-    sheet(name, [(k, np.pad(v, ((tall - len(v), 1), (0, 9 - v.shape[1])))) for k, v in glyphs], 9, tall + 1, tall, gap)
+    large, little = lettered(tall), {k.lower(): v for k, v in lettered(small).items() if k.isalpha()}
+    glyphs = [*large.items(), *little.items()]
+    plain = sheet(name, [(k, np.pad(v, ((tall - len(v), 1), (0, 9 - v.shape[1])))) for k, v in glyphs], 9, tall + 1, tall)
+    foreign = sheet(name + "_marked", [(k, np.pad(v, ((tall + 4 - len(v), 0), (0, 9 - v.shape[1])))) for k, v in marked(large) + marked(little)], 9, tall + 4, tall + 3)
+    write(name, [space(gap), plain, foreign, *VANILLA])
 
 
 def cut(font, sign, w, h, base):
@@ -106,11 +137,15 @@ def face(name, size, gap):
             if a is not None:
                 glyphs.append((sign, a))
                 break
-    sheet(name, glyphs, w, h, base, gap)
+    write(name, [space(gap), sheet(name, glyphs, w, h, base), *VANILLA])
 
 
-def sheet(name, glyphs, w, h, base, gap):
-    """Writes cells of one size and the font that uses them, whose letters stand `base` pixels below the top of their cells."""
+def space(gap):
+    return {"type": "space", "advances": {" ": gap}}
+
+
+def sheet(name, glyphs, w, h, base):
+    """Writes cells of one size and says how a font uses them; the letters stand `base` pixels below the top of their cells."""
     rows = -(-len(glyphs) // ACROSS)
     pic = np.zeros((rows * h, ACROSS * w, 4), np.uint8)
     pic[..., :3] = 255
@@ -121,12 +156,11 @@ def sheet(name, glyphs, w, h, base, gap):
         chars[y][x] = sign
     (OUT / "textures/font").mkdir(parents=True, exist_ok=True)
     Image.fromarray(pic).save(OUT / f"textures/font/{name}.png", optimize=True)
-    write(name, [{"type": "space", "advances": {" ": gap}},
-                 {"type": "bitmap", "file": f"dynasty:font/{name}.png", "height": h, "ascent": base, "chars": ["".join(r) for r in chars]}, *VANILLA])
+    return {"type": "bitmap", "file": f"dynasty:font/{name}.png", "height": h, "ascent": base, "chars": ["".join(r) for r in chars]}
 
 
-def write(name, providers, space="dynasty"):
-    path = OUT.parent / space / f"font/{name}.json"
+def write(name, providers):
+    path = OUT / f"font/{name}.json"
     path.write_text(json.dumps({"providers": providers}, indent=2) + "\n")
 
 

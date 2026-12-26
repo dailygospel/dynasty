@@ -17,6 +17,7 @@ import dev.dynasty.terrain.Delve;
 import dev.dynasty.terrain.SitePlan;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -120,7 +121,7 @@ final class Gossip {
             all.addAll(danger());
         }
         c.sim().state().chronicle().reversed().stream().filter(e -> e.args().contains(town.name())).findFirst()
-                .ifPresent(e -> all.addAll(ways("life.past", e.describe(c.sim().content()), town.name())));
+                .ifPresent(e -> all.addAll(ways("life.past", past(e), town.name())));
         return fresh(all);
     }
 
@@ -177,12 +178,21 @@ final class Gossip {
         return "@dynasty.way." + names[Math.floorMod(Math.round((float) a / 45), 8)];
     }
 
+    /** What the chronicle says, in whatever language the player reads. */
+    private String past(ChronicleEntry e) {
+        Map<String, String> names = new HashMap<>();
+        for (int i = 0; i < e.args().size(); i++) {
+            names.put(Integer.toString(i), e.args().get(i));
+        }
+        return Line.fill("dynasty.chronicle." + e.kind().key(), c.sim().content().text().get(e.kind().key()), names).nested();
+    }
+
     private Line realm() {
         StateView s = c.sim().state();
         var kingdom = s.kingdoms().get(s.kingdomOf(town));
         long holdings = s.settlements().values().stream().filter(x -> !x.ruined() && s.kingdomOf(x).equals(kingdom.id())).count();
         List<ChronicleEntry> past = s.chronicle();
-        String last = past.isEmpty() ? "" : past.get(past.size() - 1).describe(c.sim().content());
+        String last = past.isEmpty() ? "" : past(past.get(past.size() - 1));
         return Line.of("dynasty.gossip.realm", kingdom.name(), Townsfolk.styled(c, s.lords().get(kingdom.ruler())), holdings, last);
     }
 
@@ -217,7 +227,7 @@ final class Gossip {
         all.add(fresh(dear()));
         List<ChronicleEntry> past = s.chronicle();
         for (int i = Math.max(0, past.size() - 5); i < past.size(); i++) {
-            all.add(Line.of("dynasty.gossip.chronicle", past.get(i).describe(c.sim().content())));
+            all.add(Line.of("dynasty.gossip.chronicle", past(past.get(i))));
         }
         return all.get(hero.player().getRandom().nextInt(all.size()));
     }

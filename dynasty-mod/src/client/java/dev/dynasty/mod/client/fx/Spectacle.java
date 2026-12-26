@@ -387,10 +387,20 @@ public final class Spectacle {
         for (int i = 0; i < n; i++) {
             double a = i * Math.TAU / Math.max(1, n) + r().nextDouble() * 0.3;
             double d = (0.45 + 0.35 * r().nextDouble()) * k;
-            double tall = (0.5 + 0.5 * r().nextDouble()) * k;
+            double tall = (0.6 + 0.7 * r().nextDouble()) * k;
+            double lean = (r().nextDouble() - 0.5) * 0.7;
+            int after = r().nextInt(3);
+            int life = 50 + r().nextInt(24);
             Vec3 p = new Vec3(at.x + Math.cos(a) * d, g + tall * 0.42, at.z + Math.sin(a) * d);
-            Motes.light(Cell.SHARD, p).size(tall * 0.12, tall * 0.62).ease(9).roll((r().nextDouble() - 0.5) * 0.7, 0).tint(Hues.FROST.core(), Hues.FROST.body())
-                    .after(r().nextInt(3)).strength(1, 0.04).life(34 + r().nextInt(16));
+            // The ice itself, which can be seen by day as well, and the light in it.
+            Motes.mist(Cell.SHARD, p).size(tall * 0.14, tall * 0.66).ease(9).roll(lean, 0).tint(0xD8F1FF, 0x8FC4E8).after(after).strength(0.95, 0.03).life(life);
+            Motes.light(Cell.SHARD, p).size(tall * 0.12, tall * 0.62).ease(9).roll(lean, 0).tint(Hues.FROST.core(), Hues.FROST.body()).after(after).strength(0.55, 0.04).life(life);
+        }
+        // Cold air creeps outwards along the ground.
+        for (int i = Motes.share(9); i > 0; i--) {
+            double a = angle();
+            Motes.cloud(new Vec3(at.x + Math.cos(a) * 0.5 * k, g + 0.16, at.z + Math.sin(a) * 0.5 * k)).fly(Math.cos(a) * 0.07, 0, Math.sin(a) * 0.07).drag(0.94).after(r().nextInt(8))
+                    .size(0.35 * k, 0.95 * k).ease(1.6).roll(angle(), 0.008).tint(0xEAF7FF, 0xBFDDF2).strength(0.5, 0.1).life(44 + r().nextInt(26));
         }
     }
 

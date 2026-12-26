@@ -547,7 +547,17 @@ A new tale is an entry in `work.json`. `SEARCH` and `LETTER` also need a greetin
 
 ### Sound
 
-`Score` chooses the music by place, hour, danger and boss, and fades between pieces; beds of air (day, night, town, vault) lie under it. Every sound is built from real recordings by `tools/art/recordings.py`, and the music is played on sampled instruments by `tools/art/music.py`; origins are in `art-src/audio/SOURCES.md`. Men and women have voices of their own (`DynastySounds.Voice`).
+`Score` chooses the music by place, people, hour, danger and boss, and fades between pieces: each of the six peoples has a tune of its own for its towns, castles have one, and so does a battle from the moment its lines form. Beds of air lie under it: day, night, town, vault, and in the wild the one that belongs to the land (shore, heights, woods, sands, marsh). A bed changes only after two and a half seconds in the new land, so that a border does not make it flutter. Every sound is built from real recordings by `tools/art/recordings.py`, and the music is played on sampled instruments by `tools/art/music.py`; origins are in `art-src/audio/SOURCES.md`. Music lies at -18 LUFS. Men and women have voices of their own (`DynastySounds.Voice`).
+
+### Settings (M11)
+
+`SettingsScreen` has three pages: comfort, reading and speed. What can be chosen is listed in `Pref`, and `Prefs` keeps it on the player's machine, for all campaigns. Effects ask for it where they are made: shake, flashes, held or pressed wheels, size of speech, how long news stay, hints, ground behind words, colours that do not rest on red and green. Conversations, news and hints go to Minecraft's narrator when that is switched on.
+
+Speed: the player names a frame rate, and `Governor` takes away splendour one step at a time when pictures come too slowly for two seconds, and gives it back for a trial after some time without trouble. After a trial that failed it waits twice as long, so that nothing goes up and down for ever. "Measure the frame rate" (`Stopwatch`) times every frame for a minute and writes `dynasty-pace.txt`.
+
+### Languages (M11)
+
+Everything the game says is in `lang/en_us.json`, with gaps for names and numbers. [TRANSLATING.md](TRANSLATING.md) tells how to make another language; `LanguageTest` holds the files together.
 
 ---
 

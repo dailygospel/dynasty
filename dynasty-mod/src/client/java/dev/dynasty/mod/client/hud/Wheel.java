@@ -4,6 +4,7 @@ import dev.dynasty.combat.Act;
 import dev.dynasty.combat.Fighter;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.client.combat.OwnFight;
+import dev.dynasty.mod.client.prefs.Pref;
 import dev.dynasty.mod.client.saga.Known;
 import dev.dynasty.mod.client.sound.Chimes;
 import dev.dynasty.mod.client.ui.Lettering;
@@ -35,6 +36,8 @@ public final class Wheel {
     private static final int RADIUS = 55;
 
     private static int held;
+    /** Whether the key has been let go since it opened. */
+    private static boolean let;
     private static float open;
     private static double x;
     private static double y;
@@ -112,12 +115,17 @@ public final class Wheel {
         if (picked.equals(sheet.ready()) || !sheet.wheel().contains(picked)) {
             picked = "";
         }
+        // Some would rather not hold a key down: then it stays open until the key is struck once more.
+        let = isOpen() && (let || !key.isDown());
+        boolean struck = false;
         while (key.consumeClick()) {
             if (held == 0) {
                 held = 1;
+            } else if (let) {
+                struck = true;
             }
         }
-        if (held > 0 && key.isDown()) {
+        if (held > 0 && !struck && (key.isDown() || Pref.WHEEL.isOn() && isOpen())) {
             held++;
             if (held == TAP + 1) {
                 x = 0;
@@ -215,7 +223,7 @@ public final class Wheel {
                 g.text(font, lines.get(i), -font.width(lines.get(i)) / 2, -1 - 10 * (lines.size() - i), Notices.tint(Skin.GOLD, k), true);
             }
             Skin.centred(g, Known.isFree(chosen.id()) ? Lettering.SMALL.key("dynasty.hud.free") : Lettering.SMALL.key("dynasty.hud.mana", (int) Math.round(chosen.cost(sheet, Campaign.rules()))), 0, 2,
-                    Notices.tint(canPay(sheet, chosen) ? 0xFF9CCBF2 : 0xFFE8907A, k), true);
+                    Notices.tint(canPay(sheet, chosen) ? 0xFF9CCBF2 : Skin.foul(), k), true);
         }
         pose.popMatrix();
     }
