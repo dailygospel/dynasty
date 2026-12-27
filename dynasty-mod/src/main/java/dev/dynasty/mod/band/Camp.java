@@ -2,6 +2,7 @@ package dev.dynasty.mod.band;
 
 import dev.dynasty.mod.block.DynastyBlocks;
 import dev.dynasty.mod.people.Footing;
+import dev.dynasty.mod.worldgen.Daylight;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -221,5 +222,6 @@ public final class Camp {
 
     private static void set(ServerLevel level, BlockPos p, BlockState s) {
         level.setBlock(p, s, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        Daylight.follow(level, p);
     }
 }

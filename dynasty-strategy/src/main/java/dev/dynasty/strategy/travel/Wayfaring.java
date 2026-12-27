@@ -12,6 +12,7 @@ import dev.dynasty.strategy.worldgen.ContinentMap;
 import dev.dynasty.strategy.worldgen.PointOfInterest;
 import dev.dynasty.strategy.worldgen.Road;
 import dev.dynasty.strategy.worldgen.SettlementSite;
+import dev.dynasty.strategy.worldgen.SettlementType;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -20,7 +21,7 @@ import java.util.PriorityQueue;
 import java.util.SplittableRandom;
 
 /**
- * Who is on the road. The head of every landed house rides from one holding to the next with a few soldiers, and outlaws
+ * Who is on the road. The head of every landed house visits other holdings with a few soldiers and comes home in between, and outlaws
  * gather in their hideouts where the land is badly guarded, which makes it less safe still. A party that comes close to a hideout thins it out.
  */
 public final class Wayfaring {
@@ -130,10 +131,16 @@ public final class Wayfaring {
     private void raise(WorldState state, long tick) {
         for (Clan c : state.clans().values()) {
             if (!c.extinct() && !state.parties().containsKey(c.head()) && !state.isCalled(c.head()) && leads(state, c, c.head())) {
-                Settlement seat = state.holdings(c.id()).get(0);
+                Settlement seat = seat(state, c);
                 state.put(new Party(c.head(), size(c), seat.id(), List.of(), 0, tick + 6 + c.id().value() * 7L % 40));
             }
         }
+    }
+
+    /** Where a house is at home: its castle, or whatever it has if it has none. */
+    private Settlement seat(WorldState state, Clan clan) {
+        List<Settlement> own = state.holdings(clan.id());
+        return own.stream().filter(s -> map.site(s.id()).type() == SettlementType.CASTLE).findFirst().orElse(own.getFirst());
     }
 
     /**
@@ -152,7 +159,7 @@ public final class Wayfaring {
             // Drawn for everyone, so that one lord's day never depends on another's.
             SplittableRandom own = rng.split();
             if (p.marching()) {
-                Party moved = march(p, own, tick);
+                Party moved = march(state, p, own, tick);
                 state.put(moved);
                 patrol(state, moved, own);
             } else if (tick >= p.restUntil() && !state.isCalled(p.leader())) {
@@ -161,7 +168,7 @@ public final class Wayfaring {
         }
     }
 
-    private Party march(Party p, SplittableRandom rng, long tick) {
+    private Party march(WorldState state, Party p, SplittableRandom rng, long tick) {
         double along = p.along() + PACE;
         SettlementId at = p.at();
         List<SettlementId> route = new ArrayList<>(p.route());
@@ -170,13 +177,26 @@ public final class Wayfaring {
             return new Party(p.leader(), p.soldiers(), at, route, along, p.restUntil());
         }
         at = route.remove(0);
-        return new Party(p.leader(), p.soldiers(), at, route, 0, tick + (route.isEmpty() ? 12 + rng.nextInt(48) : 0));
+        if (!route.isEmpty()) {
+            return new Party(p.leader(), p.soldiers(), at, route, 0, tick);
+        }
+        Clan clan = state.clans().get(state.lords().get(p.leader()).clan());
+        boolean home = !state.holdings(clan.id()).isEmpty() && seat(state, clan).id().equals(at);
+        // Whoever has business with a lord has to find them at home now and then.
+        return new Party(p.leader(), p.soldiers(), at, route, 0, tick + (home ? 48 + rng.nextInt(72) : 12 + rng.nextInt(24)));
     }
 
     private Party depart(WorldState state, Party p, SplittableRandom rng, long tick) {
         Clan clan = state.clans().get(state.lords().get(p.leader()).clan());
-        // Mostly their own land, now and then court.
         List<Settlement> choice = new ArrayList<>(state.holdings(clan.id()));
+        if (!choice.isEmpty() && rng.nextInt(4) > 0) {
+            SettlementId home = seat(state, clan).id();
+            List<SettlementId> back = home.equals(p.at()) ? List.of() : route(map, p.at(), home);
+            if (!back.isEmpty()) {
+                return new Party(p.leader(), p.soldiers(), p.at(), back, 0, tick);
+            }
+        }
+        // Mostly their own land, now and then court.
         choice.add(state.settlements().get(state.kingdoms().get(clan.kingdom()).capital()));
         List<Settlement> realm = state.holdings(clan.kingdom());
         choice.add(realm.get(rng.nextInt(realm.size())));

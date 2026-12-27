@@ -113,6 +113,35 @@ final class Throne {
         return m != null && Sovereignty.canWed(world(hero), own.id(), m.id()) ? m : null;
     }
 
+    /** Whether a lord with nobody to give away can still say who has: only to somebody with a house of their own and nobody in it. */
+    static boolean isMatchmaker(Hero hero, LordId id) {
+        Clan own = Court.own(hero);
+        return own != null && head(hero, own).spouse().isEmpty() && match(hero, id) == null;
+    }
+
+    /** Which houses close by have somebody to marry, and whom to ask. */
+    static Line matches(Hero hero) {
+        Clan own = Court.own(hero);
+        if (own == null) {
+            return Line.NONE;
+        }
+        StateView s = world(hero);
+        var map = hero.campaign().sim().map();
+        record Hope(Clan house, Lord who, Settlement seat, double far) {
+        }
+        List<Hope> all = new ArrayList<>();
+        for (Clan c : s.clans().values()) {
+            Lord m = Sovereignty.match(s, c.id());
+            if (m != null && Sovereignty.canWed(s, own.id(), m.id())) {
+                s.holdings(c.id()).stream().map(h -> new Hope(c, m, h, Math.hypot(map.site(h.id()).x() - hero.player().getX(), map.site(h.id()).z() - hero.player().getZ())))
+                        .min(Comparator.comparingDouble(Hope::far)).ifPresent(all::add);
+            }
+        }
+        all.sort(Comparator.comparingDouble(Hope::far));
+        return all.isEmpty() ? Line.of("dynasty.throne.matches.none") : Line.of("dynasty.throne.matches", all.stream().limit(3)
+                .map(h -> h.who().name() + " (" + head(hero, h.house()).name() + " " + h.house().name() + ", " + h.seat().name() + ")").collect(Collectors.joining(", ")));
+    }
+
     /** What a lord makes of the player's crown: as their liege, or as somebody else's. */
     static Line stance(Hero hero, LordId id) {
         Kingdom k = own(hero);

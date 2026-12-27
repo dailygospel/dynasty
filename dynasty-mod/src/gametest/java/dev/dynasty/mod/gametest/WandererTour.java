@@ -13,6 +13,9 @@ import dev.dynasty.mod.band.Rifts;
 import dev.dynasty.mod.block.DynastyBlocks;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.mount.Horses;
+import dev.dynasty.mod.saga.Law;
+import dev.dynasty.mod.worldgen.CellarGameTests;
+import dev.dynasty.mod.worldgen.Cellars;
 import dev.dynasty.rpg.Saga;
 import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.client.campaign.Atlas;
@@ -53,6 +56,7 @@ import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.net.Wish;
 import dev.dynasty.mod.people.Footing;
 import dev.dynasty.mod.people.Ways;
+import dev.dynasty.terrain.SitePlan;
 import dev.dynasty.terrain.Trails;
 import dev.dynasty.mod.people.Retinue;
 import dev.dynasty.mod.people.Townsfolk;
@@ -95,6 +99,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
@@ -134,6 +139,8 @@ public final class WandererTour implements FabricClientGameTest {
     /** What the crown is asked for: a castle or a town. Not every crown has a town to spare; seed 1 has. */
     private static final SettlementType SEAT = SettlementType.valueOf(System.getProperty("tour.seat", "castle").toUpperCase(java.util.Locale.ROOT));
     private static final int LOAD_TICKS = 6000;
+    /** A saved world to go on in, {@code -Dtour.world=/path/to/saves/World}, with the chapters that are still to be played; without it a new one is made. */
+    private static final String WORLD = System.getProperty("tour.world", "");
     /** Whether any picture is to be taken at all, and a small window would only spoil it. */
     private static final boolean BLIND = FAST && System.getProperty("tour.pictures", "").isEmpty();
 
@@ -154,7 +161,14 @@ public final class WandererTour implements FabricClientGameTest {
         });
         context.waitTicks(20);
         shoot("title");
-        create();
+        if (WORLD.isEmpty()) {
+            create();
+        } else {
+            context.runOnClient(m -> OlderTour.copy(java.nio.file.Path.of(WORLD), m.getLevelSource().getBaseDir().resolve("Older")));
+            OlderTour.open(context);
+            context.waitTicks(100);
+            Stream.of(System.getProperty("tour.deeds", "").split(",")).filter(d -> !d.isBlank()).forEach(this::deed);
+        }
         if (System.getProperty("dynasty.chapters", "").equals("drill")) {
             drill();
         } else {
@@ -193,6 +207,7 @@ public final class WandererTour implements FabricClientGameTest {
         // Before there is a holding: nobody is a thief in a village of their own.
         chapter("meal", this::meal);
         chapter("theft", this::theft);
+        chapter("burglary", this::burglary);
         chapter("lodging", this::lodging);
         chapter("plunder", this::plunder);
         chapter("service", this::service);
@@ -457,6 +472,9 @@ public final class WandererTour implements FabricClientGameTest {
     private void chapter(String name, Runnable play) {
         String only = System.getProperty("dynasty.chapters", "");
         if (!only.isEmpty() && !List.of(only.split(",")).contains(name)) {
+            if (!WORLD.isEmpty()) {
+                return;
+            }
             // What a skipped chapter would have changed.
             switch (name) {
                 case "arrival" -> List.of("set met_maud", "start arrival", "finish arrival").forEach(this::deed);
@@ -770,7 +788,7 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(20);
         shoot("herd-tamed");
         Guide.onServer(context, (server, player) -> player.stopRiding());
-        go(campaignMark("corvane"), 4);
+        go(townsman("innkeeper"), 2);
         context.waitTicks(40);
         talk(n -> n.role().id().equals("innkeeper"));
         say("looking for a horse");
@@ -1542,7 +1560,8 @@ public final class WandererTour implements FabricClientGameTest {
     private void company() {
         deed("coin 9000");
         deed("renown 30");
-        go(campaignMark("corvane"), 4);
+        // She only comes in once somebody is near the inn, and Corvane may live at the other end of the town.
+        go(seat("town/inn"), 3);
         context.waitTicks(40);
         talk(n -> n.role().id().equals("isolde"));
         context.waitTicks(40);
@@ -1660,7 +1679,7 @@ public final class WandererTour implements FabricClientGameTest {
     /** From a shirt to a harness: buys armour, has it bettered, and looks at all of it. */
     private void smith() {
         deed("coin 90000");
-        go(campaignMark("corvane"), 4);
+        go(townsman("smith"), 2);
         context.waitTicks(40);
         talk(n -> n.role().id().equals("smith"));
         say("I need armour");
@@ -1785,6 +1804,8 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(8);
         shoot("m5-book-company-full");
         close();
+        // Whoever is told to hold stays where they are for good, and so does everybody who joins later.
+        Guide.onServer(context, (server, player) -> Heroes.of(player).saga().company().order(Company.Order.FOLLOW));
     }
 
     /** Speaks to one of the companions and gives answers one after another; {@code a|b} takes whichever is offered. */
@@ -1917,7 +1938,7 @@ public final class WandererTour implements FabricClientGameTest {
         deed("coin 30000");
         deed("renown 200");
         deed("influence 60");
-        go(campaignMark("corvane"), 4);
+        go(townsman("innkeeper"), 2);
         context.waitTicks(40);
         talk(n -> n.role().id().equals("innkeeper"));
         say("looking for a horse");
@@ -2006,26 +2027,11 @@ public final class WandererTour implements FabricClientGameTest {
     /** Asks for a castle, puts up one smithy with builders and one house by hand, and leaves the rest to a governor. */
     private void rule() {
         List.of("coin 900000", "renown 400", "influence 400", "relation 60").forEach(this::deed);
-        go(campaignMark("captain"), 3);
-        lord();
-        say("favour to ask of the crown");
-        context.waitTicks(40);
-        shoot("m7-ask");
-        String none = SEAT == SettlementType.TOWN ? "Is there no town" : "Is there no castle";
-        if (offered(none)) {
-            // Wars have their own mind: not every crown has one to spare, and then somebody says so.
-            say(none);
-            context.waitTicks(60);
-            shoot("m7-none");
-            say("I'll ask again");
-            over();
-            System.out.println("[tour] nothing to rule: the crown has none to give");
+        // In a saved world the crown may have given one already.
+        boolean seated = standing(h -> (int) h.campaign().sim().state().holdings(house(h)).stream().filter(x -> x.type() == SEAT).count()) > 0;
+        if (!seated && !ask()) {
             return;
         }
-        say(SEAT == SettlementType.TOWN ? "A town, with its walls" : "A castle.");
-        context.waitTicks(60);
-        shoot("m7-seated");
-        over();
         SettlementId seat = new SettlementId(standing(h -> h.campaign().sim().state().holdings(house(h)).stream()
                 .filter(s -> s.type() == SEAT).findFirst().orElseThrow().id().value()));
         Guide.onServer(context, (server, player) -> {
@@ -2037,9 +2043,14 @@ public final class WandererTour implements FabricClientGameTest {
         talk(n -> "dynasty.role.steward".equals(n.purpose().title()));
         context.waitTicks(50);
         shoot("m7-steward");
-        say("start with the books");
-        say("Show me.");
-        books();
+        if (offered("start with the books")) {
+            say("start with the books");
+            say("Show me.");
+            books();
+        } else {
+            over();
+            ledger();
+        }
         shoot("m7-overview");
         for (String page : List.of("build", "houses", "orders", "governor", "stores")) {
             leaf(page);
@@ -2067,6 +2078,31 @@ public final class WandererTour implements FabricClientGameTest {
         }
     }
 
+    /** @return whether the crown has given anything */
+    private boolean ask() {
+        go(campaignMark("captain"), 3);
+        lord();
+        say("favour to ask of the crown");
+        context.waitTicks(40);
+        shoot("m7-ask");
+        String none = SEAT == SettlementType.TOWN ? "Is there no town" : "Is there no castle";
+        if (offered(none)) {
+            // Wars have their own mind: not every crown has one to spare, and then somebody says so.
+            say(none);
+            context.waitTicks(60);
+            shoot("m7-none");
+            say("I'll ask again");
+            over();
+            System.out.println("[tour] nothing to rule: the crown has none to give");
+            return false;
+        }
+        say(SEAT == SettlementType.TOWN ? "A town, with its walls" : "A castle.");
+        context.waitTicks(60);
+        shoot("m7-seated");
+        over();
+        return true;
+    }
+
     /** Marries, asks for walls if there are none yet, puts on a crown behind them, makes a law and hears what the lords make of it. */
     private void throne() {
         List.of("coin 900000", "renown 500", "influence 900", "relation 60").forEach(this::deed);
@@ -2089,6 +2125,12 @@ public final class WandererTour implements FabricClientGameTest {
             lord();
         } else {
             System.out.println("[tour] nobody to marry at the castle");
+            // Then they know who else has somebody.
+            say("How stands the realm");
+            say("looking for a match");
+            context.waitTicks(60);
+            shoot("m9-matches");
+            say("something else");
             over();
             deed("cue wedding");
             film("m9-wedding");
@@ -2176,14 +2218,16 @@ public final class WandererTour implements FabricClientGameTest {
         pick(Component.translatable("dynasty.throne.magic").getString());
         shoot("m9-magic-bare");
         over();
+        stock(seat, "mage_tower");
         AtomicReference<Box> plot = new AtomicReference<>();
         Guide.onServer(context, (server, player) -> {
             Campaign c = CampaignManager.campaign();
             Box b = Grounds.room(c, seat, "mage_tower", "town/mage_tower", 0).orElseThrow();
             var own = c.sim().state().clans().get(house(Heroes.of(player)));
             c.sim().apply(new dev.dynasty.strategy.sim.StrategicCommand.FillChest(own.id(), 500_000));
-            if (!c.sim().apply(new dev.dynasty.strategy.sim.HoldingCommand.Raise(seat, "mage_tower", "town/mage_tower", b, 0, 4)).accepted()) {
-                throw new AssertionError("No builders for the tower");
+            var sent = c.sim().apply(new dev.dynasty.strategy.sim.HoldingCommand.Raise(seat, "mage_tower", "town/mage_tower", b, 0, 4));
+            if (!sent.accepted()) {
+                throw new AssertionError("No builders for the tower: " + sent);
             }
             plot.set(b);
         });
@@ -2375,6 +2419,16 @@ public final class WandererTour implements FabricClientGameTest {
         books();
     }
 
+    /** Lays in what a building takes: after a war there may be nothing left, neither here nor at the market. */
+    private void stock(SettlementId seat, String building) {
+        Guide.onServer(context, (server, player) -> {
+            var sim = campaign().sim();
+            sim.stewardship().rules().buildings().get(building).goods().forEach((good, units) ->
+                    sim.apply(new dev.dynasty.strategy.sim.HoldingCommand.Store(seat, DynastyId.parse("dynasty:" + good), units * 2)));
+        });
+        context.waitTicks(10);
+    }
+
     /** Has builders put up a smithy, and looks in while they work. */
     private Box raise(SettlementId seat) {
         AtomicReference<Box> plot = new AtomicReference<>();
@@ -2384,6 +2438,7 @@ public final class WandererTour implements FabricClientGameTest {
         AtomicReference<Integer> floor = new AtomicReference<>();
         Guide.onServer(context, (server, player) -> floor.set(Footing.ground(player.level(), (int) middle(b, 0).x, (int) middle(b, 0).z).getY()));
         context.waitFor(m -> floor.get() != null, 100);
+        stock(seat, "smithy");
         // The blueprint has its front towards whoever looks north.
         Guide.onServer(context, (server, player) -> turn(player, player.position(), player.position().add(0, 1.6, -5)));
         context.waitTicks(10);
@@ -2962,7 +3017,7 @@ public final class WandererTour implements FabricClientGameTest {
     /** Buys a pie and a loaf at the inn, eats, is refused seconds, heals faster, comes back to a saved world still fed, and is hungry again in the end. */
     private void meal() {
         deed("coin 3000");
-        go(campaignMark("corvane"), 4);
+        go(townsman("innkeeper"), 2);
         context.waitTicks(40);
         talk(n -> n.role().id().equals("innkeeper"));
         say("Something to eat");
@@ -2977,8 +3032,10 @@ public final class WandererTour implements FabricClientGameTest {
         }
         close();
         // Alone, or a healer in the company would do what is measured here.
+        List<String> friends = new CopyOnWriteArrayList<>();
         Guide.onServer(context, (server, player) -> {
             var company = Heroes.of(player).saga().company();
+            company.people().stream().filter(f -> f.isCompanion()).forEach(f -> friends.add(f.kind()));
             List.copyOf(company.people()).forEach(f -> company.leave(f.id()));
             player.setHealth(player.getMaxHealth());
         });
@@ -3019,6 +3076,8 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(60);
         require("every meal is used up", h -> h.mending() == 1 && Math.round(h.player().getMaxHealth() * 5) == plain && h.player().getHealth() <= h.player().getMaxHealth());
         context.waitFor(m -> Math.round(OwnFight.fighter().most()) == 100, 60);
+        // The chapters after this one count on them again.
+        friends.forEach(f -> deed("join " + f));
     }
 
     // ---- thieves
@@ -3117,6 +3176,195 @@ public final class WandererTour implements FabricClientGameTest {
         require("the box gives everything back", h -> arms(h) == swords);
     }
 
+    /** A castle from below: in by the drain on foot, a full sack, one pair of eyes too many, a cell of the castle's own, and out again the way one came. */
+    private void burglary() {
+        SettlementId castle = campaign().homeland().castle();
+        SitePlan plan = campaign().plan(castle);
+        Guide.onServer(context, (server, player) -> player.teleportTo(server.overworld(), plan.info().site().x(), plan.info().site().groundY() + 30, plan.info().site().z(), Set.of(), 0, 60, true));
+        context.waitTicks(20);
+        AtomicReference<BlockPos> hatch = new AtomicReference<>();
+        AtomicReference<BlockPos> store = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            var level = server.overworld();
+            if (!Cellars.ready(level, plan)) {
+                throw new AssertionError("Nothing under " + plan.info().name());
+            }
+            hatch.set(CellarGameTests.hatch(level, plan));
+            store.set(under(plan, "cellarer"));
+            turn(player, Vec3.atBottomCenterOf(hatch.get()), Vec3.atCenterOf(hatch.get()).add(1, -1, 0));
+        });
+        context.waitFor(m -> store.get() != null, 200);
+        context.waitTicks(60);
+        shoot("burglary-hatch");
+        tread(store.get(), false);
+        shoot("burglary-store");
+        require("nobody minds who has taken nothing", h -> fined(h, castle) == 0 && !h.saga().rap().isLocked());
+        // Under the eyes of the cellarer.
+        for (int tries = 0; tries < 6 && standing(h -> fined(h, castle)) == 0; tries++) {
+            if (context.computeOnClient(m -> m.gui.screen() != null)) {
+                close();
+            }
+            rummage(false, false);
+            Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(60, 6, 60),
+                    n -> n.purpose() instanceof Townsfolk.Neighbour b && !b.isGuard()).stream().min(Comparator.comparingDouble(player::distanceToSqr)).ifPresent(n -> {
+                        Vec3 aside = player.position().add(player.getLookAngle().multiply(-1, 0, -1).normalize().scale(1.2));
+                        n.pose("", dev.dynasty.terrain.people.Stop.Rest.STAND);
+                        n.snapTo(aside.x, player.getY(), aside.z, player.getYRot(), 0);
+                        n.setYHeadRot(player.getYRot());
+                    }));
+            context.waitTicks(4);
+            use();
+            grab();
+        }
+        require("the castle wants its fine", h -> fined(h, castle) > 0);
+        arrested();
+        context.waitTicks(40);
+        shoot("burglary-arrest");
+        int swords = standing(WandererTour::arms);
+        say("I'll come quietly");
+        context.waitTicks(160);
+        shoot("burglary-cell");
+        require("it is the castle's own cell", h -> h.saga().rap().isLocked() && h.saga().rap().cell() == castle.value() && arms(h) == 0
+                && Cell.near(campaign(), castle).orElseThrow().holds(h.player().blockPosition()));
+        deed("breakout");
+        context.waitTicks(10);
+        require("the door is open", h -> !h.saga().rap().isLocked());
+        AtomicReference<BlockPos> beside = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            BlockPos box = Cell.near(campaign(), castle).orElseThrow().box();
+            beside.set(box.relative(player.level().getBlockState(box).getValue(dev.dynasty.mod.block.Strongbox.FACING)));
+        });
+        context.waitTicks(4);
+        tread(beside.get(), true);
+        Guide.onServer(context, (server, player) -> turn(player, player.position(), Vec3.atCenterOf(Cell.near(campaign(), castle).orElseThrow().box()).subtract(0, 0.2, 0)));
+        context.waitTicks(4);
+        use();
+        context.waitTicks(10);
+        require("the box gives everything back", h -> arms(h) == swords);
+        shoot("burglary-box");
+        tread(hatch.get(), true);
+        context.waitTicks(10);
+        shoot("burglary-out");
+        require("the thief is free, and wanted", h -> !h.saga().rap().isLocked() && fined(h, castle) > 0 && h.player().isAlive());
+        // Far away nobody follows.
+        go(campaignMark("maud"), 3);
+        context.waitTicks(100);
+        require("nobody hunts beyond the walls", h -> !Law.isFighting(h.player(), plan));
+        deed("pardon");
+        Guide.onServer(context, (server, player) -> Heroes.of(player).saga().rap().clear(castle.value()));
+        context.waitTicks(4);
+    }
+
+    private static int fined(Hero h, SettlementId place) {
+        return (int) h.saga().rap().fine(place.value(), h.campaign().day());
+    }
+
+    /** A place below a castle that somebody works at. */
+    private static BlockPos under(SitePlan plan, String anchor) {
+        return plan.below("undercroft").stream().flatMap(p -> p.blueprint().anchors().stream().filter(a -> a.kind().equals(anchor)).map(p::spot)).findFirst()
+                .map(s -> new BlockPos(s.x(), s.y(), s.z())).orElseThrow();
+    }
+
+    /** Where to stand in a block: in the middle, but clear of the rungs and the open hatch where there is a ladder. */
+    private static Vec3 footing(net.minecraft.world.level.BlockGetter level, BlockPos at) {
+        var s = level.getBlockState(at);
+        Vec3 middle = Vec3.atBottomCenterOf(at);
+        return s.is(net.minecraft.tags.BlockTags.CLIMBABLE) && s.hasProperty(BlockStateProperties.HORIZONTAL_FACING)
+                ? middle.add(s.getValue(BlockStateProperties.HORIZONTAL_FACING).getUnitVec3().scale(0.12)) : middle;
+    }
+
+    /**
+     * Walks underground with the keys, as a player does: opens what is shut, climbs what can be climbed.
+     *
+     * @param to where to
+     * @param hunted whether guards may be after the player, who then talks to none of them
+     */
+    private void tread(BlockPos to, boolean hunted) {
+        AtomicReference<List<BlockPos>> found = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> found.set(CellarGameTests.way(player.level(), player.blockPosition(), to)));
+        context.waitFor(m -> found.get() != null, 100);
+        List<BlockPos> way = found.get();
+        if (way.isEmpty()) {
+            throw new AssertionError("No way to " + to.toShortString());
+        }
+        int next = 0;
+        int stuck = 0;
+        while (next < way.size()) {
+            BlockPos goal = way.get(next);
+            boolean last = next == way.size() - 1;
+            if (hunted && context.computeOnClient(m -> m.gui.screen() instanceof TalkScreen)) {
+                context.getInput().releaseKey(o -> o.keyUp);
+                context.getInput().releaseKey(o -> o.keyJump);
+                say("You'll have to take me");
+                context.waitFor(m -> m.gui.screen() == null, 100);
+            }
+            if (hunted) {
+                Guide.onServer(context, (server, player) -> player.setHealth(player.getMaxHealth()));
+            }
+            // 0: there, 1: go, 2: go and climb or leap, 3: something is shut.
+            int what = context.computeOnClient(m -> {
+                Vec3 at = m.player.position();
+                Vec3 d = footing(m.level, goal).subtract(at);
+                double flat = d.horizontalDistance();
+                if (flat < (last ? 0.3 : 0.45) && d.y < 0.75 && d.y > -0.2) {
+                    return 0;
+                }
+                // The last is for a door that somebody has shut on whoever stands in it.
+                for (BlockPos p : List.of(goal, goal.above(), goal.above(2), m.player.blockPosition())) {
+                    var s = m.level.getBlockState(p);
+                    if (p.equals(m.player.blockPosition()) && !s.hasProperty(BlockStateProperties.DOOR_HINGE)) {
+                        continue;
+                    }
+                    if (s.hasProperty(BlockStateProperties.OPEN) && !s.getValue(BlockStateProperties.OPEN) && !s.is(net.minecraft.world.level.block.Blocks.IRON_DOOR)
+                            && at.distanceTo(Vec3.atCenterOf(p)) < 3.5 && (Math.abs(d.y) > 0.5 || s.hasProperty(BlockStateProperties.DOOR_HINGE) || p.equals(goal))) {
+                        Vec3 t = s.getShape(m.level, p).bounds().getCenter().add(Vec3.atLowerCornerOf(p)).subtract(m.player.getEyePosition());
+                        m.player.setYRot((float) Math.toDegrees(Math.atan2(-t.x, t.z)));
+                        m.player.setXRot((float) -Math.toDegrees(Math.atan2(t.y, t.horizontalDistance())));
+                        return 3;
+                    }
+                }
+                if (flat > 0.1) {
+                    m.player.setYRot((float) Math.toDegrees(Math.atan2(-d.x, d.z)));
+                }
+                m.player.setXRot(10);
+                return d.y > 0.55 ? 2 : 1;
+            });
+            if (what == 0) {
+                next++;
+                stuck = 0;
+                continue;
+            }
+            if (what == 3) {
+                context.getInput().releaseKey(o -> o.keyUp);
+                context.getInput().releaseKey(o -> o.keyJump);
+                context.waitTicks(2);
+                use();
+            } else {
+                double flat = context.computeOnClient(m -> footing(m.level, goal).subtract(m.player.position()).horizontalDistance());
+                if (flat > 0.1) {
+                    context.getInput().holdKey(o -> o.keyUp);
+                } else {
+                    context.getInput().releaseKey(o -> o.keyUp);
+                }
+                if (what == 2) {
+                    context.getInput().holdKey(o -> o.keyJump);
+                } else {
+                    context.getInput().releaseKey(o -> o.keyJump);
+                }
+                context.waitTick();
+            }
+            if (stuck++ > 160) {
+                shoot("stuck");
+                String where = context.computeOnClient(m -> m.player.position() + " in " + m.level.getBlockState(m.player.blockPosition()) + ", before " + m.level.getBlockState(goal));
+                throw new AssertionError("Stuck at " + where + " on the way to " + goal.toShortString() + ", step " + next + " of " + way.size());
+            }
+        }
+        context.getInput().releaseKey(o -> o.keyUp);
+        context.getInput().releaseKey(o -> o.keyJump);
+        context.waitTicks(5);
+        System.out.printf("[tour] walked %d blocks to %s%n", way.size(), to.toShortString());
+    }
+
     /** A bed at the inn is for whoever pays; anybody else's is a crime, seen or not. */
     private void lodging() {
         go(campaignMark("corvane"), 4);
@@ -3149,7 +3397,7 @@ public final class WandererTour implements FabricClientGameTest {
         require("whoever is seen is fined and stays awake", h -> fined(h) == dev.dynasty.rpg.crime.Rap.TRESPASS && h.campaign().day() == before && !h.saga().rap().isLocked());
         deed("pardon");
         // Paid, and slept in later.
-        go(campaignMark("corvane"), 4);
+        go(townsman("innkeeper"), 2);
         talk(n -> n.role().id().equals("innkeeper"));
         int purse = standing(h -> (int) h.sheet().purse());
         say("A bed for the night");
@@ -3218,6 +3466,16 @@ public final class WandererTour implements FabricClientGameTest {
         go(campaignMark("rook"), 4);
         context.waitTicks(100);
         rummage(true, false);
+        // Under the eyes of one of them; the others may sit with their backs to it.
+        Guide.onServer(context, (server, player) -> {
+            HumanoidNpc n = player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(40), o -> o.isOutlaw() && o.isAlive()).stream()
+                    .min(Comparator.comparingDouble(player::distanceToSqr)).orElseThrow(() -> new AssertionError("Nobody is at the camp"));
+            Vec3 aside = player.position().add(player.getLookAngle().multiply(-1, 0, -1).normalize().scale(1.2));
+            n.pose("", dev.dynasty.terrain.people.Stop.Rest.STAND);
+            n.snapTo(aside.x, player.getY(), aside.z, player.getYRot(), 0);
+            n.setYHeadRot(player.getYRot());
+        });
+        context.waitTicks(4);
         shoot("plunder-camp");
         use();
         context.waitTicks(10);
@@ -4166,6 +4424,7 @@ public final class WandererTour implements FabricClientGameTest {
     /** Every story of the peoples from the first word to the last, {@code -Dtour.stories=ostrane,vaelmark}. Nobody told this wanderer what to say: they read their journal and look for the answer that leads on. */
     private void stories() {
         List.of("coin 60000", "renown 200", "start twelve", "finish twelve").forEach(this::deed);
+        Guide.onServer(context, (server, player) -> Heroes.of(player).saga().company().order(Company.Order.FOLLOW));
         String only = System.getProperty("tour.stories", "");
         List<String> stuck = new ArrayList<>();
         STORIES.forEach((name, story) -> {
@@ -4418,7 +4677,7 @@ public final class WandererTour implements FabricClientGameTest {
     /** Carries goods and sees a traveller home: takes both notices off the board in town, buys what is asked for and gets paid. */
     private void work() {
         deed("coin 9000");
-        go(campaignMark("corvane"), 4);
+        go(townsman("innkeeper"), 2);
         context.waitTicks(40);
         // By now it may be night and the stalls are shut.
         Guide.onServer(context, (server, player) -> Guide.command(server, "time add " + Math.floorMod(2000 - player.level().getOverworldClockTime(), 24000L)));
@@ -4464,9 +4723,7 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(20);
         shoot("goods-journal");
         close();
-        AtomicReference<Vec3> back = new AtomicReference<>();
         Guide.onServer(context, (server, player) -> {
-            back.set(player.position());
             Vec3 at = Footing.on(player.level(), Townsfolk.paymaster(CampaignManager.campaign(), new SettlementId(goods.get().payer())).at());
             player.teleportTo(server.overworld(), at.x, at.y, at.z, Set.of(), 180, 5, true);
         });
@@ -4480,7 +4737,7 @@ public final class WandererTour implements FabricClientGameTest {
         if (context.computeOnClient(m -> m.gui.screen() instanceof TalkScreen)) {
             say("I'll fetch it");
         }
-        go(back.get(), 0);
+        go(townsman("merchant"), 2);
         talk(n -> n.role().id().equals("merchant"));
         say("Let's trade");
         say("Let me see");
@@ -4720,6 +4977,19 @@ public final class WandererTour implements FabricClientGameTest {
         return at.get();
     }
 
+    /** Where somebody with this trade is in the town just now. Towns are wide, and nobody appears who is further off than one can see. */
+    private Vec3 townsman(String role) {
+        AtomicReference<Vec3> at = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            Campaign c = campaign();
+            var plan = c.plan(c.homeland().town());
+            var who = c.folk(plan).stream().filter(r -> r.role().equals(role)).findFirst().orElseThrow();
+            at.set(Footing.on(server.overworld(), Townsfolk.whereabouts(c, plan, who).spot()));
+        });
+        context.waitFor(m -> at.get() != null, 100);
+        return at.get();
+    }
+
     /** The first seat or bench in some building of the town; whoever waits in one only comes in once somebody is near. */
     private Vec3 seat(String building) {
         AtomicReference<Vec3> at = new AtomicReference<>();
@@ -4780,7 +5050,8 @@ public final class WandererTour implements FabricClientGameTest {
                 AtomicReference<String> found = new AtomicReference<>();
                 Guide.onServer(context, (server, player) -> found.set(player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(4)).stream()
                         .map(n -> n.role().id() + " '" + n.pastime() + "' " + n.rest() + " " + n.position() + (who.test(n) ? " '" + n.purpose().talk(n, player) + "' with " + n.partner() : "")).toList()
-                        + " at " + player.level().getOverworldClockTime() % 24000));
+                        + " at " + player.level().getOverworldClockTime() % 24000 + ", player at " + player.position() + ", looking for "
+                        + player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(130), who).stream().map(n -> n.role().id() + " at " + n.position()).toList()));
                 context.waitFor(m -> found.get() != null, 100);
                 throw new AssertionError("Nobody answers: " + found.get());
             }
@@ -4855,8 +5126,10 @@ public final class WandererTour implements FabricClientGameTest {
 
     private static void face(ServerPlayer player, Entity e) {
         Vec3 from = e.position().add(e.getLookAngle().multiply(1, 0, 1).normalize().scale(2));
-        // Nobody walks into a wall to be polite.
-        boolean free = player.level().noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(from).deflate(0.05));
+        // Nobody walks into a wall to be polite, nor through one and out of the house.
+        boolean free = player.level().noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(from).deflate(0.05))
+                && player.level().clip(new ClipContext(from.add(0, player.getEyeHeight(), 0), e.getBoundingBox().getCenter(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
+                        .getType() == HitResult.Type.MISS;
         turn(player, free ? from : player.position(), e);
     }
 

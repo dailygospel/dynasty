@@ -11,6 +11,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
@@ -173,7 +174,7 @@ public final class CampaignStore {
             manifest = JsonParser.parseString(Files.readString(dir.resolve(MANIFEST))).getAsJsonObject();
         } catch (NoSuchFileException e) {
             throw new CorruptGenerationException("manifest missing (save was interrupted)");
-        } catch (JsonParseException | IllegalStateException e) {
+        } catch (JsonParseException | IllegalStateException | CharacterCodingException e) {
             throw new CorruptGenerationException("manifest unreadable: " + e.getMessage());
         }
         try {

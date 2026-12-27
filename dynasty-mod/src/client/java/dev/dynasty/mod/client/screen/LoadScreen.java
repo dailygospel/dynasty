@@ -50,6 +50,8 @@ public final class LoadScreen extends Screen {
         if (found == null) {
             look();
         } else {
+            // After one is deleted or the window has grown, fewer may be left below than fit.
+            first = Math.clamp(first, 0, Math.max(0, found.size() - rows()));
             for (int i = first; i < Math.min(found.size(), first + rows()); i++) {
                 LevelSummary s = found.get(i);
                 addRenderableWidget(new Area(left + 14, top + 36 + (i - first) * ROW, wide - 28, ROW - 3, Component.literal(s.getLevelName()), (g, a, lit) -> line(g, a, s, lit), () -> {

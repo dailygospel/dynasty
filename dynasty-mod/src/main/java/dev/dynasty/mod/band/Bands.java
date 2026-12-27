@@ -248,8 +248,11 @@ public final class Bands {
         List<PointOfInterest> places = c.sim().map().pointsOfInterest();
         AWAKE.entrySet().removeIf(e -> {
             PointOfInterest p = places.get(e.getKey());
+            boolean swallowed = e.getValue().stream().anyMatch(Footing::isSwallowed);
             e.getValue().removeIf(n -> n.isRemoved());
-            if (Footing.near(level, new Vec3(p.x(), 0, p.z()), SLEEP)) {
+            // Whoever sees less far than a camp is awake has the land under it put away. Nobody has been beaten by that.
+            boolean gone = swallowed && (e.getValue().isEmpty() || !Footing.near(level, new Vec3(p.x(), 0, p.z()), WAKE));
+            if (!gone && Footing.near(level, new Vec3(p.x(), 0, p.z()), SLEEP)) {
                 return false;
             }
             e.getValue().forEach(HumanoidNpc::discard);

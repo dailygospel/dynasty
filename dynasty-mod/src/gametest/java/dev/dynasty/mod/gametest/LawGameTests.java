@@ -193,6 +193,24 @@ public final class LawGameTests {
         });
     }
 
+    /** Whoever leaves the world between the last coin of the fine and the opening of the door is let out when they come back. */
+    @GameTest(maxTicks = 4000, environment = "dynasty-gametest:followers")
+    public void nobodySitsForAFineThatIsPaid(GameTestHelper helper) {
+        ContinentGameTests.level(helper, "continent");
+        Thief t = new Thief(helper, place(SettlementType.VILLAGE, 2), 6);
+        t.run("a guard sees a thief", 900, t::steal, () -> {
+            t.hero.perform(Deed.parse("jail"));
+            t.run("the thief is locked up", 200, () -> t.hero.saga().rap().isLocked(), () -> {
+                // Paid, and what was to come next is forgotten with everything else that is not saved.
+                t.hero.saga().rap().clear(t.hero.saga().rap().by());
+                t.run("the door opens", 100, () -> !t.hero.saga().rap().isLocked(), () -> {
+                    t.leave();
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     /** A pillar is no way out: first a word, then swords, then the horn and arrows. */
     @GameTest(maxTicks = 4000, environment = "dynasty-gametest:followers")
     public void archersComeForWhoClimbs(GameTestHelper helper) {

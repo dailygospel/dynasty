@@ -79,6 +79,19 @@ class CampaignStoreTest {
     }
 
     @Test
+    void manifestThatIsNoTextFallsBackToPreviousGeneration() throws Exception {
+        var store = new CampaignStore(tmp);
+        store.save("v", sections(1));
+        store.save("v", sections(2));
+        // What a disk leaves behind after a power cut need not even be valid UTF-8.
+        Files.write(genDir(2).resolve("manifest.json"), new byte[] {(byte) 0xC3, 0x28, (byte) 0xFF, 0x00});
+        LoadResult r = store.load();
+        assertEquals(1, r.generation());
+        assertTrue(r.recovered());
+        assertTrue(r.problems().getFirst().contains("manifest unreadable"), r.problems().toString());
+    }
+
+    @Test
     void garbageCurrentPointerStillLoadsNewestValid() throws Exception {
         var store = new CampaignStore(tmp);
         store.save("v", sections(1));

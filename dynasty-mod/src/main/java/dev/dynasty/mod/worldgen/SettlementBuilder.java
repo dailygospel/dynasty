@@ -122,6 +122,7 @@ public final class SettlementBuilder {
             settings.addProcessor(LookProcessor.of(p.look()));
         }
         template.placeInWorld(level, origin, new BlockPos(p.x(), p.y(), p.z()), settings, RandomSource.create(origin.asLong()), QUIET);
+        Daylight.follow(level, new BoundingBox(p.x(), p.y(), p.z(), p.maxX(), p.y(), p.maxZ()));
     }
 
     /** Writes down what would be built, and builds none of it. */

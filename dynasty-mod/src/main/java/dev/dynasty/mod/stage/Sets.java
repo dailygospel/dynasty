@@ -5,6 +5,7 @@ import dev.dynasty.mod.combat.DynastySounds;
 import dev.dynasty.mod.magic.Magic;
 import dev.dynasty.mod.magic.SpellFx;
 import dev.dynasty.mod.people.Footing;
+import dev.dynasty.mod.worldgen.Daylight;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -113,6 +114,7 @@ final class Sets {
             BlockState s = level.getBlockState(p);
             if (s.is(Blocks.CAMPFIRE) && s.getValue(CampfireBlock.LIT) != lit) {
                 level.setBlockAndUpdate(p.immutable(), s.setValue(CampfireBlock.LIT, lit));
+                Daylight.follow(level, p);
                 any = true;
             }
         }
@@ -411,5 +413,6 @@ final class Sets {
 
     private static void put(ServerLevel level, BlockPos p, BlockState s) {
         level.setBlock(p, s, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        Daylight.follow(level, p);
     }
 }

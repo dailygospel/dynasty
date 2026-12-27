@@ -35,7 +35,7 @@ public final class Audit {
     /** Names that can stand in braces. */
     private static final Set<String> NAMES = Set.of("player", "village", "neighbour", "town", "castle", "camp", "den", "lord", "here", "owner", "mood", "life", "dear", "gossip", "danger",
             "realm", "chat", "greeting", "self", "house", "crown", "ruler", "liege", "myhouse", "fief", "chest", "tax", "nature", "errand", "retainer", "march", "siege", "foe", "men", "foemen", "field", "hours", "pay", "spirit",
-            "fine", "sentence", "silver", "goods", "who", "from", "friends", "delve", "stance", "match", "imperial", "barrow", "well", "archive", "heart");
+            "fine", "sentence", "silver", "goods", "who", "from", "friends", "delve", "stance", "match", "matches", "imperial", "barrow", "well", "archive", "heart");
     private static final Set<String> GESTURES = Set.of("", "talk");
     private static final Pattern GAP = Pattern.compile("\\{([^}]*)}");
     /** What people do for anybody who asks, whatever else is going on. */
@@ -67,7 +67,7 @@ public final class Audit {
         m.put("tale", null);
         m.put("job", Set.of("guarded", "dark"));
         m.put("trait", Arrays.stream(Trait.values()).map(t -> t.name().toLowerCase(Locale.ROOT)).collect(Collectors.toSet()));
-        m.put("lord", Set.of("road", "errand", "met", "gifted", "match", "willing", "brooch"));
+        m.put("lord", Set.of("road", "errand", "met", "gifted", "match", "matchmaker", "willing", "brooch"));
         m.put("crown", Set.of("same", "land", "castle", "town"));
         m.put("throne", Set.of("ready"));
         m.put("crime", Set.of("payable", "blood", "bed"));

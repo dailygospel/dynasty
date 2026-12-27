@@ -168,6 +168,7 @@ public final class Cellars {
         BlockState street = net.minecraft.core.Direction.Plane.HORIZONTAL.stream().map(d -> level.getBlockState(foot.relative(d))).filter(BlockState::isSolidRender).findFirst()
                 .orElse(Blocks.GRAVEL.defaultBlockState());
         level.setBlock(foot, street, QUIET);
+        Daylight.follow(level, foot);
     }
 
     // ---- the stair
