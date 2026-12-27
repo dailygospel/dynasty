@@ -3273,8 +3273,12 @@ public final class WandererTour implements FabricClientGameTest {
                 if (flat < (last ? 0.3 : 0.45) && d.y < 0.75 && d.y > -0.2) {
                     return 0;
                 }
-                for (BlockPos p : List.of(goal, goal.above(), goal.above(2))) {
+                // The last is for a door that somebody has shut on whoever stands in it.
+                for (BlockPos p : List.of(goal, goal.above(), goal.above(2), m.player.blockPosition())) {
                     var s = m.level.getBlockState(p);
+                    if (p.equals(m.player.blockPosition()) && !s.hasProperty(BlockStateProperties.DOOR_HINGE)) {
+                        continue;
+                    }
                     if (s.hasProperty(BlockStateProperties.OPEN) && !s.getValue(BlockStateProperties.OPEN) && !s.is(net.minecraft.world.level.block.Blocks.IRON_DOOR)
                             && at.distanceTo(Vec3.atCenterOf(p)) < 3.5 && (Math.abs(d.y) > 0.5 || s.hasProperty(BlockStateProperties.DOOR_HINGE) || p.equals(goal))) {
                         Vec3 t = s.getShape(m.level, p).bounds().getCenter().add(Vec3.atLowerCornerOf(p)).subtract(m.player.getEyePosition());

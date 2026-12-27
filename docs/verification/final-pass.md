@@ -14,6 +14,7 @@ Versions: Minecraft 26.4.1, DYNASTY 1.0.0-rc.2 and the fixes below.
 | "Continue" on the title screen led to a campaign that had just been deleted | It leads to the newest there is | Read, not tested |
 | The list of campaigns could show an empty page after the last one on it was deleted | It turns back | Read, not tested |
 | The end of the guide's page on theft was cut off | It fits | The wanderer's tour measures every page |
+| A trail, camp, story place or cellar that was laid while its land came into view could stay black for the player: its light was worked out too late, and Minecraft does not send it again | The light is sent after it (`Daylight`) | The wanderer's tour measures the light on six trails (`trails`) |
 | Servants and townspeople were all called "Villager", also in towns and castles | "Commoner" | |
 
 ## Checked
