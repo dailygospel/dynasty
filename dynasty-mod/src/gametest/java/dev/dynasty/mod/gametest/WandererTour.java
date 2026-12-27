@@ -2125,6 +2125,12 @@ public final class WandererTour implements FabricClientGameTest {
             lord();
         } else {
             System.out.println("[tour] nobody to marry at the castle");
+            // Then they know who else has somebody.
+            say("How stands the realm");
+            say("looking for a match");
+            context.waitTicks(60);
+            shoot("m9-matches");
+            say("something else");
             over();
             deed("cue wedding");
             film("m9-wedding");

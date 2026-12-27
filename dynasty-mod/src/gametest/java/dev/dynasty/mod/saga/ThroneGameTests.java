@@ -176,7 +176,11 @@ public final class ThroneGameTests {
         // A wedding, if there is anybody to wed.
         for (Clan c : world(hero).clans().values()) {
             if (!c.extinct() && !c.player() && Throne.match(hero, c.head()) != null) {
+                String near = Throne.matches(hero).nested();
+                helper.assertTrue(world(hero).clans().values().stream().filter(o -> !o.extinct() && !o.player()).map(o -> Throne.match(hero, o.head()))
+                        .anyMatch(m -> m != null && near.contains(m.name())) && !Throne.isMatchmaker(hero, c.head()), "nobody knows who is looking for a match: " + near);
                 Throne.wed(hero, c.head());
+                helper.assertTrue(!Throne.isMatchmaker(hero, c.head()), "somebody married is still told whom to marry");
                 helper.assertTrue(!Throne.page(hero).spouse().isEmpty() && Throne.match(hero, c.head()) == null, "nobody came to the wedding");
                 break;
             }

@@ -110,6 +110,7 @@ final class Court {
             case "crown:land" -> land(hero, house(hero, id).kingdom()).isPresent() ? 1 : 0;
             case "work:lord" -> Counters.due(hero, house(hero, id)).size();
             case "lord:match" -> Throne.match(hero, id) != null ? 1 : 0;
+            case "lord:matchmaker" -> Throne.isMatchmaker(hero, id) ? 1 : 0;
             case "lord:willing" -> Throne.isWilling(hero, id) ? 1 : 0;
             case "lord:met" -> hero.saga().standing().acquaintances().containsKey(id.value()) ? 1 : 0;
             case "lord:road" -> world(hero).parties().get(id) instanceof Party p && p.marching() ? 1 : 0;
@@ -161,6 +162,7 @@ final class Court {
         m.put("stance", Throne.stance(hero, id).nested());
         Lord match = Throne.match(hero, id);
         m.put("match", match == null ? "" : match.name());
+        m.put("matches", Throne.matches(hero).nested());
         m.put("nature", Line.of("dynasty.lord.nature." + self).nested());
         Optional<Contract> w = errand(hero, id);
         m.put("errand", (w.isEmpty() ? Line.of("dynasty.lord.errand.none") : hero.saga().took(w.get().id()) ? Line.of("dynasty.lord.errand.taken")

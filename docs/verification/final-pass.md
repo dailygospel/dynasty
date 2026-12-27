@@ -15,6 +15,7 @@ Versions: Minecraft 26.4.1, DYNASTY 1.0.0-rc.2 and the fixes below.
 | The list of campaigns could show an empty page after the last one on it was deleted | It turns back | Read, not tested |
 | The end of the guide's page on theft was cut off | It fits | The wanderer's tour measures every page |
 | A trail, camp, story place or cellar that was laid while its land came into view could stay black for the player: its light was worked out too late, and Minecraft does not send it again | The light is sent after it (`Daylight`) | The wanderer's tour measures the light on six trails (`trails`) |
+| Marrying was nowhere explained: few houses have somebody free, no lord said which, and the guide spoke of envoys who offer marriages, which none does | Any lord tells a house without a spouse who is looking for a match, whom to ask and where; the guide says so | `ThroneGameTests`, the wanderer's tour (`throne`) |
 | Servants and townspeople were all called "Villager", also in towns and castles | "Commoner" | |
 
 ## Checked
