@@ -1547,7 +1547,8 @@ public final class WandererTour implements FabricClientGameTest {
     private void company() {
         deed("coin 9000");
         deed("renown 30");
-        go(campaignMark("corvane"), 4);
+        // She only comes in once somebody is near the inn, and Corvane may live at the other end of the town.
+        go(seat("town/inn"), 3);
         context.waitTicks(40);
         talk(n -> n.role().id().equals("isolde"));
         context.waitTicks(40);
