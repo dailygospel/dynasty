@@ -34,6 +34,7 @@ import dev.dynasty.mod.war.Theatre;
 import dev.dynasty.mod.war.WarCommands;
 import dev.dynasty.mod.work.Worksites;
 import dev.dynasty.mod.worldgen.Cellars;
+import dev.dynasty.mod.worldgen.Daylight;
 import dev.dynasty.mod.worldgen.DynastyWorldgen;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
@@ -65,6 +66,7 @@ public final class DynastyMod implements ModInitializer {
         Law.register();
         Stores.register();
         Cellars.register();
+        Daylight.register();
         Townsfolk.register();
         Travellers.register();
         WornGround.register();

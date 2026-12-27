@@ -7,6 +7,7 @@ import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.vault.DelveDirector;
+import dev.dynasty.mod.worldgen.Daylight;
 import dev.dynasty.mod.worldgen.LiveLand;
 import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.realm.Kingdom;
@@ -426,11 +427,15 @@ public final class WornGround {
         int healed = (int) Math.clamp((day - worn.day) * HEALS, 0, MOST);
         worn.day = Math.max(day, worn.day);
         BitSet open = wild(cx, cz);
+        boolean changed = false;
         for (int o = 0; o < 256; o++) {
             worn.wear[o] = (byte) Math.max(0, (worn.wear[o] & 0xff) - healed);
             if (open.get(o)) {
-                show(chunk, worn, o, wear(chunk, worn, o));
+                changed |= show(chunk, worn, o, wear(chunk, worn, o));
             }
+        }
+        if (changed) {
+            Daylight.follow(level, chunk.getPos());
         }
         if (way(cx, cz).length == 0 && blank(worn.wear) && blank(worn.was)) {
             chunk.removeAttached(WORN);
@@ -475,10 +480,11 @@ public final class WornGround {
         return chance < Math.min(0.88, (wear - 0.42) * 2.2) ? 1 : chance < (wear - SHOWS) * 2.2 ? 2 : 0;
     }
 
-    private void show(LevelChunk chunk, Worn worn, int o, double wear) {
+    /** @return whether anything has changed */
+    private boolean show(LevelChunk chunk, Worn worn, int o, double wear) {
         byte was = worn.was[o];
         if (was == KEPT || was == 0 && wear < SHOWS) {
-            return;
+            return false;
         }
         int x = chunk.getPos().getMinBlockX() + (o & 15);
         int z = chunk.getPos().getMinBlockZ() + (o >> 4);
@@ -487,12 +493,12 @@ public final class WornGround {
         BlockState above = chunk.getBlockState(at.above());
         int kind = was > 0 ? was - 1 : kind(now);
         if (kind < 0 || !isPlant(above)) {
-            return;
+            return false;
         }
         if (was > 0 && !now.is(WEARS[kind][1]) && !now.is(WEARS[kind][2])) {
             // Somebody else has been at it.
             worn.was[o] = KEPT;
-            return;
+            return false;
         }
         int face = face(wear, chance(x, z));
         Block to = WEARS[kind][face];
@@ -504,7 +510,7 @@ public final class WornGround {
             level.setBlock(over, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         }
         if (now.is(to)) {
-            return;
+            return false;
         }
         level.setBlock(at, to.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         worn.was[o] = face == 0 ? 0 : (byte) (kind + 1);
@@ -512,6 +518,7 @@ public final class WornGround {
             level.setBlock(at.above(), Blocks.SHORT_GRASS.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         }
         chunk.markUnsaved();
+        return true;
     }
 
     private static int kind(BlockState s) {
