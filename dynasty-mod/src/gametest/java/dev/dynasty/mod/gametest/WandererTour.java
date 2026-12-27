@@ -2027,26 +2027,11 @@ public final class WandererTour implements FabricClientGameTest {
     /** Asks for a castle, puts up one smithy with builders and one house by hand, and leaves the rest to a governor. */
     private void rule() {
         List.of("coin 900000", "renown 400", "influence 400", "relation 60").forEach(this::deed);
-        go(campaignMark("captain"), 3);
-        lord();
-        say("favour to ask of the crown");
-        context.waitTicks(40);
-        shoot("m7-ask");
-        String none = SEAT == SettlementType.TOWN ? "Is there no town" : "Is there no castle";
-        if (offered(none)) {
-            // Wars have their own mind: not every crown has one to spare, and then somebody says so.
-            say(none);
-            context.waitTicks(60);
-            shoot("m7-none");
-            say("I'll ask again");
-            over();
-            System.out.println("[tour] nothing to rule: the crown has none to give");
+        // In a saved world the crown may have given one already.
+        boolean seated = standing(h -> (int) h.campaign().sim().state().holdings(house(h)).stream().filter(x -> x.type() == SEAT).count()) > 0;
+        if (!seated && !ask()) {
             return;
         }
-        say(SEAT == SettlementType.TOWN ? "A town, with its walls" : "A castle.");
-        context.waitTicks(60);
-        shoot("m7-seated");
-        over();
         SettlementId seat = new SettlementId(standing(h -> h.campaign().sim().state().holdings(house(h)).stream()
                 .filter(s -> s.type() == SEAT).findFirst().orElseThrow().id().value()));
         Guide.onServer(context, (server, player) -> {
@@ -2058,9 +2043,14 @@ public final class WandererTour implements FabricClientGameTest {
         talk(n -> "dynasty.role.steward".equals(n.purpose().title()));
         context.waitTicks(50);
         shoot("m7-steward");
-        say("start with the books");
-        say("Show me.");
-        books();
+        if (offered("start with the books")) {
+            say("start with the books");
+            say("Show me.");
+            books();
+        } else {
+            over();
+            ledger();
+        }
         shoot("m7-overview");
         for (String page : List.of("build", "houses", "orders", "governor", "stores")) {
             leaf(page);
@@ -2086,6 +2076,31 @@ public final class WandererTour implements FabricClientGameTest {
         if (!wrong.isEmpty()) {
             throw new AssertionError(String.join("; ", wrong));
         }
+    }
+
+    /** @return whether the crown has given anything */
+    private boolean ask() {
+        go(campaignMark("captain"), 3);
+        lord();
+        say("favour to ask of the crown");
+        context.waitTicks(40);
+        shoot("m7-ask");
+        String none = SEAT == SettlementType.TOWN ? "Is there no town" : "Is there no castle";
+        if (offered(none)) {
+            // Wars have their own mind: not every crown has one to spare, and then somebody says so.
+            say(none);
+            context.waitTicks(60);
+            shoot("m7-none");
+            say("I'll ask again");
+            over();
+            System.out.println("[tour] nothing to rule: the crown has none to give");
+            return false;
+        }
+        say(SEAT == SettlementType.TOWN ? "A town, with its walls" : "A castle.");
+        context.waitTicks(60);
+        shoot("m7-seated");
+        over();
+        return true;
     }
 
     /** Marries, asks for walls if there are none yet, puts on a crown behind them, makes a law and hears what the lords make of it. */
@@ -2197,14 +2212,16 @@ public final class WandererTour implements FabricClientGameTest {
         pick(Component.translatable("dynasty.throne.magic").getString());
         shoot("m9-magic-bare");
         over();
+        stock(seat, "mage_tower");
         AtomicReference<Box> plot = new AtomicReference<>();
         Guide.onServer(context, (server, player) -> {
             Campaign c = CampaignManager.campaign();
             Box b = Grounds.room(c, seat, "mage_tower", "town/mage_tower", 0).orElseThrow();
             var own = c.sim().state().clans().get(house(Heroes.of(player)));
             c.sim().apply(new dev.dynasty.strategy.sim.StrategicCommand.FillChest(own.id(), 500_000));
-            if (!c.sim().apply(new dev.dynasty.strategy.sim.HoldingCommand.Raise(seat, "mage_tower", "town/mage_tower", b, 0, 4)).accepted()) {
-                throw new AssertionError("No builders for the tower");
+            var sent = c.sim().apply(new dev.dynasty.strategy.sim.HoldingCommand.Raise(seat, "mage_tower", "town/mage_tower", b, 0, 4));
+            if (!sent.accepted()) {
+                throw new AssertionError("No builders for the tower: " + sent);
             }
             plot.set(b);
         });
@@ -2396,6 +2413,16 @@ public final class WandererTour implements FabricClientGameTest {
         books();
     }
 
+    /** Lays in what a building takes: after a war there may be nothing left, neither here nor at the market. */
+    private void stock(SettlementId seat, String building) {
+        Guide.onServer(context, (server, player) -> {
+            var sim = campaign().sim();
+            sim.stewardship().rules().buildings().get(building).goods().forEach((good, units) ->
+                    sim.apply(new dev.dynasty.strategy.sim.HoldingCommand.Store(seat, DynastyId.parse("dynasty:" + good), units * 2)));
+        });
+        context.waitTicks(10);
+    }
+
     /** Has builders put up a smithy, and looks in while they work. */
     private Box raise(SettlementId seat) {
         AtomicReference<Box> plot = new AtomicReference<>();
@@ -2405,6 +2432,7 @@ public final class WandererTour implements FabricClientGameTest {
         AtomicReference<Integer> floor = new AtomicReference<>();
         Guide.onServer(context, (server, player) -> floor.set(Footing.ground(player.level(), (int) middle(b, 0).x, (int) middle(b, 0).z).getY()));
         context.waitFor(m -> floor.get() != null, 100);
+        stock(seat, "smithy");
         // The blueprint has its front towards whoever looks north.
         Guide.onServer(context, (server, player) -> turn(player, player.position(), player.position().add(0, 1.6, -5)));
         context.waitTicks(10);

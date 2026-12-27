@@ -103,8 +103,14 @@ final class Guide {
 
     static void press(ClientGameTestContext context, String key) {
         String label = Component.translatable(key).getString();
-        context.runOnClient(m -> widgets(m.gui.screen(), OakButton.class).stream().filter(b -> b.getMessage().getString().equals(label))
-                .findFirst().orElseThrow(() -> new AssertionError("No button '" + label + "'")).onPress(null));
+        context.runOnClient(m -> {
+            OakButton button = widgets(m.gui.screen(), OakButton.class).stream().filter(b -> b.getMessage().getString().equals(label))
+                    .findFirst().orElseThrow(() -> new AssertionError("No button '" + label + "'"));
+            if (!button.active) {
+                throw new AssertionError("The button '" + label + "' is off");
+            }
+            button.onPress(null);
+        });
     }
 
     static <T extends GuiEventListener> List<T> widgets(Screen screen, Class<T> type) {
