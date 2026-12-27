@@ -3430,6 +3430,16 @@ public final class WandererTour implements FabricClientGameTest {
         go(campaignMark("rook"), 4);
         context.waitTicks(100);
         rummage(true, false);
+        // Under the eyes of one of them; the others may sit with their backs to it.
+        Guide.onServer(context, (server, player) -> {
+            HumanoidNpc n = player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(40), o -> o.isOutlaw() && o.isAlive()).stream()
+                    .min(Comparator.comparingDouble(player::distanceToSqr)).orElseThrow(() -> new AssertionError("Nobody is at the camp"));
+            Vec3 aside = player.position().add(player.getLookAngle().multiply(-1, 0, -1).normalize().scale(1.2));
+            n.pose("", dev.dynasty.terrain.people.Stop.Rest.STAND);
+            n.snapTo(aside.x, player.getY(), aside.z, player.getYRot(), 0);
+            n.setYHeadRot(player.getYRot());
+        });
+        context.waitTicks(4);
         shoot("plunder-camp");
         use();
         context.waitTicks(10);
