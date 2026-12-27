@@ -5,7 +5,7 @@ plugins {
 
 allprojects {
     group = "dev.dynasty"
-    version = "1.0.0-rc.2"
+    version = "1.0.0-rc.3"
 }
 
 val catalog = the<org.gradle.accessors.dm.LibrariesForLibs>()
