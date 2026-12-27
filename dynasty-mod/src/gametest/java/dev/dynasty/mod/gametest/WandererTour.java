@@ -1804,6 +1804,8 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(8);
         shoot("m5-book-company-full");
         close();
+        // Whoever is told to hold stays where they are for good, and so does everybody who joins later.
+        Guide.onServer(context, (server, player) -> Heroes.of(player).saga().company().order(Company.Order.FOLLOW));
     }
 
     /** Speaks to one of the companions and gives answers one after another; {@code a|b} takes whichever is offered. */
@@ -4388,6 +4390,7 @@ public final class WandererTour implements FabricClientGameTest {
     /** Every story of the peoples from the first word to the last, {@code -Dtour.stories=ostrane,vaelmark}. Nobody told this wanderer what to say: they read their journal and look for the answer that leads on. */
     private void stories() {
         List.of("coin 60000", "renown 200", "start twelve", "finish twelve").forEach(this::deed);
+        Guide.onServer(context, (server, player) -> Heroes.of(player).saga().company().order(Company.Order.FOLLOW));
         String only = System.getProperty("tour.stories", "");
         List<String> stuck = new ArrayList<>();
         STORIES.forEach((name, story) -> {
