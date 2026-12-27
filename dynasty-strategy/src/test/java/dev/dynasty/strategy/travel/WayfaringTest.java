@@ -6,9 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.dynasty.core.time.CampaignDate;
 import dev.dynasty.strategy.Worlds;
+import dev.dynasty.strategy.id.LordId;
 import dev.dynasty.strategy.id.SettlementId;
 import dev.dynasty.strategy.sim.Simulation;
 import dev.dynasty.strategy.sim.StrategicCommand;
+import dev.dynasty.strategy.worldgen.SettlementType;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -38,6 +40,34 @@ class WayfaringTest {
             }
         }
         assertTrue(seen.size() > sim.state().parties().size(), "lords visited only " + seen);
+    }
+
+    /** Whoever serves a lord, or wants something of one, has to find them at their castle before long. */
+    @Test
+    void lordsComeHomeBetweenVisits() {
+        java.util.Map<LordId, Integer> away = new java.util.HashMap<>();
+        int home = 0;
+        int all = 0;
+        for (int day = 0; day < 120; day++) {
+            sim.advance(CampaignDate.HOURS_PER_DAY);
+            for (Party p : sim.state().parties().values()) {
+                var clan = sim.state().clans().get(sim.state().lords().get(p.leader()).clan());
+                var castle = sim.state().holdings(clan.id()).stream().filter(s -> sim.map().site(s.id()).type() == SettlementType.CASTLE).findFirst();
+                if (castle.isEmpty() || sim.state().isCalled(p.leader())) {
+                    away.remove(p.leader());
+                    continue;
+                }
+                all++;
+                if (!p.marching() && p.at().equals(castle.get().id())) {
+                    home++;
+                    away.remove(p.leader());
+                } else {
+                    int days = away.merge(p.leader(), 1, Integer::sum);
+                    assertTrue(days < 20, p + " has not been home for " + days + " days");
+                }
+            }
+        }
+        assertTrue(home * 3 > all, "at home on " + home + " days of " + all);
     }
 
     @Test
