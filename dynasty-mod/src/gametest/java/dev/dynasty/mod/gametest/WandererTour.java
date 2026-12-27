@@ -99,6 +99,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
@@ -138,6 +139,8 @@ public final class WandererTour implements FabricClientGameTest {
     /** What the crown is asked for: a castle or a town. Not every crown has a town to spare; seed 1 has. */
     private static final SettlementType SEAT = SettlementType.valueOf(System.getProperty("tour.seat", "castle").toUpperCase(java.util.Locale.ROOT));
     private static final int LOAD_TICKS = 6000;
+    /** A saved world to go on in, {@code -Dtour.world=/path/to/saves/World}, with the chapters that are still to be played; without it a new one is made. */
+    private static final String WORLD = System.getProperty("tour.world", "");
     /** Whether any picture is to be taken at all, and a small window would only spoil it. */
     private static final boolean BLIND = FAST && System.getProperty("tour.pictures", "").isEmpty();
 
@@ -158,7 +161,14 @@ public final class WandererTour implements FabricClientGameTest {
         });
         context.waitTicks(20);
         shoot("title");
-        create();
+        if (WORLD.isEmpty()) {
+            create();
+        } else {
+            context.runOnClient(m -> OlderTour.copy(java.nio.file.Path.of(WORLD), m.getLevelSource().getBaseDir().resolve("Older")));
+            OlderTour.open(context);
+            context.waitTicks(100);
+            Stream.of(System.getProperty("tour.deeds", "").split(",")).filter(d -> !d.isBlank()).forEach(this::deed);
+        }
         if (System.getProperty("dynasty.chapters", "").equals("drill")) {
             drill();
         } else {
@@ -462,6 +472,9 @@ public final class WandererTour implements FabricClientGameTest {
     private void chapter(String name, Runnable play) {
         String only = System.getProperty("dynasty.chapters", "");
         if (!only.isEmpty() && !List.of(only.split(",")).contains(name)) {
+            if (!WORLD.isEmpty()) {
+                return;
+            }
             // What a skipped chapter would have changed.
             switch (name) {
                 case "arrival" -> List.of("set met_maud", "start arrival", "finish arrival").forEach(this::deed);
@@ -2983,8 +2996,10 @@ public final class WandererTour implements FabricClientGameTest {
         }
         close();
         // Alone, or a healer in the company would do what is measured here.
+        List<String> friends = new CopyOnWriteArrayList<>();
         Guide.onServer(context, (server, player) -> {
             var company = Heroes.of(player).saga().company();
+            company.people().stream().filter(f -> f.isCompanion()).forEach(f -> friends.add(f.kind()));
             List.copyOf(company.people()).forEach(f -> company.leave(f.id()));
             player.setHealth(player.getMaxHealth());
         });
@@ -3025,6 +3040,8 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(60);
         require("every meal is used up", h -> h.mending() == 1 && Math.round(h.player().getMaxHealth() * 5) == plain && h.player().getHealth() <= h.player().getMaxHealth());
         context.waitFor(m -> Math.round(OwnFight.fighter().most()) == 100, 60);
+        // The chapters after this one count on them again.
+        friends.forEach(f -> deed("join " + f));
     }
 
     // ---- thieves

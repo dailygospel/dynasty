@@ -102,7 +102,7 @@ public final class OlderTour implements FabricClientGameTest {
         return saga + "\n" + pack + "\nin year " + CampaignManager.simulation().orElseThrow().clock().date().year();
     }
 
-    private static void open(ClientGameTestContext context) {
+    static void open(ClientGameTestContext context) {
         context.runOnClient(m -> m.gui.setScreen(new DynastyTitleScreen()));
         String label = Component.translatable("dynasty.menu.continue").getString();
         context.waitFor(m -> m.gui.screen() instanceof DynastyTitleScreen s && Guide.widgets(s, OakButton.class).stream()
@@ -128,7 +128,7 @@ public final class OlderTour implements FabricClientGameTest {
         context.takeScreenshot(TestScreenshotOptions.of(name).withSize(Guide.WIDTH, Guide.HEIGHT).disableCounterPrefix());
     }
 
-    private static void copy(Path from, Path to) {
+    static void copy(Path from, Path to) {
         try (Stream<Path> all = Files.walk(from)) {
             for (Path p : all.toList()) {
                 Path there = to.resolve(from.relativize(p).toString());
