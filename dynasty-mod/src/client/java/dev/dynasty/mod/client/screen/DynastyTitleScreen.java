@@ -31,6 +31,13 @@ public final class DynastyTitleScreen extends Screen {
         super(Component.translatable("dynasty.menu.title"));
     }
 
+    /** Whoever comes back from another screen may have deleted a campaign there, so it is looked up again. */
+    @Override
+    public void added() {
+        super.added();
+        searched = false;
+    }
+
     @Override
     protected void init() {
         int y = Math.max(height / 2 - 14, 100);
@@ -58,9 +65,10 @@ public final class DynastyTitleScreen extends Screen {
         LevelStorageSource saves = minecraft.getLevelSource();
         try {
             saves.loadLevelSummaries(saves.findLevelCandidates()).thenAcceptAsync(found -> {
+                LevelSummary before = latest;
                 latest = found.stream().filter(s -> !s.isDisabled() && s.primaryActionActive())
                         .max(Comparator.comparingLong(LevelSummary::getLastPlayed)).orElse(null);
-                if (latest != null) {
+                if (latest != before) {
                     rebuildWidgets();
                 }
             }, minecraft);

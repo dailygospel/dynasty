@@ -1,9 +1,11 @@
 package dev.dynasty.mod.gametest;
 
+import dev.dynasty.combat.Role;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.entity.HumanoidNpc;
 import dev.dynasty.mod.entity.Keepsake;
+import dev.dynasty.mod.entity.Purpose;
 import dev.dynasty.mod.people.Townsfolk;
 import dev.dynasty.mod.saga.Answers;
 import dev.dynasty.mod.saga.Talks;
@@ -19,11 +21,13 @@ import java.util.List;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
@@ -122,6 +126,57 @@ public final class WorkGameTests {
                 Answers.give(j.p.hero, 0);
                 helper.assertTrue(j.w.isReady(), "bringing in the outlaw does not finish the work");
                 j.end();
+            });
+        });
+    }
+
+    /** Whoever sees less far than the scene is awake has the land under it put away. The outlaw is there again when they come back. */
+    @GameTest(maxTicks = 7000, environment = "dynasty-gametest:work")
+    public void workOutlastsTheLandBeingPutAway(GameTestHelper helper) {
+        Job j = new Job(helper, 11, Contract.Kind.BOUNTY);
+        BlockPos at = j.go();
+        j.arrive("the outlaw is there", () -> Worksites.person(j.p.hero, j.w) != null, () -> {
+            HumanoidNpc first = Worksites.person(j.p.hero, j.w);
+            List<HumanoidNpc> all = j.p.people(n -> n.purpose() instanceof Hired h && h.work() == j.w);
+            j.p.put(at.getX() + 110, at.getZ());
+            all.forEach(n -> n.setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK));
+            j.p.later(30, () -> {
+                helper.assertTrue(!j.w.isReady() && Worksites.person(j.p.hero, j.w) == null, "somebody who was put away still counts as there, or as beaten");
+                j.go();
+                j.arrive("the outlaw is there again", () -> Worksites.person(j.p.hero, j.w) != null, () -> {
+                    helper.assertTrue(Worksites.person(j.p.hero, j.w) != first, "the outlaw of before is still the one");
+                    helper.assertTrue(j.outlaws().size() == 1 + j.w.band(), "there are " + j.outlaws().size() + " outlaws");
+                    j.end();
+                });
+            });
+        });
+    }
+
+    /** The same with a camp that is to be cleared: nobody is paid for having walked away from it. */
+    @GameTest(maxTicks = 7000, environment = "dynasty-gametest:work")
+    public void workIsNotDoneByWalkingAwayFromACamp(GameTestHelper helper) {
+        Job j = new Job(helper, 12, w -> w.kind() == Contract.Kind.CLEAR);
+        var camp = j.c.sim().map().pointsOfInterest().get(j.w.to());
+        int left = j.w.left();
+        j.p.put(camp.x() + 40, camp.z());
+        Supplier<List<HumanoidNpc>> band = () -> j.p.level.getEntitiesOfClass(HumanoidNpc.class, new AABB(camp.x() - 30, -64, camp.z() - 30, camp.x() + 30, 320, camp.z() + 30),
+                n -> n.isAlive() && n.role().side() == Role.Side.OUTLAW && n.purpose() != Purpose.NONE);
+        BooleanSupplier there = () -> {
+            if (band.get().isEmpty()) {
+                LockSupport.parkNanos(2_000_000);
+            }
+            return !band.get().isEmpty();
+        };
+        j.p.until("the camp is awake", 3000, there, j::healthy, () -> {
+            List<HumanoidNpc> all = band.get();
+            j.p.put(camp.x() + 120, camp.z());
+            all.forEach(n -> n.setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK));
+            j.p.later(60, () -> {
+                j.p.put(camp.x() + 40, camp.z());
+                j.p.until("the camp is awake again", 3000, there, j::healthy, () -> j.p.later(90, () -> {
+                    helper.assertTrue(!j.w.isReady() && j.w.left() == left, "the camp counts as cleared, with " + j.w.left() + " of " + left + " left");
+                    j.end();
+                }));
             });
         });
     }

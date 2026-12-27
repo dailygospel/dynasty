@@ -781,6 +781,9 @@ public final class Law {
         if (h.saga().rap().isLocked() && t.next == null && p.isAlive() && cell(h).filter(c -> c.holds(p.blockPosition())).isEmpty()) {
             // Carried off by something stronger than a lock.
             h.saga().rap().unlock();
+        } else if (h.saga().rap().isLocked() && t.next == null && p.isAlive() && fine(h, h.saga().rap().by()) == 0) {
+            // Paid or pardoned, but gone from the world before the door was opened.
+            release(h);
         }
         if (p.isAlive() && (t.fighting >= 0 || t.alarm >= 0 && now(p) < t.until) && !h.saga().rap().isLocked()) {
             hunt(h, t, t.fighting >= 0 ? t.fighting : t.alarm);

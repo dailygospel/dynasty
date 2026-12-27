@@ -13,6 +13,9 @@ import dev.dynasty.mod.band.Rifts;
 import dev.dynasty.mod.block.DynastyBlocks;
 import dev.dynasty.mod.campaign.Campaign;
 import dev.dynasty.mod.mount.Horses;
+import dev.dynasty.mod.saga.Law;
+import dev.dynasty.mod.worldgen.CellarGameTests;
+import dev.dynasty.mod.worldgen.Cellars;
 import dev.dynasty.rpg.Saga;
 import dev.dynasty.mod.campaign.CampaignManager;
 import dev.dynasty.mod.client.campaign.Atlas;
@@ -53,6 +56,7 @@ import dev.dynasty.mod.mount.Warhorse;
 import dev.dynasty.mod.net.Wish;
 import dev.dynasty.mod.people.Footing;
 import dev.dynasty.mod.people.Ways;
+import dev.dynasty.terrain.SitePlan;
 import dev.dynasty.terrain.Trails;
 import dev.dynasty.mod.people.Retinue;
 import dev.dynasty.mod.people.Townsfolk;
@@ -193,6 +197,7 @@ public final class WandererTour implements FabricClientGameTest {
         // Before there is a holding: nobody is a thief in a village of their own.
         chapter("meal", this::meal);
         chapter("theft", this::theft);
+        chapter("burglary", this::burglary);
         chapter("lodging", this::lodging);
         chapter("plunder", this::plunder);
         chapter("service", this::service);
@@ -3115,6 +3120,191 @@ public final class WandererTour implements FabricClientGameTest {
         use();
         context.waitTicks(10);
         require("the box gives everything back", h -> arms(h) == swords);
+    }
+
+    /** A castle from below: in by the drain on foot, a full sack, one pair of eyes too many, a cell of the castle's own, and out again the way one came. */
+    private void burglary() {
+        SettlementId castle = campaign().homeland().castle();
+        SitePlan plan = campaign().plan(castle);
+        Guide.onServer(context, (server, player) -> player.teleportTo(server.overworld(), plan.info().site().x(), plan.info().site().groundY() + 30, plan.info().site().z(), Set.of(), 0, 60, true));
+        context.waitTicks(20);
+        AtomicReference<BlockPos> hatch = new AtomicReference<>();
+        AtomicReference<BlockPos> store = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            var level = server.overworld();
+            if (!Cellars.ready(level, plan)) {
+                throw new AssertionError("Nothing under " + plan.info().name());
+            }
+            hatch.set(CellarGameTests.hatch(level, plan));
+            store.set(under(plan, "cellarer"));
+            turn(player, Vec3.atBottomCenterOf(hatch.get()), Vec3.atCenterOf(hatch.get()).add(1, -1, 0));
+        });
+        context.waitFor(m -> store.get() != null, 200);
+        context.waitTicks(60);
+        shoot("burglary-hatch");
+        tread(store.get(), false);
+        shoot("burglary-store");
+        require("nobody minds who has taken nothing", h -> fined(h, castle) == 0 && !h.saga().rap().isLocked());
+        // Under the eyes of the cellarer.
+        for (int tries = 0; tries < 6 && standing(h -> fined(h, castle)) == 0; tries++) {
+            if (context.computeOnClient(m -> m.gui.screen() != null)) {
+                close();
+            }
+            rummage(false, false);
+            Guide.onServer(context, (server, player) -> player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(60, 6, 60),
+                    n -> n.purpose() instanceof Townsfolk.Neighbour b && !b.isGuard()).stream().min(Comparator.comparingDouble(player::distanceToSqr)).ifPresent(n -> {
+                        Vec3 aside = player.position().add(player.getLookAngle().multiply(-1, 0, -1).normalize().scale(1.2));
+                        n.pose("", dev.dynasty.terrain.people.Stop.Rest.STAND);
+                        n.snapTo(aside.x, player.getY(), aside.z, player.getYRot(), 0);
+                        n.setYHeadRot(player.getYRot());
+                    }));
+            context.waitTicks(4);
+            use();
+            grab();
+        }
+        require("the castle wants its fine", h -> fined(h, castle) > 0);
+        arrested();
+        context.waitTicks(40);
+        shoot("burglary-arrest");
+        int swords = standing(WandererTour::arms);
+        say("I'll come quietly");
+        context.waitTicks(160);
+        shoot("burglary-cell");
+        require("it is the castle's own cell", h -> h.saga().rap().isLocked() && h.saga().rap().cell() == castle.value() && arms(h) == 0
+                && Cell.near(campaign(), castle).orElseThrow().holds(h.player().blockPosition()));
+        deed("breakout");
+        context.waitTicks(10);
+        require("the door is open", h -> !h.saga().rap().isLocked());
+        AtomicReference<BlockPos> beside = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            BlockPos box = Cell.near(campaign(), castle).orElseThrow().box();
+            beside.set(box.relative(player.level().getBlockState(box).getValue(dev.dynasty.mod.block.Strongbox.FACING)));
+        });
+        context.waitTicks(4);
+        tread(beside.get(), true);
+        Guide.onServer(context, (server, player) -> turn(player, player.position(), Vec3.atCenterOf(Cell.near(campaign(), castle).orElseThrow().box()).subtract(0, 0.2, 0)));
+        context.waitTicks(4);
+        use();
+        context.waitTicks(10);
+        require("the box gives everything back", h -> arms(h) == swords);
+        shoot("burglary-box");
+        tread(hatch.get(), true);
+        context.waitTicks(10);
+        shoot("burglary-out");
+        require("the thief is free, and wanted", h -> !h.saga().rap().isLocked() && fined(h, castle) > 0 && h.player().isAlive());
+        // Far away nobody follows.
+        go(campaignMark("maud"), 3);
+        context.waitTicks(100);
+        require("nobody hunts beyond the walls", h -> !Law.isFighting(h.player(), plan));
+        deed("pardon");
+        Guide.onServer(context, (server, player) -> Heroes.of(player).saga().rap().clear(castle.value()));
+        context.waitTicks(4);
+    }
+
+    private static int fined(Hero h, SettlementId place) {
+        return (int) h.saga().rap().fine(place.value(), h.campaign().day());
+    }
+
+    /** A place below a castle that somebody works at. */
+    private static BlockPos under(SitePlan plan, String anchor) {
+        return plan.below("undercroft").stream().flatMap(p -> p.blueprint().anchors().stream().filter(a -> a.kind().equals(anchor)).map(p::spot)).findFirst()
+                .map(s -> new BlockPos(s.x(), s.y(), s.z())).orElseThrow();
+    }
+
+    /** Where to stand in a block: in the middle, but clear of the rungs and the open hatch where there is a ladder. */
+    private static Vec3 footing(net.minecraft.world.level.BlockGetter level, BlockPos at) {
+        var s = level.getBlockState(at);
+        Vec3 middle = Vec3.atBottomCenterOf(at);
+        return s.is(net.minecraft.tags.BlockTags.CLIMBABLE) && s.hasProperty(BlockStateProperties.HORIZONTAL_FACING)
+                ? middle.add(s.getValue(BlockStateProperties.HORIZONTAL_FACING).getUnitVec3().scale(0.12)) : middle;
+    }
+
+    /**
+     * Walks underground with the keys, as a player does: opens what is shut, climbs what can be climbed.
+     *
+     * @param to where to
+     * @param hunted whether guards may be after the player, who then talks to none of them
+     */
+    private void tread(BlockPos to, boolean hunted) {
+        AtomicReference<List<BlockPos>> found = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> found.set(CellarGameTests.way(player.level(), player.blockPosition(), to)));
+        context.waitFor(m -> found.get() != null, 100);
+        List<BlockPos> way = found.get();
+        if (way.isEmpty()) {
+            throw new AssertionError("No way to " + to.toShortString());
+        }
+        int next = 0;
+        int stuck = 0;
+        while (next < way.size()) {
+            BlockPos goal = way.get(next);
+            boolean last = next == way.size() - 1;
+            if (hunted && context.computeOnClient(m -> m.gui.screen() instanceof TalkScreen)) {
+                context.getInput().releaseKey(o -> o.keyUp);
+                context.getInput().releaseKey(o -> o.keyJump);
+                say("You'll have to take me");
+                context.waitFor(m -> m.gui.screen() == null, 100);
+            }
+            if (hunted) {
+                Guide.onServer(context, (server, player) -> player.setHealth(player.getMaxHealth()));
+            }
+            // 0: there, 1: go, 2: go and climb or leap, 3: something is shut.
+            int what = context.computeOnClient(m -> {
+                Vec3 at = m.player.position();
+                Vec3 d = footing(m.level, goal).subtract(at);
+                double flat = d.horizontalDistance();
+                if (flat < (last ? 0.3 : 0.45) && d.y < 0.75 && d.y > -0.2) {
+                    return 0;
+                }
+                for (BlockPos p : List.of(goal, goal.above(), goal.above(2))) {
+                    var s = m.level.getBlockState(p);
+                    if (s.hasProperty(BlockStateProperties.OPEN) && !s.getValue(BlockStateProperties.OPEN) && !s.is(net.minecraft.world.level.block.Blocks.IRON_DOOR)
+                            && at.distanceTo(Vec3.atCenterOf(p)) < 3.5 && (Math.abs(d.y) > 0.5 || s.hasProperty(BlockStateProperties.DOOR_HINGE) || p.equals(goal))) {
+                        Vec3 t = s.getShape(m.level, p).bounds().getCenter().add(Vec3.atLowerCornerOf(p)).subtract(m.player.getEyePosition());
+                        m.player.setYRot((float) Math.toDegrees(Math.atan2(-t.x, t.z)));
+                        m.player.setXRot((float) -Math.toDegrees(Math.atan2(t.y, t.horizontalDistance())));
+                        return 3;
+                    }
+                }
+                if (flat > 0.1) {
+                    m.player.setYRot((float) Math.toDegrees(Math.atan2(-d.x, d.z)));
+                }
+                m.player.setXRot(10);
+                return d.y > 0.55 ? 2 : 1;
+            });
+            if (what == 0) {
+                next++;
+                stuck = 0;
+                continue;
+            }
+            if (what == 3) {
+                context.getInput().releaseKey(o -> o.keyUp);
+                context.getInput().releaseKey(o -> o.keyJump);
+                context.waitTicks(2);
+                use();
+            } else {
+                double flat = context.computeOnClient(m -> footing(m.level, goal).subtract(m.player.position()).horizontalDistance());
+                if (flat > 0.1) {
+                    context.getInput().holdKey(o -> o.keyUp);
+                } else {
+                    context.getInput().releaseKey(o -> o.keyUp);
+                }
+                if (what == 2) {
+                    context.getInput().holdKey(o -> o.keyJump);
+                } else {
+                    context.getInput().releaseKey(o -> o.keyJump);
+                }
+                context.waitTick();
+            }
+            if (stuck++ > 160) {
+                shoot("stuck");
+                String where = context.computeOnClient(m -> m.player.position() + " in " + m.level.getBlockState(m.player.blockPosition()) + ", before " + m.level.getBlockState(goal));
+                throw new AssertionError("Stuck at " + where + " on the way to " + goal.toShortString() + ", step " + next + " of " + way.size());
+            }
+        }
+        context.getInput().releaseKey(o -> o.keyUp);
+        context.getInput().releaseKey(o -> o.keyJump);
+        context.waitTicks(5);
+        System.out.printf("[tour] walked %d blocks to %s%n", way.size(), to.toShortString());
     }
 
     /** A bed at the inn is for whoever pays; anybody else's is a crime, seen or not. */

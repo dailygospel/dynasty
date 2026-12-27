@@ -33,6 +33,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -101,6 +102,11 @@ public final class Worksites {
         private int left = -1;
         /** Ticks in which something has been about to happen. */
         private int waited;
+
+        /** Whether the land was put away under what matters here, although the player is not so far off yet. */
+        private boolean isSwallowed() {
+            return Stream.concat(Stream.concat(band.stream(), pack.stream()), Stream.concat(things.stream(), Stream.ofNullable(person))).anyMatch(Footing::isSwallowed);
+        }
 
         /** Whoever has died is counted; whoever is merely gone is not. */
         private int bury() {
@@ -323,12 +329,17 @@ public final class Worksites {
             s.awake = true;
             wake(c, h, w, s, Footing.ground(level, at.getX(), at.getZ()));
         } else if (s.awake) {
+            boolean swallowed = far > WAKE && s.isSwallowed() || s.person != null && Footing.isSwallowed(s.person);
             s.bury();
             if (w.kind() == Contract.Kind.BOUNTY && s.person != null && s.person.isDeadOrDying()) {
                 // Outlaws give up to people, not to rivers.
                 h.advance(w);
             }
             hunt(h, w, s, at);
+            if (swallowed) {
+                // The fallen are counted. The rest are there again when somebody comes back.
+                s.clear();
+            }
         }
     }
 

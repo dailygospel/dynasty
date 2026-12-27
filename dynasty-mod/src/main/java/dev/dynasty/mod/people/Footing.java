@@ -124,6 +124,14 @@ public final class Footing {
     }
 
     /**
+     * @param e somebody or something that is never saved
+     * @return whether the land it stood on was put away and took it along; it has neither fallen nor been sent home
+     */
+    public static boolean isSwallowed(Entity e) {
+        return e.getRemovalReason() == Entity.RemovalReason.UNLOADED_TO_CHUNK;
+    }
+
+    /**
      * @param level level
      * @param at a place
      * @param distance blocks

@@ -333,6 +333,11 @@ public final class Raid {
 
     private void look() {
         List<Hero> defenders = defenders();
+        if (outlaws.stream().anyMatch(Footing::isSwallowed)) {
+            // Somebody has run so far that the land the outlaws stood on was put away. That is no victory.
+            lose();
+            return;
+        }
         outlaws.removeIf(o -> !o.isAlive() || o.isRemoved());
         militia.removeIf(o -> !o.isAlive() || o.isRemoved());
         deserted = defenders.isEmpty() ? deserted + CHECK : 0;

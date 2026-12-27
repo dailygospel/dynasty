@@ -8,7 +8,10 @@ import dev.dynasty.terrain.Anchor;
 import dev.dynasty.terrain.SitePlan;
 import dev.dynasty.terrain.Spot;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -137,8 +140,41 @@ public final class CellarGameTests {
 
     /** Where somebody two blocks tall can walk, step up a block or climb. */
     private static Set<BlockPos> reach(ServerLevel level, BlockPos from) {
-        Set<BlockPos> seen = new HashSet<>(Set.of(from));
-        ArrayDeque<BlockPos> queue = new ArrayDeque<>(seen);
+        return tread(level, from).keySet();
+    }
+
+    /**
+     * The shortest way under the ground on foot.
+     *
+     * @param level level
+     * @param from first block, out of doors or not
+     * @param to last block
+     * @return every block between them and both of them; empty if there is no way
+     */
+    public static List<BlockPos> way(ServerLevel level, BlockPos from, BlockPos to) {
+        Map<BlockPos, BlockPos> before = tread(level, from);
+        List<BlockPos> out = new ArrayList<>();
+        for (BlockPos at = before.containsKey(to) ? to : null; at != null; at = at.equals(from) ? null : before.get(at)) {
+            out.addFirst(at);
+        }
+        return out;
+    }
+
+    /**
+     * @param level level
+     * @param plan a castle
+     * @return a block in the open beside the hatch of its drain
+     */
+    public static BlockPos hatch(ServerLevel level, SitePlan plan) {
+        SitePlan.Piece m = plan.below().stream().filter(p -> p.blueprint().id().endsWith("drain_mouth")).findFirst().orElseThrow();
+        BlockPos in = new BlockPos(m.x() + 2, m.y(), m.z() + 2);
+        return reach(level, in).stream().filter(p -> outdoors(level, p) && !way(level, p, in).isEmpty()).min(Comparator.comparingDouble(in::distSqr)).orElseThrow();
+    }
+
+    /** Every block that can be reached, and the one it is reached from. */
+    private static Map<BlockPos, BlockPos> tread(ServerLevel level, BlockPos from) {
+        Map<BlockPos, BlockPos> seen = new HashMap<>(Map.of(from, from));
+        ArrayDeque<BlockPos> queue = new ArrayDeque<>(seen.keySet());
         while (!queue.isEmpty() && seen.size() < 6000) {
             BlockPos at = queue.poll();
             if (outdoors(level, at) && !at.equals(from)) {
@@ -154,7 +190,7 @@ public final class CellarGameTests {
             if (climbs || level.getBlockState(at.below()).is(BlockTags.CLIMBABLE) || level.getBlockState(at.below()).is(BlockTags.TRAPDOORS)) {
                 for (int up : new int[] {-1, 1}) {
                     BlockPos p = at.above(up);
-                    if (open(level, p) && seen.add(p)) {
+                    if (open(level, p) && seen.putIfAbsent(p, at) == null) {
                         queue.add(p);
                     }
                 }
@@ -163,14 +199,14 @@ public final class CellarGameTests {
         return seen;
     }
 
-    private static void step(ServerLevel level, BlockPos p, BlockPos from, int up, Set<BlockPos> seen, ArrayDeque<BlockPos> queue) {
-        if (seen.contains(p) || !open(level, p) && !level.getBlockState(p).is(BlockTags.STAIRS) || !open(level, p.above())) {
+    private static void step(ServerLevel level, BlockPos p, BlockPos from, int up, Map<BlockPos, BlockPos> seen, ArrayDeque<BlockPos> queue) {
+        if (seen.containsKey(p) || !open(level, p) && !level.getBlockState(p).is(BlockTags.STAIRS) || !open(level, p.above())) {
             return;
         }
         boolean stands = level.getBlockState(p).is(BlockTags.STAIRS) || !open(level, p.below()) || level.getBlockState(p).is(BlockTags.CLIMBABLE)
                 || level.getBlockState(p.below()).is(BlockTags.CLIMBABLE) || level.getBlockState(p.below()).is(BlockTags.TRAPDOORS);
         BlockPos high = up > 0 ? from.above(2) : p.above(2);
-        if (stands && (up == 0 || open(level, high)) && seen.add(p)) {
+        if (stands && (up == 0 || open(level, high)) && seen.putIfAbsent(p, from) == null) {
             queue.add(p);
         }
     }
