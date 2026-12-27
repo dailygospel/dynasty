@@ -1,0 +1,37 @@
+# The last pass before the release
+
+Run by: Claude (automated) · Date: 2026-12-27 · Hardware: 4-core cloud container without a GPU (OpenGL drawn in software) and without a sound device, OpenJDK 25
+Versions: Minecraft 26.4.1, DYNASTY 1.0.0-rc.2 and the fixes below.
+
+## Found and mended
+
+| What went wrong | Now | Kept from coming back by |
+|---|---|---|
+| Lords were at their castle one day in six and away for up to 52 days, so whoever wanted land of theirs could wait for weeks | They come home between visits and stay a while: half of all days at home, ten days away at most in four worlds | `WayfaringTest` |
+| Whoever paid or was pardoned while locked up stayed locked up | The door opens | `LawGameTests` |
+| Outlaw camps and raids counted as beaten, and people at work got lost, when the player walked so far away that the land was put away | They are still there when one comes back | `WorkGameTests` |
+| A save whose list of contents was damaged into something that is no text could not be opened at all | The save before it is opened | `CampaignStoreTest` |
+| "Continue" on the title screen led to a campaign that had just been deleted | It leads to the newest there is | Read, not tested |
+| The list of campaigns could show an empty page after the last one on it was deleted | It turns back | Read, not tested |
+| The end of the guide's page on theft was cut off | It fits | The wanderer's tour measures every page |
+| Servants and townspeople were all called "Villager", also in towns and castles | "Commoner" | |
+
+## Checked
+
+| Check | Result |
+|---|---|
+| A whole burglary of a castle, on foot and by the keys: in by the drain, a theft that is seen, arrest, the castle's own cell, out of it, the weapons back from the box, out by the drain (`-Ddynasty.tour=wanderer -Ddynasty.chapters=burglary`) | Pass |
+| A world made by 1.0.0-rc.1 and played for 49 days in service, opened with this version, saved and opened again (`-Ddynasty.tour=older`) | Pass. Same person, belongings, quests and company; the home castle got its undercroft |
+| Every screen in three sizes with long names (`-Ddynasty.tour=screens`) | Pass |
+| Interiors and ruins in two more worlds, castles, towns and villages at eye level in a third, every picture looked at | Pass |
+| Killing a server while it saves | 20 kills, the campaign opened every time |
+| The main story from the menu to the end of a war in one go, then from the oath over a castle of one's own and the throne to the broken crown and its three endings, in seed 3 | Pass, in two parts: the absent lord stopped the first |
+| All side stories to their end | Pass. One had to be told again: the walk stepped through a wall to face somebody and stood outside |
+
+## Not checked
+
+- The frame rate on a real graphics card, with and without Velumbra.
+- Music, sounds and the narrator by ear.
+- Three people playing for ten hours, see [M11.md](M11.md).
+- "Continue" and the list of campaigns after deleting one were mended by reading; no test clicks through them.
+- Campaigns begun with layouts 3 and 4 (before 0.0.15): some of their castles have no room for an undercroft and keep the cell in the tower.

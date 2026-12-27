@@ -4970,7 +4970,8 @@ public final class WandererTour implements FabricClientGameTest {
                 AtomicReference<String> found = new AtomicReference<>();
                 Guide.onServer(context, (server, player) -> found.set(player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(4)).stream()
                         .map(n -> n.role().id() + " '" + n.pastime() + "' " + n.rest() + " " + n.position() + (who.test(n) ? " '" + n.purpose().talk(n, player) + "' with " + n.partner() : "")).toList()
-                        + " at " + player.level().getOverworldClockTime() % 24000));
+                        + " at " + player.level().getOverworldClockTime() % 24000 + ", player at " + player.position() + ", looking for "
+                        + player.level().getEntitiesOfClass(HumanoidNpc.class, player.getBoundingBox().inflate(130), who).stream().map(n -> n.role().id() + " at " + n.position()).toList()));
                 context.waitFor(m -> found.get() != null, 100);
                 throw new AssertionError("Nobody answers: " + found.get());
             }
@@ -5045,8 +5046,10 @@ public final class WandererTour implements FabricClientGameTest {
 
     private static void face(ServerPlayer player, Entity e) {
         Vec3 from = e.position().add(e.getLookAngle().multiply(1, 0, 1).normalize().scale(2));
-        // Nobody walks into a wall to be polite.
-        boolean free = player.level().noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(from).deflate(0.05));
+        // Nobody walks into a wall to be polite, nor through one and out of the house.
+        boolean free = player.level().noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(from).deflate(0.05))
+                && player.level().clip(new ClipContext(from.add(0, player.getEyeHeight(), 0), e.getBoundingBox().getCenter(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
+                        .getType() == HitResult.Type.MISS;
         turn(player, free ? from : player.position(), e);
     }
 
