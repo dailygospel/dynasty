@@ -27,8 +27,9 @@ Versions: Minecraft 26.4.1, DYNASTY 1.0.0-rc.2 and the fixes below.
 | Every screen in three sizes with long names (`-Ddynasty.tour=screens`) | Pass |
 | Interiors and ruins in two more worlds, castles, towns and villages at eye level in a third, every picture looked at | Pass |
 | Killing a server while it saves | 20 kills, the campaign opened every time |
-| The main story from the menu to the end of a war in one go, then from the oath over a castle of one's own and the throne to the broken crown and its three endings, in seed 3 | Pass, in two parts: the absent lord stopped the first |
-| All side stories to their end | Pass. One had to be told again: the walk stepped through a wall to face somebody and stood outside |
+| The whole game in one campaign, seed 3: from the menu through work, a lord's service, the oath, a war, a castle of one's own and the throne to the broken crown, its three endings and all side stories | Pass. Played on from its save where the tour itself had gone wrong (it had sent the company away, or left it holding a street) |
+| A second world the same way, seed 11, to the end of the broken crown | Pass, with the same kind of stops: its town is so wide that the innkeeper lives out of sight of Corvane |
+| The burglary in that second world | Pass |
 
 ## Not checked
 
