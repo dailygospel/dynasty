@@ -788,7 +788,7 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(20);
         shoot("herd-tamed");
         Guide.onServer(context, (server, player) -> player.stopRiding());
-        go(campaignMark("corvane"), 4);
+        go(townsman("innkeeper"), 2);
         context.waitTicks(40);
         talk(n -> n.role().id().equals("innkeeper"));
         say("looking for a horse");
@@ -1679,7 +1679,7 @@ public final class WandererTour implements FabricClientGameTest {
     /** From a shirt to a harness: buys armour, has it bettered, and looks at all of it. */
     private void smith() {
         deed("coin 90000");
-        go(campaignMark("corvane"), 4);
+        go(townsman("smith"), 2);
         context.waitTicks(40);
         talk(n -> n.role().id().equals("smith"));
         say("I need armour");
@@ -1936,7 +1936,7 @@ public final class WandererTour implements FabricClientGameTest {
         deed("coin 30000");
         deed("renown 200");
         deed("influence 60");
-        go(campaignMark("corvane"), 4);
+        go(townsman("innkeeper"), 2);
         context.waitTicks(40);
         talk(n -> n.role().id().equals("innkeeper"));
         say("looking for a horse");
@@ -2981,7 +2981,7 @@ public final class WandererTour implements FabricClientGameTest {
     /** Buys a pie and a loaf at the inn, eats, is refused seconds, heals faster, comes back to a saved world still fed, and is hungry again in the end. */
     private void meal() {
         deed("coin 3000");
-        go(campaignMark("corvane"), 4);
+        go(townsman("innkeeper"), 2);
         context.waitTicks(40);
         talk(n -> n.role().id().equals("innkeeper"));
         say("Something to eat");
@@ -3357,7 +3357,7 @@ public final class WandererTour implements FabricClientGameTest {
         require("whoever is seen is fined and stays awake", h -> fined(h) == dev.dynasty.rpg.crime.Rap.TRESPASS && h.campaign().day() == before && !h.saga().rap().isLocked());
         deed("pardon");
         // Paid, and slept in later.
-        go(campaignMark("corvane"), 4);
+        go(townsman("innkeeper"), 2);
         talk(n -> n.role().id().equals("innkeeper"));
         int purse = standing(h -> (int) h.sheet().purse());
         say("A bed for the night");
@@ -4626,7 +4626,7 @@ public final class WandererTour implements FabricClientGameTest {
     /** Carries goods and sees a traveller home: takes both notices off the board in town, buys what is asked for and gets paid. */
     private void work() {
         deed("coin 9000");
-        go(campaignMark("corvane"), 4);
+        go(townsman("innkeeper"), 2);
         context.waitTicks(40);
         // By now it may be night and the stalls are shut.
         Guide.onServer(context, (server, player) -> Guide.command(server, "time add " + Math.floorMod(2000 - player.level().getOverworldClockTime(), 24000L)));
@@ -4672,9 +4672,7 @@ public final class WandererTour implements FabricClientGameTest {
         context.waitTicks(20);
         shoot("goods-journal");
         close();
-        AtomicReference<Vec3> back = new AtomicReference<>();
         Guide.onServer(context, (server, player) -> {
-            back.set(player.position());
             Vec3 at = Footing.on(player.level(), Townsfolk.paymaster(CampaignManager.campaign(), new SettlementId(goods.get().payer())).at());
             player.teleportTo(server.overworld(), at.x, at.y, at.z, Set.of(), 180, 5, true);
         });
@@ -4688,7 +4686,7 @@ public final class WandererTour implements FabricClientGameTest {
         if (context.computeOnClient(m -> m.gui.screen() instanceof TalkScreen)) {
             say("I'll fetch it");
         }
-        go(back.get(), 0);
+        go(townsman("merchant"), 2);
         talk(n -> n.role().id().equals("merchant"));
         say("Let's trade");
         say("Let me see");
@@ -4924,6 +4922,19 @@ public final class WandererTour implements FabricClientGameTest {
         // Client and server take turns in a test, so neither may wait for the other.
         AtomicReference<Vec3> at = new AtomicReference<>();
         Guide.onServer(context, (server, player) -> at.set(Marks.where(campaign(), mark)));
+        context.waitFor(m -> at.get() != null, 100);
+        return at.get();
+    }
+
+    /** Where somebody with this trade is in the town just now. Towns are wide, and nobody appears who is further off than one can see. */
+    private Vec3 townsman(String role) {
+        AtomicReference<Vec3> at = new AtomicReference<>();
+        Guide.onServer(context, (server, player) -> {
+            Campaign c = campaign();
+            var plan = c.plan(c.homeland().town());
+            var who = c.folk(plan).stream().filter(r -> r.role().equals(role)).findFirst().orElseThrow();
+            at.set(Footing.on(server.overworld(), Townsfolk.whereabouts(c, plan, who).spot()));
+        });
         context.waitFor(m -> at.get() != null, 100);
         return at.get();
     }
